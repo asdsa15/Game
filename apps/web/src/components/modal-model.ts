@@ -1,0 +1,654 @@
+import { CONTENT } from '@wendao/content';
+import { WORLD_ACTIONS } from '@wendao/core';
+
+export type ContentSource = Readonly<Record<string, unknown>>;
+export type LegacyView = Record<string, unknown>;
+
+export interface ModalAction {
+  kind: 'world' | 'core';
+  command: string;
+  args: unknown[];
+  label: string;
+  hint?: string;
+  disabledReason?: string;
+}
+
+export interface BagItemModel {
+  id: string;
+  name: string;
+  description: string;
+  count: number;
+  category: 'item' | 'material' | 'talisman';
+}
+
+export interface EquippedItemModel {
+  slot: string;
+  slotName: string;
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface BagModel {
+  stones: number;
+  items: BagItemModel[];
+  equipped: EquippedItemModel[];
+  skillsEquip: string[];
+  stEquip: string[];
+}
+
+export interface ArtModel {
+  id: string;
+  name: string;
+  description: string;
+  level: string;
+  learned: boolean;
+  equipped: boolean;
+  action: ModalAction | null;
+}
+
+export interface ArtsModel {
+  skills: ArtModel[];
+  shentong: ArtModel[];
+}
+
+export interface BreakOption {
+  value: string;
+  label: string;
+  description?: string;
+  selected: boolean;
+  disabledReason?: string;
+  action: ModalAction | null;
+}
+
+export interface QuenchNeedModel {
+  level: number;
+  name: string;
+  stones: number;
+  herbId: string;
+  herbName: string;
+  herbNeed: number;
+  herbOwned: number;
+  disabledReason?: string;
+}
+
+export interface BreakModel {
+  cultivation: string;
+  realmName: string;
+  stageName: string;
+  xiuwei: number;
+  need: number | null;
+  xianghuo: number;
+  pillarNeed: number | null;
+  quenchLevel: number;
+  prep: { place: string; pill: string | null; guard: string | null };
+  places: BreakOption[];
+  pills: BreakOption[];
+  guards: BreakOption[];
+  quenchNext: QuenchNeedModel | null;
+  breakAction: ModalAction;
+  quenchAction: ModalAction;
+}
+
+export interface NpcAskModel {
+  index: number;
+  label: string;
+  reply: string;
+  favor: number;
+  action: ModalAction | null;
+}
+
+export interface NpcModel {
+  id: string;
+  name: string;
+  role: string;
+  favor: number;
+  met: boolean;
+  alive: boolean;
+  asks: NpcAskModel[];
+}
+
+export interface SocialTodoModel {
+  id: string;
+  title: string;
+  description: string;
+  actions: ModalAction[];
+}
+
+export interface SocialHookModel {
+  id: string;
+  from: string;
+  given: string;
+  hint: string;
+  due: string;
+  done: boolean;
+}
+
+export interface SocialModel {
+  stones: number;
+  npcs: NpcModel[];
+  todos: SocialTodoModel[];
+  hooks: SocialHookModel[];
+  meetAction: ModalAction | null;
+}
+
+export interface EncounterOptionModel {
+  id: string;
+  label: string;
+  effect: string;
+  action: ModalAction | null;
+}
+
+export interface EncounterModel {
+  pending: boolean;
+  title: string;
+  description: string;
+  poem: string;
+  options: EncounterOptionModel[];
+  vengeance: boolean;
+  vengeanceSource: string;
+  vengeanceActions: ModalAction[];
+  eventTitle: string;
+  eventDescription: string;
+  eventAction: ModalAction | null;
+  unknownAction: string | null;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function num(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function text(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function rows(content: ContentSource, key: string): Record<string, unknown>[] {
+  const value = content[key];
+  return Array.isArray(value)
+    ? value.filter(
+        (row): row is Record<string, unknown> =>
+          !!row && typeof row === 'object' && !Array.isArray(row),
+      )
+    : [];
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function description(row: Record<string, unknown>): string {
+  return text(row.desc) || text(row.eff) || text(row.note) || text(row.text);
+}
+
+/** 未登记的世界动作一律降级为 null，绝不把未知命令送进 core。 */
+export function makeModalWorldAction(
+  name: string,
+  args: unknown[],
+  label: string,
+  hint = '',
+  disabledReason?: string,
+): ModalAction | null {
+  if (!(WORLD_ACTIONS as readonly string[]).includes(name)) return null;
+  return {
+    kind: 'world',
+    command: name,
+    args: [...args],
+    label,
+    ...(hint ? { hint } : {}),
+    ...(disabledReason ? { disabledReason } : {}),
+  };
+}
+
+function coreAction(
+  command: string,
+  args: unknown[],
+  label: string,
+  hint = '',
+  disabledReason?: string,
+): ModalAction {
+  return {
+    kind: 'core',
+    command,
+    args: [...args],
+    label,
+    ...(hint ? { hint } : {}),
+    ...(disabledReason ? { disabledReason } : {}),
+  };
+}
+
+function contentIndex(content: ContentSource): Map<string, Record<string, unknown>> {
+  const index = new Map<string, Record<string, unknown>>();
+  for (const key of ['PILL_EXT', 'TALISMANS', 'MATERIAL_EXT', 'SHOP', 'ARTIFACT_EXT']) {
+    for (const row of rows(content, key)) {
+      const id = text(row.id);
+      if (id && !index.has(id)) index.set(id, row);
+    }
+  }
+  return index;
+}
+
+export function buildBagModel(legacy: LegacyView, content: ContentSource = CONTENT): BagModel {
+  const index = contentIndex(content);
+  const items: BagItemModel[] = [];
+  const seen = new Set<string>();
+  const pushItems = (value: unknown, category: BagItemModel['category']): void => {
+    for (const [id, rawCount] of Object.entries(record(value))) {
+      const count = Math.max(0, Math.trunc(num(rawCount)));
+      if (!id || count < 1 || seen.has(id)) continue;
+      seen.add(id);
+      const row = index.get(id) ?? {};
+      items.push({
+        id,
+        name: text(row.name, id),
+        description: description(row),
+        count,
+        category,
+      });
+    }
+  };
+  pushItems(legacy.bag, 'item');
+  pushItems(legacy.bagMat, 'material');
+  pushItems(legacy.talismans, 'talisman');
+
+  const slotNames: Record<string, string> = { atk: '兵刃', body: '护身', move: '行装' };
+  const equipped = Object.entries(record(legacy.equipped)).flatMap(([slot, value]) => {
+    const id = typeof value === 'string' ? value : text(record(value).id);
+    if (!id) return [];
+    const row = index.get(id) ?? {};
+    return [
+      {
+        slot,
+        slotName: slotNames[slot] ?? slot,
+        id,
+        name: text(row.name, id),
+        description: description(row),
+      },
+    ];
+  });
+
+  return {
+    stones: Math.max(0, num(legacy.stones)),
+    items,
+    equipped,
+    skillsEquip: stringList(legacy.skillsEquip),
+    stEquip: stringList(legacy.stEquip),
+  };
+}
+
+export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONTENT): ArtsModel {
+  const learned = new Set([
+    ...stringList(legacy.skillsKnown),
+    ...stringList(legacy.skills),
+    ...stringList(legacy.skillsEquip),
+  ]);
+  const skillRows = rows(content, 'SKILLS');
+  const skillMap = new Map(skillRows.map((row) => [text(row.id), row]));
+  for (const id of learned) {
+    if (!skillMap.has(id)) {
+      skillMap.set(id, { id, name: id.startsWith('fa:') ? id.slice(3) : id });
+    }
+  }
+  const equippedSkills = new Set(stringList(legacy.skillsEquip));
+  const skills: ArtModel[] = [];
+  for (const [id, row] of skillMap) {
+    if (!learned.has(id)) continue;
+    const equipped = equippedSkills.has(id);
+    const disabledReason = equipped && id === 'zhiquan' ? '直取是最后的退路，不可卸下' : undefined;
+    skills.push({
+      id,
+      name: text(row.name, id),
+      description: description(row),
+      level: text(row.lvl) || text(row.tier),
+      learned: true,
+      equipped,
+      action: coreAction(
+        'equip-skill',
+        [id],
+        equipped ? '卸下' : '装配',
+        '装配数量受境界与宗门职位限制',
+        disabledReason,
+      ),
+    });
+  }
+
+  const shentongNames = Array.from(
+    new Set([...stringList(legacy.shenTong), ...stringList(legacy.stEquip)]),
+  );
+  const equippedShentong = new Set(stringList(legacy.stEquip));
+  const shentong = shentongNames.map((id): ArtModel => {
+    const equipped = equippedShentong.has(id);
+    return {
+      id,
+      name: id,
+      description: '已领悟的神通',
+      level: '神通',
+      learned: true,
+      equipped,
+      action: coreAction('equip-shentong', [id], equipped ? '卸下' : '装配'),
+    };
+  });
+  return { skills, shentong };
+}
+
+export function buildBreakModel(legacy: LegacyView, content: ContentSource = CONTENT): BreakModel {
+  const cultivation = text(legacy.cultivation, 'xian');
+  const realms = rows(content, 'XIAN_REALMS');
+  const realmIndex = Math.max(0, Math.trunc(num(legacy.xRealm)));
+  const realm = realms[realmIndex] ?? {};
+  const stages = stringList(realm.stages);
+  const stageIndex = Math.max(0, Math.trunc(num(legacy.xStage)));
+  const realmName = text(realm.name, cultivation === 'shen' ? '神道' : '仙道');
+  const stageName =
+    cultivation === 'shen'
+      ? text(rows(content, 'POSITIONS')[Math.max(0, Math.trunc(num(legacy.pos)))], '')
+      : (stages[stageIndex] ?? '');
+  const pillars = rows(content, 'PILLARS');
+  const pillar = pillars[Math.max(0, Math.trunc(num(legacy.pillar)))] ?? {};
+  const prepValue = record(legacy.prep);
+  const prep = {
+    place: text(prepValue.place, 'wild'),
+    pill: typeof prepValue.pill === 'string' ? prepValue.pill : null,
+    guard: typeof prepValue.guard === 'string' ? prepValue.guard : null,
+  };
+  const placeLabels: Record<string, string> = { wild: '荒野', cave: '洞府', sect: '宗门' };
+  const places: BreakOption[] = ['wild', 'cave', 'sect'].map((value) => ({
+    value,
+    label: placeLabels[value] ?? value,
+    selected: prep.place === value,
+    action: coreAction('prepare-break', [{ kind: 'place', value }], `在${placeLabels[value]}准备`),
+  }));
+  const bag = record(legacy.bag);
+  const pills: BreakOption[] = [
+    {
+      value: 'none',
+      label: '不服丹药',
+      selected: prep.pill === null,
+      action: coreAction('prepare-break', [{ kind: 'pill', value: 'none' }], '取消丹药准备'),
+    },
+    ...rows(content, 'PILL_EXT')
+      .filter((row) => row.type === 'break')
+      .map((row): BreakOption => {
+        const id = text(row.id);
+        const owned = Math.max(0, num(bag[id]));
+        return {
+          value: id,
+          label: text(row.name, id),
+          description: description(row),
+          selected: prep.pill === id,
+          disabledReason: owned < 1 ? '行囊中暂无此丹' : undefined,
+          action: coreAction(
+            'prepare-break',
+            [{ kind: 'pill', value: id }],
+            `准备${text(row.name, id)}`,
+            '',
+            owned < 1 ? '行囊中暂无此丹' : undefined,
+          ),
+        };
+      }),
+  ];
+  const guards: BreakOption[] = [
+    {
+      value: 'none',
+      label: '无人护法',
+      selected: prep.guard === null,
+      action: coreAction('prepare-break', [{ kind: 'guard', value: 'none' }], '取消护法'),
+    },
+    {
+      value: 'guard',
+      label: '请人护法',
+      description: '破境时多一分把握',
+      selected: prep.guard !== null,
+      action: coreAction('prepare-break', [{ kind: 'guard', value: 'guard' }], '准备护法'),
+    },
+  ];
+
+  const quenchLevel = Math.max(0, Math.trunc(num(legacy.quench)));
+  const quenchRows = rows(content, 'QUENCH');
+  const quench = quenchRows[quenchLevel];
+  const body = rows(content, 'BODIES').find((row) => row.id === legacy.body) ?? {};
+  const quenchMul = num(body.quenchMul, 1);
+  const bagMat = record(legacy.bagMat);
+  let quenchNext: QuenchNeedModel | null = null;
+  if (quench) {
+    const herb = record(quench.herb);
+    const herbId = text(herb.id);
+    const herbNeed = Math.max(0, Math.round(num(herb.n) * quenchMul));
+    const herbOwned = Math.max(0, num(bagMat[herbId]));
+    const stones = Math.max(0, Math.round(num(quench.stones) * quenchMul));
+    const materialName = text(
+      rows(content, 'MATERIAL_EXT').find((row) => row.id === herbId)?.name,
+      herbId,
+    );
+    const disabledReason =
+      num(legacy.stones) < stones
+        ? '灵石不足'
+        : herbOwned < herbNeed
+          ? `${materialName}不足`
+          : undefined;
+    quenchNext = {
+      level: quenchLevel + 1,
+      name: text(quench.name, '淬体'),
+      stones,
+      herbId,
+      herbName: materialName,
+      herbNeed,
+      herbOwned,
+      ...(disabledReason ? { disabledReason } : {}),
+    };
+  }
+
+  return {
+    cultivation,
+    realmName,
+    stageName,
+    xiuwei: Math.max(0, num(legacy.xiuwei)),
+    need: realm.need === undefined ? null : Math.max(0, num(realm.need)),
+    xianghuo: Math.max(0, num(legacy.xianghuo)),
+    pillarNeed: pillar.need === undefined ? null : Math.max(0, num(pillar.need)),
+    quenchLevel,
+    prep,
+    places,
+    pills,
+    guards,
+    quenchNext,
+    breakAction: coreAction('break-xian', [], '尝试破境', '最终判定与劫数由 core 执行'),
+    quenchAction: coreAction(
+      'quench',
+      [],
+      '淬体',
+      '消耗灵石与药材，推进一月',
+      quenchNext?.disabledReason ?? (quenchNext ? undefined : '淬体已至不漏'),
+    ),
+  };
+}
+
+function npcName(id: string, npcRows: Map<string, Record<string, unknown>>): string {
+  return text(npcRows.get(id)?.name, id || '无名之人');
+}
+
+export function buildSocialModel(
+  legacy: LegacyView,
+  content: ContentSource = CONTENT,
+): SocialModel {
+  const npcRows = new Map(rows(content, 'NPC_POOL').map((row) => [text(row.id), row]));
+  const npcs: NpcModel[] = Object.entries(record(legacy.npcs)).map(([id, value]) => {
+    const npc = record(value);
+    const row = npcRows.get(id) ?? {};
+    const ask = record(row.ask);
+    const asks = rows({ opts: ask.opts }, 'opts').map((option, index): NpcAskModel => ({
+      index,
+      label: text(option.t, `回应 ${index + 1}`),
+      reply: text(option.reply),
+      favor: Math.max(0, num(option.fav, 3)),
+      action: makeModalWorldAction('do_ia', [id, index], text(option.t, '回应'), '作答会推进一月'),
+    }));
+    return {
+      id,
+      name: npcName(id, npcRows),
+      role: text(row.role) || text(npc.role, '故人'),
+      favor: Math.max(0, num(npc.fav)),
+      met: npc.met !== false,
+      alive: npc.alive !== false,
+      asks,
+    };
+  });
+
+  const todos: SocialTodoModel[] = [];
+  const favor = record(legacy.favorPending);
+  if (favor.to) {
+    const id = String(favor.to);
+    todos.push({
+      id: 'favor',
+      title: `偿还${npcName(id, npcRows)}的人情`,
+      description: '受人之恩，当面言谢。',
+      actions: [makeModalWorldAction('do_favor', [], '偿还人情', '好感 +4')].filter(
+        (action): action is ModalAction => action !== null,
+      ),
+    });
+  }
+  const hook = record(legacy.hookPending);
+  if (hook.from) {
+    todos.push({
+      id: 'hookpay',
+      title: `了断来自${text(hook.from, '故人')}的牵绊`,
+      description: '以灵石偿还这段未了之事。',
+      actions: [makeModalWorldAction('do_hookpay', [], '偿还牵绊', '消耗一成灵石')].filter(
+        (action): action is ModalAction => action !== null,
+      ),
+    });
+  }
+  const call = record(legacy.npcCall);
+  if (call.id) {
+    const id = String(call.id);
+    const hurt = call.kind === 'hurt';
+    const actions = [
+      makeModalWorldAction(
+        'do_npc',
+        [id, hurt ? 'heal' : 'guard'],
+        hurt ? '为他疗伤' : '出手相助',
+        '了结故人的请托',
+      ),
+      makeModalWorldAction('do_npc', [id, hurt ? 'leave' : 'ignore'], '婉拒', '好感下降'),
+    ].filter((action): action is ModalAction => action !== null);
+    todos.push({
+      id: 'npc-call',
+      title: `${npcName(id, npcRows)}的请托`,
+      description: hurt ? '故人受伤，等你一句话。' : '故人遇事，盼你相助。',
+      actions,
+    });
+  }
+  const txValue = legacy.pendingTx;
+  const txId = typeof txValue === 'string' ? txValue : text(record(txValue).id);
+  if (txId) {
+    todos.push({
+      id: 'transmission',
+      title: '碑前传道',
+      description: '一段机缘正在等你回应。',
+      actions: [
+        makeModalWorldAction('do_tx', [txId, 'take'], '拓下碑文', '悟性 +1'),
+        makeModalWorldAction('do_tx', [txId, 'sit'], '静坐参悟', '推进一月，或有所得'),
+        makeModalWorldAction('do_tx', [txId, 'refuse'], '婉拒', '功德 +20'),
+      ].filter((action): action is ModalAction => action !== null),
+    });
+  }
+
+  const hooks: SocialHookModel[] = (Array.isArray(legacy.hooks) ? legacy.hooks : [])
+    .map(record)
+    .filter((item) => text(item.id))
+    .map((item): SocialHookModel => {
+      const row = rows(content, 'HOOKS').find((candidate) => candidate.id === item.id) ?? {};
+      const due = record(item.due ?? row.due);
+      const dueText =
+        due.kind === 'realm'
+          ? `至 ${text(due.at, '?')} 境`
+          : due.kind === 'kill'
+            ? `斩杀 ${text(due.at, '?')} 人`
+            : text(due.kind, '时机未至');
+      return {
+        id: text(item.id),
+        from: text(item.from) || text(row.from, '无名之人'),
+        given: text(item.given) || text(row.given),
+        hint: text(item.hint) || text(row.hint),
+        due: dueText,
+        done: item.done === true,
+      };
+    });
+
+  return {
+    stones: Math.max(0, num(legacy.stones)),
+    npcs,
+    todos,
+    hooks,
+    meetAction: makeModalWorldAction('do_meetnp', [], '外出结识', '遇见一位尚未相识之人'),
+  };
+}
+
+function encounterId(value: unknown): string {
+  if (typeof value === 'string') return value;
+  const row = record(value);
+  return text(row.id) || text(row.encId) || text(row.encounterId);
+}
+
+export function buildEncounterModel(
+  legacy: LegacyView,
+  content: ContentSource = CONTENT,
+): EncounterModel {
+  const id = encounterId(legacy.pendingEnc);
+  const encounter = rows(content, 'ENCOUNTERS').find((row) => row.id === id) ?? {};
+  const rawOptions = [
+    ...rows({ opts: encounter.opts }, 'opts'),
+    ...(encounter.bookOpt ? [record(encounter.bookOpt)] : []),
+  ];
+  const options: EncounterOptionModel[] = rawOptions.map((option, index) => {
+    const act = text(option.act);
+    const opt = act.split(':')[2] || String(index);
+    return {
+      id: `${id}:${opt}`,
+      label: text(option.t, `抉择 ${index + 1}`),
+      effect: text(option.eff),
+      action: makeModalWorldAction('do_enc', [id, opt], text(option.t, '回应'), '此抉择会推进一月'),
+    };
+  });
+
+  const eventValue = legacy.event;
+  const eventRow =
+    typeof eventValue === 'string'
+      ? (rows(content, 'EVENTS').find((row) => row.id === eventValue) ?? {})
+      : record(eventValue);
+  const eventId = text(eventRow.id) || (typeof eventValue === 'string' ? eventValue : '');
+  const eventContent = rows(content, 'EVENTS').find((row) => row.id === eventId) ?? {};
+  const rawAction = text(eventRow.action) || text(eventRow.act) || text(eventContent.action);
+  const eventArgs = Array.isArray(eventRow.args) ? eventRow.args : [];
+  const eventAction = rawAction
+    ? makeModalWorldAction(rawAction, eventArgs, text(eventRow.label, '处理此事'))
+    : null;
+  const vengeance = legacy.pendingVengeance === true || typeof legacy.pendingVengeance === 'string';
+
+  return {
+    pending: !!id,
+    title: text(encounter.name, id || '眼前无事'),
+    description: text(encounter.text, id ? '一段奇遇正在等待你的回应。' : '此刻没有待处理的奇遇。'),
+    poem: text(encounter.poem),
+    options,
+    vengeance,
+    vengeanceSource: text(legacy.vengeanceSrc, '旧怨'),
+    vengeanceActions: vengeance
+      ? [
+          makeModalWorldAction('do_veng', ['fight'], '拔剑了断', '与仇家一战'),
+          makeModalWorldAction('do_veng', ['pay'], '以灵石平息', '消耗三成灵石，推进一月'),
+        ].filter((action): action is ModalAction => action !== null)
+      : [],
+    eventTitle: text(eventContent.name) || text(eventRow.name) || text(eventRow.title) || eventId,
+    eventDescription: text(eventContent.text) || text(eventRow.text) || text(eventRow.desc),
+    eventAction,
+    unknownAction: rawAction && !eventAction ? rawAction : null,
+  };
+}

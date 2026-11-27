@@ -12,8 +12,12 @@ import {
   cmdCreate,
   cmdCultivate,
   cmdCultivateTo,
+  cmdEquipShentong,
+  cmdEquipSkill,
   cmdLog,
   cmdMeditate,
+  cmdPrepareBreak,
+  cmdQuench,
   cmdSetFlag,
   cmdStart,
   cmdStartCombat,
@@ -113,6 +117,10 @@ const COMMANDS: Record<string, Command<unknown>> = {
   'world-action': cmdWorldAction as unknown as Command<unknown>,
   'start-combat': cmdStartCombat as unknown as Command<unknown>,
   'combat-action': cmdCombatAction as unknown as Command<unknown>,
+  'equip-skill': cmdEquipSkill as unknown as Command<unknown>,
+  'equip-shentong': cmdEquipShentong as unknown as Command<unknown>,
+  'prepare-break': cmdPrepareBreak as unknown as Command<unknown>,
+  quench: cmdQuench as unknown as Command<unknown>,
 };
 
 export interface ReplaySummary {

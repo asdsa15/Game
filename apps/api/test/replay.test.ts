@@ -36,6 +36,9 @@ beforeAll(async () => {
   commands = [
     { name: 'create', args: { name: '重放道人', age: 16, cultivation: 'xian' } },
     { name: 'start' },
+    { name: 'equip-skill', args: { id: 'zhiquan' } },
+    { name: 'prepare-break', args: { kind: 'place', value: 'cave' } },
+    { name: 'quench' },
     ...Array.from({ length: 312 }, () => ({ name: 'advance-xun', args: { n: 12 } })),
     { name: 'world-action', args: { name: 'do_die', args: [] } },
   ];

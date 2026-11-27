@@ -8,7 +8,10 @@ import { toLegacyView } from '@wendao/core';
 import { endingName } from '../endings';
 import CombatView from './CombatView.vue';
 import GamePanels from '../components/GamePanels.vue';
+import AdvancedPanels from '../components/AdvancedPanels.vue';
+import ModalHost from '../components/modals/ModalHost.vue';
 import { useGame, type GameCommand } from '../stores/game';
+import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
 
 interface Row {
@@ -32,9 +35,12 @@ const num = (value: unknown): number =>
 const round = (value: unknown): string => Math.round(num(value)).toLocaleString('zh-CN');
 
 const game = useGame();
+const modals = useModals();
 const session = useSession();
 const router = useRouter();
-const tab = ref<'actions' | 'craft' | 'chronicle' | 'ledger' | 'foundation'>('actions');
+const tab = ref<'actions' | 'craft' | 'advanced' | 'chronicle' | 'ledger' | 'foundation'>(
+  'actions',
+);
 const logFilter = ref<LogCategory | 'all'>('all');
 const years = ref(1);
 const submitting = ref(false);
@@ -401,6 +407,7 @@ onMounted(() => {
               v-for="item in [
                 ['actions', '行事'],
                 ['craft', '百工'],
+                ['advanced', '仙途'],
                 ['chronicle', '纪事'],
                 ['ledger', '账目'],
                 ['foundation', '道基'],
@@ -514,10 +521,35 @@ onMounted(() => {
                   <b>外出访友</b><span>结识有缘之人</span>
                 </button>
               </div>
+              <div class="section-title world-title">
+                <h2>详览</h2>
+                <span class="hint">弹窗与快捷操作</span>
+              </div>
+              <div class="action-grid">
+                <button class="action-card" @click="modals.open('bag')">
+                  <b>行囊装备</b><span>清点物品 · 装卸术法神通</span>
+                </button>
+                <button class="action-card" @click="modals.open('arts')">
+                  <b>术法神通</b><span>查看所学与装配</span>
+                </button>
+                <button class="action-card" @click="modals.open('break')">
+                  <b>破境准备</b><span>择地 · 备丹 · 护法 · 淬体</span>
+                </button>
+                <button class="action-card" @click="modals.open('social')">
+                  <b>人情关系</b><span>故人 · 牵绊 · 未了之事</span>
+                </button>
+                <button class="action-card" @click="modals.open('encounter')">
+                  <b>奇遇事件</b><span>眼前机缘 · 旧日因果</span>
+                </button>
+              </div>
             </section>
 
             <section v-else-if="tab === 'craft'" class="tab-page">
               <GamePanels />
+            </section>
+
+            <section v-else-if="tab === 'advanced'" class="tab-page">
+              <AdvancedPanels />
             </section>
 
             <section v-else-if="tab === 'chronicle'" class="tab-page">
@@ -774,6 +806,7 @@ onMounted(() => {
         </section>
       </div>
     </template>
+    <ModalHost />
   </div>
 </template>
 
@@ -1166,7 +1199,7 @@ onMounted(() => {
     grid-row: 1 / 3;
   }
   .game-nav {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .game-nav button {
     text-align: center;

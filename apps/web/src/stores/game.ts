@@ -14,7 +14,11 @@ import {
   cmdCreate,
   cmdCultivate,
   cmdCultivateTo,
+  cmdEquipShentong,
+  cmdEquipSkill,
   cmdMeditate,
+  cmdPrepareBreak,
+  cmdQuench,
   cmdStart,
   cmdStartCombat,
   cmdWorldAction,
@@ -53,7 +57,11 @@ export type CommandName =
   | 'complete-after-break'
   | 'world-action'
   | 'start-combat'
-  | 'combat-action';
+  | 'combat-action'
+  | 'equip-skill'
+  | 'equip-shentong'
+  | 'prepare-break'
+  | 'quench';
 
 interface SaveEnvelope {
   format: 'wendao-play';
@@ -452,6 +460,18 @@ export const useGame = defineStore('game', () => {
         break;
       case 'combat-action':
         command = cmdCombatAction as unknown as Command<A>;
+        break;
+      case 'equip-skill':
+        command = cmdEquipSkill as unknown as Command<A>;
+        break;
+      case 'equip-shentong':
+        command = cmdEquipShentong as unknown as Command<A>;
+        break;
+      case 'prepare-break':
+        command = cmdPrepareBreak as unknown as Command<A>;
+        break;
+      case 'quench':
+        command = cmdQuench as unknown as Command<A>;
         break;
       default:
         error.value = `未知命令：${String(name)}`;

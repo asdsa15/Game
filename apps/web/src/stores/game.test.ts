@@ -128,6 +128,17 @@ describe('game store', () => {
     });
   });
 
+  it('弹窗使用的装备与破境准备命令保留对象参数', () => {
+    const game = useGame();
+    game.create({ name: '备战', rootEls: ['metal'] });
+    expect(game.dispatch('equip-skill', { id: 'zhiquan' })).toBe(true);
+    expect(game.dispatch('prepare-break', { kind: 'place', value: 'cave' })).toBe(true);
+    expect(game.commands.slice(-2)).toEqual([
+      { name: 'equip-skill', args: { id: 'zhiquan' } },
+      { name: 'prepare-break', args: { kind: 'place', value: 'cave' } },
+    ]);
+  });
+
   it('游客只写本地存档，不请求云端', async () => {
     vi.useFakeTimers();
     const game = useGame();

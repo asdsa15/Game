@@ -1,72 +1,61 @@
 # @wendao/api · 问道长生服务端
 
-账号、云存档、结局榜、内容版本。**第一批（P4a）已落地并通过 53 项测试**，第 6 节列出还没做的。
+账号、云存档与结局重放。**P4a/P4b 已落地，当前 62 项测试全绿**。
 
-```
-Fastify 5 + TypeScript  →  PostgreSQL 16
-                          (Redis 暂不引入，理由见 §5)
-运行时：Node 22（原生跑 .ts，无构建产物）
+```text
+Fastify 5 + TypeScript + zod
+运行时：Node ≥22.18（原生跑 .ts，无构建产物）
+数据库：默认 PGlite（Postgres 编译为 WASM，进程内运行）
+备用：DB_DRIVER=postgres + DATABASE_URL（业务查询不变，未做生产部署验证）
 ```
 
 ---
 
 ## 一、快速开始
 
-### 用 Docker（推荐，库和 API 一起起）
+根目录执行：
 
 ```bash
-cd apps/api
-cp .env.example .env
-# 生成一个像样的密钥
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"  # 填进 .env 的 JWT_SECRET
-
-docker compose up -d --build
-curl -s localhost:8787/healthz
-```
-
-`db/001_init.sql` 已经挂到 Postgres 的 `docker-entrypoint-initdb.d`，首次启动自动建表。
-
-### 用本机 Postgres
-
-```bash
-cp .env.example .env          # 改 DATABASE_URL
 npm install
-npm run db:init               # 建表（可重复执行）
-npm run db:seed               # 造演示账号 demo@wendao.local / demo12345
-npm run dev                   # http://127.0.0.1:8787
+npm run dev          # 前端 5173 + API 8787；Vite 同源代理
+npm run db:seed      # 演示账号 demo@wendao.local / demo12345
+npm test             # 当前六工作区共 273 项，其中 api 62 项
+npm run verify       # lint / format / typecheck / 273 项测试 / 内容校验
+npm run build        # contracts/core + apps/web/dist
 ```
 
-### 测试
+只起服务端：
 
 ```bash
-npm test        # 53 项：账号/存档/结局/榜单/纯函数
-npm run typecheck
+npm run dev:api      # http://127.0.0.1:8787/healthz
+npm -w @wendao/api run db:init
+npm -w @wendao/api run db:seed
 ```
 
-测试库用 **PGlite**（真正的 Postgres 编译成 WASM，进程内运行）。
-不用 pg-mem：`jsonb`、表达式唯一索引、`for update`、`interval` 运算它都只支持一部分，
-用不完整的模拟库测出来的"通过"没有意义；PGlite 是同一个引擎，语义一致，且不需要 Docker。
+PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建表。`.env` 可选；`JWT_SECRET` 有开发默认值，`NODE_ENV=production` 时仍用默认值会拒绝启动。当前没有 Dockerfile / compose。
+
+测试库同样使用 **PGlite**，不用 pg-mem：`jsonb`、表达式唯一索引、`for update`、`interval` 都走真实 Postgres 语义，且不需要 Docker。
 
 ---
 
 ## 二、接口
 
-| 方法   | 路径                                   | 鉴权                | 说明                                    |
-| ------ | -------------------------------------- | ------------------- | --------------------------------------- |
-| GET    | `/healthz`                             | —                   | 探活（含数据库连通性）                  |
-| POST   | `/auth/register`                       | —                   | `{email, password, nickname}` → 201     |
-| POST   | `/auth/login`                          | —                   | `{email, password}`                     |
-| POST   | `/auth/refresh`                        | cookie              | 轮换 refresh，旧令牌立即作废            |
-| POST   | `/auth/logout`                         | cookie              | 撤销并清 cookie → 204                   |
-| GET    | `/me`                                  | Bearer              | 当前账号                                |
-| GET    | `/saves`                               | Bearer              | 槽位列表（只回 meta，不回 state）       |
-| GET    | `/saves/:slot`                         | Bearer              | 单档（含 state）                        |
-| PUT    | `/saves/:slot`                         | Bearer + `If-Match` | 只收 `wendao-save` v2；版本冲突 409     |
-| POST   | `/saves/:slot/import`                  | Bearer              | 旧档导入（`wxcs3-save` 信封或裸 state） |
-| DELETE | `/saves/:slot`                         | Bearer              | 删档                                    |
-| POST   | `/runs`                                | Bearer              | 上报一次结局，分数由服务端算            |
-| GET    | `/runs/mine`                           | Bearer              | 自己的历史（最近 20 条）                |
-| GET    | `/leaderboard?board=score\|realm\|age` | —                   | 榜单，每人只取最好那条                  |
+| 方法   | 路径                                   | 鉴权   | 说明                                   |
+| ------ | -------------------------------------- | ------ | -------------------------------------- |
+| GET    | `/healthz`                             | —      | 探活（含数据库连通性）                 |
+| POST   | `/auth/register`                       | —      | `{email,password,nickname}` → 201      |
+| POST   | `/auth/login`                          | —      | `{email,password}`                     |
+| POST   | `/auth/refresh`                        | cookie | 轮换 refresh，旧令牌立即作废           |
+| POST   | `/auth/logout`                         | cookie | 撤销并清 cookie → 204                  |
+| GET    | `/me`                                  | Bearer | 当前账号                               |
+| GET    | `/saves`                               | Bearer | 槽位列表（只回 meta，不回 state）      |
+| GET    | `/saves/:slot`                         | Bearer | 单档（含 state）                       |
+| PUT    | `/saves/:slot`                         | Bearer | 只收 `wendao-save` v2；可带 `If-Match` |
+| POST   | `/saves/:slot/import`                  | Bearer | 旧档导入，强制覆盖目标槽               |
+| DELETE | `/saves/:slot`                         | Bearer | 删档 → 204                             |
+| POST   | `/runs`                                | Bearer | 带命令链上报结局，服务端重放后计分     |
+| GET    | `/runs/mine`                           | Bearer | 自己的历史（最近 20 条）与总数         |
+| GET    | `/leaderboard?board=score\|realm\|age` | —      | **仅 verified 记录**，每人只取最好一条 |
 
 错误统一为：
 
@@ -80,85 +69,91 @@ npm run typecheck
 }
 ```
 
-前端只认 `code`，不认 `message`（消息会改，code 不会）。
+前端只认 `code`，不认 `message`。
 
 ---
 
-## 三、云存档的三条约定
+## 三、云存档与版本冲突
 
-1. **服务端不解析游戏状态**。`state` 存 `jsonb`，服务端只校验信封（format / version / seed / savedAt）与体积。
-   规则内核（`packages/core`）还没定稿，此刻强校验 210 个字段，等于每加一个玩法就改一次服务端。
-2. **并发用版本号**。`PUT` 带 `If-Match: <version>`，不一致返回 409 并把当前版本号回给客户端，
-   由玩家决定"覆盖"还是"另存"——而不是服务端替他选。
-3. **旧档显式迁移**。旧版靠"字段已兜底"容忍未知版本，结果是玩家以为存上了、其实读不回来。
-   现在 `POST /saves/:slot/import` 收旧信封，规整成 v2 并回报 `migratedFrom`；认不出来就 400。
+1. **信封与状态分离**。`PUT` 只收 `wendao-save` v2，校验 `format/version/contentVersion/savedAt/seed/state` 与体积；`state` 仍存 `jsonb`，不做 210 个游戏字段的强耦合校验。
+2. **乐观锁**。更新时推荐带 `If-Match: "<version>"`；事务内 `for update`，版本不符返回 **409 `SAVE_CONFLICT`**，`details.currentVersion` 回传服务器版本。新建为 version 1，每次更新 +1。
+3. **无 `If-Match` 是显式强制覆盖**。服务端无法判断调用方是否见过当前版本，因此更新时跳过版本比较；新前端正常同步总会带已知版本。要避免误覆盖，必须走 `If-Match`。
+4. **旧档导入走 `/import`**。收 `wxcs3-save` 信封或裸 state，规整为 v2 并返回 `migratedFrom`；认不出返回 400。导入语义就是替换目标槽，不受 `If-Match` 保护，也不自动备份旧槽。
+5. **前端冲突策略**。`apps/web` 本地自动保存，登录后 800ms 防抖同步云槽 0；启动发现本地与云端不同会保留双方并显示冲突，由玩家选择“读取云端”或“明确覆盖”，不会静默覆盖。
 
-导入示例：
+---
 
-```bash
-curl -s -X POST localhost:8787/saves/1/import \
-  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  --data-binary @旧存档.json
-# → { "slot":1, "version":1, "migratedFrom":"legacy/10.2", "meta":{"dao":"陈玄","realm":3} }
+## 四、结局重放与 verified-only 榜单
+
+`POST /runs` 请求体：
+
+```json
+{
+  "seed": "0123456789abcdef",
+  "ending": "fall",
+  "realm": 0,
+  "age": 60,
+  "commands": [
+    { "name": "create", "args": { "name": "青玄" } },
+    { "name": "start" },
+    { "name": "advance-xun", "args": { "n": 1 } }
+  ]
+}
 ```
 
+实际提交必须是一整段能走到 `phase='over'` 的命令链；请求体**不收 score**。
+
+- `src/lib/replay.ts` 从 `createGame` 开始，以固定时钟 `0` 和当前内容包逐条执行白名单命令。
+- 最多 **5000 条**命令；参数必须为受限 JSON（深度、节点数、字符串与总字节均有上限），未知命令或非法参数返回 400。
+- 重放结束必须为 `over`，否则 400 `REPLAY_NOT_FINISHED`；提交的结局/境界/寿元与重放摘要任一不符，返回 **409 `REPLAY_MISMATCH`**，不写历史或榜单。
+- 通过后才写入 `verified=true`、服务端分数、`replayHash` 与 `contentVersion`。`/runs/mine` 返回重放信息。
+- 榜单 SQL 强制 `where r.verified = true`，未验证的历史数据不会上榜；每人只取最好一条，同分先到先得。
+
+**边界**：白名单覆盖 create/start/过旬/修炼/破境准备/淬体/装备术法神通/世界动作/战斗等当前已迁移命令，不代表旧版 195 个 ACT 都可直接重放。接口限流为 10 次/分钟；未引 Redis。
+
 ---
 
-## 四、账号与令牌
+## 五、账号与令牌
 
 |        | access token | refresh token                                   |
 | ------ | ------------ | ----------------------------------------------- |
 | 形态   | JWT HS256    | 32 字节随机串                                   |
 | 有效期 | 15 分钟      | 30 天                                           |
 | 存放   | 前端内存     | httpOnly cookie（`Path=/auth`, `SameSite=Lax`） |
-| 可撤销 | 否           | 是（库里存 sha256，可轮换、可全端撤销）         |
+| 可撤销 | 否           | 是（库存 sha256，可轮换、可全端撤销）           |
 
-不用"长效 JWT"是刻意的：JWT 签出去就撤不回来，登出等于没登出。
-口令散列用标准库 `scrypt`（RFC 7914），不引 argon2——后者要原生编译，CI 上装不上就整条链路卡死。
-
----
-
-## 五、两处刻意的"不"
-
-**不引 ORM。** 全服务查询不到 20 条，都是一表一句；schema 就是 `db/001_init.sql`，评审一眼看完。
-表超过 15 张或需要回滚脚本时再引迁移框架，那时才划算。
-
-**不引 Redis。** 榜单直接走 PostgreSQL：单机文字游戏榜单读 QPS 极低，`runs` 上的复合索引足够。
-多引一个 Redis 只是多一份运维和一致性负担。切换点写在 `src/routes/leaderboard.ts` 注释里：
-reads > 50 QPS 或 runs > 500 万行时改 Redis zset。
-
-**防作弊现状。** `POST /runs` 不收客户端分数，服务端按 `lib/score.ts` 的公式算（境界×1000 + 寿元×10 + 结局档次），
-客户端改分无效。但这只是"改分无用"，还不是"过程可信"——完整做法是用 `{seed, commands}` 重放一遍，
-等 `packages/core` 落地后替换，那时 `verified` 才会置 true。新增结局必须先在 `ENDING_BONUS` 登记档次，否则接口会 400。
+口令散列用标准库 `scrypt`（RFC 7914）；损坏散列先验参数范围，再返回鉴权失败，不抛 500。开发前端必须走 Vite 同源代理，避免 `localhost:5173 → 127.0.0.1:8787` 的跨站 cookie 问题。
 
 ---
 
-## 六、还没做（按方案排期）
+## 六、还没做
 
 | 项                                                | 批次 |
 | ------------------------------------------------- | ---- |
-| 用 core 重放校验结局（`verified` 置 true）        | P4b  |
+| 新前端 43 类弹窗、12 条黄金路径、三尺寸与真机验收 | P3b  |
 | 内容版本下发 `/content/version` `/content/:table` | P5   |
-| 运营后台的表编辑、diff、灰度发布                  | P5   |
+| 运营后台表编辑、diff、灰度发布                    | P5   |
 | Sentry、结构化审计日志、备份演练                  | P6   |
-| 限流上 Redis（多实例部署时）                      | P6   |
+| 多实例限流上 Redis、生产部署与旧版切流            | P6   |
 
 ---
 
 ## 七、目录
 
-```
+```text
 apps/api/
 ├─ db/001_init.sql        建表（可重复执行）
 ├─ scripts/db-init.ts     建表命令
 ├─ scripts/db-seed.ts     演示数据
 ├─ src/
 │  ├─ env.ts              配置唯一真源（zod 启动即校验）
-│  ├─ db.ts               查询/事务唯一入口
+│  ├─ db.ts               Postgres 查询/事务入口
+│  ├─ db-pglite.ts        PGlite 适配器
+│  ├─ open-db.ts          按 DB_DRIVER 选择数据库
 │  ├─ app.ts              组装 Fastify（可注入 db，便于测试）
 │  ├─ server.ts           启动与优雅关闭
-│  ├─ lib/{password,tokens,save,score,errors}.ts
+│  ├─ lib/{password,tokens,save,score,errors,replay}.ts
 │  ├─ repo/{users,refresh,saves,runs}.ts
 │  └─ routes/{health,auth,saves,runs,leaderboard}.ts
-└─ test/{helpers,auth,saves,runs,leaderboard,unit}.test.ts
+└─ test/{helpers,auth,saves,runs,replay,leaderboard,unit}.test.ts
 ```
