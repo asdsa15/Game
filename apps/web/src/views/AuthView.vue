@@ -18,9 +18,10 @@ function switchMode(): void {
 }
 
 async function submit(): Promise<void> {
-  const ok = mode.value === 'login'
-    ? await session.login(form.email, form.password)
-    : await session.register(form.email, form.password, form.nickname);
+  const ok =
+    mode.value === 'login'
+      ? await session.login(form.email, form.password)
+      : await session.register(form.email, form.password, form.nickname);
   if (ok) await router.replace({ name: 'home' });
 }
 </script>
@@ -29,6 +30,7 @@ async function submit(): Promise<void> {
   <div class="auth">
     <section class="scroll">
       <h1>问道长生</h1>
+      <RouterLink class="btn" to="/play">直接开始 · 离线可玩</RouterLink>
       <p class="verse">山中无历日，坐忘不知年。<br />炉火冷成雪，蒲团凹旧痕。</p>
       <p class="note">
         这是本地跑的服务：账号存在 <code>apps/api/data/pg</code>，不联网。<br />
@@ -49,21 +51,40 @@ async function submit(): Promise<void> {
       <div class="panel-body">
         <div v-if="mode === 'register'" class="field">
           <label for="nickname">道号</label>
-          <input id="nickname" v-model.trim="form.nickname" autocomplete="nickname" placeholder="两到八字" />
+          <input
+            id="nickname"
+            v-model.trim="form.nickname"
+            autocomplete="nickname"
+            placeholder="两到八字"
+          />
         </div>
         <div class="field">
           <label for="email">邮箱</label>
-          <input id="email" v-model.trim="form.email" type="email" autocomplete="username" placeholder="you@local" />
+          <input
+            id="email"
+            v-model.trim="form.email"
+            type="email"
+            autocomplete="username"
+            placeholder="you@local"
+          />
         </div>
         <div class="field">
           <label for="password">口令</label>
-          <input id="password" v-model="form.password" type="password" autocomplete="current-password" placeholder="至少八位" />
+          <input
+            id="password"
+            v-model="form.password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="至少八位"
+          />
         </div>
 
         <p v-if="session.error" class="err">{{ session.error }}</p>
 
         <div class="actions">
-          <button class="btn" type="submit" :disabled="session.busy">{{ session.busy ? '……' : action }}</button>
+          <button class="btn" type="submit" :disabled="session.busy">
+            {{ session.busy ? '……' : action }}
+          </button>
           <button class="btn ghost" type="button" @click="switchMode">
             {{ mode === 'login' ? '还没有牒文' : '已有牒文' }}
           </button>
@@ -95,15 +116,42 @@ async function submit(): Promise<void> {
   color: var(--jade-deep);
   letter-spacing: 2px;
 }
-.note { color: var(--muted); font-size: 13px; }
-.facts { margin: 16px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
-.facts li { margin: 4px 0; }
-.card { align-self: center; }
-.actions { display: flex; gap: 10px; margin-top: 16px; }
-.actions .btn { flex: 1; }
+.note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.facts {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.facts li {
+  margin: 4px 0;
+}
+.card {
+  align-self: center;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.actions .btn {
+  flex: 1;
+}
 @media (max-width: 860px) {
-  .auth { grid-template-columns: 1fr; gap: 22px; padding: 16px 0 0; }
-  .scroll h1 { font-size: 26px; letter-spacing: 6px; }
-  .facts { display: none; }
+  .auth {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 16px 0 0;
+  }
+  .scroll h1 {
+    font-size: 26px;
+    letter-spacing: 6px;
+  }
+  .facts {
+    display: none;
+  }
 }
 </style>

@@ -21,6 +21,8 @@ export async function openDatabase(config: Config): Promise<OpenedDb> {
     db: makeDb(pool as unknown as Connectable),
     driver: 'postgres',
     location: config.databaseUrl,
-    close: async () => { await pool.end(); },
+    close: async () => {
+      await pool.end();
+    },
   };
 }

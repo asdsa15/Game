@@ -38,7 +38,8 @@ export function makeTokens(secret: string, accessTtlSec: number) {
       if (typeof sub !== 'string' || typeof role !== 'string' || typeof nick !== 'string') {
         throw new Error('令牌载荷不完整');
       }
-      if (role !== 'player' && role !== 'editor' && role !== 'admin') throw new Error('令牌角色非法');
+      if (role !== 'player' && role !== 'editor' && role !== 'admin')
+        throw new Error('令牌角色非法');
       return { sub, role, nick };
     },
 

@@ -20,8 +20,7 @@ export const ENDINGS: EndingOption[] = [
   { id: 'fall', name: '陨落', kind: 'death' },
 ];
 
-export const endingName = (id: string): string =>
-  ENDINGS.find(e => e.id === id)?.name ?? id;
+export const endingName = (id: string): string => ENDINGS.find((e) => e.id === id)?.name ?? id;
 
 export const BOARD_LABEL: Record<string, string> = {
   score: '综合',

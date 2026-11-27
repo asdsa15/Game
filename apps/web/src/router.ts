@@ -5,8 +5,14 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/home' },
-    { path: '/login', name: 'auth', component: () => import('./views/AuthView.vue'), meta: { guest: true } },
+    {
+      path: '/login',
+      name: 'auth',
+      component: () => import('./views/AuthView.vue'),
+      meta: { guest: true },
+    },
     { path: '/home', name: 'home', component: () => import('./views/HomeView.vue') },
+    { path: '/play', name: 'play', component: () => import('./views/PlayView.vue'), meta: { public: true } },
     { path: '/:pathMatch(.*)*', redirect: '/home' },
   ],
 });
@@ -14,7 +20,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const s = useSession();
   if (!s.ready) await s.bootstrap();
-  if (!to.meta.guest && !s.user) return { name: 'auth' };
+  if (!to.meta.public && !to.meta.guest && !s.user) return { name: 'auth' };
   if (to.meta.guest && s.user) return { name: 'home' };
   return true;
 });

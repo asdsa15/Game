@@ -1,0 +1,41 @@
+{
+  "seed": 20261204,
+  "isolateWorld": false,
+  "state": {
+    "phase": "play",
+    "started": true,
+    "cultivation": "xian",
+    "root": "true_",
+    "rootEls": ["metal", "wood", "water"],
+    "body": "plain",
+    "gongfa": ["juqi"],
+    "daogong": "juqi",
+    "ownedGongfa": ["juqi"],
+    "xRealm": 1,
+    "xStage": 3,
+    "xiuwei": 100,
+    "age": 30,
+    "lifeMax": 200,
+    "hp": 100,
+    "hpMax": 100,
+    "mp": 100,
+    "mpMax": 100,
+    "stones": 1000,
+    "bag": {},
+    "bagMat": {},
+    "talismans": {},
+    "arts": [],
+    "disks": [],
+    "books": [],
+    "stats": { "qualify": 10, "insight": 10, "sense": 10, "speed": 10, "heart": 10, "fate": 10 },
+    "month": 1,
+    "year": 388,
+    "xun": 0,
+    "holdEvent": true
+  },
+  "commands": [
+    { "cmd": "do_enc", "args": ["fenChai", "split"] },
+    { "cmd": "do_enc", "args": ["yeKui", "dig"] },
+    { "cmd": "do_enc", "args": ["shiNiu", "find"] }
+  ]
+}

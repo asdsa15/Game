@@ -1,6 +1,8 @@
 import { CoreError } from '../errors.ts';
 import { isGameState, parseGameState, STATE_VERSION, type GameState } from '../state/types.ts';
 import { m001FromLegacy } from './001_from_legacy.ts';
+import { m002Cultivate } from './002_cultivate.ts';
+import { m003Domains } from './003_domains.ts';
 
 /**
  * 迁移链。
@@ -32,7 +34,7 @@ export interface Migration {
   up: (input: Record<string, unknown>, ctx: MigrateContext) => Record<string, unknown>;
 }
 
-export const MIGRATIONS: readonly Migration[] = [m001FromLegacy];
+export const MIGRATIONS: readonly Migration[] = [m001FromLegacy, m002Cultivate, m003Domains];
 
 function versionOf(input: unknown): number {
   if (input && typeof input === 'object') {
@@ -45,7 +47,7 @@ function versionOf(input: unknown): number {
 
 /** 把任意历史形态的 state 爬到当前版本，并在出口做一次完整校验。 */
 export function migrateState(input: unknown, ctx: MigrateContext): GameState {
-  if (isGameState(input)) return input;
+  if (isGameState(input) && input.meta.stateVersion === STATE_VERSION) return input;
 
   let current = input as Record<string, unknown>;
   let version = versionOf(input);

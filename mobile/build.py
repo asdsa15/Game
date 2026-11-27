@@ -40,6 +40,9 @@ ICONS_TAG = '<script src="wxcs3-icons.js"></script>'
 # 注入顺序＝文件名排序，所以需要「先加载」的用 10-、20- 前缀，
 # 不必改 HTML、也不必改这个脚本。
 EXT_GLOB = 'wxcs3-ext-*.js'
+# 模板文件只作开发参考（示范接缝写法），不进生产包：
+# 2026-11-26 审查发现它被通配收进 dist，线上因此多出一个 do;hello 演示动作。
+EXT_EXCLUDE = ('wxcs3-ext-demo.js',)
 
 
 def read(p: Path) -> str:
@@ -101,6 +104,8 @@ def main() -> None:
     # trib 依赖它）；HTML 里的同名 <script src> 标签只在开发态用，
     # 构建时剥掉，统一由下面的注入点内联一份，避免双份执行。
     ext_files = sorted(SRC.glob(EXT_GLOB))
+    ext_skipped = [p.name for p in ext_files if p.name in EXT_EXCLUDE]
+    ext_files = [p for p in ext_files if p.name not in EXT_EXCLUDE]
     ext_scripts = [(p.name, p.read_text(encoding='utf-8')) for p in ext_files]
     for name, code in ext_scripts:
         if '</script' in code.lower():
@@ -191,11 +196,15 @@ def main() -> None:
     shutil.copytree(ROOT / 'icons', icons_dst)
 
     size = len(html.encode('utf-8')) / 1024
+    save_ver = re.search(r"SAVE_VER\s*=\s*'([^']+)'", read(RULES_SRC))
     print(f'构建完成：dist/')
     print(f'  index.html        {size:7.1f} KB   （单文件，双击即玩）')
     print(f'  manifest.webmanifest')
     print(f'  sw.js')
     print(f'  icons/            4 个尺寸')
+    print(f'  扩展模块          {len(ext_scripts)} 个已内联'
+          + (f'；模板 {", ".join(ext_skipped)} 已排除' if ext_skipped else ''))
+    print(f'  存档版本          SAVE_VER={save_ver.group(1) if save_ver else "?"}')
     print()
     print('本地预览： python -m http.server 8000 --directory dist')
     print('手机访问： 与电脑同 Wi-Fi，打开 http://<电脑局域网IP>:8000')

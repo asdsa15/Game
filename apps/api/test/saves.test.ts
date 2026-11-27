@@ -8,10 +8,17 @@ beforeAll(async () => {
   ctx = await makeTestCtx();
   token = (await registerUser(ctx, 'save@example.com', '存档')).access;
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 const put = (slot: number, body: unknown, headers: Record<string, string> = {}, t = token) =>
-  ctx.app.inject({ method: 'PUT', url: `/saves/${slot}`, payload: body as object, headers: { ...auth(t), ...headers } });
+  ctx.app.inject({
+    method: 'PUT',
+    url: `/saves/${slot}`,
+    payload: body as object,
+    headers: { ...auth(t), ...headers },
+  });
 
 describe('云存档', () => {
   it('首次写入：201，version 1', async () => {
@@ -57,7 +64,12 @@ describe('云存档', () => {
   });
 
   it('PUT 只收 v2 信封：旧信封被拒', async () => {
-    const legacy = { format: 'wxcs3-save', version: '10.2', savedAt: 1, state: { seed: 1, xRealm: 0 } };
+    const legacy = {
+      format: 'wxcs3-save',
+      version: '10.2',
+      savedAt: 1,
+      state: { seed: 1, xRealm: 0 },
+    };
     const res = await put(2, legacy);
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ error: { code: 'VALIDATION' } });
@@ -71,11 +83,18 @@ describe('云存档', () => {
       state: { seed: 987654, xRealm: 3, dao: '陈玄', age: 41, turn: 120, cultivation: 'xian' },
     };
     const res = await ctx.app.inject({
-      method: 'POST', url: '/saves/3/import', payload: legacy, headers: auth(token),
+      method: 'POST',
+      url: '/saves/3/import',
+      payload: legacy,
+      headers: auth(token),
     });
     expect(res.statusCode).toBe(201);
     const body = res.json() as Record<string, unknown>;
-    expect(body).toMatchObject({ slot: 3, migratedFrom: 'legacy/10.2', meta: { dao: '陈玄', realm: 3, age: 41 } });
+    expect(body).toMatchObject({
+      slot: 3,
+      migratedFrom: 'legacy/10.2',
+      meta: { dao: '陈玄', realm: 3, age: 41 },
+    });
 
     const back = await ctx.app.inject({ method: 'GET', url: '/saves/3', headers: auth(token) });
     const save = back.json() as Record<string, unknown>;
@@ -84,7 +103,8 @@ describe('云存档', () => {
 
   it('导入裸 state 也认', async () => {
     const res = await ctx.app.inject({
-      method: 'POST', url: '/saves/4/import',
+      method: 'POST',
+      url: '/saves/4/import',
       payload: { seed: 42, xRealm: 2, dao: '散人' },
       headers: auth(token),
     });
@@ -94,7 +114,10 @@ describe('云存档', () => {
 
   it('认不出的东西：400，不静默兜底', async () => {
     const res = await ctx.app.inject({
-      method: 'POST', url: '/saves/5/import', payload: { hello: 'world' }, headers: auth(token),
+      method: 'POST',
+      url: '/saves/5/import',
+      payload: { hello: 'world' },
+      headers: auth(token),
     });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ error: { code: 'SAVE_UNRECOGNIZED' } });

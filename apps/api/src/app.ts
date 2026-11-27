@@ -14,9 +14,10 @@ import { registerLeaderboardRoutes } from './routes/leaderboard.ts';
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: deps.config.nodeEnv === 'test'
-      ? false
-      : { level: deps.config.nodeEnv === 'production' ? 'info' : 'debug' },
+    logger:
+      deps.config.nodeEnv === 'test'
+        ? false
+        : { level: deps.config.nodeEnv === 'production' ? 'info' : 'debug' },
     bodyLimit: deps.config.bodyLimit,
     trustProxy: true,
   });
@@ -45,7 +46,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
         error: {
           code: 'VALIDATION',
           message: '参数不合法',
-          details: err.issues.map(i => ({ path: i.path.join('.'), message: i.message })),
+          details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
         },
       });
     }
@@ -54,15 +55,22 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     const status = fastifyErr.statusCode ?? 500;
     if (status >= 400 && status < 500) {
       return reply.code(status).send({
-        error: { code: fastifyErr.code ?? 'BAD_REQUEST', message: fastifyErr.message ?? '请求不合法' },
+        error: {
+          code: fastifyErr.code ?? 'BAD_REQUEST',
+          message: fastifyErr.message ?? '请求不合法',
+        },
       });
     }
     req.log.error({ err }, 'unhandled error');
-    return reply.code(500).send({ error: { code: 'INTERNAL', message: '服务器开小差了，请稍后再试' } });
+    return reply
+      .code(500)
+      .send({ error: { code: 'INTERNAL', message: '服务器开小差了，请稍后再试' } });
   });
 
   app.setNotFoundHandler((req, reply) => {
-    reply.code(404).send({ error: { code: 'NO_ROUTE', message: `没有这个接口：${req.method} ${req.url}` } });
+    reply
+      .code(404)
+      .send({ error: { code: 'NO_ROUTE', message: `没有这个接口：${req.method} ${req.url}` } });
   });
 
   registerHealthRoutes(app, deps);

@@ -1,0 +1,358 @@
+import type { CombatState, EffectState, FoeState } from '../state/combat.ts';
+import type { CmdCtx } from '../engine/ctx.ts';
+import { requireCultivate } from '../state/cultivate.ts';
+import { table } from './cultivate.ts';
+import {
+  artBonus,
+  computePower,
+  deflect,
+  fateMul,
+  gapMul,
+  hpRatio,
+  n,
+  rec,
+  shentongSpec,
+  talBuffMul,
+  type Row,
+  type SkillSpec,
+} from './combat-model.ts';
+
+export interface GapInput {
+  gap: number;
+  diff: number;
+  gapCut: number;
+}
+export function calcGap(input: GapInput): { gap: number; mult: number } {
+  const gap = Math.max(0, input.gap - input.gapCut);
+  let mult = gapMul(gap).out;
+  if (input.diff >= 2) mult = Math.min(mult, 0.75);
+  else if (input.diff <= -2) mult = 1.3;
+  return { gap, mult };
+}
+
+export interface ComboInput {
+  name: string;
+  kind: string;
+  combat: CombatState;
+  hpRatio: number;
+  prevRound?: number;
+  round: number;
+  lastGuardRound?: number;
+}
+export function resolveCombo(rows: Row[], input: ComboInput): Row | null {
+  const c = input.combat;
+  for (const row of rows) {
+    const prevOk =
+      (row.prev ? row.prev === c.prevSkillName : row.prevKind === input.kind) &&
+      input.round - n(input.prevRound ?? c.prevSkillRound, -9) <= 1;
+    const curOk = row.cur ? row.cur === input.name : row.curKind === input.kind;
+    if (!prevOk || !curOk) continue;
+    const cond = row.cond;
+    const ok =
+      cond === 'foeBurn'
+        ? n(c.foeBurn) > 0
+        : cond === 'foeWeaken'
+          ? n(c.foeWeaken) > 0
+          : cond === 'foeShred'
+            ? n(c.foeShred) > 0
+            : cond === 'foeCalm'
+              ? n(c.foeCalm) > 0
+              : cond === 'hpHigh'
+                ? input.hpRatio > 0.7
+                : cond === 'hpLow'
+                  ? input.hpRatio < 0.5
+                  : cond === 'wasGuard'
+                    ? input.round - n(input.lastGuardRound ?? c.lastGuardRound, -9) === 1
+                    : cond === 'seq';
+    if (ok) return row;
+  }
+  return null;
+}
+
+export interface ShiInput {
+  layers: number;
+  foeMax: number;
+  mult: number;
+  shred: number;
+  shredV: number;
+  guard: number;
+  buff: number;
+}
+export function resolveShi(input: ShiInput): { damage: number; guardConsumed: number } {
+  let damage = Math.round(input.foeMax * 0.18 * input.layers * input.mult * input.buff);
+  if (input.shred > 0) damage = Math.round(damage * (1 + input.shredV));
+  if (input.guard > 0) damage = Math.round(damage * (1 - input.guard));
+  return { damage, guardConsumed: input.guard };
+}
+
+export interface TalismanInput {
+  id: string;
+  ratio: number;
+  foeMax: number;
+  mult: number;
+  fate: number;
+  buff: number;
+  realmMul: number;
+  shred: number;
+  shredV: number;
+  guard: number;
+  burn: number;
+}
+export interface TalismanResult {
+  damage: number;
+  guardConsumed: number;
+  burnConsumed: number;
+  note: string;
+  effect: EffectState | null;
+  kind: string;
+  escape: boolean;
+  interrupt: boolean;
+  detonate: number;
+}
+export function resolveTalisman(row: Row, input: TalismanInput): TalismanResult {
+  const kind = String(row.kind ?? '');
+  const effect = rec(row.effect) as EffectState | null;
+  const base: TalismanResult = {
+    damage: 0,
+    guardConsumed: 0,
+    burnConsumed: 0,
+    note: '',
+    effect,
+    kind,
+    escape: kind === 'escape',
+    interrupt: false,
+    detonate: 0,
+  };
+  if (kind === 'atk') {
+    let damage = Math.round(
+      input.foeMax *
+        Math.max(0.12, 0.3 * input.ratio) *
+        n(row.v, 1) *
+        input.mult *
+        input.fate *
+        input.buff *
+        input.realmMul,
+    );
+    if (input.shred > 0) damage = Math.round(damage * (1 + input.shredV));
+    if (input.guard > 0) damage = Math.round(damage * (1 - input.guard));
+    let detonate = 0;
+    if (row.el === 'thunder' && input.burn > 0) {
+      detonate = effect?.type === 'detonate' ? 1.5 : 1;
+      damage += Math.max(1, Math.round(input.foeMax * 0.05 * input.burn * detonate));
+    }
+    return {
+      ...base,
+      damage,
+      guardConsumed: input.guard,
+      burnConsumed: input.burn > 0 ? 1 : 0,
+      detonate,
+      interrupt: effect?.type === 'interrupt',
+      note: `贴「${row.name}」`,
+    };
+  }
+  return base;
+}
+
+export interface DamageInput {
+  ratio: number;
+  foeMax: number;
+  base: number;
+  mult: number;
+  ke: number;
+  atk: number;
+  fate: number;
+  buff: number;
+  pre: number;
+  deflect: number;
+  observed: boolean;
+  shred: number;
+  shredV: number;
+  guard: number;
+  variance: number;
+}
+export function resolveDamage(input: DamageInput): number {
+  let raw =
+    input.foeMax *
+    input.base *
+    input.ratio *
+    input.mult *
+    input.ke *
+    (1 + input.atk) *
+    input.fate *
+    input.buff *
+    input.pre;
+  raw *= 1 - input.deflect;
+  if (input.observed) raw *= 1.6;
+  if (input.shred > 0) raw *= 1 + input.shredV;
+  if (input.guard > 0) raw *= 1 - input.guard;
+  return Math.round(raw * input.variance);
+}
+
+export interface AttackContext {
+  ctx: CmdCtx;
+  combat: CombatState;
+  foe: FoeState;
+  mult: number;
+  gap: number;
+  markBefore: boolean;
+  ratio: number;
+  ke: number;
+  hitBonus: number;
+  beast: number;
+  observed: boolean;
+}
+export interface AttackResult {
+  damage: number;
+  note: string;
+  skill?: SkillSpec;
+  combo?: Row | null;
+  extra?: string;
+  guardConsumed: number;
+  observed: boolean;
+}
+
+export function resolveAttack(input: AttackContext): AttackResult {
+  const { ctx, combat: c, foe } = input;
+  const common = {
+    ratio: input.ratio,
+    foeMax: foe.hpMax,
+    mult: input.mult,
+    ke: input.ke,
+    atk: artBonus(ctx, 'atk') + input.beast,
+    fate: fateMul(ctx, 'dmg'),
+    buff: talBuffMul(c),
+    deflect: input.observed
+      ? 0
+      : Math.min(0.55, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)),
+    observed: input.observed,
+    shred: n(c.foeShred),
+    shredV: n(c.foeShredV, 0.2),
+    guard: n(c.foeGuard),
+    pre: 1,
+    variance: 0.94 + ctx.rng.next() * 0.12,
+  };
+  return {
+    damage: resolveDamage({ ...common, base: 0.19 }),
+    note: '',
+    guardConsumed: n(c.foeGuard),
+    observed: false,
+  };
+}
+
+export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResult {
+  const { ctx, combat: c, foe } = input;
+  const effect = rec(skill.effects);
+  void effect;
+  const pre = 1;
+  const sure = skill.kind === 'thunder';
+  const defl =
+    sure || input.observed
+      ? 0
+      : Math.min(0.55, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)) *
+        (skill.kind === 'thunder' ? 0.5 : 1);
+  const cult = requireCultivate(ctx.s);
+  const body = table<Row[]>(ctx, 'BODIES').find((r) => r.id === cult.body) ?? {};
+  let bodyMul = 1;
+  if (skill.kind === 'fire') bodyMul = n(body.fire, 1);
+  if (body.keFloor) bodyMul *= 1.05;
+  const g = table<Row[]>(ctx, 'GONGFA').find((r) => r.id === rec(ctx.s.domains.cultivate).daogong);
+  const tiers: Record<string, number> = { huang: 1, xuan: 1.1, di: 1.22, tian: 1.36, xian: 1.55 };
+  const gongfaMul = 1 + (tiers[String(g?.tier)] ?? 1 - 1) * 0.5;
+  const combo = resolveCombo(table<Row[]>(ctx, 'COMBOS'), {
+    name: skill.name,
+    kind: skill.kind,
+    combat: c,
+    hpRatio: hpRatio(ctx),
+    round: n(c.round),
+  });
+  const fx = rec(combo?.fx);
+  let damage = resolveDamage({
+    ratio: input.ratio,
+    foeMax: foe.hpMax,
+    base: 0.21,
+    mult: input.mult,
+    ke: input.ke,
+    atk: artBonus(ctx, 'atk') + input.beast,
+    fate: fateMul(ctx, 'dmg') * (skill.kind === 'sword' ? fateMul(ctx, 'sword') : 1),
+    buff: talBuffMul(c),
+    pre: pre * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
+    deflect: defl,
+    observed: input.observed,
+    shred: n(c.foeShred),
+    shredV: n(c.foeShredV, 0.2),
+    guard: n(c.foeGuard),
+    variance: 0.94 + ctx.rng.next() * 0.12,
+  });
+  if (fx.deflZero) damage = Math.round(damage / Math.max(0.001, 1 - defl));
+  if (fx.burnBurst && n(c.foeBurn) > 0)
+    damage += Math.max(
+      1,
+      Math.round(foe.hpMax * 0.05 * n(c.foeBurn) * n(c.foeBurnMul) * n(fx.burnBurst)),
+    );
+  else if (skill.kind === 'thunder' && n(c.foeBurn) > 0)
+    damage += Math.max(1, Math.round(foe.hpMax * 0.05 * n(c.foeBurn)));
+  return {
+    damage,
+    note: combo ? `「${combo.name}」${combo.text}` : `「${skill.name}」`,
+    skill,
+    combo,
+    guardConsumed: n(c.foeGuard),
+    observed: false,
+  };
+}
+
+export function resolveShentong(input: AttackContext, name: string): AttackResult {
+  const { ctx, combat: c, foe } = input;
+  const sp = shentongSpec(ctx, name);
+  const stance = c.stance;
+  const pz = stance === 'pianzhi' ? 1.2 : 1;
+  const tier = rec(
+    table<Row[]>(ctx, 'GONGFA').find((r) => r.id === rec(ctx.s.domains.cultivate).daogong),
+  ).tier;
+  const tierMul =
+    ({ huang: 1, xuan: 1.1, di: 1.22, tian: 1.36, xian: 1.55 } as Record<string, number>)[
+      String(tier)
+    ] ?? 1;
+  const six = stance === 'sixiang' ? 1 + (tierMul - 1) * 0.5 : 1;
+  const damage = Math.round(
+    foe.hpMax *
+      Math.max(0.13, 0.26 * input.ratio) *
+      sp.mul *
+      n(sp.variantAdj, 1) *
+      pz *
+      six *
+      input.mult *
+      input.ke *
+      (1 + artBonus(ctx, 'atk')) *
+      fateMul(ctx, 'dmg') *
+      talBuffMul(c),
+  );
+  return { damage, note: `神通「${name}」`, guardConsumed: 0, observed: false };
+}
+
+export function resolveFavor(input: AttackContext, weight: number, power: number): number {
+  const ratio = Math.min(
+    2,
+    Math.max(
+      0.2,
+      Math.sqrt(Math.max(computePower(input.ctx) * 0.55, power) / Math.max(1, input.foe.power)),
+    ),
+  );
+  return Math.max(
+    1,
+    Math.round(
+      input.foe.hpMax *
+        Math.max(0.08, 0.15 * ratio) *
+        Math.max(1, weight) *
+        0.6 *
+        (1 - n(input.combat.foeGuard)),
+    ),
+  );
+}
+
+export function actionRows(ctx: CmdCtx): Row[] {
+  return table<Row[]>(ctx, 'SKILLS');
+}
+export function damageNote(note: string, damage: number): string {
+  return note ? `${note}；造成 ${damage}` : `造成 ${damage}`;
+}

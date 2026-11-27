@@ -17,7 +17,9 @@ export function pgliteAdapter(pg: PGlite): Connectable {
       const r = await pg.query(sql, params);
       return { rows: r.rows as unknown[], rowCount: r.affectedRows ?? r.rows.length };
     },
-    release() { /* 单连接，无需释放 */ },
+    release() {
+      /* 单连接，无需释放 */
+    },
   };
   return {
     query: (sql, params) => q.query(sql, params),
@@ -46,6 +48,8 @@ export async function openPglite(dir: string): Promise<OpenedDb> {
     db: makeDb(pgliteAdapter(pg)),
     driver: 'pglite',
     location: memory ? ':memory:' : dir,
-    close: async () => { await pg.close(); },
+    close: async () => {
+      await pg.close();
+    },
   };
 }

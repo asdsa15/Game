@@ -11,7 +11,10 @@ export interface RefreshRow {
 }
 
 export const refreshTokens = {
-  async issue(db: Db, input: { userId: string; tokenHash: string; ttlSec: number }): Promise<string> {
+  async issue(
+    db: Db,
+    input: { userId: string; tokenHash: string; ttlSec: number },
+  ): Promise<string> {
     const id = randomUUID();
     await db.query(
       `insert into refresh_tokens (id, user_id, token_hash, expires_at)

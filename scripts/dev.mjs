@@ -27,7 +27,7 @@ for (const job of jobs) {
   const pipe = (stream, isErr) => {
     let buf = '';
     stream.setEncoding('utf8');
-    stream.on('data', chunk => {
+    stream.on('data', (chunk) => {
       buf += chunk;
       const lines = buf.split('\n');
       buf = lines.pop() ?? '';
@@ -41,12 +41,12 @@ for (const job of jobs) {
   pipe(child.stdout, false);
   pipe(child.stderr, true);
 
-  child.on('error', err => {
+  child.on('error', (err) => {
     console.error(`${job.color}[${job.name}]${reset} 启动失败：${err.message}`);
     shutdown(1);
   });
 
-  child.on('exit', code => {
+  child.on('exit', (code) => {
     if (closing) return;
     if (code !== 0) {
       console.error(`${job.color}[${job.name}]${reset} 退出，代码 ${code}`);

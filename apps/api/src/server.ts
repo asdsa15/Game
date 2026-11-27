@@ -19,10 +19,12 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
   await app.listen({ host: config.host, port: config.port });
-  app.log.info(`问道长生服务端已启动 http://${config.host}:${config.port}　库：${opened.driver} @ ${opened.location}`);
+  app.log.info(
+    `问道长生服务端已启动 http://${config.host}:${config.port} · 库：${opened.driver} @ ${opened.location}`,
+  );
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('启动失败：', err instanceof Error ? err.message : err);
   process.exit(1);
 });

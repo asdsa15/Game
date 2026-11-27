@@ -8,6 +8,7 @@ import {
   hashState,
   importSave,
   migrateState,
+  toLegacyView,
   type GameState,
 } from '../src/index.ts';
 
@@ -33,7 +34,7 @@ const legacyState = {
 };
 
 describe('迁移链：旧档 → 新外壳', () => {
-  it('只搬外壳，旧字段整包留在 domains.legacy（一个字节都不丢）', () => {
+  it('v2 迁出修炼域，旧字段在投影中一个字节都不丢', () => {
     const { state } = importSave(
       { format: 'wxcs3-save', version: '10.2', savedAt: NOW, state: legacyState },
       { now: NOW },
@@ -45,7 +46,18 @@ describe('迁移链：旧档 → 新外壳', () => {
     expect(state.meta.phase).toBe('play');
     expect(state.meta.started).toBe(true);
     expect(state.meta.importedFrom).toBe('legacy/10.2');
-    expect(state.domains.legacy).toEqual(legacyState);
+    expect(state.meta.stateVersion).toBe(3);
+    expect(state.domains.cultivate).toMatchObject({
+      age: 42,
+      cultivation: 'xian',
+      xRealm: 3,
+      pillar: 0,
+    });
+    expect(state.domains.legacy).toEqual({});
+    expect(state.domains.meta).toMatchObject({ dao: '沈砚', hp: 90, hpMax: 320 });
+    expect(state.domains.economy).toMatchObject({ stones: 1200 });
+    const view = toLegacyView(state);
+    for (const [key, value] of Object.entries(legacyState)) expect(view[key]).toEqual(value);
   });
 
   it('随机数游标与旧版同源：整数 seed 直接当 mulberry32 状态', () => {
@@ -73,13 +85,15 @@ describe('迁移链：旧档 → 新外壳', () => {
     });
     expect(state.meta.seed).toBe('123456789'); // 状态里的种子更可信
     expect(envelope.seed).toBe('123456789');
-    expect(state.domains.legacy).toEqual(legacyState);
+    expect(state.domains.legacy).not.toHaveProperty('xRealm');
+    expect(toLegacyView(state)).toMatchObject(legacyState);
   });
 
   it('裸 state（早期手工导出）也认', () => {
     const { state, from } = importSave(legacyState);
     expect(from).toBe('legacy/bare');
-    expect(state.domains.legacy).toEqual(legacyState);
+    expect(state.domains.legacy).not.toHaveProperty('age');
+    expect(toLegacyView(state)).toMatchObject(legacyState);
   });
 
   it('认不出来就明确报错，不静默兜底', () => {
@@ -108,6 +122,25 @@ describe('迁移链：旧档 → 新外壳', () => {
     } catch (error) {
       expect((error as CoreError).code).toBe('SAVE_VERSION_UNSUPPORTED');
     }
+  });
+
+  it('完整的 v1 外壳会继续迁移到 v2，不会被结构校验提前短路', () => {
+    const { state: v2 } = importSave(
+      { format: 'wxcs3-save', version: '10.2', state: legacyState },
+      { now: NOW },
+    );
+    const v1: GameState = {
+      meta: { ...v2.meta, stateVersion: 1 },
+      domains: { legacy: toLegacyView(v2) },
+    };
+    const migrated = migrateState(v1, {
+      contentVersion: v1.meta.contentVersion,
+      savedAt: NOW,
+      from: 'v2',
+    });
+    expect(migrated.meta.stateVersion).toBe(3);
+    expect(migrated.domains.cultivate).toBeDefined();
+    expect(migrated.meta.rngState).toBe(v1.meta.rngState);
   });
 
   it('迁移是幂等的：已经是当前版本的档原样返回', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   apply,
   cmdAdvanceXun,
+  cmdCreate,
   cmdLog,
   cmdSetFlag,
   cmdStart,
@@ -38,6 +39,54 @@ describe('createGame', () => {
 
   it('拒收空种子', () => {
     expect(() => createGame({ seed: '  ', contentVersion: '0.1.0' })).toThrow(/seed/);
+  });
+});
+
+describe('cmdCreate', () => {
+  it('写入修炼域与开局共享字段，但仍保持 create 阶段', () => {
+    const { state, events } = apply(fresh(), cmdCreate, {
+      name: '青云子',
+      age: 18,
+      cultivation: 'xian',
+      root: 'heaven',
+      rootEls: ['metal', 'water'],
+      body: 'trained',
+      gongfa: 'juqi',
+    });
+    expect(state.meta.phase).toBe('create');
+    expect(state.meta.started).toBe(false);
+    expect(state.domains.cultivate).toMatchObject({
+      age: 18,
+      cultivation: 'xian',
+      root: 'heaven',
+      rootEls: ['metal', 'water'],
+      body: 'trained',
+      gongfa: ['juqi'],
+      daogong: 'juqi',
+    });
+    expect(state.domains.meta).toMatchObject({
+      name: '青云子',
+      stats: { qualify: 8, insight: 8, sense: 8, speed: 8, heart: 8, fate: 8 },
+      hp: 100,
+    });
+    expect(state.domains.economy).toMatchObject({ stones: 200, lingqi: 1 });
+    expect(events).toEqual([{ type: 'notice', text: '道号已定：青云子' }]);
+  });
+
+  it('默认道号与年龄可用，非法年龄被拒', () => {
+    const { state } = apply(fresh(), cmdCreate);
+    expect(state.domains.cultivate).toMatchObject({ age: 16, cultivation: 'xian' });
+    expect(state.domains.meta).toMatchObject({ name: '无名' });
+    expect(() => apply(fresh(), cmdCreate, { age: 15 })).toThrow(/16~60/);
+  });
+
+  it('创角后 start 再写纪事，链路可复现', () => {
+    const run = () => {
+      const created = apply(fresh(), cmdCreate, { name: '长生', cultivation: 'xian' }).state;
+      const started = apply(created, cmdStart).state;
+      return apply(started, cmdLog, { text: '入道。', cat: 'story' }).state;
+    };
+    expect(hashState(run())).toBe(hashState(run()));
   });
 });
 
@@ -124,11 +173,15 @@ describe('命令与事件流', () => {
     expect(state.meta.year).toBe(base.meta.year + 1);
   });
 
-  it('cmdLog 只发事件、不改状态（规则层不知道有没有 UI）', () => {
+  it('cmdLog 发事件并写入统一纪事流', () => {
     const s0 = fresh();
     const { state, events } = apply(s0, cmdLog, { text: '进山采药一趟。', cat: 'craft' });
     expect(events).toEqual([{ type: 'log', text: '进山采药一趟。', cat: 'craft', cls: '' }]);
-    expect(hashState(state)).toBe(hashState(s0));
+    expect(state.domains.meta).toMatchObject({
+      logSeq: 1,
+      log: [{ txt: '进山采药一趟。', cat: 'craft', seq: 1 }],
+    });
+    expect(hashState(state)).not.toBe(hashState(s0));
   });
 
   it('cmdSetFlag 写进 domains.flags 并回吐事件', () => {

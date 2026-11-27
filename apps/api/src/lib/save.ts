@@ -41,7 +41,8 @@ interface MigrateResult {
 export function pickMeta(state: Record<string, unknown>): Record<string, unknown> {
   const n = (v: unknown): number | undefined =>
     typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : undefined;
-  const s = (v: unknown): string | undefined => (typeof v === 'string' && v ? v.slice(0, 64) : undefined);
+  const s = (v: unknown): string | undefined =>
+    typeof v === 'string' && v ? v.slice(0, 64) : undefined;
 
   const meta: Record<string, unknown> = {};
   const dao = s(state.dao) ?? s(state.name);
@@ -76,9 +77,10 @@ export function normalizeSave(raw: unknown): MigrateResult {
     const l = asLegacy.data;
     const ver = String(l.version);
     const seedRaw = l.state.seed;
-    const seed = typeof seedRaw === 'number' || typeof seedRaw === 'string'
-      ? String(seedRaw)
-      : `legacy:${ver}`;                 // 极老存档不存种子，用版本号派生，保证可读档但不承诺可复现
+    const seed =
+      typeof seedRaw === 'number' || typeof seedRaw === 'string'
+        ? String(seedRaw)
+        : `legacy:${ver}`; // 极老存档不存种子，用版本号派生，保证可读档但不承诺可复现
     return {
       save: {
         format: SAVE_V2,
@@ -112,7 +114,10 @@ export function normalizeSave(raw: unknown): MigrateResult {
     }
   }
 
-  throw badRequest('SAVE_UNRECOGNIZED', '存档格式无法识别：需要 wendao-save v2 或旧版 wxcs3-save 信封');
+  throw badRequest(
+    'SAVE_UNRECOGNIZED',
+    '存档格式无法识别：需要 wendao-save v2 或旧版 wxcs3-save 信封',
+  );
 }
 
 export function isMissingSeed(save: SaveV2): boolean {

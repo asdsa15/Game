@@ -1,0 +1,14 @@
+{
+  "fixture": "ending",
+  "seed": 20261205,
+  "frames": [
+    {
+      "step": 1,
+      "cmd": "do_zhenjun",
+      "args": [],
+      "stateHash": "25917edf17de6691",
+      "rngState": 20261205,
+      "logTail": ["功德圆满，你成了世尊。"]
+    }
+  ]
+}

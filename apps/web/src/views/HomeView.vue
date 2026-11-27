@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { api, ApiError, type Board, type BoardEntry, type RunRecord, type SaveSummary } from '../api';
+import {
+  api,
+  ApiError,
+  type Board,
+  type BoardEntry,
+  type RunRecord,
+  type SaveSummary,
+} from '../api';
 import { useSession } from '../stores/session';
-import { BOARD_LABEL, ENDINGS, endingName } from '../endings';
+import { CLOUD_SLOT, useGame } from '../stores/game';
+import { BOARD_LABEL, endingName } from '../endings';
 
 const session = useSession();
+const game = useGame();
 const router = useRouter();
 
 const saves = ref<SaveSummary[]>([]);
@@ -20,23 +29,15 @@ const busy = ref(false);
 const msg = ref('');
 const err = ref('');
 
-const form = reactive({
-  ending: 'guowei',
-  realm: 3,
-  age: 80,
-  seed: randomSeed(),
-});
-
 const entries = computed(() => boards[board.value]);
 
-function randomSeed(): string {
-  const buf = new Uint8Array(6);
-  crypto.getRandomValues(buf);
-  return Array.from(buf, b => b.toString(16).padStart(2, '0')).join('');
-}
-
 function fail(e: unknown): void {
-  err.value = e instanceof ApiError ? `${e.message}（${e.code}）` : e instanceof Error ? e.message : '请求失败';
+  err.value =
+    e instanceof ApiError
+      ? `${e.message}（${e.code}）`
+      : e instanceof Error
+        ? e.message
+        : '请求失败';
 }
 
 function clear(): void {
@@ -70,9 +71,13 @@ async function loadAll(): Promise<void> {
   }
 }
 
-watch(board, () => { void loadBoard().catch(fail); });
+watch(board, () => {
+  void loadBoard().catch(fail);
+});
 
-onMounted(() => { void loadAll(); });
+onMounted(() => {
+  void loadAll();
+});
 
 async function onPickFile(ev: Event): Promise<void> {
   const input = ev.target as HTMLInputElement;
@@ -83,7 +88,11 @@ async function onPickFile(ev: Event): Promise<void> {
   try {
     const text = await file.text();
     let raw: unknown;
-    try { raw = JSON.parse(text); } catch { throw new Error('文件不是合法 JSON'); }
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw new Error('文件不是合法 JSON');
+    }
     const out = await api.importSave(importSlot.value, raw);
     msg.value = `已导入到槽 ${out.slot}（来源 ${out.migratedFrom}，版本 ${out.version}）`;
     await loadSaves();
@@ -132,19 +141,13 @@ async function remove(slot: number): Promise<void> {
   }
 }
 
-async function submitRun(): Promise<void> {
+async function continueCloud(): Promise<void> {
   clear();
+  if (game.hasGame && !window.confirm('读取云端槽 0 会替换当前本地进度，是否继续？')) return;
   busy.value = true;
   try {
-    const out = await api.submitRun({
-      seed: form.seed,
-      ending: form.ending,
-      realm: Number(form.realm),
-      age: Number(form.age),
-    });
-    msg.value = `已上报：${endingName(out.ending)} · ${out.realm} 境 · ${out.age} 岁 · 得分 ${out.score}`;
-    form.seed = randomSeed();
-    await Promise.all([loadRuns(), loadBoard()]);
+    if (await game.loadCloud()) await router.push('/play');
+    else err.value = game.cloudError || '云端槽 0 没有可读取的进度';
   } catch (e) {
     fail(e);
   } finally {
@@ -158,7 +161,12 @@ async function logout(): Promise<void> {
 }
 
 const fmtTime = (iso: string): string =>
-  new Date(iso).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 const metaText = (m: Record<string, unknown>): string => {
   const parts: string[] = [];
@@ -177,6 +185,10 @@ const metaText = (m: Record<string, unknown>): string => {
         <span class="note">　{{ session.user?.email }}</span>
       </div>
       <button class="btn ghost sm" @click="logout">登出</button>
+      <button class="btn ghost sm" :disabled="busy" @click="continueCloud">
+        从云端继续（槽 {{ CLOUD_SLOT }}）
+      </button>
+      <RouterLink class="btn sm" to="/play">开始游戏</RouterLink>
     </div>
 
     <p v-if="err" class="err">{{ err }}</p>
@@ -191,7 +203,14 @@ const metaText = (m: Record<string, unknown>): string => {
       <div class="panel-body">
         <table v-if="saves.length">
           <thead>
-            <tr><th>槽</th><th>道号 / 境界 / 年岁</th><th>版本</th><th>种子</th><th>更新</th><th /></tr>
+            <tr>
+              <th>槽</th>
+              <th>道号 / 境界 / 年岁</th>
+              <th>版本</th>
+              <th>种子</th>
+              <th>更新</th>
+              <th />
+            </tr>
           </thead>
           <tbody>
             <tr v-for="s in saves" :key="s.slot">
@@ -218,48 +237,42 @@ const metaText = (m: Record<string, unknown>): string => {
           </div>
           <div class="field grow">
             <label for="file">选择存档文件（.json）</label>
-            <input id="file" ref="fileInput" type="file" accept=".json,application/json" @change="onPickFile" />
+            <input
+              id="file"
+              ref="fileInput"
+              type="file"
+              accept=".json,application/json"
+              @change="onPickFile"
+            />
           </div>
         </div>
-        <p class="note">
-          导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。
-        </p>
+        <p class="note">导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。</p>
       </div>
     </section>
 
     <!-- 结局上报 -->
     <section class="panel">
       <div class="panel-head">
-        <h2>结局上报</h2>
-        <span class="hint">分数由服务端计算，客户端改不了</span>
+        <h2>结局记录</h2>
+        <span class="hint">仅展示服务端重放验证通过的人生</span>
       </div>
       <div class="panel-body">
-        <form class="row" @submit.prevent="submitRun">
-          <div class="field">
-            <label for="ending">结局</label>
-            <select id="ending" v-model="form.ending">
-              <option v-for="e in ENDINGS" :key="e.id" :value="e.id">{{ e.name }}</option>
-            </select>
-          </div>
-          <div class="field narrow">
-            <label for="realm">境界</label>
-            <input id="realm" v-model.number="form.realm" type="number" min="0" max="12" />
-          </div>
-          <div class="field narrow">
-            <label for="age">寿元</label>
-            <input id="age" v-model.number="form.age" type="number" min="0" max="2000" />
-          </div>
-          <div class="field">
-            <label for="seed">种子</label>
-            <input id="seed" v-model.trim="form.seed" />
-          </div>
-          <button class="btn" type="submit" :disabled="busy">上报</button>
-        </form>
+        <p class="note">
+          结局需在游戏结束页自动上报；服务端会重放完整命令链，篡改结局、境界或寿元将被拒绝。
+        </p>
 
         <div v-if="runs.length" class="mine">
           <div class="note">共 {{ runTotal }} 次人生，最近 {{ runs.length }} 条：</div>
           <table>
-            <thead><tr><th>结局</th><th>境界</th><th>寿元</th><th>得分</th><th>时间</th></tr></thead>
+            <thead>
+              <tr>
+                <th>结局</th>
+                <th>境界</th>
+                <th>寿元</th>
+                <th>得分</th>
+                <th>时间</th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="r in runs" :key="r.id">
                 <td>{{ endingName(r.ending) }}</td>
@@ -271,6 +284,7 @@ const metaText = (m: Record<string, unknown>): string => {
             </tbody>
           </table>
         </div>
+        <p v-else class="empty">尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。</p>
       </div>
     </section>
 
@@ -283,15 +297,25 @@ const metaText = (m: Record<string, unknown>): string => {
       <div class="panel-body">
         <div class="tabs">
           <span
-            v-for="b in (['score', 'realm', 'age'] as Board[])"
+            v-for="b in ['score', 'realm', 'age'] as Board[]"
             :key="b"
             class="tab"
             :class="{ on: board === b }"
             @click="board = b"
-          >{{ BOARD_LABEL[b] }}</span>
+            >{{ BOARD_LABEL[b] }}</span
+          >
         </div>
         <table v-if="entries.length">
-          <thead><tr><th>#</th><th>道号</th><th>结局</th><th>境界</th><th>寿元</th><th>得分</th></tr></thead>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>道号</th>
+              <th>结局</th>
+              <th>境界</th>
+              <th>寿元</th>
+              <th>得分</th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="e in entries" :key="e.rank">
               <td class="num">{{ e.rank }}</td>
@@ -310,17 +334,53 @@ const metaText = (m: Record<string, unknown>): string => {
 </template>
 
 <style scoped>
-.home { display: flex; flex-direction: column; gap: 16px; }
-.who { display: flex; align-items: baseline; justify-content: space-between; }
-.who b { font-size: 16px; letter-spacing: 2px; color: var(--strong); }
-.ops { display: flex; gap: 6px; justify-content: flex-end; }
-.import { display: flex; gap: 12px; margin-top: 14px; align-items: flex-end; flex-wrap: wrap; }
-.import .grow { flex: 1 1 260px; margin-bottom: 0; }
-.import .field { margin-bottom: 0; }
-.mine { margin-top: 18px; }
-.field.narrow { flex: 0 0 92px; }
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.who b {
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: var(--strong);
+}
+.ops {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.import {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.import .grow {
+  flex: 1 1 260px;
+  margin-bottom: 0;
+}
+.import .field {
+  margin-bottom: 0;
+}
+.mine {
+  margin-top: 18px;
+}
+.field.narrow {
+  flex: 0 0 92px;
+}
 @media (max-width: 720px) {
-  .who { flex-direction: column; gap: 6px; }
-  .ops { justify-content: flex-start; }
+  .who {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ops {
+    justify-content: flex-start;
+  }
 }
 </style>

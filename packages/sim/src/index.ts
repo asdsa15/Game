@@ -1,3 +1,28 @@
+export {
+  canonicalLegacyState,
+  compareGoldenRuns,
+  firstFieldDiffs,
+  generateGoldenFile,
+  runLegacyGolden,
+  runNewFixture,
+  verifyGoldenFile,
+  type FieldDiff,
+  type GoldenFile,
+  type GoldenFrame,
+  type GoldenMismatch,
+  type GoldenRun,
+} from './golden.ts';
+export {
+  createLegacySession,
+  expandLegacyScript,
+  runLegacyFixture,
+  type LegacyCommand,
+  type LegacyFixture,
+  type LegacyFrame,
+  type LegacyRunResult,
+  type LegacyScriptStep,
+} from './legacy.ts';
+
 import {
   apply,
   cmdAdvanceXun,

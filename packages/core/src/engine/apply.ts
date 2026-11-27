@@ -34,6 +34,97 @@ export interface ApplyResult {
   events: GameEvent[];
 }
 
+interface LogStamp {
+  t: string;
+  realm: string;
+  age: unknown;
+  turn: number;
+  year: number;
+  month: number;
+}
+
+function stampOf(state: GameState, content: Readonly<Record<string, unknown>>): LogStamp {
+  const cultivate =
+    state.domains.cultivate &&
+    typeof state.domains.cultivate === 'object' &&
+    !Array.isArray(state.domains.cultivate)
+      ? (state.domains.cultivate as Record<string, unknown>)
+      : {};
+  const realms = Array.isArray(content.XIAN_REALMS)
+    ? (content.XIAN_REALMS as Record<string, unknown>[])
+    : [];
+  const pillars = Array.isArray(content.PILLARS)
+    ? (content.PILLARS as Record<string, unknown>[])
+    : [];
+  const positions = Array.isArray(content.POSITIONS) ? (content.POSITIONS as string[]) : [];
+  const xian = cultivate.cultivation !== 'shen';
+  const realm = xian
+    ? `${realms[Number(cultivate.xRealm)]?.name ?? ''}${Array.isArray(realms[Number(cultivate.xRealm)]?.stages) ? `·${(realms[Number(cultivate.xRealm)]?.stages as string[])[Number(cultivate.xStage)] ?? ''}` : ''}`
+    : `${pillars[Number(cultivate.pillar)]?.name ?? ''}·${positions[Number(cultivate.pos)] ?? ''}`;
+  const months = [
+    '正月',
+    '二月',
+    '三月',
+    '四月',
+    '五月',
+    '六月',
+    '七月',
+    '八月',
+    '九月',
+    '十月',
+    '冬月',
+    '腊月',
+  ];
+  const xuns = ['上旬', '中旬', '下旬'];
+  const calendar =
+    state.meta.year > 388 ? `入道第 ${state.meta.year - 388} 年` : `天玄历 ${state.meta.year} 年`;
+  return {
+    t: `${calendar} · ${months[state.meta.month - 1] ?? state.meta.month} ${xuns[state.meta.xun] ?? ''}`,
+    realm,
+    age: cultivate.age,
+    turn: state.meta.turn,
+    year: state.meta.year,
+    month: state.meta.month,
+  };
+}
+
+function recordLogs(state: GameState, events: GameEvent[], stamps: LogStamp[]): void {
+  const logs = events.filter(
+    (event): event is Extract<GameEvent, { type: 'log' }> => event.type === 'log',
+  );
+  if (!logs.length) return;
+  const domain =
+    state.domains.meta &&
+    typeof state.domains.meta === 'object' &&
+    !Array.isArray(state.domains.meta)
+      ? (state.domains.meta as Record<string, unknown>)
+      : (state.domains.meta = {});
+  const rows = Array.isArray(domain.log) ? (domain.log as unknown[]) : (domain.log = []);
+  const chronicle = Array.isArray(domain.chronicle)
+    ? (domain.chronicle as unknown[])
+    : (domain.chronicle = []);
+  for (let index = 0; index < logs.length; index++) {
+    const event = logs[index];
+    if (!event) continue;
+    const stamp = stamps[index] ?? stampOf(state, {});
+    const seq = Number(domain.logSeq ?? 0) + 1;
+    domain.logSeq = seq;
+    rows.unshift({ cat: event.cat, cls: event.cls ?? '', seq, t: stamp.t, txt: event.text });
+    chronicle.push({
+      age: stamp.age,
+      cat: event.cat,
+      cls: event.cls ?? '',
+      month: stamp.month,
+      realm: stamp.realm,
+      turn: stamp.turn,
+      txt: event.text,
+      year: stamp.year,
+    });
+  }
+  if (rows.length > 200) rows.length = 200;
+  if (chronicle.length > 4000) chronicle.length = 4000;
+}
+
 const EMPTY_CONTENT: Readonly<Record<string, unknown>> = Object.freeze({});
 
 export function apply<A = undefined>(
@@ -44,13 +135,17 @@ export function apply<A = undefined>(
 ): ApplyResult {
   const draft = structuredClone(state);
   const events: GameEvent[] = [];
+  const stamps: LogStamp[] = [];
   const rng = makeRng(draft.meta.rngState);
 
   const ctx: CmdCtx = {
     s: draft,
     c: opts.content ?? EMPTY_CONTENT,
     rng,
-    emit: (event) => events.push(event),
+    emit: (event) => {
+      events.push(event);
+      if (event.type === 'log') stamps.push(stampOf(draft, ctx.c));
+    },
     now: opts.now ?? systemNow,
   };
 
@@ -59,6 +154,7 @@ export function apply<A = undefined>(
 
   draft.meta.rngState = rng.state();
   draft.meta.rngDraws += rng.draws();
+  recordLogs(draft, events, stamps);
 
   const next = opts.validate === false ? draft : parseGameState(draft);
   return { state: next, events };

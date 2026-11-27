@@ -2,7 +2,10 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scryptAsync = promisify(scrypt) as (
-  pw: string | Buffer, salt: Buffer, keylen: number, opts: { N: number; r: number; p: number }
+  pw: string | Buffer,
+  salt: Buffer,
+  keylen: number,
+  opts: { N: number; r: number; p: number },
 ) => Promise<Buffer>;
 
 /**
@@ -11,7 +14,7 @@ const scryptAsync = promisify(scrypt) as (
  * scrypt 是 RFC 7914，Node 内置，参数可调，够用且零依赖风险。
  * 存储格式带参数，日后换算法可以渐进升级（verify 时读到旧参数即知）。
  */
-const N = 16384;   // 2^14，约 16MB 内存
+const N = 16384; // 2^14，约 16MB 内存
 const R = 8;
 const P = 1;
 const KEYLEN = 64;

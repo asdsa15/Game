@@ -23,7 +23,9 @@ export class ApiError extends Error {
 }
 
 let accessToken = '';
-export const setToken = (t: string): void => { accessToken = t; };
+export const setToken = (t: string): void => {
+  accessToken = t;
+};
 export const hasToken = (): boolean => !!accessToken;
 
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
@@ -34,11 +36,16 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
 }
 
 async function toError(res: Response): Promise<ApiError> {
-  let body: ApiErrorBody['error'] = { code: 'HTTP_' + res.status, message: res.statusText || '请求失败' };
+  let body: ApiErrorBody['error'] = {
+    code: 'HTTP_' + res.status,
+    message: res.statusText || '请求失败',
+  };
   try {
     const parsed = (await res.json()) as ApiErrorBody;
     if (parsed?.error?.code) body = parsed.error;
-  } catch { /* 非 JSON 响应，用状态码兜底 */ }
+  } catch {
+    /* 非 JSON 响应，用状态码兜底 */
+  }
   return new ApiError(res.status, body);
 }
 
@@ -87,6 +94,23 @@ export interface SaveDetail extends SaveSummary {
   state: Record<string, unknown>;
 }
 
+export interface SaveEnvelopeV2 {
+  format: 'wendao-save';
+  version: 2;
+  contentVersion: string;
+  savedAt: number;
+  seed: string;
+  state: Record<string, unknown>;
+  meta?: Record<string, unknown>;
+}
+
+export interface SaveWriteResult {
+  slot: number;
+  version: number;
+  updatedAt: string;
+  created: boolean;
+}
+
 export interface RunRecord {
   id: string;
   seed: string;
@@ -116,12 +140,14 @@ export const api = {
 
   register: (body: { email: string; password: string; nickname: string }) =>
     request<{ user: User; accessToken: string }>('/auth/register', {
-      method: 'POST', body: JSON.stringify(body),
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
 
   login: (body: { email: string; password: string }) =>
     request<{ user: User; accessToken: string }>('/auth/login', {
-      method: 'POST', body: JSON.stringify(body),
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
 
   logout: () => request<null>('/auth/logout', { method: 'POST' }),
@@ -132,6 +158,14 @@ export const api = {
 
   getSave: (slot: number) => request<SaveDetail>(`/saves/${slot}`),
 
+  /** 乐观锁写入；expectedVersion 不传表示服务端允许强制覆盖，冲突时返回 409。 */
+  putSave: (slot: number, save: SaveEnvelopeV2, expectedVersion?: number) =>
+    request<SaveWriteResult>(`/saves/${slot}`, {
+      method: 'PUT',
+      headers: expectedVersion === undefined ? {} : { 'if-match': `"${expectedVersion}"` },
+      body: JSON.stringify(save),
+    }),
+
   deleteSave: (slot: number) => request<null>(`/saves/${slot}`, { method: 'DELETE' }),
 
   importSave: (slot: number, raw: unknown) =>
@@ -140,8 +174,13 @@ export const api = {
       { method: 'POST', body: JSON.stringify(raw) },
     ),
 
-  submitRun: (body: { seed: string; ending: string; realm: number; age: number }) =>
-    request<RunRecord>('/runs', { method: 'POST', body: JSON.stringify(body) }),
+  submitRun: (body: {
+    seed: string;
+    ending: string;
+    realm: number;
+    age: number;
+    commands: { name: string; args?: unknown }[];
+  }) => request<RunRecord>('/runs', { method: 'POST', body: JSON.stringify(body) }),
 
   myRuns: () => request<{ total: number; runs: RunRecord[] }>('/runs/mine'),
 

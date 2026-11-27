@@ -21,6 +21,9 @@ export interface RunRow {
   age: number;
   score: number;
   verified: boolean;
+  commands: unknown[] | null;
+  replay_hash: string | null;
+  content_version: string | null;
   ended_at: Date;
 }
 
@@ -37,14 +40,39 @@ export interface BoardEntry {
 export const runs = {
   async insert(
     db: Db,
-    input: { userId: string; seed: string; ending: string; realm: number; age: number; score: number },
+    input: {
+      userId: string;
+      seed: string;
+      ending: string;
+      realm: number;
+      age: number;
+      score: number;
+      verified?: boolean;
+      commands?: unknown[] | null;
+      replayHash?: string | null;
+      contentVersion?: string | null;
+    },
   ): Promise<RunRow> {
     const id = randomUUID();
     const r = await db.query<RunRow>(
-      `insert into runs (id, user_id, seed, ending, realm, age, score, verified)
-       values ($1, $2, $3, $4, $5, $6, $7, false)
-       returning id, user_id, seed, ending, realm, age, score, verified, ended_at`,
-      [id, input.userId, input.seed, input.ending, input.realm, input.age, input.score],
+      `insert into runs
+         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
+       returning id, user_id, seed, ending, realm, age, score, verified,
+                 commands, replay_hash, content_version, ended_at`,
+      [
+        id,
+        input.userId,
+        input.seed,
+        input.ending,
+        input.realm,
+        input.age,
+        input.score,
+        input.verified ?? false,
+        input.commands === undefined ? null : JSON.stringify(input.commands),
+        input.replayHash ?? null,
+        input.contentVersion ?? null,
+      ],
     );
     const row = r.rows[0];
     if (!row) throw new Error('写入结局失败');
@@ -60,14 +88,21 @@ export const runs = {
   async board(db: Db, board: Board, limit: number, offset: number): Promise<BoardEntry[]> {
     const col = BOARD_COL[board];
     const r = await db.query<{
-      nickname: string; ending: string; realm: number; age: number; score: number; ended_at: string | Date;
+      nickname: string;
+      ending: string;
+      realm: number;
+      age: number;
+      score: number;
+      ended_at: string | Date;
     }>(
       `select u.nickname, r.ending, r.realm, r.age, r.score, r.ended_at
          from runs r
          join users u on u.id = r.user_id
-        where not exists (
+        where r.verified = true
+          and not exists (
                 select 1 from runs r2
                  where r2.user_id = r.user_id
+                   and r2.verified = true
                    and (
                      r2.${col} > r.${col}
                      or (r2.${col} = r.${col} and r2.ended_at < r.ended_at)
@@ -99,7 +134,8 @@ export const runs = {
   /** 自己的历史，按时间倒序。与榜单不同：这里要全量，不只取最好那条。 */
   async listByUser(db: Db, userId: string, limit = 20): Promise<RunRow[]> {
     const r = await db.query<RunRow>(
-      `select id, user_id, seed, ending, realm, age, score, verified, ended_at
+      `select id, user_id, seed, ending, realm, age, score, verified,
+              commands, replay_hash, content_version, ended_at
          from runs where user_id = $1
         order by ended_at desc
         limit $2`,

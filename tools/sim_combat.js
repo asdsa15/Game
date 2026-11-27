@@ -139,10 +139,14 @@ const BUILDS = {
     },
     act: function () {
       const c = S.combat;
-      /* 蓄力/重击意图守势，其余回合普攻输出；护脉丹冷却好就服 */
-      if (c.foeIntent && (c.foeIntent.type === 'burst' || c.foeIntent.type === 'charge')) { G.ACT.do_cbt('defend'); return; }
-      if (!(c.meGuardTurns > 0) && (S.bag.huMai || 0) > 0 && (c.pillCount || 0) < 2) { G.ACT.do_cbt('pill', 'huMai'); return; }
-      G.ACT.do_cbt('attack');
+      /* v11 P2-1：真守势流的完整循环——全程守（吃减伤、攒势），
+         势满放（放势不撤守），敌方蓄重击贴金刚符，残血服护脉丹。
+         此前「其余回合普攻」是伪守势，攒不到势也守不住命。 */
+      if ((c.shiLayers || 0) >= 4) { G.ACT.do_cbt('shi'); return; }
+      if (c.foeIntent && (c.foeIntent.type === 'burst' || c.foeIntent.type === 'charge') &&
+          (S.talismans.fuJin || 0) > 0 && !(c.talCd.fuJin > 0)) { G.ACT.do_cbt('tal', 'fuJin'); return; }
+      if (S.hp < S.hpMax * 0.4 && !(c.meGuardTurns > 0) && (S.bag.huMai || 0) > 0 && (c.pillCount || 0) < 2) { G.ACT.do_cbt('pill', 'huMai'); return; }
+      G.ACT.do_cbt('defend');
     }
   }
 };

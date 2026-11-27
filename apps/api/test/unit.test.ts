@@ -53,8 +53,12 @@ describe('令牌', () => {
 describe('存档规整', () => {
   it('已经是 v2：原样通过', () => {
     const v2 = {
-      format: 'wendao-save', version: 2, contentVersion: '0.1.0',
-      savedAt: 1, seed: 's', state: { xRealm: 1 },
+      format: 'wendao-save',
+      version: 2,
+      contentVersion: '0.1.0',
+      savedAt: 1,
+      seed: 's',
+      state: { xRealm: 1 },
     };
     const out = normalizeSave(v2);
     expect(out.from).toBe('v2');
@@ -63,12 +67,18 @@ describe('存档规整', () => {
 
   it('旧信封：版本映射成 legacy/10.2，种子取自 state', () => {
     const out = normalizeSave({
-      format: 'wxcs3-save', version: '10.2', savedAt: 123,
+      format: 'wxcs3-save',
+      version: '10.2',
+      savedAt: 123,
       state: { seed: 7788, xRealm: 4, dao: '老道', age: 88 },
     });
     expect(out.from).toBe('legacy/10.2');
     expect(out.save).toMatchObject({
-      format: 'wendao-save', version: 2, contentVersion: 'legacy/10.2', savedAt: 123, seed: '7788',
+      format: 'wendao-save',
+      version: 2,
+      contentVersion: 'legacy/10.2',
+      savedAt: 123,
+      seed: '7788',
     });
     expect(out.save.meta).toMatchObject({ dao: '老道', realm: 4, age: 88 });
   });
@@ -93,7 +103,7 @@ describe('存档规整', () => {
   it('pickMeta 只留可展示字段，且截断超长字符串', () => {
     const meta = pickMeta({ dao: 'x'.repeat(200), xRealm: 3.9, age: 20, 别的: 1 });
     expect(String(meta.dao)).toHaveLength(64);
-    expect(meta.realm).toBe(3);        // 取整
+    expect(meta.realm).toBe(3); // 取整
     expect(meta).not.toHaveProperty('别的');
   });
 

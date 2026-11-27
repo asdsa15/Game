@@ -44,7 +44,15 @@ try {
         contentVersion: '0.1.0',
         savedAt: Date.now(),
         seed: 'demo-seed-1',
-        state: { seed: 'demo-seed-1', xRealm: 1, xStage: 2, dao: '试道者', age: 24, turn: 18, cultivation: 'xian' },
+        state: {
+          seed: 'demo-seed-1',
+          xRealm: 1,
+          xStage: 2,
+          dao: '试道者',
+          age: 24,
+          turn: 18,
+          cultivation: 'xian',
+        },
         meta: { dao: '试道者', realm: 1, age: 24, turn: 18, cultivation: 'xian' },
       },
     });
@@ -65,13 +73,16 @@ try {
         realm: s.realm,
         age: s.age,
         score: computeScore(s),
+        verified: true,
       });
     }
     console.log(`已写入 ${samples.length} 条结局记录`);
   }
 
   console.log('完成。可用 curl 验证登录：');
-  console.log(`  curl -s -X POST localhost:${config.port}/auth/login -H 'content-type: application/json' \\`);
+  console.log(
+    `  curl -s -X POST localhost:${config.port}/auth/login -H 'content-type: application/json' \\`,
+  );
   console.log(`    -d '{"email":"${EMAIL}","password":"${PASSWORD}"}'`);
 } finally {
   await opened.close();

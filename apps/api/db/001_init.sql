@@ -71,6 +71,11 @@ create table if not exists runs (
   constraint runs_score_chk check (score >= 0)
 );
 
+-- P4b：兼容已有 PGlite 目录；幂等升级，不依赖单独迁移工具。
+alter table runs add column if not exists commands jsonb;
+alter table runs add column if not exists replay_hash text;
+alter table runs add column if not exists content_version text;
+
 create index if not exists runs_score_idx  on runs (score desc, ended_at asc);
 create index if not exists runs_realm_idx  on runs (realm desc);
 create index if not exists runs_age_idx    on runs (age desc);

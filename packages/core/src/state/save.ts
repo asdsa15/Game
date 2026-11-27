@@ -8,6 +8,7 @@ import {
 } from '@wendao/contracts';
 import { CoreError } from '../errors.ts';
 import { migrateState } from '../migrations/index.ts';
+import { toLegacyView } from './cultivate.ts';
 import type { GameState } from './types.ts';
 
 /**
@@ -108,7 +109,7 @@ export function importSave(raw: unknown, options: ImportSaveOptions = {}): Impor
 /** 出档：只产 v2 信封。`state` 就是内核快照，`meta` 供列表页免解包。 */
 export function exportSave(state: GameState, options: { savedAt?: number } = {}): SaveEnvelopeV2 {
   const savedAt = options.savedAt ?? state.meta.createdAt;
-  return wrap(state, savedAt, summaryOf((state.domains.legacy as Record<string, unknown>) ?? {}));
+  return wrap(state, savedAt, summaryOf(toLegacyView(state)));
 }
 
 /** 严格读档：不合 schema 直接抛，不做"补默认值"式容错 */

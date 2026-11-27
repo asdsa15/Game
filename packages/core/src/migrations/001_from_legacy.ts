@@ -1,5 +1,5 @@
 import { seedToInt } from '../engine/rng.ts';
-import { STATE_FORMAT, STATE_VERSION, PHASES, type Phase } from '../state/types.ts';
+import { STATE_FORMAT, PHASES, type Phase } from '../state/types.ts';
 import type { Migration } from './index.ts';
 
 /**
@@ -42,7 +42,7 @@ export const m001FromLegacy: Migration = {
 
     const meta = {
       format: STATE_FORMAT,
-      stateVersion: STATE_VERSION,
+      stateVersion: 1,
       contentVersion: ctx.contentVersion,
       seed,
       rngState: seedIsInt ? Math.trunc(rawSeed as number) >>> 0 : seedToInt(seed),

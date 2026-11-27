@@ -37,7 +37,11 @@ export const saves = {
     return r.rows.map(toSummary);
   },
 
-  async get(db: Db, userId: string, slot: number): Promise<{ summary: SaveSummary; state: Record<string, unknown> } | null> {
+  async get(
+    db: Db,
+    userId: string,
+    slot: number,
+  ): Promise<{ summary: SaveSummary; state: Record<string, unknown> } | null> {
     const r = await db.query(
       `select id, slot, version, content_version, seed, meta, state, updated_at
          from saves where user_id = $1 and slot = $2`,
@@ -61,7 +65,7 @@ export const saves = {
     input: { userId: string; slot: number; expected: number | null; save: SaveV2 },
   ): Promise<{ version: number; updatedAt: string; created: boolean }> {
     const { userId, slot, expected, save } = input;
-    return db.tx(async tx => {
+    return db.tx(async (tx) => {
       const cur = await tx.query<{ id: string; version: number }>(
         'select id, version from saves where user_id = $1 and slot = $2 for update',
         [userId, slot],
@@ -80,7 +84,11 @@ export const saves = {
         );
         const created = ins.rows[0];
         if (!created) throw new Error('写入存档失败');
-        return { version: Number(created.version), updatedAt: new Date(created.updated_at).toISOString(), created: true };
+        return {
+          version: Number(created.version),
+          updatedAt: new Date(created.updated_at).toISOString(),
+          created: true,
+        };
       }
 
       if (expected !== null && expected !== Number(row.version)) {
@@ -103,7 +111,11 @@ export const saves = {
       );
       const after = upd.rows[0];
       if (!after) throw new Error('更新存档失败');
-      return { version: Number(after.version), updatedAt: new Date(after.updated_at).toISOString(), created: false };
+      return {
+        version: Number(after.version),
+        updatedAt: new Date(after.updated_at).toISOString(),
+        created: false,
+      };
     });
   },
 

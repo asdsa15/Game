@@ -49,7 +49,10 @@ export async function makeTestCtx(overrides: Partial<Config> = {}): Promise<Test
     app,
     db,
     pg,
-    close: async () => { await app.close(); await pg.close(); },
+    close: async () => {
+      await app.close();
+      await pg.close();
+    },
   };
 }
 
@@ -84,7 +87,10 @@ export async function registerUser(
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });
 
-export function makeSave(seed = 'seed-1', over: Record<string, unknown> = {}): Record<string, unknown> {
+export function makeSave(
+  seed = 'seed-1',
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     format: 'wendao-save',
     version: 2,

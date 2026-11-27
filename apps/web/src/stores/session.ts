@@ -27,7 +27,7 @@ export const useSession = defineStore('session', () => {
     try {
       return await fn();
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : (e instanceof Error ? e.message : '请求失败');
+      error.value = e instanceof ApiError ? e.message : e instanceof Error ? e.message : '请求失败';
       return null;
     } finally {
       busy.value = false;

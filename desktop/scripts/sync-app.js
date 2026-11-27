@@ -31,8 +31,7 @@ function sourceFiles() {
   return out.filter(function (f) { return fs.existsSync(f); });
 }
 
-function assertFresh() {
-  const entry = path.join(SRC, 'index.html');
+function assertFresh() {  const entry = path.join(SRC, 'index.html');
   const distM = fs.statSync(entry).mtimeMs;
   const stale = sourceFiles().filter(function (f) { return fs.statSync(f).mtimeMs > distM; });
   if (!stale.length) return;
@@ -44,8 +43,41 @@ function assertFresh() {
   process.exit(1);
 }
 
-function cpFile(from, to) {
-  fs.mkdirSync(path.dirname(to), { recursive: true });
+/* 2026-11-26 审查 R2：版本号一致性闸门。
+   现状曾出现「文档 v11 / 存档 10.2 / npm 10.2.0 / 安装包 10.3」四套号，
+   谁也不知道发布的是哪一版。这里把可机检的三处钉在一起：
+   1) package.json 主版本 == README 头部「功能版本 vNN」；
+   2) pack 脚本里的 --app-version == package.json version；
+   3) rules.js 的 SAVE_VER 必须出现在产出的 index.html 里（证明 dist 是本次源码打的）。 */
+function assertVersions() {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const readme = fs.readFileSync(path.join(PROJECT, 'README.md'), 'utf8');
+  const fm = readme.match(/功能版本\s*v(\d+)/);
+  const major = String(pkg.version).split('.')[0];
+  const problems = [];
+  if (!fm) problems.push('README 头部找不到「功能版本 vNN」声明');
+  else if (fm[1] !== major) problems.push('package.json 主版本 ' + major + ' ≠ README 功能版本 v' + fm[1]);
+
+  const pack = (pkg.scripts && pkg.scripts.pack) || '';
+  const av = pack.match(/--app-version=([0-9.]+)/);
+  if (av && av[1] !== pkg.version) problems.push('pack 的 --app-version ' + av[1] + ' ≠ package.json ' + pkg.version);
+
+  const rules = fs.readFileSync(path.join(PROJECT, 'wxcs3-rules.js'), 'utf8');
+  const sv = rules.match(/SAVE_VER\s*=\s*'([^']+)'/);
+  const dist = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+  const svHit = new RegExp("SAVE_VER\\s*=\\s*'" + (sv ? sv[1] : '') + "'").test(dist);
+  if (sv && !svHit) {
+    problems.push('dist 里找不到 SAVE_VER=' + sv[1] + '，产物可能不是本次源码打的');
+  }
+  if (problems.length) {
+    console.error('✗ 版本号不一致：');
+    problems.forEach(function (x) { console.error('    - ' + x); });
+    process.exit(1);
+  }
+  console.log('版本一致：功能 v' + major + ' ｜ 包 ' + pkg.version + ' ｜ 存档 ' + (sv ? sv[1] : '?'));
+}
+
+function cpFile(from, to) {  fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
 }
 
@@ -65,6 +97,7 @@ function main() {
     process.exit(1);
   }
   assertFresh();
+  assertVersions();
 
   fs.rmSync(DST, { recursive: true, force: true });
   fs.mkdirSync(DST, { recursive: true });

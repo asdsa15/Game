@@ -37,6 +37,87 @@ export {
 export type { CmdCtx, Command } from './engine/ctx.ts';
 export { CoreError, type CoreErrorCode } from './errors.ts';
 export { cmdAdvanceXun, cmdLog, cmdSetFlag, cmdStart } from './commands/meta.ts';
+export { cmdCreate, type CreateGameArgs } from './commands/create.ts';
+export {
+  cmdAnswerHeartDemon,
+  cmdBreakShenPillar,
+  cmdBreakShenPosition,
+  cmdBreakXian,
+  cmdCompleteAfterBreak,
+  cmdConfirmTribulation,
+  cmdContinueAfterBreak,
+  cmdCultivate,
+  cmdCultivateTo,
+  cmdEstablishJindan,
+  cmdMeditate,
+  cmdPrepareBreak,
+  cmdQuench,
+  cmdTransformDaotai,
+  type HeartDemonChoice,
+  type MeditateArgs,
+  type PrepareBreakArgs,
+} from './commands/cultivate/index.ts';
+export {
+  breakGate,
+  breakReady,
+  daogongCapInfo,
+  jindanRate,
+  pillarRate,
+  posRate,
+  sitFull,
+  xianBreakRate,
+  type BreakGateResult,
+  type BreakGateRow,
+  type BreakMode,
+} from './rules/break.ts';
+export {
+  maxXianghuo,
+  monthXianghuo,
+  monthXiuwei,
+  quenchNext,
+  recalcCaps,
+  type CultivateState as CultivationRulesState,
+} from './rules/cultivate.ts';
+export { cmdWorldAction, WORLD_ACTIONS, type WorldActionArgs } from './commands/world/index.ts';
+export {
+  cmdCombatAction,
+  cmdCombatPill,
+  cmdCombatPrepare,
+  cmdEquipShentong,
+  cmdEquipSkill,
+  cmdStartCombat,
+  cmdUseTalisman,
+  doCbt,
+  type CombatActionArgs,
+} from './commands/combat/index.ts';
+export { computePower as combatPower, combatGap, positionRank } from './rules/combat-model.ts';
+export {
+  calcGap,
+  resolveCombo,
+  resolveDamage,
+  resolveShi,
+  resolveTalisman,
+} from './rules/combat-resolvers.ts';
+export {
+  CombatStateSchema,
+  requireCombat,
+  type CombatState,
+  type EffectState,
+  type FoeState,
+  type IntentState,
+} from './state/combat.ts';
+export {
+  CULTIVATE_DEFAULTS,
+  CULTIVATE_KEYS,
+  CultivateStateSchema,
+  cultivateOf,
+  legacyOf,
+  normalizeCultivateState,
+  requireCultivate,
+  toLegacyView,
+  type CultivateState,
+} from './state/cultivate.ts';
+export { DOMAIN_KEYS, DOMAIN_NAMES, domainOf, type DomainName } from './state/domains.ts';
 export {
   MIGRATIONS,
   migrateState,

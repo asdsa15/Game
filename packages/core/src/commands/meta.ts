@@ -1,6 +1,6 @@
 import type { Command } from '../engine/ctx.ts';
 import type { LogCategory } from '../engine/events.ts';
-import { XUN_PER_MONTH } from '../state/types.ts';
+import { advanceCultivationTime } from '../rules/cultivate.ts';
 
 /**
  * 元系统命令（P1b 只有这几个，用来证明"命令 → 新状态 + 事件流"这条管道真的通）。
@@ -36,23 +36,7 @@ export const cmdAdvanceXun: Command<{ n?: number }> = (ctx, args) => {
   requirePlayable(ctx);
   const raw = args?.n ?? 1;
   const n = Math.max(1, Math.min(12, Math.trunc(raw) || 1));
-  const meta = ctx.s.meta;
-
-  for (let i = 0; i < n; i++) {
-    meta.xun += 1;
-    if (meta.xun >= XUN_PER_MONTH) {
-      meta.xun = 0;
-      meta.turn += 1;
-      meta.month += 1;
-      if (meta.month > 12) {
-        meta.month = 1;
-        meta.year += 1;
-      }
-      ctx.emit({ type: 'month', year: meta.year, month: meta.month, turn: meta.turn });
-    } else {
-      ctx.emit({ type: 'xun', xun: meta.xun, turn: meta.turn });
-    }
-  }
+  advanceCultivationTime(ctx, n);
 };
 
 /**

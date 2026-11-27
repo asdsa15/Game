@@ -1,0 +1,25 @@
+{
+  "fixture": "both",
+  "seed": 20261202,
+  "frames": [
+    {
+      "step": 1,
+      "cmd": "do_st",
+      "args": ["%E9%A1%BA%E5%B9%B3%E5%BE%81%EF%BC%88%E5%91%BD%E6%9C%AF%EF%BC%89"],
+      "stateHash": "58631df27399a7b5",
+      "rngState": 20261202,
+      "logTail": ["得神通：顺平征（命术双属）—— 战力上升，交手时「术」里可用。"]
+    },
+    {
+      "step": 2,
+      "cmd": "do_yin",
+      "args": ["zhi", "0"],
+      "stateHash": "0201edb4075ae989",
+      "rngState": 1219991345,
+      "logTail": [
+        "得支印：摄提格（寅）",
+        "得神通：顺平征（命术双属）—— 战力上升，交手时「术」里可用。"
+      ]
+    }
+  ]
+}

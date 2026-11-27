@@ -1,4 +1,7 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 /**
@@ -12,15 +15,54 @@ import vue from '@vitejs/plugin-vue';
 const API_TARGET = process.env.API_TARGET ?? 'http://127.0.0.1:8787';
 const prefixes = ['/auth', '/saves', '/runs', '/leaderboard', '/me', '/healthz'];
 
+/** 把本次构建的带指纹产物写入 sw.js，确保首次安装即可完整离线。 */
+function pwaBuild(): Plugin {
+  let root = '';
+  let buildId = 'initial';
+  let buildAssets: string[] = [];
+
+  return {
+    name: 'wendao-pwa-build',
+    apply: 'build',
+    configResolved(config) {
+      root = config.root;
+    },
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((file) => !file.endsWith('.map'))
+        .sort();
+      buildId = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
+      buildAssets = files;
+    },
+    async closeBundle() {
+      const template = await readFile(resolve(root, 'public/sw.js'), 'utf8');
+      const precacheAssets = [
+        '/',
+        '/index.html',
+        '/manifest.webmanifest',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/icons/icon-maskable-512.png',
+        '/icons/apple-touch-icon.png',
+        ...buildAssets.map((file) => `/${file}`),
+      ];
+      const sw = template
+        .replace('__BUILD_ID__', buildId)
+        .replace('__PRECACHE_ASSETS__', JSON.stringify(precacheAssets));
+      await writeFile(resolve(root, 'dist/sw.js'), sw);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), pwaBuild()],
   server: {
     // 显式绑 IPv4：只写 localhost 时 Vite 可能只监听 ::1，脚本与手机预览都会连不上
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
     proxy: Object.fromEntries(
-      prefixes.map(p => [p, { target: API_TARGET, changeOrigin: false }]),
+      prefixes.map((p) => [p, { target: API_TARGET, changeOrigin: false }]),
     ),
   },
   build: {

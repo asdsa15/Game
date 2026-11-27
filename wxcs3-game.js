@@ -1930,6 +1930,23 @@
     return isBoth() ? (xianReady || shenReady) : (isShen() ? shenReady : xianReady);
   }
 
+  /* v11 P2-3：「坐无可坐」的唯一判据——手里每一条轨都到了头。
+     双修时仙轨到顶而神轨未满，还不能算满——停早了等于白扔一轨的月产。
+     need=0（金丹/道胎）＝修为线已到头，再坐就是白坐，也按到头处理。
+     按钮文案、批量停点、键盘同源都读这里，不许各写一份。 */
+  function sitFull() {
+    let lines = 0, full = 0;
+    if (isXian() || S.cultivation === 'both') {
+      lines++;
+      if (!xrealm().need || S.xiuwei >= xrealm().need) full++;
+    }
+    if (isShen() || S.cultivation === 'both') {
+      lines++;
+      if (S.xianghuo >= maxXianghuo()) full++;
+    }
+    return lines > 0 && full === lines;
+  }
+
   /* 本月旬数条：已过的旬划掉，当前旬高亮，右侧写余几旬。
      预算必须一直看得见，否则玩家不会为它做取舍。 */
   function renderXunBar() {
@@ -1964,10 +1981,7 @@
 
     /* 修为已满时打坐是白扔一旬——这一旬本可以拿去做事。
        把它写在按钮上，免得玩家在满修时还习惯性点 A。 */
-    const xFullNow = (isXian() || S.cultivation === 'both')
-      && !!xrealm().need && S.xiuwei >= xrealm().need;
-    const sFullNow = isShen() && S.xianghuo >= maxXianghuo();
-    const fullNow = xFullNow || sFullNow;
+    const fullNow = sitFull();
     o.push(optRow('A', (isShen() ? '坐庙温养' : '打坐采气'),
       { name: '平和', cls: 'peace' },
       fullNow ? '已满 · 白坐' : ('+' + gain + ' ' + unit + '（余 ' + xunLeftNow + ' 旬）'),
@@ -2003,6 +2017,14 @@
       o[o.length - 1] = o[o.length - 1].replace('<li class="opt', '<li class="opt opt--wide');
     }
     b += '<ul class="opts opts--grid">' + o.join('') + '</ul>';
+    /* v11 P2-3 · 坐到此境满：把 787 次点击压成一次。
+       放在主行动网格之外、自由输入之上的一枚小签——网格五项的紧凑结构
+       是 v10.8 定的（末项通栏），不为一个新入口多开一格。
+       境满时不出现：那时它无事可做，假入口比没有入口更糟。 */
+    if (!fullNow) {
+      b += '<div class="selgrid" style="margin:6px 0 2px"><span class="chip" data-act="act:cultivate_to">' +
+        '坐到此境满<b style="color:var(--muted);font-weight:400;font-size:11px">一路坐到破境前 · 事件照常</b></span></div>';
+    }
     b += '<div class="freebar"><input id="in-free" placeholder="自由输入行动，回车执行">' +
       '<button class="btn ghost" data-act="do;free">执行</button>' +
       '<span class="freehint">' + (isShen()
@@ -3160,7 +3182,62 @@
     render();
   };
 
-  /* 传教（神道聚信） */
+  /* v11 P2-3 · 坐到此境满：把「787 次点击」压成一次。
+     ------------------------------------------------------------
+     批量铁律（v10.8 §6.1）不变：批量只许省点击，不许改期望值。
+     所以这里不发明「一次算清 N 个月」的捷径——每轮就是真的调一次
+     ACT.cultivate（坐满本月余旬、各掷一次 maybeEvent、走同一条
+     advanceXun），同 seed 下批量 N 次 ≡ 手动 N 次，逐字节等价。
+     停止条件四条：本境满（修为/香火）、弹窗出现（奇遇/事件先处理，
+     绝不顶掉）、阶段离开 play、坐满 SIT_BATCH_MAX 月。
+     结果窗「再来一次」= 还差下一段就再坐一段。 */
+  const SIT_BATCH_MAX = 600;   // 最长一段：紫府满修为约 481 个月，留足余量
+  ACT.cultivate_to = () => {
+    if (S.phase !== 'play') return;
+    S.meditate = false;
+    const shenOnly = isShen() && !isBoth();
+    const unit = shenOnly ? '香火' : '修为';
+    /* 「境满」读唯一真源 sitFull()（见 1917 行附近），不在此另写一份 */
+    const fullNow = () => sitFull();
+    if (fullNow()) {
+      toast('本境已' + unit + '满——该去破境，不是再坐');
+      return;
+    }
+    const modalSeen = () => {
+      const m = document.getElementById('modals');
+      return !!(m && m.innerHTML.trim());
+    };
+    const y0 = S.year, mo0 = S.month;
+    const w0 = S.xiuwei, h0 = S.xianghuo;
+    const res = runBatch(SIT_BATCH_MAX, function () {
+      ACT.cultivate();
+      /* 顺序有讲究：maybeEvent 可能把阶段带走（寻仇上门/死亡），先查阶段 */
+      if (S.phase !== 'play') return { ok: true, stop: true, why: '外界生变，出坐。' };
+      if (fullNow()) return { ok: true, stop: true, why: '本境已满。' };
+      if (modalSeen()) return { ok: true, stop: true, why: '途中有事来敲门——先办事，办完可再坐。' };
+      return { ok: true };
+    });
+    const dw = S.xiuwei - w0, dh = S.xianghuo - h0;
+    /* 真正坐过的次数：中止那一轮也坐了、只是止于其后；跑满则不补一 */
+    const satN = res.stopped ? res.n + 1 : res.n;
+    const spanTxt = '自 ' + y0 + ' 年 ' + mo0 + ' 月至 ' + S.year + ' 年 ' + S.month + ' 月，共 ' + satN + ' 次打坐';
+    if (dw || dh) {
+      logLine('久坐入定，' + spanTxt + (dw ? '　修为 +' + dw : '') + (dh ? '　香火 +' + dh : ''), 'good', 'cult');
+    }
+    /* 途中弹窗（奇遇/事件/破境诗）把面板占了：绝不盖它——那扇窗才是正事。
+       日志已写，玩家办完事回来看得到。只有「境满 / 坐满上限」才弹结果窗。 */
+    if (!modalSeen()) {
+      let tail = spanTxt + '。' + (res.stopped ? res.why : '坐满 ' + SIT_BATCH_MAX + ' 个月仍未到境满——去看看修为之外的事。');
+      tail += '　当前　' + unit + ' ' + Math.round(shenOnly ? S.xianghuo : S.xiuwei) + ' / ' +
+        (shenOnly ? maxXianghuo() : (xrealm().need || '—'));
+      const rows = [];
+      if (!shenOnly && dw) rows.push({ name: '修为', num: dw });
+      if ((isShen() || S.cultivation === 'both') && dh) rows.push({ name: '香火', num: dh });
+      if (!rows.length) rows.push({ name: '白坐', num: 0, note: '所获已被上限截住' });
+      openGain('坐到此境满', rows, { tail: tail, retry: 'do;retry:sit' });
+    }
+    render();
+  };
   ACT.preach = () => {
     if (!usesShenLine()) { toast('唯神道需聚信'); return; }
     const cost = 30;
@@ -3196,6 +3273,13 @@
         (shen ? '香火' : '修为') + `</b></span>`;
     }
     b += `</div>`;
+    /* v11 P2-3：「坐到此境满」——和闭关的区别写在话里：
+       闭关是「×2 修为但错过外界之事」，久坐是「正常产出、事件照常来」。
+       紫府 481 次点击的手感问题，到这里给一条不用闭关的出路。 */
+    b += divider() + '<ul class="opts">' +
+      optRow('·', '坐到此境满', { name: '平和', cls: 'peace' },
+        '逐月久坐 · 产出照常 · 奇遇事件不会错过（闭关吃 ×2 但会错过事件）',
+        false, 'act:cultivate_to') + '</ul>';
     b += `<div class="hint">数字是照现在的灵气、功法与身体算的；中途修为满了会自动出关。</div>`;
     openModal(shen ? '守庙闭关 · 岁月流逝' : '闭关 · 岁月流逝', b);
   };
@@ -4996,6 +5080,11 @@
     b += '<ul class="opts" id="shop-list">' + shopListInner(cat) + '</ul>';
     b += '<div class="hint">坊市只售黄、玄两阶。地阶以上不上市——那要靠「传法机缘」自己撞。</div>';
     b += '<div class="hint">坊市只认灵石，不认香火。香火是庙里的东西。</div>';
+    /* v11 P2-2：买符的人有权知道补正规则——买的时候看得见，比打完才发现强。 */
+    if (cat === 'tal') {
+      b += '<div class="hint">符价是死的，敌人的血是活的——境界越高，同一张攻符越吃亏。' +
+        '故有「境界补正」：攻符之伤按你所在境界档补正（凡尘 ×0.8 · 修行 ×1.0 · 天机 ×1.2）。</div>';
+    }
     openModal('坊市 · 灵石 ' + fmtNum(S.stones), b);
     _shopOpen = true;
     /* 边输边筛：只换列表，不动整个弹窗，焦点才留得住 */
@@ -9757,7 +9846,9 @@
       pillCount: 0, lastPillId: null, lastPillRound: -9,
       talCd: {}, foeCd: {}, foeCharging: null, foeIntent: null,
       /* v11 P1-3：这一场是否已用过「求人助战」。一场一次，用完动作条不再显示。 */
-      favorUsed: false
+      favorUsed: false,
+      /* v11 P2-1：势——每挨实三击积一层，满层可放。挨打不再只是挨打。 */
+      shiLayers: 0, shiHit: 0
     };
     S.combat.rankUp = !!(S.preBuff && S.preBuff.rankUp);
     if (S.preBuff) S.preBuff.rankUp = false;
@@ -10017,6 +10108,11 @@
     }
     if (!anyTal && !isShen() && !pills.length) b += '<div class="small muted">身上没有可用之物。</div>';
     b += '<div class="hint">符是自己做的，丹药是自己炼的——会不会做，决定你舍不舍得用。同种符用后冷却 1 回合；丹药每场最多 2 次、同种不可连续两回合。</div>';
+    /* v11 P2-2：把「越高境越不划算」这条隐藏曲线摆到明面上，并给出乘区。
+       面板说的数与结算读的是同一个 realmTalMul 真源。 */
+    b += '<div class="hint">攻符之伤按敌方上限折算，符价却不变——境界越高越吃亏。' +
+      '今已为你补齐「境界补正」：凡尘 ×0.8 · 修行 ×1.0 · 天机 ×1.2，' +
+      '你此刻在<b>' + (myRealmIdx() <= 1 ? '凡尘 ×0.8' : myRealmIdx() <= 3 ? '修行 ×1.0' : '天机 ×1.2') + '</b>档（只补攻符）。</div>';
     openModal('器 · 符 / 丹 / 权柄', b);
   };
 
@@ -10181,6 +10277,22 @@
     return (c && c.talBuffTurns > 0 && c.talBuff) ? (1 + c.talBuff) : 1;
   }
 
+  /* v11 P2-2：攻符的境界乘区（唯一兑现点）。
+     符伤按敌方上限折算，但符价是绝对值——同一张雷符，胎息期打的是 104 血的对手，
+     金丹期打的是 1200 血的对手，「按上限」救不了「符价不变」这件事。
+     实测（sim_combat v11 P0 轮）：符丹流从胎息 38~65% 掉到筑基 10~25%、金丹 13~25%。
+     三档乘区把曲线压平：凡尘（idx≤1）0.8 / 修行（2~3）1.0 / 天机（≥4）1.2。
+     只吃 kind:'atk' 且标了 scale:'realm' 的符；与 talBuffMul（增益符）各自独立。 */
+  const TAL_REALM_BANDS = [[1, 0.8], [3, 1.0], [9, 1.2]];
+  function realmTalMul(t) {
+    if (!t || t.scale !== 'realm') return 1;
+    const idx = myRealmIdx();
+    for (let i = 0; i < TAL_REALM_BANDS.length; i++) {
+      if (idx <= TAL_REALM_BANDS[i][0]) return TAL_REALM_BANDS[i][1];
+    }
+    return 1.2;
+  }
+
   /* v10.7 P1：五雷符（战前一次性强化）的唯一兑现点。
      文案「斗法首击必中，伤害 +80%」——「必中」（无视卸力）由 preBuff.sureHit 兑现，
      「+80%」由这里兑现，且只在第一记直接伤害上生效一次。
@@ -10244,6 +10356,16 @@
      规则：同名刷新不叠层；不同来源取最高；持续伤害致死走 settleCombatWin；
            控制失效 / 刷新 / 被净化都写日志。
      ============================================================ */
+  /* v11 P2-1·势：守势流的保底出口。承受实击计层——守势之下每一击积 1 层，
+     站桩挨打（不守）每 3 击才积 1 层，上限 SHI_MAX；释放按「敌上限 ×SHI_MUL ×层数」
+     反震，并按「自身上限 ×4% ×层数」回生机（反震的前提是你还站着），
+     且释放当回合守势不倒——放势不是放下架子换一下，是守出来的那一下。
+     参数按 sim_combat 筑基境 ≥25% 验收线标定（v11 方案 §P2-1）。
+     计层点唯一：foeTurn 里 totalDmg>0 那一段（规避/截胡/DoT 不算挨打）。
+     SHI_MUL 单一真源：结算、动作条、状态标签三处同读，面板不许自己算。 */
+  const SHI_MAX = 4;
+  const SHI_MUL = 0.18;
+  const SHI_HEAL = 0.04;
   const COMBAT_STATES = {
     foe: [
       { key: 'foeMark',   label: '破绽', desc: '受创 ×1.25',        cls: 'bad' },
@@ -10257,6 +10379,7 @@
     ],
     me: [
       { key: 'defending', label: '守势', desc: '减伤50%',            cls: 'on', bool: true },
+      { key: 'shiLayers', label: '势', desc: '反震',                 cls: 'on', shi: true },
       { key: 'observed',  label: '看破', desc: '下一击无视卸力',      cls: 'on', bool: true },
       { key: 'talBuff',   label: '增益', desc: '直接伤害',            cls: 'on', turns: 'talBuffTurns', pct: true },
       { key: 'talShield', label: '护体', desc: '下次受击减伤',        cls: 'on', once: true, pct: true },
@@ -10518,6 +10641,10 @@
       if (!v) return;
       if (st.bool) { out += '<span class="stance ' + st.cls + '">' + st.label + ' · ' + st.desc + '</span>'; return; }
       if (st.once) { out += '<span class="stance ' + st.cls + '">' + st.label + ' · ' + st.desc + ' ' + Math.round(v * 100) + '%</span>'; return; }
+      if (st.shi) {
+        out += '<span class="stance on">势 · ' + v + ' 层' + nw('（反震约敌上限 ' + Math.round(v * SHI_MUL * 100) + '%）') + '</span>';
+        return;
+      }
       if (st.key === 'talBuff') {
         if (c.talBuffTurns > 0) out += '<span class="stance on">增益 · 直接伤害 +' + Math.round(v * 100) + '%' + nw('（' + c.talBuffTurns + ' 回合）') + '</span>';
         return;
@@ -10978,6 +11105,13 @@
       out.push(combatItem({ txt: '援', tag: { name: '机缘', cls: 'chance' },
         note: favorName() + ' · 一次', dis: false, act: 'do;cbt:favor' }));
     }
+    /* v11 P2-1·势：有层数才出现在动作条上（和「援」同一逻辑——不是常驻按钮）。
+       放出来就清零，从攒到放是守势流自己的节奏。 */
+    if ((c.shiLayers || 0) >= 1) {
+      out.push(combatItem({ txt: '势', tag: { name: '风险', cls: 'risk' },
+        note: '反震 ' + (c.shiLayers || 0) + ' 层 · 守势不倒 · 约敌上限 ' + Math.round((c.shiLayers || 0) * SHI_MUL * 100) + '%',
+        dis: false, act: 'do;cbt:shi' }));
+    }
     /* v9.0 M2：兽令三式与本命法技从扩展里追加（do;cbt:ext:* 走同一结算尾巴） */
     const XF = G.WXCS3_EXT;
     if (XF && XF.fightRowsHooks) {
@@ -11165,6 +11299,23 @@
       logLine((myDefl >= 0.25 ? combatLine('fDefl') : combatLine('fHit')) +
         '　' + c.foe.name + '「' + it.name + '」气血 −' + totalDmg +
         (myDefl >= 0.25 ? '（卸去 ' + Math.round(myDefl * 100) + '%）' : ''), 'danger');
+      /* v11 P2-1·势：挨实了才算数。只在此处计——规避（神行符）、
+         扩展截胡（护主/出鞘）、灼烧中毒都不算「承受一次攻击」。
+         守势之下每击积 1 层，站桩挨打每 3 击才积 1 层：
+         势是「守出来的」，这一条把「御」和「势」缝成一个循环。 */
+      if ((c.shiLayers || 0) < SHI_MAX) {
+        if (c.defending) {
+          c.shiLayers = (c.shiLayers || 0) + 1;
+          if (c.shiLayers === SHI_MAX) logLine('他连连出手，皆被你稳稳接住——势蓄满了。', 'good');
+        } else {
+          c.shiHit = (c.shiHit || 0) + 1;
+          if (c.shiHit >= 3) {
+            c.shiHit = 0;
+            c.shiLayers = (c.shiLayers || 0) + 1;
+            if (c.shiLayers === SHI_MAX) logLine('他连连出手，皆被你硬接下来——势蓄满了。', 'good');
+          }
+        }
+      }
     }
     /* debuff 意图附带负面状态（施加于我方） */
     if (it.effects && it.effects.length) {
@@ -11682,7 +11833,7 @@
       if (t.kind === 'atk') {
         hit = true;
         let _tv = t.v || 1;
-        dmg = Math.round(c.foe.hpMax * Math.max(0.12, 0.30 * ratio) * _tv * mult * fateMul('tal') * talBuffMul(c));
+        dmg = Math.round(c.foe.hpMax * Math.max(0.12, 0.30 * ratio) * _tv * mult * fateMul('tal') * talBuffMul(c) * realmTalMul(t));
         /* 破甲增伤 / 敌方护体减伤 */
         if (c.foeShred > 0) dmg = Math.round(dmg * (1 + (c.foeShredV || 0.2)));
         const _fg3 = consumeCombatEffect('foe', 'foeGuard', c);
@@ -11747,6 +11898,26 @@
       }
       note = '他不信你';
     } else if (sub === 'defend') { c.defending = true; note = combatLine('guard') + '（守势）'; }
+    else if (sub === 'shi') {
+      /* v11 P2-1·势：把攒下的层数一次反震出去。伤害按敌方上限（和符箓同口径，
+         高境不贬值），吃位格压制——势不是越阶万能钥匙，是同境守势的保底输出。
+         不吃功法/命格乘区、不吃破绽加成：它是「挨打换来的」，不是又一门输出体系。
+         释放当回合守势保持（defending 继续为真）——放势不脱防，守势流不断档。 */
+      if (!(c.shiLayers >= 1)) { toast('还没有势'); render(); return; }
+      hit = true;
+      const _sl = c.shiLayers;
+      dmg = Math.round(c.foe.hpMax * SHI_MUL * _sl * mult * talBuffMul(c));
+      if (c.foeShred > 0) dmg = Math.round(dmg * (1 + (c.foeShredV || 0.2)));
+      const _fg4 = consumeCombatEffect('foe', 'foeGuard', c);
+      if (_fg4 > 0) dmg = Math.round(dmg * (1 - _fg4));
+      /* 反震的前提是你还站着：按自身上限回一口生机（层数越多回越多） */
+      const _heal0 = Math.round(S.hpMax * SHI_HEAL * _sl);
+      const _heal = Math.min(_heal0, S.hpMax - S.hp);
+      if (_heal > 0) S.hp += _heal;
+      c.shiLayers = 0;
+      c.defending = true;
+      note = '借势反震（' + _sl + ' 层），守势未撤' + (_heal > 0 ? '，气血 +' + _heal : '');
+    }
     else if (sub === 'rest') {
       /* v10.7 阶段三·调息：恢复 max(20, mpMax×12%) 灵力，不造成伤害、不附带守势，
          敌方仍执行本回合意图；可清一层自身迟滞，但不净化中毒和灼烧。
@@ -11853,7 +12024,7 @@
     }
 
     if (dmg > 0 && hit && ['attack', 'skill', 'shentong', 'cast', 'tal'].indexOf(sub) >= 0) applyAttackArtCost();
-    if (gap >= 2 && hit && ['attack', 'skill'].indexOf(sub) >= 0) {
+    if (gap >= 2 && hit && ['attack', 'skill', 'shi'].indexOf(sub) >= 0) {
       note = (note ? note + '；' : '') + '位格差得太远，这一下几乎打不动他';
     }
     /* v10.4 P1：破绽加成只看「出手瞬间是否已有破绽」。
@@ -11870,7 +12041,7 @@
        触发杀招后 prev 不动——杀招吃的是「上一手」，本手是 cur，链头保持，
        下一手若又是某条杀招的 cur（如镇压八荒后的直取）仍可接。
        普攻/符箓/服药等动作会断链：链子必须是两招相连。 */
-    if (['attack', 'skill', 'shentong', 'cast', 'pill', 'defend', 'rest', 'tal', 'quanbing', 'ext'].indexOf(sub) >= 0) {
+    if (['attack', 'skill', 'shentong', 'cast', 'pill', 'defend', 'rest', 'tal', 'quanbing', 'shi', 'ext'].indexOf(sub) >= 0) {
       if (sub === 'skill') {
         if (_curSkillName && !c.comboNote) c.prevSkillName = _curSkillName;
         c.prevSkillRound = c.round;
@@ -12733,6 +12904,7 @@
   ACT.do_retry = (kind, a, b) => {
     if (kind === 'gather') { ACT.do_gather(a, b); return; }
     if (kind === 'craft') { ACT.do_craftgo(a, b); return; }
+    if (kind === 'sit') { ACT.cultivate_to(); return; }   // v11 P2-3：再来一段
   };
   /* 结算末尾调用：有东西才弹，没有就什么都不做（不打断节奏） */
   function flushGain(title, tail, force, retry) {
@@ -15141,7 +15313,10 @@
        回归测试要验「dockItems 的每个入口都在左导航里、且每个入口的动作都能派发」，
        没有探针就只能靠肉眼数按钮——那正是本轮要消灭的验证盲区。 */
     dockItems, navGroups, navGroupOf,
-    talBuffMul, preBoostMul, TAL_BUFF_TURNS,
+    talBuffMul, preBoostMul, TAL_BUFF_TURNS, realmTalMul, TAL_REALM_BANDS,
+    /* v11 P2：势与坐满的探针——参数标在结算里、判据写在按钮里，
+       没有出口就只能靠 HTML 猜「面板说的数和实际是不是一样」。 */
+    SHI_MAX, SHI_MUL, SHI_HEAL, sitFull,
     /* v10.7 阶段三：战斗决策层探针。状态四入口 / 意图 / 调息 / 掉落 / 符箓迁移。
        验收仍走玩家可见路径（do;cbt:*），探针只作辅助断言。 */
     applyCombatEffect, tickCombatEffects, consumeCombatEffect, renderCombatEffects,

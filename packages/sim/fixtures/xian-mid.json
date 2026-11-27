@@ -1,0 +1,41 @@
+{
+  "seed": 20261129,
+  "isolateWorld": false,
+  "state": {
+    "phase": "play",
+    "started": true,
+    "cultivation": "xian",
+    "root": "true_",
+    "rootEls": ["metal", "wood", "water"],
+    "body": "plain",
+    "gongfa": ["juqi"],
+    "daogong": "juqi",
+    "ownedGongfa": ["juqi", "yufeng"],
+    "xRealm": 2,
+    "xStage": 1,
+    "xiuwei": 120,
+    "age": 50,
+    "lifeMax": 400,
+    "hp": 300,
+    "hpMax": 320,
+    "mp": 200,
+    "mpMax": 220,
+    "stones": 5000,
+    "books": [],
+    "bag": {},
+    "bagMat": {},
+    "talismans": {},
+    "arts": [],
+    "disks": [],
+    "stats": { "qualify": 10, "insight": 12, "sense": 10, "speed": 10, "heart": 12, "fate": 8 },
+    "month": 1,
+    "year": 388,
+    "xun": 0,
+    "holdEvent": true
+  },
+  "commands": [
+    { "cmd": "do_setgf", "args": ["yufeng"] },
+    { "cmd": "do_buybook", "args": ["xuanjing"] },
+    { "cmd": "do_readbook", "args": ["xuanjing"] }
+  ]
+}

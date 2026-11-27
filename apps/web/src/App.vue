@@ -32,7 +32,9 @@ onUnmounted(() => window.clearInterval(timer));
       <span class="spacer" />
       <span class="dot" :class="status" />
       <span class="api">
-        {{ status === 'ok' ? `服务正常 v${version}` : status === 'down' ? '服务未连接' : '连接中…' }}
+        {{
+          status === 'ok' ? `服务正常 v${version}` : status === 'down' ? '服务未连接' : '连接中…'
+        }}
       </span>
     </header>
 

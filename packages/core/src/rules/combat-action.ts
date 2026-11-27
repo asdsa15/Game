@@ -1,0 +1,703 @@
+import type { CmdCtx } from '../engine/ctx.ts';
+import type { CombatState, FoeState } from '../state/combat.ts';
+import { requireCultivate } from '../state/cultivate.ts';
+import { advanceCultivationTime, clamp, table } from './cultivate.ts';
+import {
+  arr,
+  artBonus,
+  bodyDef,
+  computePower,
+  combatGap,
+  combatRank,
+  fateAdd,
+  fateMul,
+  gongfaEffect,
+  isShen,
+  keMul,
+  log,
+  n,
+  notice,
+  positionRank,
+  randomCombatLine,
+  rec,
+  realmIdxRank,
+  setv,
+  shentongSpec,
+  skillSpec,
+  talBuffMul,
+  vnum,
+  view,
+} from './combat-model.ts';
+import {
+  calcGap,
+  resolveDamage,
+  resolveFavor,
+  resolveShentong,
+  resolveShi,
+  resolveSkill,
+  resolveTalisman,
+} from './combat-resolvers.ts';
+import { applyEffect, beastBonus, consumeEffect, foeTurn, settleWin } from './combat-effects.ts';
+
+export interface CombatActionResult {
+  damage: number;
+  note: string;
+  ended?: boolean;
+  skillName?: string;
+  combo?: boolean;
+}
+
+function realmTalMul(ctx: CmdCtx, row: Record<string, unknown>): number {
+  if (row.scale !== 'realm') return 1;
+  const idx = realmIdxRank(ctx, positionRank(ctx));
+  return idx <= 1 ? 0.8 : idx <= 3 ? 1 : 1.2;
+}
+function addBag(ctx: CmdCtx, key: string, id: string, count = 1): void {
+  const bag = rec(view(ctx)[key]);
+  bag[id] = n(bag[id]) + count;
+  setv(ctx, key, bag);
+}
+function useTalisman(ctx: CmdCtx, id: string): void {
+  const bag = rec(view(ctx).talismans);
+  bag[id] = Math.max(0, n(bag[id]) - 1);
+  setv(ctx, 'talismans', bag);
+}
+function preBoost(ctx: CmdCtx): number {
+  const pre = rec(view(ctx).preBuff);
+  if (!n(pre.boost)) return 1;
+  const value = 1 + n(pre.boost);
+  pre.boost = 0;
+  setv(ctx, 'preBuff', pre);
+  return value;
+}
+function applyAttackCost(ctx: CmdCtx): void {
+  const cost = Math.max(artBonus(ctx, 'hpCost'), Math.round(vnum(ctx, 'hpMax') * 0.01));
+  if (cost > 0) {
+    setv(ctx, 'hp', Math.max(1, vnum(ctx, 'hp') - cost));
+    log(ctx, `百魂幡反噬，气血 −${cost}。`, 'danger');
+  }
+}
+function finishWinCheck(
+  ctx: CmdCtx,
+  c: CombatState,
+  foe: FoeState,
+  damage: number,
+  note: string,
+  skillName?: string,
+  combo = false,
+): CombatActionResult | undefined {
+  if (damage > 0) {
+    foe.hp = Math.max(0, foe.hp - damage);
+    note = note ? `${note}；造成 ${damage}` : `造成 ${damage}`;
+  }
+  if (note) log(ctx, note, combo ? 'combo' : '');
+  if (skillName) {
+    if (!combo) c.prevSkillName = skillName;
+    c.prevSkillRound = c.round;
+  } else if (c.defending) c.lastGuardRound = c.round;
+  if (foe.hp <= 0) {
+    settleWin(ctx, c);
+    return { damage, note, ended: true, skillName, combo };
+  }
+  return undefined;
+}
+
+export function executeCombatAction(
+  ctx: CmdCtx,
+  c: CombatState,
+  sub: string,
+  arg: unknown,
+): CombatActionResult {
+  const foe = rec(c.foe) as unknown as FoeState;
+  const gapRaw = combatGap(ctx, c);
+  const cut = Math.max(n(gongfaEffect(ctx).gapUp), c.temperPierce ? 1 : 0);
+  const gap = calcGap({ gap: gapRaw, diff: foe.rank - combatRank(ctx, c), gapCut: cut });
+  const ratio = clamp(Math.sqrt(computePower(ctx) / Math.max(1, foe.power)), 0.2, 2.5);
+  const body = bodyDef(ctx);
+  const ke = Math.max(
+    keMul(ctx, requireCultivate(ctx.s).rootEls[0], foe.el),
+    n(body.keFloor, 0) || 0,
+  );
+  const hitBonus = artBonus(ctx, 'hit') - (foe.trait === 'veteran' ? 0.12 : 0);
+  const markBefore = n(c.foeMark) > 0;
+  const common = {
+    ctx,
+    combat: c,
+    foe,
+    mult: gap.mult,
+    gap: gap.gap,
+    markBefore,
+    ratio,
+    ke,
+    hitBonus,
+    beast: beastBonus(ctx),
+    observed: !!c.observed,
+  };
+  c.comboNote = false;
+  let result: CombatActionResult = { damage: 0, note: '' };
+
+  if (sub === 'attack') {
+    const pre = preBoost(ctx);
+    const sure = !!rec(view(ctx).preBuff).sureHit;
+    if (sure) {
+      const p = rec(view(ctx).preBuff);
+      p.sureHit = false;
+      setv(ctx, 'preBuff', p);
+    }
+    const observed = !!c.observed || sure;
+    const damage = resolveDamage({
+      ratio,
+      foeMax: foe.hpMax,
+      base: 0.19,
+      mult: gap.mult,
+      ke,
+      atk: artBonus(ctx, 'atk') + beastBonus(ctx),
+      fate: fateMul(ctx, 'dmg'),
+      buff: talBuffMul(c),
+      pre,
+      deflect: observed
+        ? 0
+        : clamp(
+            0.15 +
+              clamp(gapRaw * 0.05, -0.1, 0.15) +
+              (foe.trait === 'veteran' ? 0.1 : foe.trait === 'brute' ? -0.08 : 0) -
+              hitBonus * 0.5,
+            0,
+            0.55,
+          ),
+      observed,
+      shred: n(c.foeShred),
+      shredV: n(c.foeShredV, 0.2),
+      guard: n(c.foeGuard),
+      variance: 0.94 + ctx.rng.next() * 0.12,
+    });
+    const counter = consumeEffect(c, 'foe', 'foeCounter');
+    if (counter > 0) {
+      setv(
+        ctx,
+        'hp',
+        Math.max(0, vnum(ctx, 'hp') - Math.max(1, Math.round(vnum(ctx, 'hpMax') * 0.08 * counter))),
+      );
+      log(ctx, '他反击架势未散，你普攻遭反噬。', 'danger');
+      if (vnum(ctx, 'hp') <= 0) {
+        foeTurn(ctx, c);
+        return { damage: 0, note: '', ended: true };
+      }
+    }
+    if (n(c.foeGuard) > 0) c.foeGuard = 0;
+    c.observed = false;
+    result = {
+      damage,
+      note: observed
+        ? '看破了破绽，' + randomCombatLine(ctx, 'pHit')
+        : randomCombatLine(ctx, 'pHit'),
+    };
+  } else if (sub === 'skill') {
+    const name = decodeURIComponent(String(arg ?? ''));
+    const skill = skillSpec(ctx, name);
+    if (!skill) return result;
+    let cost = skill.cost;
+    if (consumeEffect(c, 'me', 'meMpSave')) cost = Math.max(0, Math.round(cost * 0.5));
+    if (n(c.meLock) > 0) cost = Math.round(cost * 1.3);
+    if (vnum(ctx, 'mp') < cost) {
+      notice(ctx, `灵力不足（需 ${cost}）`);
+      return result;
+    }
+    setv(ctx, 'mp', vnum(ctx, 'mp') - cost);
+    if (skill.kind === 'blood')
+      setv(ctx, 'hp', Math.max(1, vnum(ctx, 'hp') - Math.round(vnum(ctx, 'hpMax') * 0.1)));
+    if (skill.hpCostPct)
+      setv(
+        ctx,
+        'hp',
+        Math.max(1, vnum(ctx, 'hp') - Math.round(vnum(ctx, 'hpMax') * skill.hpCostPct)),
+      );
+    if (skill.natalDmg && view(ctx).benming) {
+      const b = rec(view(ctx).benming);
+      b.dmg = n(b.dmg) + skill.natalDmg;
+      setv(ctx, 'benming', b);
+    }
+    const resolved = resolveSkill(common, skill);
+    const fx = rec(resolved.combo?.fx);
+    if (fx.shredV)
+      applyEffect(ctx, c, 'foe', { type: 'shred', turns: n(fx.shredTurns, 3), v: n(fx.shredV) });
+    if (fx.slowTurns) applyEffect(ctx, c, 'foe', { type: 'slow', turns: n(fx.slowTurns) });
+    if (fx.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt' });
+    if (fx.dodge) applyEffect(ctx, c, 'me', { type: 'dodge' });
+    if (fx.burnBurst && n(c.foeBurn) > 0) {
+      c.foeBurn = 0;
+      c.foeBurnMul = 0;
+      c.burnFresh = false;
+    } else if (skill.kind === 'thunder' && n(c.foeBurn) > 0) {
+      c.foeBurn = Math.max(0, n(c.foeBurn) - 1);
+    }
+    if (n(c.foeGuard) > 0) c.foeGuard = 0;
+    for (const ef of skill.effects ?? []) {
+      if (ef.type === 'guard') {
+        c.defending = true;
+        continue;
+      }
+      applyEffect(ctx, c, 'foe', ef as unknown as Record<string, unknown> & { type: string });
+    }
+    c.observed = false;
+    result = {
+      damage: resolved.damage,
+      note: resolved.note,
+      skillName: skill.name,
+      combo: !!resolved.combo,
+    };
+  } else if (sub === 'shentong') {
+    const name = decodeURIComponent(String(arg ?? ''));
+    if (!arr(view(ctx).shenTong).includes(name)) {
+      notice(ctx, '没有这道神通');
+      return result;
+    }
+    const used = rec(c.stUsed);
+    if (used[name]) {
+      notice(ctx, '此神通本场已出');
+      return result;
+    }
+    const sp = shentongSpec(ctx, name);
+    const free = c.stance === 'sixiang' && !rec(c.stanceUsed).stFree;
+    const cost = free ? 0 : sp.cost;
+    if (vnum(ctx, 'mp') < cost) {
+      notice(ctx, `灵力不足（需 ${cost}）`);
+      return result;
+    }
+    setv(ctx, 'mp', vnum(ctx, 'mp') - cost);
+    used[name] = true;
+    c.stUsed = used;
+    if (free) c.stanceUsed = { ...rec(c.stanceUsed), stFree: true };
+    for (const part of sp.parts) {
+      if (part === '术') applyEffect(ctx, c, 'foe', { type: 'weaken', turns: 2 });
+      else if (part === '身') {
+        let heal = Math.round(vnum(ctx, 'hpMax') * 0.12 * (1 + n(gongfaEffect(ctx).heal)));
+        if (sp.variant === 'fanzhuan') heal *= 2;
+        setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + heal));
+        c.defending = true;
+      } else if (part === '目')
+        c.foeMark = Math.max(n(c.foeMark), n(gongfaEffect(ctx).fate) > 0 ? 3 : 2);
+    }
+    if (sp.variant === 'chuanto') {
+      c.foeGuard = 0;
+      c.temperPierce = 1;
+    }
+    if (sp.variant === 'chixu') {
+      applyEffect(ctx, c, 'foe', { type: 'burn', turns: 3, mul: 0.4 });
+      applyEffect(ctx, c, 'foe', { type: 'weaken', turns: 3 });
+    }
+    if (sp.variant === 'fanzhuan') c.meFrail = 2;
+    if (sp.variant === 'kongzhi') applyEffect(ctx, c, 'foe', { type: 'stun', turns: 1 });
+    if (sp.temper === '幽微') c.foeMark = n(c.foeMark) + 1;
+    if (sp.temper === '转换')
+      setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), vnum(ctx, 'mp') + Math.round(sp.cost * 0.18)));
+    if (sp.temper === '生养')
+      setv(
+        ctx,
+        'hp',
+        Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + Math.round(vnum(ctx, 'hpMax') * 0.04)),
+      );
+    if (sp.temper === '润下') c.momentum = Math.max(0, n(c.momentum) - 1);
+    if (sp.temper === '炎上') {
+      c.foeBurn = Math.max(n(c.foeBurn), 2);
+      c.foeBurnMul = Math.max(n(c.foeBurnMul), 0.5);
+      c.burnFresh = true;
+    }
+    if (sp.temper === '虚空') c.temperPierce = 1;
+    if (c.stance === 'xiansheng' && !rec(c.stanceUsed).stMark) {
+      c.foeMark = Math.max(n(c.foeMark), 3);
+      c.stanceUsed = { ...rec(c.stanceUsed), stMark: true };
+    }
+    const resolved = resolveShentong(common, name);
+    c.observed = false;
+    result = { damage: resolved.damage, note: resolved.note };
+  } else if (sub === 'cast') {
+    if (vnum(ctx, 'mp') < 30) {
+      notice(ctx, '灵力不足（需 30）');
+      return result;
+    }
+    setv(ctx, 'mp', vnum(ctx, 'mp') - 30);
+    const damage = resolveDamage({
+      ratio,
+      foeMax: foe.hpMax,
+      base: 0.22,
+      mult: gap.mult,
+      ke,
+      atk: artBonus(ctx, 'atk'),
+      fate: 1,
+      buff: talBuffMul(c),
+      pre: 1,
+      deflect: 0,
+      observed: false,
+      shred: n(c.foeShred),
+      shredV: n(c.foeShredV, 0.2),
+      guard: 0,
+      variance: 1,
+    });
+    result = { damage, note: '施展道基功法' };
+  } else if (sub === 'quanbing') {
+    if (!isShen(ctx) || vnum(ctx, 'xianghuo') < 50) {
+      notice(ctx, '香火不足');
+      return result;
+    }
+    setv(ctx, 'xianghuo', vnum(ctx, 'xianghuo') - 50);
+    result = {
+      damage: Math.round(foe.hpMax * Math.max(0.1, 0.3 * ratio) * gap.mult * 1.2),
+      note: '动用权柄',
+    };
+  } else if (sub === 'tal') {
+    const id = String(arg ?? '');
+    const row = table<Record<string, unknown>[]>(ctx, 'TALISMANS').find((t) => t.id === id);
+    if (!row || n(rec(view(ctx).talismans)[id]) < 1 || row.use !== 'combat') {
+      notice(ctx, '没有这张符');
+      return result;
+    }
+    const cd = rec(c.talCd);
+    if (n(cd[id]) > 0) {
+      notice(ctx, '此符冷却中');
+      return result;
+    }
+    if (
+      row.kind === 'cleanse' &&
+      !['mePoison', 'meBurn', 'meSlow', 'meLock'].some((k) => n(c[k]) > 0)
+    ) {
+      notice(ctx, '身上无可净化之负面');
+      return result;
+    }
+    useTalisman(ctx, id);
+    cd[id] = 2;
+    c.talCd = cd;
+    const resolved = resolveTalisman(row, {
+      id,
+      ratio,
+      foeMax: foe.hpMax,
+      mult: gap.mult,
+      fate: fateMul(ctx, 'tal'),
+      buff: talBuffMul(c),
+      realmMul: realmTalMul(ctx, row),
+      shred: n(c.foeShred),
+      shredV: n(c.foeShredV, 0.2),
+      guard: n(c.foeGuard),
+      burn: n(c.foeBurn),
+    });
+    const effect = resolved.effect;
+    if (resolved.kind === 'escape') {
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      log(ctx, `贴上「${row.name}」，身形一晃便不见了。`, 'good');
+      advanceCultivationTime(ctx, 1);
+      return { damage: 0, note: '', ended: true };
+    }
+    if (resolved.kind === 'def') applyEffect(ctx, c, 'me', effect ?? { type: 'shield' });
+    else if (resolved.kind === 'buff') {
+      if (effect?.type === 'mpSave') applyEffect(ctx, c, 'me', effect);
+      else {
+        c.talBuff = Math.max(n(c.talBuff), n(row.v, 0.3));
+        c.talBuffTurns = 4;
+      }
+    } else if (resolved.kind === 'ctrl' || resolved.kind === 'cleanse') {
+      if (effect?.interrupt && rec(c.foeIntent).type === 'charge')
+        applyEffect(ctx, c, 'foe', { type: 'interrupt' });
+      else
+        applyEffect(
+          ctx,
+          c,
+          effect?.type === 'cleanse' ? 'me' : 'foe',
+          effect ?? { type: 'weaken' },
+        );
+    } else if (resolved.kind === 'atk') {
+      if (resolved.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt' });
+      if (effect && ['burn', 'slow'].includes(effect.type)) applyEffect(ctx, c, 'foe', effect);
+      if (resolved.burnConsumed) {
+        c.foeBurn = Math.max(0, n(c.foeBurn) - 1);
+        if (!n(c.foeBurn)) {
+          c.foeBurnMul = 0;
+          c.burnFresh = false;
+        }
+      }
+    }
+    if (n(c.foeGuard) > 0 && resolved.damage > 0) c.foeGuard = 0;
+    result = {
+      damage: resolved.damage,
+      note:
+        (resolved.note || `贴「${row.name}」`) +
+        (row.el
+          ? `（${table<Record<string, { name: string }>>(ctx, 'ELEMENTS')[String(row.el)]?.name ?? row.el}）`
+          : ''),
+    };
+  } else if (sub === 'bluff') {
+    const odds = clamp(
+      0.25 +
+        n(rec(view(ctx).stats).insight) * 0.02 +
+        vnum(ctx, 'fame') / 2000 -
+        (foe.rank - combatRank(ctx, c)) * 0.05,
+      0.05,
+      0.7,
+    );
+    if (ctx.rng.next() < odds) {
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      setv(ctx, 'fame', vnum(ctx, 'fame') + 3);
+      log(ctx, '数言甫毕，彼却半步，回身而去。', 'good');
+      advanceCultivationTime(ctx, 1);
+      return { damage: 0, note: '', ended: true };
+    }
+    result = { damage: 0, note: '他不信你' };
+  } else if (sub === 'defend') {
+    c.defending = true;
+    result = { damage: 0, note: randomCombatLine(ctx, 'guard') + '（守势）' };
+  } else if (sub === 'shi') {
+    if (n(c.shiLayers) < 1) {
+      notice(ctx, '还没有势');
+      return result;
+    }
+    const layers = n(c.shiLayers);
+    const resolved = resolveShi({
+      layers,
+      foeMax: foe.hpMax,
+      mult: gap.mult,
+      shred: n(c.foeShred),
+      shredV: n(c.foeShredV, 0.2),
+      guard: n(c.foeGuard),
+      buff: talBuffMul(c),
+    });
+    const heal = Math.min(
+      Math.round(vnum(ctx, 'hpMax') * 0.04 * layers),
+      Math.max(0, vnum(ctx, 'hpMax') - vnum(ctx, 'hp')),
+    );
+    setv(ctx, 'hp', vnum(ctx, 'hp') + heal);
+    c.shiLayers = 0;
+    c.defending = true;
+    c.foeGuard = 0;
+    result = {
+      damage: resolved.damage,
+      note: `借势反震（${layers} 层），守势未撤${heal ? `，气血 +${heal}` : ''}`,
+    };
+  } else if (sub === 'rest') {
+    const gain = Math.max(20, Math.round(vnum(ctx, 'mpMax') * 0.12));
+    const before = vnum(ctx, 'mp');
+    setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), before + gain));
+    if (n(c.meSlow) > 0) c.meSlow = n(c.meSlow) - 1;
+    result = { damage: 0, note: `调息行功，灵力 +${vnum(ctx, 'mp') - before}（敌方仍行动）` };
+  } else if (sub === 'flee') {
+    const pre = rec(view(ctx).preBuff);
+    if (pre.escape) {
+      pre.escape = false;
+      setv(ctx, 'preBuff', pre);
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      log(ctx, '破宝锥开路，你从容遁走。', 'good');
+      advanceCultivationTime(ctx, 1);
+      return { damage: 0, note: '', ended: true };
+    }
+    const odds = clamp(
+      0.4 +
+        n(rec(view(ctx).stats).speed) * 0.035 +
+        artBonus(ctx, 'move') +
+        fateAdd(ctx, 'flee') +
+        n(gongfaEffect(ctx).escape) -
+        gap.gap * 0.18 -
+        (foe.rank - combatRank(ctx, c)) * 0.02,
+      0.05,
+      0.95,
+    );
+    if (ctx.rng.next() < odds) {
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      log(ctx, '遁去得脱。');
+      advanceCultivationTime(ctx, 1);
+      return { damage: 0, note: '', ended: true };
+    }
+    result = { damage: 0, note: '走不脱' };
+  } else if (sub === 'observe') {
+    c.observed = true;
+    result = { damage: 0, note: randomCombatLine(ctx, 'observe') + '（看破了破绽）' };
+  } else if (sub === 'favor') {
+    const hook = arr(view(ctx).hooksGiven)
+      .map(rec)
+      .find((h) => !h.done && (!view(ctx).favorPending || rec(view(ctx).favorPending).to === h.to));
+    if (!hook) {
+      notice(ctx, '此刻无人可援');
+      return result;
+    }
+    c.favorUsed = true;
+    const damage = resolveFavor(common, n(hook.weight, 2), n(hook.power));
+    foe.hp = Math.max(0, foe.hp - damage);
+    hook.done = true;
+    hook.usedAs = '助战';
+    setv(ctx, 'favorPending', null);
+    const npcs = rec(view(ctx).npcs);
+    const npc = rec(npcs[String(hook.to)]);
+    npc.fav = clamp(n(npc.fav) + 4, -100, 120);
+    npcs[String(hook.to)] = npc;
+    setv(ctx, 'npcs', npcs);
+    result = { damage, note: `${hook.to}来了，一击即退：造成 ${damage}` };
+    if (foe.hp <= 0) {
+      settleWin(ctx, c);
+      return { ...result, ended: true };
+    }
+  } else if (sub === 'pill') {
+    const types = [
+      'hp',
+      'hpPct',
+      'hpFull',
+      'cure',
+      'mp',
+      'mpPct',
+      'mpFull',
+      'guard',
+      'cleanseCtl',
+      'antidote',
+      'burst',
+      'regen',
+      'mix',
+    ];
+    const rows = table<Record<string, unknown>[]>(ctx, 'PILL_EXT');
+    const row =
+      rows.find((p) => p.id === arg) ??
+      rows.find((p) => n(rec(view(ctx).bag)[String(p.id)]) > 0 && types.includes(String(p.type)));
+    if (!row || n(rec(view(ctx).bag)[String(row.id)]) < 1) {
+      notice(ctx, '没有可用丹药');
+      return result;
+    }
+    if (n(c.pillCount) >= 2) {
+      notice(ctx, '本场丹药已用尽');
+      return result;
+    }
+    addBag(ctx, 'bag', String(row.id), -1);
+    c.pillCount = n(c.pillCount) + 1;
+    c.lastPillId = row.id;
+    c.lastPillRound = c.round;
+    const type = String(row.type);
+    let note = '';
+    if (type === 'guard') {
+      applyEffect(ctx, c, 'me', { type: 'meGuard', v: n(row.v, 0.2), turns: n(row.turns, 2) });
+      note = '护脉';
+    } else if (type === 'cleanseCtl') {
+      applyEffect(ctx, c, 'me', { type: 'cleanseCtl' });
+      setv(
+        ctx,
+        'mp',
+        Math.min(
+          vnum(ctx, 'mpMax'),
+          vnum(ctx, 'mp') + Math.max(10, Math.round(vnum(ctx, 'mpMax') * 0.06)),
+        ),
+      );
+    } else if (type === 'antidote') {
+      applyEffect(ctx, c, 'me', { type: 'antidote' });
+      setv(
+        ctx,
+        'hp',
+        Math.min(
+          vnum(ctx, 'hpMax'),
+          vnum(ctx, 'hp') + Math.max(10, Math.round(vnum(ctx, 'hpMax') * 0.06)),
+        ),
+      );
+    } else if (type === 'burst') {
+      setv(
+        ctx,
+        'hp',
+        Math.max(1, vnum(ctx, 'hp') - Math.max(1, Math.round(vnum(ctx, 'hpMax') * 0.05))),
+      );
+      applyEffect(ctx, c, 'me', { type: 'burst' });
+    } else if (type === 'regen')
+      applyEffect(ctx, c, 'me', { type: 'regen', turns: n(row.turns, 3) });
+    else if (type === 'mix') {
+      const amount = n(row.v, 0.18);
+      setv(
+        ctx,
+        'hp',
+        Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + Math.round(vnum(ctx, 'hpMax') * amount)),
+      );
+      setv(
+        ctx,
+        'mp',
+        Math.min(vnum(ctx, 'mpMax'), vnum(ctx, 'mp') + Math.round(vnum(ctx, 'mpMax') * amount)),
+      );
+    } else if (type === 'hp' || type === 'hpPct' || type === 'hpFull')
+      setv(
+        ctx,
+        'hp',
+        Math.min(
+          vnum(ctx, 'hpMax'),
+          vnum(ctx, 'hp') +
+            (type === 'hpFull'
+              ? vnum(ctx, 'hpMax')
+              : type === 'hpPct'
+                ? Math.round(vnum(ctx, 'hpMax') * n(row.v))
+                : n(row.v)),
+        ),
+      );
+    else if (type === 'mp' || type === 'mpPct' || type === 'mpFull')
+      setv(
+        ctx,
+        'mp',
+        Math.min(
+          vnum(ctx, 'mpMax'),
+          vnum(ctx, 'mp') +
+            (type === 'mpFull'
+              ? vnum(ctx, 'mpMax')
+              : type === 'mpPct'
+                ? Math.round(vnum(ctx, 'mpMax') * n(row.v))
+                : n(row.v)),
+        ),
+      );
+    result = { damage: 0, note: `服 ${row.name}${note ? `：${note}` : ''}` };
+  } else if (sub === 'talk') {
+    const odds = clamp(
+      0.2 +
+        (n(rec(view(ctx).stats).fate) + n(gongfaEffect(ctx).fate)) * 0.02 -
+        gap.gap * 0.1 -
+        (foe.rank - combatRank(ctx, c)) * 0.01,
+      0.05,
+      0.6,
+    );
+    if (ctx.rng.next() < odds) {
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      log(ctx, `以言周旋，${foe.name}杀意遂敛。`, 'good');
+      advanceCultivationTime(ctx, 1);
+      return { damage: 0, note: '', ended: true };
+    }
+    result = { damage: 0, note: '不为所动' };
+  } else if (sub === 'ext') {
+    const name = String(arg ?? '');
+    const damage = name.includes('兽') ? Math.round(foe.hpMax * 0.15) : 0;
+    result = { damage, note: name ? `施展${name}` : '' };
+  }
+
+  if (
+    !result.skillName &&
+    [
+      'attack',
+      'shentong',
+      'cast',
+      'pill',
+      'defend',
+      'rest',
+      'tal',
+      'quanbing',
+      'shi',
+      'ext',
+    ].includes(sub)
+  )
+    c.prevSkillName = null;
+  if (result.damage > 0 && ['attack', 'skill', 'shentong', 'cast', 'tal'].includes(sub))
+    applyAttackCost(ctx);
+  if (gap.gap >= 2 && result.damage > 0 && ['attack', 'skill', 'shi'].includes(sub))
+    result.note += '；位格差得太远，这一下几乎打不动他';
+  if (result.damage > 0 && (sub === 'shentong' ? markBefore : n(c.foeMark) > 0))
+    result.damage = Math.round(result.damage * 1.25);
+  const finished = finishWinCheck(
+    ctx,
+    c,
+    foe,
+    result.damage,
+    result.note,
+    result.skillName,
+    result.combo,
+  );
+  if (finished) return finished;
+  if (!foeTurn(ctx, c)) return { ...result, ended: true };
+  return result;
+}

@@ -91,6 +91,12 @@
 ├── apps/api/                ← 服务端：账号 / 云存档 / 结局榜（Fastify + PGlite 本地库，53 项测试）
 ├── apps/web/                ← 玩家端：Vue 3 + Vite（登录 / 云存档 / 结局上报 / 榜单）
 │
+├── packages/                ← 新架构四包（2026-11-27 起，P0/P1 骨架）
+│   ├── contracts/           双端契约：存档信封 / 账号 / 结局 / 榜单 / 错误体（zod）
+│   ├── content/             116 张表（JSON）+ 类型快照 + 语义校验 + 交叉引用（zod）
+│   ├── core/                规则内核：GameState 外壳 / 随机源 / apply+事件流 / 迁移链
+│   └── sim/                 无头模拟：整局快进与指纹对照（P2 起接黄金样本）
+│
 ├── _archive/                ← 归档：只增不删
 ├── _backup/                 ← 源码备份
 │
@@ -115,10 +121,12 @@
 | **改恩义 / 前辈 / 被人算计** | `docs/03_玩法设计/恩义与钩子_设计报告.md` |
 | **加行动 / 改占旬口径** | `docs/03_玩法设计/行动预算_分档表.md`（`check_time.py` 读它） |
 | **发到手机 / 打 APK / 打桌面版** | `docs/02_平台部署/部署总纲_移动与桌面_20261126.md`（三端命令唯一入口） |
-| **改架构 / 想上后端** | `docs/05_架构方案/全栈重构方案_20261126.md`（前后端分层、批次计划，方案稿未实施） |
+| **改架构 / 想上后端** | `docs/05_架构方案/全栈重构方案_20261126.md`（分层与批次计划）+ `全栈重构_P0P1落地记录_20261127.md`（P0 基建 / P1 内容 / P1b 内核已落地） |
 | **改插画 / 加图标** | `docs/06_界面视觉/插画体系_规格与落地_20261126.md` + `图形体系规格_20261118.md` |
 | **查有没有断链** | `python tools/check_actions.py`（195 ACT / 251 可点击） |
 | **跑全量回归** | `python tools/run_all.py`（39 个测试 + 6 项检查，任一非 0 即退出非 0） |
+| **跑新架构的闸门** | `npm run verify`（lint → format → typecheck 四包两应用 → 99 项测试 → 116 表内容校验） |
+| **改内容表（116 张）** | 改 `wxcs3-data.js` 后跑 `node tools/extract-content.mjs`，再 `npm run check:content` |
 | **验存档链路** | `node tools/test_save.js`（29 项：版本/信封/槽位/Electron 导出闸门） |
 | **验结局可达** | `node tools/test_reachability.js`（55 项：含真实死亡流程） |
 | **验战斗页与批量** | `node tools/test_v108_ui.js`（66 项）+ `node tools/test_v108_p2.js`（57 项） |
@@ -185,7 +193,8 @@
 
 | 文件 | 内容 | 状态 |
 |---|---|---|
-| `全栈重构方案_20261126.md` | **全栈重构方案**：monorepo、命令+事件流内核、本地服务端、Vue 前端、黄金样本迁移、分批计划。**已落地：服务端（账号/云存档/榜单）+ 前端外壳（登录/存档/结局/榜单），本地 PGlite，一条命令起 → `apps/api`、`apps/web`** | 📋 方案稿（两批已落地） |
+| `全栈重构方案_20261126.md` | **全栈重构方案**：monorepo、命令+事件流内核、本地服务端、Vue 前端、黄金样本迁移、分批计划。**已落地：服务端（账号/云存档/榜单）+ 前端外壳（登录/存档/结局/榜单）+ P0 基建 / P1a 内容包 / P1b 内核骨架** | 📋 方案稿（P0/P1/P4a 已落地） |
+| `全栈重构_P0P1落地记录_20261127.md` | **P0/P1 落地**：四包骨架与边界规则、116 表抽取与类型快照、语义校验、GameState 外壳 / 随机源 / apply / 迁移链、99 项测试与五处方案偏离 | ✅ 已落地 |
 | `架构演进总纲_20261126.md` | 架构现状与分层判据、四种扩展模式、当前临界点（**§1.1/§1.2 的"不重写/不拆分"已被上面的全栈重构方案取代**） | ⚠️ 部分被取代 |
 
 > 后端化方案 / 评审 / 源码拆分评估 3 篇已并入总纲，原文在 `docs/99_归档/架构方案_已合并/`。
@@ -484,13 +493,19 @@ python tools/run_all.py
 cd mobile && python -m http.server 8000 --directory dist
 
 # 全栈本地跑（不需要装 Postgres，也不需要 Docker）
-npm install          # 一次装齐 apps/api + apps/web
+npm install          # 一次装齐 apps/* + packages/*
 npm run dev          # 前端 http://127.0.0.1:5173 ｜ 服务端 http://127.0.0.1:8787
 
 npm run db:seed      # 造演示账号 demo@wendao.local / demo12345
-npm test             # 服务端 53 项
-npm run typecheck    # 服务端 tsc + 前端 vue-tsc
-npm run build        # 前端产物 apps/web/dist
+npm test             # api 53 项 + 四包 46 项
+npm run typecheck    # 四包 + 服务端 tsc + 前端 vue-tsc
+npm run build        # 四包 dist + 前端产物 apps/web/dist
+
+# 新架构的五道闸门（CI 与本地同一条命令）
+npm run verify       # lint → format:check → typecheck → test → 116 表内容校验
+npm run check:content        # 只跑内容校验（类型快照 / id 唯一 / 数值域 / 交叉引用）
+node tools/extract-content.mjs           # 旧 data.js → packages/content/tables/*.json
+node tools/extract-content.mjs --check   # 只比对，不写（防"改了数据忘了重抽"）
 # 数据库是 PGlite（Postgres 编成 WASM，进程内跑），数据落在 apps/api/data/pg
 ```
 

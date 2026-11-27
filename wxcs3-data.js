@@ -363,10 +363,13 @@
   /* v10.7 阶段三·批次D：TALISMANS 是所有符箓的唯一配置表，S.talismans 是唯一库存。
      火云符/传音符/五雷符/祈雨符箓/拘仙敕神符从一次性法器迁入（破宝锥仍是法器）。
      use: combat 战中 / preCombat 战前 / outCombat 平时；cat: 攻/防/控/助（器物弹窗分类）。
-     effect 由统一解释器兑现；同种符用后冷却 1 回合，防无限叠同一状态。 */
+     effect 由统一解释器兑现；同种符用后冷却 1 回合，防无限叠同一状态。
+     v11 P2-2：攻符标 scale:'realm'——符伤按敌方上限折算，但符价是绝对值，
+     高境同一张符对着更厚的血牛，性价比逐年下滑；realm 乘区（凡 0.8 / 修 1.0 /
+     天 1.2）把这条曲线拉平一档。不标的符不吃乘区，器面板与坊市里明说。 */
   const TALISMANS = [
     /* —— 12 种战斗符 —— */
-    { id: 'fuHuo',  name: '火符',   tier: 'huang', price: 110, use: 'combat', cat: '攻', kind: 'atk', v: 0.9, el: 'fire',
+    { id: 'fuHuo',  name: '火符',   tier: 'huang', price: 110, use: 'combat', cat: '攻', kind: 'atk', v: 0.9, el: 'fire', scale: 'realm',
       eff: '火伤 ×0.9，附灼烧 2 回合（刷新不叠层），不耗灵力', effect: { type: 'burn', turns: 2, mul: 1 } },
     { id: 'fuJin',  name: '金刚符', tier: 'huang', price: 130, use: 'combat', cat: '防', kind: 'def', v: 0.6,
       eff: '下一次受击总减伤 60%（与守势取强，不叠乘）', effect: { type: 'shield', v: 0.6 } },
@@ -374,9 +377,9 @@
       eff: '必遁，境界之压不能阻（遁走无战利品）', effect: { type: 'escape' } },
     { id: 'fuZeng', name: '增益符', tier: 'xuan',  price: 240, use: 'combat', cat: '助', kind: 'buff', v: 0.30,
       eff: '三回合内直接伤害 +30%（刷新不叠层）', effect: { type: 'buff', v: 0.3, turns: 3 } },
-    { id: 'fuLei',  name: '雷符',   tier: 'xuan',  price: 320, use: 'combat', cat: '攻', kind: 'atk', v: 1.3, el: 'thunder',
+    { id: 'fuLei',  name: '雷符',   tier: 'xuan',  price: 320, use: 'combat', cat: '攻', kind: 'atk', v: 1.3, el: 'thunder', scale: 'realm',
       eff: '雷伤 ×1.3，必中半无视卸力，可打断蓄力；对灼烧之敌引爆余焰', effect: { type: 'interrupt' } },
-    { id: 'fuBing', name: '冰封符', tier: 'xuan',  price: 260, use: 'combat', cat: '控', kind: 'atk', v: 0.7, el: 'water',
+    { id: 'fuBing', name: '冰封符', tier: 'xuan',  price: 260, use: 'combat', cat: '控', kind: 'atk', v: 0.7, el: 'water', scale: 'realm',
       eff: '水伤 ×0.7，迟滞 2 回合（其出手 ×0.85）', effect: { type: 'slow', turns: 2 } },
     { id: 'fuFu',   name: '缚灵符', tier: 'xuan',  price: 280, use: 'combat', cat: '控', kind: 'ctrl',
       eff: '压制 2 回合（其出手 ×0.7）；对蓄力目标改为打断', effect: { type: 'weaken', turns: 2, v: 0.3, interrupt: true } },
@@ -388,7 +391,7 @@
       eff: '下一门术法耗灵降低 50%（不叠加）', effect: { type: 'mpSave', v: 0.5 } },
     { id: 'fuShen', name: '神行符', tier: 'xuan',  price: 270, use: 'combat', cat: '防', kind: 'def',
       eff: '规避下一次直接攻击（对持续伤害无效，不等于必遁）', effect: { type: 'dodge' } },
-    { id: 'fuLeiHuo', name: '雷火符', tier: 'di',  price: 620, use: 'combat', cat: '攻', kind: 'atk', v: 1.5, el: 'thunder',
+    { id: 'fuLeiHuo', name: '雷火符', tier: 'di',  price: 620, use: 'combat', cat: '攻', kind: 'atk', v: 1.5, el: 'thunder', scale: 'realm',
       eff: '雷火伤 ×1.5；有灼烧时引爆剩余层数追加伤害，无灼烧时为普通雷火', effect: { type: 'detonate' } },
     /* —— 5 种功能符（自一次性法器迁入，不占战斗符数量） —— */
     { id: 'huoyuyuan', name: '火云符',   tier: 'huang', price: 180, use: 'preCombat', cat: '助', kind: 'pre',

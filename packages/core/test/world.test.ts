@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
+import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
+import {
+  apply,
+  cmdWorldAction,
+  migrateState,
+  requireCultivate,
+  toLegacyView,
+  WORLD_ACTIONS,
+  type GameState,
+} from '../src/index.ts';
+
+function fresh(overrides: Record<string, unknown> = {}): GameState {
+  const legacy = { ...(fixture.state as Record<string, unknown>), ...overrides };
+  return migrateState(legacy, {
+    contentVersion: CONTENT_VERSION,
+    savedAt: 0,
+    from: 'legacy/bare',
+    seed: '42',
+  });
+}
+function run(state: GameState, name: string, args: unknown[] = []) {
+  return apply(state, cmdWorldAction, { name, args }, { content: CONTENT, now: () => 0 });
+}
+
+describe('P2c 世界域命令', () => {
+  it('世界动作注册表覆盖主要非 UI ACT', () => {
+    expect(WORLD_ACTIONS.length).toBeGreaterThanOrEqual(70);
+    expect(new Set(WORLD_ACTIONS).size).toBe(WORLD_ACTIONS.length);
+  });
+
+  it('买入扣款、入包并写月账', () => {
+    const before = fresh({ stones: 1000, bag: {} });
+    const result = run(before, 'do_buy', ['pillHp']);
+    const view = toLegacyView(result.state);
+    expect(view.stones).toBe(950);
+    expect((view.bag as Record<string, number>).pillHp).toBe(1);
+    expect((view.ledger as { expense: { label: string; amount: number }[] }).expense[0]).toEqual({
+      label: '购 回春丹',
+      amount: 50,
+    });
+  });
+
+  it('材料出售按六成回收且不写纪事', () => {
+    const result = run(fresh({ stones: 0, bagMat: { lanyouCao: 2 } }), 'do_sellmat', ['lanyouCao']);
+    const view = toLegacyView(result.state);
+    expect(view.stones).toBe(84);
+    expect((view.bagMat as Record<string, number>).lanyouCao).toBe(1);
+    expect(result.events.filter((event) => event.type === 'log')).toHaveLength(0);
+  });
+
+  it('符箓出售写摊位额度与最高售价', () => {
+    const result = run(fresh({ stones: 0, talismans: { fuHuo: 2 } }), 'do_selltal', ['fuHuo']);
+    const view = toLegacyView(result.state);
+    expect(view.stones).toBe(66);
+    expect((view.sellMonth as Record<string, number>).market).toBe(1);
+    expect((view.tally as Record<string, number>).sellMax).toBe(66);
+  });
+
+  it('道书购买与阅读分别入架、推进旬并增加悟道', () => {
+    let state = fresh({ stones: 2000, books: [] });
+    state = run(state, 'do_buybook', ['xuanjing']).state;
+    expect(toLegacyView(state).books).toEqual(['xuanjing']);
+    const result = run(state, 'do_readbook', ['xuanjing']);
+    expect(result.state.meta.xun).toBe(1);
+    expect(toLegacyView(result.state).insightXp).toBe(1);
+  });
+
+  it('改修功法立即重算上限并提示境界上限', () => {
+    const result = run(
+      fresh({
+        ownedGongfa: ['juqi', 'yufeng'],
+        xRealm: 2,
+        hp: 300,
+        hpMax: 320,
+        mp: 200,
+        mpMax: 220,
+      }),
+      'do_setgf',
+      ['yufeng'],
+    );
+    const view = toLegacyView(result.state);
+    expect(requireCultivate(result.state).daogong).toBe('yufeng');
+    expect(view.hpMax).not.toBe(320);
+    expect(
+      result.events.some((event) => event.type === 'log' && event.text.includes('练气圆满')),
+    ).toBe(true);
+  });
+
+  it('数据驱动奇遇按固定种子结算功德与声望', () => {
+    const result = run(fresh({ stones: 1000, merit: 0, fame: 0 }), 'do_enc', ['fenChai', 'split']);
+    const view = toLegacyView(result.state);
+    expect(view.merit).toBe(8);
+    expect(view.fame).toBe(3);
+    expect(result.state.meta.xun).toBe(1);
+  });
+
+  it('化香火钱受信众钱箱上限约束', () => {
+    const result = run(
+      fresh({ cultivation: 'shen', xianghuo: 800, followers: 500, stones: 0 }),
+      'do_exch',
+      ['max'],
+    );
+    const view = toLegacyView(result.state);
+    expect(view.xianghuo).toBe(470);
+    expect(view.stones).toBe(3);
+    expect(view.xiangExchangeMonth).toBe(3);
+  });
+
+  it('获得双属神通写入类别与精确日志', () => {
+    const result = run(fresh({ shenTong: [] }), 'do_st', [encodeURIComponent('顺平征（命术）')]);
+    expect(requireCultivate(result.state).shenTong).toEqual(['顺平征（命术）']);
+    expect(toLegacyView(result.state).stKind).toEqual({ '顺平征（命术）': '命术' });
+    expect(
+      result.events.some((event) => event.type === 'log' && event.text.includes('命术双属')),
+    ).toBe(true);
+  });
+
+  it('真君结局写结局字段并进入 over', () => {
+    const result = run(fresh({ cultivation: 'shen', pillar: 7, merit: 300 }), 'do_zhenjun');
+    expect(result.state.meta.phase).toBe('over');
+    expect(toLegacyView(result.state).endingId).toBe('shizun');
+  });
+
+  it('v3 迁移把经济、战斗、宗门字段放入对应域', () => {
+    const state = fresh({ stones: 123, combat: { foe: { hp: 1 } }, sect: { rank: 1 } });
+    expect(state.meta.stateVersion).toBe(3);
+    expect(state.domains.economy).toMatchObject({ stones: 123 });
+    expect(state.domains.combat).toMatchObject({ combat: { foe: { hp: 1 } } });
+    expect(state.domains.sect).toMatchObject({ sect: { rank: 1 } });
+  });
+});

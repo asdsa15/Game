@@ -51,28 +51,33 @@ npm run typecheck
 
 ## 二、接口
 
-| 方法 | 路径 | 鉴权 | 说明 |
-|---|---|---|---|
-| GET | `/healthz` | — | 探活（含数据库连通性） |
-| POST | `/auth/register` | — | `{email, password, nickname}` → 201 |
-| POST | `/auth/login` | — | `{email, password}` |
-| POST | `/auth/refresh` | cookie | 轮换 refresh，旧令牌立即作废 |
-| POST | `/auth/logout` | cookie | 撤销并清 cookie → 204 |
-| GET | `/me` | Bearer | 当前账号 |
-| GET | `/saves` | Bearer | 槽位列表（只回 meta，不回 state） |
-| GET | `/saves/:slot` | Bearer | 单档（含 state） |
-| PUT | `/saves/:slot` | Bearer + `If-Match` | 只收 `wendao-save` v2；版本冲突 409 |
-| POST | `/saves/:slot/import` | Bearer | 旧档导入（`wxcs3-save` 信封或裸 state） |
-| DELETE | `/saves/:slot` | Bearer | 删档 |
-| POST | `/runs` | Bearer | 上报一次结局，分数由服务端算 |
-| GET | `/runs/mine` | Bearer | 自己的历史（最近 20 条） |
-| GET | `/leaderboard?board=score\|realm\|age` | — | 榜单，每人只取最好那条 |
+| 方法   | 路径                                   | 鉴权                | 说明                                    |
+| ------ | -------------------------------------- | ------------------- | --------------------------------------- |
+| GET    | `/healthz`                             | —                   | 探活（含数据库连通性）                  |
+| POST   | `/auth/register`                       | —                   | `{email, password, nickname}` → 201     |
+| POST   | `/auth/login`                          | —                   | `{email, password}`                     |
+| POST   | `/auth/refresh`                        | cookie              | 轮换 refresh，旧令牌立即作废            |
+| POST   | `/auth/logout`                         | cookie              | 撤销并清 cookie → 204                   |
+| GET    | `/me`                                  | Bearer              | 当前账号                                |
+| GET    | `/saves`                               | Bearer              | 槽位列表（只回 meta，不回 state）       |
+| GET    | `/saves/:slot`                         | Bearer              | 单档（含 state）                        |
+| PUT    | `/saves/:slot`                         | Bearer + `If-Match` | 只收 `wendao-save` v2；版本冲突 409     |
+| POST   | `/saves/:slot/import`                  | Bearer              | 旧档导入（`wxcs3-save` 信封或裸 state） |
+| DELETE | `/saves/:slot`                         | Bearer              | 删档                                    |
+| POST   | `/runs`                                | Bearer              | 上报一次结局，分数由服务端算            |
+| GET    | `/runs/mine`                           | Bearer              | 自己的历史（最近 20 条）                |
+| GET    | `/leaderboard?board=score\|realm\|age` | —                   | 榜单，每人只取最好那条                  |
 
 错误统一为：
 
 ```json
-{ "error": { "code": "SAVE_CONFLICT", "message": "存档版本冲突：服务器上是第 3 版",
-             "details": { "currentVersion": 3 } } }
+{
+  "error": {
+    "code": "SAVE_CONFLICT",
+    "message": "存档版本冲突：服务器上是第 3 版",
+    "details": { "currentVersion": 3 }
+  }
+}
 ```
 
 前端只认 `code`，不认 `message`（消息会改，code 不会）。
@@ -101,12 +106,12 @@ curl -s -X POST localhost:8787/saves/1/import \
 
 ## 四、账号与令牌
 
-| | access token | refresh token |
-|---|---|---|
-| 形态 | JWT HS256 | 32 字节随机串 |
-| 有效期 | 15 分钟 | 30 天 |
-| 存放 | 前端内存 | httpOnly cookie（`Path=/auth`, `SameSite=Lax`） |
-| 可撤销 | 否 | 是（库里存 sha256，可轮换、可全端撤销） |
+|        | access token | refresh token                                   |
+| ------ | ------------ | ----------------------------------------------- |
+| 形态   | JWT HS256    | 32 字节随机串                                   |
+| 有效期 | 15 分钟      | 30 天                                           |
+| 存放   | 前端内存     | httpOnly cookie（`Path=/auth`, `SameSite=Lax`） |
+| 可撤销 | 否           | 是（库里存 sha256，可轮换、可全端撤销）         |
 
 不用"长效 JWT"是刻意的：JWT 签出去就撤不回来，登出等于没登出。
 口令散列用标准库 `scrypt`（RFC 7914），不引 argon2——后者要原生编译，CI 上装不上就整条链路卡死。
@@ -130,13 +135,13 @@ reads > 50 QPS 或 runs > 500 万行时改 Redis zset。
 
 ## 六、还没做（按方案排期）
 
-| 项 | 批次 |
-|---|---|
-| 用 core 重放校验结局（`verified` 置 true） | P4b |
-| 内容版本下发 `/content/version` `/content/:table` | P5 |
-| 运营后台的表编辑、diff、灰度发布 | P5 |
-| Sentry、结构化审计日志、备份演练 | P6 |
-| 限流上 Redis（多实例部署时） | P6 |
+| 项                                                | 批次 |
+| ------------------------------------------------- | ---- |
+| 用 core 重放校验结局（`verified` 置 true）        | P4b  |
+| 内容版本下发 `/content/version` `/content/:table` | P5   |
+| 运营后台的表编辑、diff、灰度发布                  | P5   |
+| Sentry、结构化审计日志、备份演练                  | P6   |
+| 限流上 Redis（多实例部署时）                      | P6   |
 
 ---
 

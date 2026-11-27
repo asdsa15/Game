@@ -5,6 +5,7 @@
     "baseUrl": ".",
     "paths": {
       "@wendao/core": ["../core/src/index.ts"],
+      "@wendao/content": ["../content/src/index.ts"],
       "@wendao/contracts": ["../contracts/src/index.ts"]
     }
   },

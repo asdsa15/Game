@@ -43,7 +43,11 @@ export function makeDb(pool: Connectable): Db {
         await client.query('COMMIT');
         return out;
       } catch (err) {
-        try { await client.query('ROLLBACK'); } catch { /* 连接已坏，忽略 */ }
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          /* 连接已坏，忽略 */
+        }
         throw err;
       } finally {
         client.release();

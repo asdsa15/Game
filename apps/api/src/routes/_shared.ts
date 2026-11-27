@@ -14,10 +14,14 @@ export interface Deps {
 export function parseBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
   const r = schema.safeParse(body);
   if (!r.success) {
-    throw badRequest('VALIDATION', '参数不合法', r.error.issues.map(i => ({
-      path: i.path.join('.') || '(root)',
-      message: i.message,
-    })));
+    throw badRequest(
+      'VALIDATION',
+      '参数不合法',
+      r.error.issues.map((i) => ({
+        path: i.path.join('.') || '(root)',
+        message: i.message,
+      })),
+    );
   }
   return r.data as T;
 }

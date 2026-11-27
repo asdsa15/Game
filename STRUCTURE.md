@@ -9,8 +9,8 @@
 ├─ ── 运行源码（加载顺序即下方顺序）──
 ├─ wxcs3-data.js            数据层：全部表 116 张（境界/功法/事件/NPC/杀招/插画键…）
 ├─ wxcs3-art.js             插画层：ART_DATA 优先，缺图回落 art/scenes/*.jpg
-├─ wxcs3-rules.js           纯规则层：34 个不碰 DOM、不写 S 的函数（含 SAVE_VER；v9.0 第2步新增）
-├─ wxcs3-game.js            规则与 UI：约 400 函数 / 194 个 ACT 入口（M1 后只留薄缝）
+├─ wxcs3-rules.js           纯规则层：33 个不碰 DOM、不写 S 的函数 + SAVE_VER 常量（v9.0 第2步新增）
+├─ wxcs3-game.js            规则与 UI：533 个函数 / 195 个 ACT 入口（M1 后只留薄缝；v11 后已达 15,364 行）
 ├─ wxcs3-icons.js           图标层：内联 SVG（48 行 / 12KB）
 ├─ wxcs3-ext-10-fate.js        扩展：道痕命格（v9.0 M1）——六系命格、进阶、重悟
 ├─ wxcs3-ext-20-trib.js        扩展：五类天劫增强（v9.0 M1）——行为权重、劫类失败余波、破境预览
@@ -39,22 +39,42 @@
 │
 ├─ docs/                    文档，按主题分号
 │  ├─ 00_项目地图.md         文件体量与函数定位（改代码前先读）
-│  ├─ 源码地图.md           20 个源码的虚拟归类 + 新增文件决策表（2026-11-20 新增）
-│  ├─ 01_审查与诊断/         评审、诊断、落地记录、变更记录
-│  ├─ 02_平台部署/           APK / Electron / 部署依赖
-│  ├─ 03_玩法设计/           玩法方案、行动预算分档表
-│  ├─ 04_叙事与文本/         文本素材与文风规矩
-│  ├─ 05_架构方案/           后端化、架构评审、源码拆分
-│  ├─ 06_界面视觉/           插画规格、方案、生成进度
-│  └─ 99_归档/               过期文档（含 v6-v8_历史版本记录/、v9-v10_落地执行记录/、早期审查轮次/ 三个子库，各带 README）
+│  ├─ 源码地图.md           20 个源码的虚拟归类 + 新增文件决策表
+│  ├─ 01_审查与诊断/         当前版本：v11 方案 + 2 份落地记录 + 整体审查报告（2026-11-26）
+│  ├─ 02_平台部署/           部署总纲（三端唯一入口）+ 手机端 / APK / Electron 指南
+│  ├─ 03_玩法设计/           常青设计：四艺总纲、双轨经济、成就、恩义、行动预算分档表
+│  ├─ 04_叙事与文本/         文案沿革 + 文本素材 12 份
+│  ├─ 05_架构方案/           全栈重构方案 + P0/P1 落地记录 + 架构演进总纲
+│  ├─ 06_界面视觉/           插画体系 + 图形体系规格 + 界面优化 + 两套验收截图
+│  └─ 99_归档/              过期文档，10 个子库各带 README，总表见 99_归档/README.md
+│
+├─ apps/                    新架构应用层（2026-11-26 起）
+│  ├─ api/                  服务端：Fastify + PGlite（账号 / 云存档 / 结局榜 / 榜单，53 项测试）
+│  └─ web/                  玩家端外壳：Vue 3 + Vite（登录 / 云存档 / 结局上报 / 榜单）
+│
+├─ packages/                新架构四包（2026-11-27 起，P0/P1 骨架）
+│  ├─ contracts/            双端契约（zod）：存档信封 / 账号 / 结局 / 榜单 / 内容版本 / 错误体
+│  ├─ content/              116 表 JSON + tables.schema.json 类型快照 + validate.ts + CLI
+│  ├─ core/                 GameState 外壳 / rng / apply+事件流 / 指纹 / 迁移链 / 四个骨架命令
+│  └─ sim/                  无头模拟（整局快进 + 指纹），P2 起接黄金样本
 │
 ├─ tools/                   测试与检查
-│  ├─ test_*.js             断言：v80 / play / econ / hooks / loops / text / m1 / m2 / m3 / m4 / beast_disciple / rank / tier2 / tier3 / gate_e2e / reachability / save / p1 / p0_v104 / p1_v104 / p2_v104 / caps / shop_flow / econ_fix / ability / v105_p1p2 / v106_story / v107_layout / v107_natal / v107_combat / v107_consumables
+│  ├─ run_all.py            单入口：39 个测试 + 6 项检查，任一非 0 即退出非 0
+│  ├─ extract-content.mjs   新架构内容抽取：旧 data.js → packages/content（含 --check）
+│  ├─ test_*.js             39 个文件，共 2034 项断言（v80 110 / play 60 / loops 67 / hooks 32 / econ 27 / text 21 / m1 49 / m2 54 / m3 97 / m4 73 / tier2 61 / tier3 39 / gate_e2e 17 / save 29 / reachability 55 / v107_* 65·64·56·254 / v108_* 66·80·57 / v11_* 32·23·30·50·45 …）
 │  ├─ smoke_econ.js         DOM 桩真跑运行时（经济面 32 项，含四渠道无套利）
-│  ├─ check_ach.js         成就可达性
-│  ├─ check_actions.py     动作分发覆盖
-│  ├─ check_time.py        行动预算口径（读 docs/03 分档表）
-│  └─ sim_*.js             模拟：战斗 / 信众 / 天劫
+│  ├─ check_ach.js          成就可达性（103 可达 / 5 归档 / 0 待修）
+│  ├─ check_content.js      奇遇与地点内容（75 条 / 五洲各 3 条）
+│  ├─ check_actions.py      动作分发覆盖（195 ACT / 251 可点击 / 305 处 do;）
+│  ├─ check_time.py         行动预算口径（184 动作，未分类 0）
+│  └─ sim_*.js              模拟：战斗 / 信众 / 天劫
+│
+├─ package.json             根工作区（npm workspaces）+ verify/lint/format/test 等脚本
+├─ tsconfig.base.json       全仓 TS 基线（ES2022 / nodenext / strict）
+├─ eslint.config.mjs        扁平配置 + 包边界规则（core 禁 DOM / Math.random / Date.now / node:*）
+├─ .prettierrc.json         格式化口径（旧单文件版与生成物不参与，见 .prettierignore）
+├─ .env.example             环境变量唯一清单（与 apps/api/src/env.ts 一一对应）
+├─ .github/workflows/ci.yml 五道闸门：lint → format → typecheck → test → 内容校验
 │
 ├─ mobile/                  移动端
 │  ├─ build.py              HTML+四个 JS → 单文件（含插画 base64 注入、自动收 ext）
@@ -67,9 +87,9 @@
 │  ├─ main.js / preload.js  主进程与预加载
 │  ├─ scripts/sync-app.js   把 dist 页面搬进 app/ 并补 CSP
 │  ├─ assets/icon.ico       程序图标
-│  ├─ release_v10.3_final/ 当前打包产物（v10.3 P0 修复版，gitignore）
+│  ├─ release_m4/           当前打包产物（v11.0.0，2026-11-26 重打，gitignore）
+│  ├─ release_v10.3_final/  上一版留档（v10.3，勿再分发）
 │  ├─ release_v10.3/        v10.3 中途产物（gitignore；被占用删不掉，勿分发）
-│  ├─ release_m4/           上一轮产物（gitignore；含存档 bug，勿再分发）
 │  └─ release*/            历史中间包（gitignore；含体积异常与占用锁的旧目录，可自行清理）
 │
 ├─ _archive/                归档：只增不删
@@ -203,31 +223,39 @@ M3 的四个玩法（师徒/道统/时限/属性）都只往既有面板与结�
 ## 常用命令
 
 ```bash
-# 断言与检查（全绿 = 1989 条断言 + 三项检查）
-node tools/test_v80.js && node tools/test_play.js && node tools/test_loops.js
-node tools/test_hooks.js && node tools/test_econ.js && node tools/test_text.js
-node tools/test_beast_disciple.js && node tools/smoke_econ.js
-node tools/test_m1.js && node tools/test_m2.js && node tools/test_m3.js && node tools/test_m4.js
-node tools/test_reachability.js && node tools/test_tier2.js && node tools/test_tier3.js
-node tools/test_gate_e2e.js && node tools/test_save.js && node tools/test_p1.js
-node tools/test_p0_v104.js && node tools/test_p1_v104.js && node tools/test_p2_v104.js
-node tools/test_v106_story.js
-node tools/test_v107_layout.js && node tools/test_v107_natal.js
-node tools/test_v107_combat.js && node tools/test_v107_consumables.js
-node tools/test_v108_ui.js && node tools/test_v108_p1.js
-node tools/test_v108_p2.js
-node tools/test_v11_combo.js && node tools/test_v11_st.js
-node tools/test_v11_guowei.js && node tools/test_v11_p1.js && node tools/check_content.js
-python tools/check_actions.py && python tools/check_time.py && node tools/check_ach.js
+# 全量回归单入口（39 个测试 + 6 项检查；全绿 = 2034 条断言）
+python tools/run_all.py
+# 一次跑完（PowerShell）：
+Get-ChildItem tools\test_*.js | ForEach-Object { node $_.FullName }
+node tools/smoke_econ.js
+python tools/check_actions.py && python tools/check_time.py
+node tools/check_ach.js && node tools/check_content.js && node art/pipeline/check_icons.js
+
+# 单项（改了哪块跑哪块）
+node tools/test_save.js            # 存档 / 导出 / 读档
+node tools/test_v107_combat.js     # 战斗决策层（56）
+node tools/test_v107_consumables.js# 符丹（254）
+node tools/test_v108_ui.js         # 战斗页三栏（66）
+node tools/test_v11_p2.js          # 势 / 符箓乘区 / 坐满（45）
+
+# 新架构五道闸门（P0/P1 起；与 .github/workflows/ci.yml 同一条命令）
+npm run verify                     # lint → format:check → typecheck → test → 内容校验
+npm test                           # api 53 项 + 四包 46 项（contracts/content/core/sim）
+npm run typecheck                  # 四包 + apps/api tsc + apps/web vue-tsc
+npm run build:packages             # contracts / core → dist（服务端将来吃它）
+node tools/extract-content.mjs     # 旧 data.js → packages/content/tables/*.json（116 表）
+node tools/extract-content.mjs --check   # 只比对不写：改了数据忘了重抽就红
+npm run check:content              # 116 表：类型快照 / id 唯一 / 数值域 / 交叉引用
 
 # 网页单文件
-python mobile/build.py            # → mobile/dist/index.html（插画已 base64 内嵌）
+python mobile/build.py            # → mobile/dist/index.html（插画已 base64 内嵌；模板 ext-demo 自动排除）
 
 # APK 工程
 python mobile/sync_apk.py         # → D:\wendao-apk，HBuilderX 里云打包
 
 # 桌面版
-cd desktop && npm run pack        # → desktop/release_m4/（v10.3 起因旧包被占用，成品在 release_v10.3_final/）
+cd desktop && npm run pack        # → desktop/release_m4/（2026-11-26 已重打为 11.0.0）
+# sync 会先过 assertFresh + assertVersions：源码旧于 dist、或版本号不一致，直接失败
 
 # 插画压缩（原图 → 交付图）
 python art/pipeline/compress_art.py
@@ -237,7 +265,8 @@ python art/pipeline/compress_art.py
 
 - **新插画原图** → `art/generated/art/<键名>.png`，压缩后进 `art/scenes/<键名>.jpg`；键名与 `wxcs3-art.js` 的 `KEYS`、`compress_art.py` 的 `KEYS` 三处必须一致。
 - **新文档** → `docs/` 下对应主题号，不在根目录新增散文档。
-- **过期/重复文档** → `_archive/docs-duplicates/`，不直接删。
+- **过期/重复文档** → `docs/99_归档/` 对应子库，不直接删；移动后在 `docs/99_归档/README.md` 总表登记原路径与新路径。
+- **文档生命周期**：方案稿在该批次全部落地后归档；落地记录只保留当前版本，旧版按版本归档；常青参考（四艺 / 经济 / 成就 / 恩义 / 行动预算 / 图形规格）永不留档到过期区。跨主题的多篇旧文档先合并成一篇总纲（总纲进活跃目录，原文进 `_已合并/` 子库），不做逐篇搬运。
 - **临时文件** → `_archive/tmp/` 或系统临时目录，不在根目录建 `.tmp`。
 - **构建产物**（dist / release_m4 / app）→ 各自目录内，已 gitignore。
 - **打包忽略规则**：`package.json` 的 `pack` 里有一串 `--ignore`，必须挡住 `art/`、`_archive/`、`_backup/`、`docs/`、`mobile/`、`tools/` 等。漏了会把 1.5 GB 素材塞进 `app.asar`（本轮踩过）。

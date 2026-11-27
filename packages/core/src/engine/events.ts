@@ -30,15 +30,25 @@ export type LogCategory = (typeof LOG_CATEGORIES)[number];
 
 export type GameEvent =
   /** 一条纪事。`cls` 是旧版的 good / danger / ''，保留以免迁移期改 294 处调用点 */
-  | { type: 'log'; text: string; cat: LogCategory; cls?: '' | 'good' | 'danger' }
+  | { type: 'log'; text: string; cat: LogCategory; cls?: '' | 'good' | 'danger' | 'combo' }
   /** 过了一旬 */
   | { type: 'xun'; xun: number; turn: number }
   /** 过了一月（跨旬触发；寿元、家族、行情这些"按月"的事在 P2 挂这里） */
   | { type: 'month'; year: number; month: number; turn: number }
+  /** 战斗完成一次玩家行动与敌方行动 */
+  | { type: 'combat-round'; round: number }
   /** 阶段切换（create → play → combat …） */
   | { type: 'phase'; from: Phase; to: Phase }
   /** 顺手记一笔标记，供后续事件用 when.flag 判断 */
-  | { type: 'flag'; key: string; value: unknown };
+  | { type: 'flag'; key: string; value: unknown }
+  /** 需要宿主展示的非阻塞提示 */
+  | { type: 'notice'; text: string; cls?: '' | 'good' | 'danger' }
+  /** 需要玩家或跨域命令接手的界面/后续手续 */
+  | { type: 'prompt'; promptId: string; title: string; payload?: unknown }
+  /** 批量动作的停止原因与统计 */
+  | { type: 'batch'; action: string; iterations: number; reason: string }
+  /** 交给尚未迁移的世界域处理的动作后钩子 */
+  | { type: 'signal'; signal: 'maybe-event' | 'after-break' };
 
 export type GameEventType = GameEvent['type'];
 

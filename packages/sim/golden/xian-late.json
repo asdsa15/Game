@@ -1,0 +1,36 @@
+{
+  "fixture": "xian-late",
+  "seed": 20261130,
+  "frames": [
+    {
+      "step": 1,
+      "cmd": "do_gw",
+      "args": ["fayi"],
+      "stateHash": "638602aed5b10945",
+      "rngState": 20261130,
+      "logTail": ["你设坛行法仪，告天地此位有人主掌。果位稳固 +8。"]
+    },
+    {
+      "step": 2,
+      "cmd": "do_gw",
+      "args": ["xianxing"],
+      "stateHash": "e5c12606098e8ddf",
+      "rngState": 20261130,
+      "logTail": [
+        "你显圣于一方，凡人重新记起这一位的主名。果位稳固 +5。",
+        "你设坛行法仪，告天地此位有人主掌。果位稳固 +8。"
+      ]
+    },
+    {
+      "step": 3,
+      "cmd": "do_lu",
+      "args": ["%E5%BD%A9%E5%BE%B7%E4%BA%91%E6%A2%82"],
+      "stateHash": "e5c12606098e8ddf",
+      "rngState": 20261130,
+      "logTail": [
+        "你显圣于一方，凡人重新记起这一位的主名。果位稳固 +5。",
+        "你设坛行法仪，告天地此位有人主掌。果位稳固 +8。"
+      ]
+    }
+  ]
+}
