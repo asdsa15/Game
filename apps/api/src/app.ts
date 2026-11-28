@@ -11,6 +11,8 @@ import { registerAuthRoutes } from './routes/auth.ts';
 import { registerSaveRoutes } from './routes/saves.ts';
 import { registerRunRoutes } from './routes/runs.ts';
 import { registerLeaderboardRoutes } from './routes/leaderboard.ts';
+import { registerContentRoutes } from './routes/content.ts';
+import { registerAdminRoutes } from './routes/admin.ts';
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const app = Fastify({
@@ -78,6 +80,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   registerSaveRoutes(app, deps);
   registerRunRoutes(app, deps);
   registerLeaderboardRoutes(app, deps);
+  registerContentRoutes(app, deps);
+  registerAdminRoutes(app, deps);
 
   return app;
 }

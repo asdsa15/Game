@@ -16,6 +16,48 @@ export const ContentVersionSchema = z.object({
 });
 export type ContentVersion = z.infer<typeof ContentVersionSchema>;
 
+/** 公开版本接口只返回内容包元数据，不包含可选的构建时间。 */
+export const ContentVersionResponseSchema = ContentVersionSchema.pick({
+  version: true,
+  tables: true,
+  digest: true,
+});
+export type ContentVersionResponse = z.infer<typeof ContentVersionResponseSchema>;
+
+export const ContentReleaseCreateBodySchema = z.object({
+  version: z.string().min(1).max(64),
+  note: z.string().max(500).optional(),
+  /** 内容快照必须是 JSON 对象；数组、null 与标量不能作为发布包。 */
+  payload: z.record(z.unknown()),
+});
+export type ContentReleaseCreateBody = z.infer<typeof ContentReleaseCreateBodySchema>;
+
+export const ContentReleaseSummarySchema = z.object({
+  id: z.string().uuid(),
+  version: z.string().min(1).max(64),
+  note: z.string().max(500).nullable(),
+  publishedAt: z.string().datetime(),
+  authorId: z.string().uuid(),
+  authorNickname: z.string(),
+});
+export type ContentReleaseSummary = z.infer<typeof ContentReleaseSummarySchema>;
+
+export const ContentReleaseDetailSchema = ContentReleaseSummarySchema.extend({
+  payload: z.record(z.unknown()),
+});
+export type ContentReleaseDetail = z.infer<typeof ContentReleaseDetailSchema>;
+
+export const AdminAuditRowSchema = z.object({
+  id: z.string().uuid(),
+  action: z.string().min(1),
+  target: z.string().min(1),
+  detail: z.record(z.unknown()),
+  createdAt: z.string().datetime(),
+  actorId: z.string().uuid(),
+  actorNickname: z.string(),
+});
+export type AdminAuditRow = z.infer<typeof AdminAuditRowSchema>;
+
 export const ContentTableParamsSchema = z.object({
   table: z.string().min(2).max(64),
 });

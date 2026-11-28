@@ -88,7 +88,24 @@ create table if not exists content_releases (
   version      text        not null,
   payload      jsonb       not null,
   note         text,
-  published_at timestamptz not null default now()
+  published_at timestamptz not null default now(),
+  author_id    uuid        not null references users (id)
 );
 
+-- P5a：兼容已有 PGlite 目录；旧发布记录保留，新发布必须记录作者。
+alter table content_releases add column if not exists author_id uuid references users (id);
 create unique index if not exists content_releases_version_uq on content_releases (version);
+create index if not exists content_releases_published_idx on content_releases (published_at desc, id desc);
+
+-- ---------------------------------------------------------------- 管理审计
+create table if not exists admin_audit (
+  id         uuid        primary key,
+  actor_id   uuid        not null references users (id),
+  action     text        not null,
+  target     text        not null,
+  detail     jsonb       not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists admin_audit_created_idx on admin_audit (created_at desc, id desc);
+create index if not exists admin_audit_actor_idx on admin_audit (actor_id, created_at desc);

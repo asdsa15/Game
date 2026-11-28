@@ -5,9 +5,9 @@
 
 > **全栈重构进度（2026-11-28）** ｜ **核心状态 v3** ｜ **旧版存档格式 10.2（未变）** ｜ **桌面包 11.0.0（2026-11-26 已重打）**
 >
-> 新架构已完成 P0/P1、P2a/b/c 全域内核、P3a 可玩前端、P3b-1 战斗切片、P3b-2 百工面板、P3b-3 首批弹窗与仙途面板、PWA、云存档同步与 P4a/P4b。
-> `npm run verify` **273 项测试全绿**（contracts 5 / content 11 / core 139 / sim 20 / api 62 / web 36），`npm run build` 通过。
-> **P3b 尚未全量完成**：已接入行囊装备、术法神通、破境准备、人情关系、奇遇事件首批弹窗；其余弹窗、12 条黄金路径与三尺寸界面验收仍是后续工作。
+> 新架构已完成 P0/P1、P2a/b/c 全域内核、P3a 可玩前端、P3b-1 战斗切片、P3b-2 百工面板、P3b-3 首批弹窗与仙途面板、PWA、云存档同步、P4a/P4b 与 P5a 内容发布/管理页。
+> `npm run verify` **297 项测试全绿**（contracts 5 / content 11 / core 139 / sim 20 / api 75 / web 47），`npm run build` 通过；Playwright 7 条 E2E 全绿。
+> **P3b 尚未全量完成**：已接入首批弹窗与前 6 条黄金路径；其余弹窗、剩余黄金路径与三尺寸界面验收仍是后续工作。
 >
 > 旧版功能版本 v11（玩法 P0 / P1 / P2 全部落地），2034 项旧版断言持续作为回归基线。
 > 文档已于 2026-11-26 整体重整：活跃目录只留当前版本与常青参考，v10 系方案与记录全部迁入
@@ -94,8 +94,8 @@
 │   ├── check_ach.js         成就可达性（103 可达 / 5 归档 / 0 待修）
 │   └── check_content.js     奇遇与地点内容校验（75 条 / 五洲各 3 条）
 │
-├─ apps/api/                ← 服务端：账号 / 云存档 / 结局重放 / verified-only 榜单（Fastify + PGlite，62 项测试）
-├─ apps/web/                ← Vue 3 玩家端：创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA（36 项测试）
+├─ apps/api/                ← 服务端：账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容发布（Fastify + PGlite，75 项测试）
+├─ apps/web/                ← Vue 3 玩家端：创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA / 内容管理（47 项测试）
 │
 ├─ packages/                ← 新架构四包（P0~P4b 已落地主体）
 │   ├── contracts/           双端契约：存档信封 / 账号 / 结局 / 榜单 / 错误体（zod）
@@ -132,7 +132,7 @@
 | **改插画 / 加图标**              | `docs/06_界面视觉/插画体系_规格与落地_20261126.md` + `图形体系规格_20261118.md`                                                                                         |
 | **查有没有断链**                 | `python tools/check_actions.py`（195 ACT / 251 可点击）                                                                                                                 |
 | **跑全量回归**                   | `python tools/run_all.py`（39 个测试 + 6 项检查，任一非 0 即退出非 0）                                                                                                  |
-| **跑新架构的闸门**               | `npm run verify`（lint → format → typecheck 四包两应用 → 273 项测试 → 116 表内容校验与新鲜度比对）                                                                      |
+| **跑新架构的闸门**               | `npm run verify`（lint → format → typecheck 四包两应用 → 297 项测试 → 116 表内容校验与新鲜度比对）                                                                      |
 | **改内容表（116 张）**           | 改 `wxcs3-data.js` 后跑 `node tools/extract-content.mjs`，再 `npm run check:content`                                                                                    |
 | **验存档链路**                   | `node tools/test_save.js`（29 项：版本/信封/槽位/Electron 导出闸门）                                                                                                    |
 | **验结局可达**                   | `node tools/test_reachability.js`（55 项：含真实死亡流程）                                                                                                              |
@@ -246,19 +246,21 @@
 | P3b-1           | ✅ 独立战斗页：敌方意图、六项基础动作、术法/神通/丹药/符箓、状态与本场战况、键盘 1~6                                |
 | P3b-2           | ✅ 百工面板：坊市买卖、四艺配方/采集、宗门任务/术法/晋升                                                            |
 | P3b-3           | ✅ 首批弹窗：行囊装备、术法神通、破境准备、人情关系、奇遇事件；新增家族/神道/人生/元系统“仙途”面板                  |
-| P3b 全量        | 🚧 **未完成**：仍需补齐其余弹窗、12 条黄金路径与三尺寸界面验收；当前是可玩切片，不是旧版全量等价迁移                |
+| P3b 全量        | 🚧 **未完成**：仍需补齐其余弹窗、剩余黄金路径与三尺寸界面验收；当前是可玩切片，不是旧版全量等价迁移                 |
 | P4a / P4b       | ✅ 账号、云存档 CRUD/旧档导入、版本冲突；结局命令链服务端重放、`verified` 标记与 verified-only 榜单                 |
+| P5a             | ✅ 公开内容版本端点、admin 内容发布列表/详情/创建、审计记录与实时数据库角色校验；新增 `/admin` 管理页               |
+| E2E             | ✅ Playwright 6 条桌面黄金路径 + 1 条 390×844 移动端冒烟，7/7 通过                                                  |
 | PWA             | ✅ manifest、四档图标、构建期预缓存 Service Worker；静态资源缓存优先、导航网络优先并离线回落，API 不缓存            |
 
 **当前能力**：新前端游客可完整游玩已接入口；本地自动存档，登录后每 800ms 防抖同步云槽 0。云端与本地不同会保留双方并要求玩家选择，`If-Match` 冲突返回 409，不会静默覆盖。结局仅上报已登记命令链，服务端以固定时钟重放并核对结局/境界/寿元，榜单只收 `verified=true`。
 
-**验证基线**：`npm run verify` 为 273 项测试全绿，`npm run build` 通过；旧版 `python tools/run_all.py` 仍为 39 个测试 / 2034 项断言 + 6 项检查。两套测试口径不同，不能相加。
+**验证基线**：`npm run verify` 为 297 项测试全绿，`npm run build` 通过；`npm -w @wendao/web run test:e2e` 为 7/7 通过。旧版 `python tools/run_all.py` 仍为 39 个测试 / 2034 项断言 + 6 项检查，两套口径不相加。
 
 **已知限制**：
 
-- 新前端已覆盖行事、战斗、百工、首批弹窗与仙途面板；遗迹、轮回等旧版系统尚未全部面板化，其余弹窗与 12 条黄金路径未验收。
+- 新前端已覆盖行事、战斗、百工、首批弹窗与仙途面板；遗迹、轮回等旧版系统尚未全部面板化，其余弹窗与剩余黄金路径未验收。
 - PWA 离线覆盖已预缓存静态产物，不缓存 API；首次安装需联网，云存档/榜单必须联网。当前未做浏览器 E2E、三尺寸截图与真机验收。
-- 服务端为本地 PGlite 单写者，未做 Docker、Redis、运营后台、Sentry 与生产部署；`DB_DRIVER=postgres` 是预留路径，不等于已完成生产运维。
+- 服务端为本地 PGlite 单写者；P5a 已打通内容发布与管理页，但完整表编辑、diff、灰度与看数仍未做，也未做 Docker、Redis、Sentry 与生产部署。`DB_DRIVER=postgres` 是预留路径，不等于已完成生产运维。
 - 结局重放只接受 `lib/replay.ts` 白名单内的最多 5000 条命令，参数有深度/体积限制；旧版完整对局不能直接当作新架构重放链。
 - 旧版 v11 发布产物仍是 2026-11-26 快照；新前端 `apps/web/dist` 是独立产物，尚未回填 APK/Electron 或替换旧版发布链。
 
@@ -530,9 +532,10 @@ npm install          # 一次装齐 apps/* + packages/*
 npm run dev          # 前端 http://127.0.0.1:5173 ｜ 服务端 http://127.0.0.1:8787
 
 npm run db:seed      # 造演示账号 demo@wendao.local / demo12345
-npm test             # 六工作区共 273 项（api 62 + web 36 + 四包 175）
+npm test             # 六工作区共 297 项（api 75 + web 47 + 四包 175）
 npm run typecheck    # 四包 + 服务端 tsc + 前端 vue-tsc
 npm run build        # contracts/core dist + 前端产物 apps/web/dist（含 PWA sw.js）
+npm -w @wendao/web run test:e2e   # Playwright 6 条桌面黄金路径 + 1 条移动端冒烟
 
 # 新架构的五道闸门（CI 与本地同一条命令）
 npm run verify       # lint → format:check → typecheck → test → 116 表内容校验
@@ -562,7 +565,7 @@ node tools/extract-content.mjs --check   # 只比对，不写（防"改了数据
 
 ---
 
-_最后整理：2026-11-28（全栈重构 P2~P4b 进度、273 项测试基线与已知限制）_
+_最后整理：2026-11-28（全栈重构 P2~P4b 进度、297 项测试基线与已知限制）_
 
 ---
 

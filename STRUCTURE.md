@@ -49,12 +49,13 @@
 │  └─ 99_归档/              过期文档，10 个子库各带 README，总表见 99_归档/README.md
 │
 ├─ apps/                    新架构应用层（2026-11-26 起）
-│  ├─ api/                  服务端：Fastify + PGlite（账号 / 云存档 / 结局重放 / verified-only 榜单，62 项测试）
+│  ├─ api/                  服务端：Fastify + PGlite（账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容发布，75 项测试）
 │  │  └─ src/lib/replay.ts   core 命令白名单 + 固定时钟重放 + 摘要核对（最多 5000 条）
-│  └─ web/                  Vue 3 玩家端（创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA，36 项测试）
-│     ├─ src/views/         AuthView / HomeView / PlayView / CombatView
-│     ├─ src/components/    GamePanels.vue（坊市/四艺/宗门）+ panel-model.ts（面板投影与动作白名单）
-│     ├─ src/stores/        game.ts（状态/命令史/本地与云同步）+ session.ts（令牌）
+│  └─ web/                  Vue 3 玩家端（创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA / 内容管理，47 项测试）
+│     ├─ src/views/         AuthView / HomeView / PlayView / CombatView / AdminView
+│     ├─ src/components/    GamePanels / AdvancedPanels / modals / admin + 对应纯函数模型
+│     ├─ src/stores/        game.ts（状态/命令史/本地与云同步）+ session.ts（令牌）+ modals.ts
+│     ├─ e2e/               Playwright 6 条黄金路径 + 1 条移动端冒烟
 │     └─ public/            manifest.webmanifest / sw.js / icons/（PWA 预缓存与安装图标）
 │
 ├─ packages/                新架构四包（P0~P4b 已落地主体）
@@ -247,10 +248,11 @@ node tools/test_v108_ui.js         # 战斗页三栏（66）
 node tools/test_v11_p2.js          # 势 / 符箓乘区 / 坐满（45）
 
 # 新架构五道闸门（P0 起；与 .github/workflows/ci.yml 同一条命令）
-npm run verify                     # lint → format:check → typecheck → 273 项 test → 内容校验/新鲜度
-npm test                           # contracts 5 + content 11 + core 139 + sim 20 + api 62 + web 36
+npm run verify                     # lint → format:check → typecheck → 297 项 test → 内容校验/新鲜度
+npm test                           # contracts 5 + content 11 + core 139 + sim 20 + api 75 + web 47
 npm run typecheck                  # 四包 + apps/api tsc + apps/web vue-tsc
 npm run build                      # contracts/core dist + apps/web/dist（含构建期注入的 PWA sw.js）
+npm -w @wendao/web run test:e2e   # Playwright 7 条：6 条桌面黄金路径 + 1 条移动端冒烟
 node tools/extract-content.mjs     # 旧 data.js → packages/content/tables/*.json（116 表）
 node tools/extract-content.mjs --check   # 只比对不写：改了数据忘了重抽就红
 npm run check:content              # 116 表：类型快照 / id 唯一 / 数值域 / 交叉引用

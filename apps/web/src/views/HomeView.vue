@@ -189,6 +189,9 @@ const metaText = (m: Record<string, unknown>): string => {
         从云端继续（槽 {{ CLOUD_SLOT }}）
       </button>
       <RouterLink class="btn sm" to="/play">开始游戏</RouterLink>
+      <RouterLink v-if="session.user?.role === 'admin'" class="btn ghost sm" to="/admin">
+        内容管理
+      </RouterLink>
     </div>
 
     <p v-if="err" class="err">{{ err }}</p>

@@ -13,7 +13,16 @@ import vue from '@vitejs/plugin-vue';
  * 走代理后同源，cookie 正常，连 CORS 都不需要。
  */
 const API_TARGET = process.env.API_TARGET ?? 'http://127.0.0.1:8787';
-const prefixes = ['/auth', '/saves', '/runs', '/leaderboard', '/me', '/healthz'];
+const prefixes = [
+  '/auth',
+  '/saves',
+  '/runs',
+  '/leaderboard',
+  '/me',
+  '/healthz',
+  '/content',
+  '/admin',
+];
 
 /** 把本次构建的带指纹产物写入 sw.js，确保首次安装即可完整离线。 */
 function pwaBuild(): Plugin {

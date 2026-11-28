@@ -134,6 +134,41 @@ export interface BoardEntry {
 
 export type Board = 'score' | 'realm' | 'age';
 
+export interface ContentVersion {
+  version: string;
+  tables: number;
+  digest: string;
+}
+
+export interface ContentReleaseSummary {
+  id: string;
+  version: string;
+  note: string | null;
+  publishedAt: string;
+  authorId: string;
+  authorNickname: string;
+}
+
+export interface ContentReleaseDetail extends ContentReleaseSummary {
+  payload: Record<string, unknown>;
+}
+
+export interface CreateContentReleaseBody {
+  version: string;
+  note?: string;
+  payload: Record<string, unknown>;
+}
+
+export interface AuditRecord {
+  id: string;
+  action: string;
+  target: string;
+  detail: Record<string, unknown>;
+  createdAt: string;
+  actorId: string;
+  actorNickname: string;
+}
+
 /* ---------------------------------------------------------------- 接口 */
 export const api = {
   health: () => request<{ ok: boolean; version: string; env: string }>('/healthz'),
@@ -186,4 +221,20 @@ export const api = {
 
   leaderboard: (board: Board, size = 20) =>
     request<{ board: Board; entries: BoardEntry[] }>(`/leaderboard?board=${board}&size=${size}`),
+
+  getContentVersion: () => request<ContentVersion>('/content/version'),
+
+  listContentReleases: () =>
+    request<{ releases: ContentReleaseSummary[] }>('/admin/content/releases'),
+
+  getContentRelease: (id: string) =>
+    request<ContentReleaseDetail>(`/admin/content/releases/${encodeURIComponent(id)}`),
+
+  createContentRelease: (body: CreateContentReleaseBody) =>
+    request<ContentReleaseDetail>('/admin/content/releases', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  listAudit: () => request<{ audit: AuditRecord[] }>('/admin/audit'),
 };

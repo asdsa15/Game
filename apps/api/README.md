@@ -1,6 +1,6 @@
 # @wendao/api · 问道长生服务端
 
-账号、云存档与结局重放。**P4a/P4b 已落地，当前 62 项测试全绿**。
+账号、云存档、结局重放与内容发布。**P4a/P4b/P5a 已落地，当前 75 项测试全绿**。
 
 ```text
 Fastify 5 + TypeScript + zod
@@ -19,8 +19,8 @@ Fastify 5 + TypeScript + zod
 npm install
 npm run dev          # 前端 5173 + API 8787；Vite 同源代理
 npm run db:seed      # 演示账号 demo@wendao.local / demo12345
-npm test             # 当前六工作区共 273 项，其中 api 62 项
-npm run verify       # lint / format / typecheck / 273 项测试 / 内容校验
+npm test             # 当前六工作区共 297 项，其中 api 75 项
+npm run verify       # lint / format / typecheck / 297 项测试 / 内容校验
 npm run build        # contracts/core + apps/web/dist
 ```
 
@@ -56,6 +56,11 @@ PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建�
 | POST   | `/runs`                                | Bearer | 带命令链上报结局，服务端重放后计分     |
 | GET    | `/runs/mine`                           | Bearer | 自己的历史（最近 20 条）与总数         |
 | GET    | `/leaderboard?board=score\|realm\|age` | —      | **仅 verified 记录**，每人只取最好一条 |
+| GET    | `/content/version`                     | —      | 当前内容版本、表数与 16 位指纹         |
+| GET    | `/admin/content/releases`              | admin  | 内容发布列表，不返回 payload           |
+| GET    | `/admin/content/releases/:id`          | admin  | 单个内容发布详情                       |
+| POST   | `/admin/content/releases`              | admin  | 创建内容发布并写审计 → 201             |
+| GET    | `/admin/audit`                         | admin  | 管理审计记录                           |
 
 错误统一为：
 
@@ -113,7 +118,17 @@ PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建�
 
 ---
 
-## 五、账号与令牌
+## 五、内容发布与管理审计
+
+- `GET /content/version` 公开返回当前 `@wendao/content` 的版本、表数与 16 位指纹，不包含内容表本体。
+- `POST /admin/content/releases` 只收 JSON 对象 payload，version 唯一；重复版本返回 **409 `RELEASE_EXISTS`**，超过 Fastify bodyLimit 返回 413。
+- 发布记录与 `admin_audit` 在同一事务写入；列表不返回 payload，详情才返回完整内容快照。
+- 所有 `/admin` 接口实时读取数据库 `users.role`，JWT 中的旧 role 或伪造 role 都不能越权；未登录 401，非 admin 403。
+- 前端 `/admin` 页面已接入版本概览、发布列表/详情、创建发布与审计记录；完整表编辑、diff、灰度与看数仍属后续 P5。
+
+---
+
+## 六、账号与令牌
 
 |        | access token | refresh token                                   |
 | ------ | ------------ | ----------------------------------------------- |
@@ -126,19 +141,19 @@ PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建�
 
 ---
 
-## 六、还没做
+## 七、还没做
 
-| 项                                                | 批次 |
-| ------------------------------------------------- | ---- |
-| 新前端 43 类弹窗、12 条黄金路径、三尺寸与真机验收 | P3b  |
-| 内容版本下发 `/content/version` `/content/:table` | P5   |
-| 运营后台表编辑、diff、灰度发布                    | P5   |
-| Sentry、结构化审计日志、备份演练                  | P6   |
-| 多实例限流上 Redis、生产部署与旧版切流            | P6   |
+| 项                                             | 批次 |
+| ---------------------------------------------- | ---- |
+| 新前端其余弹窗、剩余黄金路径、三尺寸与真机验收 | P3b  |
+| 按表内容下发 `/content/:table`                 | P5   |
+| 管理页完整表编辑、diff、灰度与看数             | P5   |
+| Sentry、审计告警、备份演练                     | P6   |
+| 多实例限流上 Redis、生产部署与旧版切流         | P6   |
 
 ---
 
-## 七、目录
+## 八、目录
 
 ```text
 apps/api/
