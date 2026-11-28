@@ -71,9 +71,9 @@ export const LEGACY_META_KEYS = [
   'started',
 ] as const;
 
-const recordSchema = z.record(z.unknown());
+const recordSchema = z.record(z.string(), z.unknown());
 const stringArraySchema = z.array(z.string());
-const anchorSchema = z.record(z.number());
+const anchorSchema = z.record(z.string(), z.number());
 
 export const CultivateStateSchema = z
   .object({

@@ -9,8 +9,8 @@
 ├─ ── 运行源码（加载顺序即下方顺序）──
 ├─ wxcs3-data.js            数据层：全部表 116 张（境界/功法/事件/NPC/杀招/插画键…）
 ├─ wxcs3-art.js             插画层：ART_DATA 优先，缺图回落 art/scenes/*.jpg
-├─ wxcs3-rules.js           纯规则层：33 个不碰 DOM、不写 S 的函数 + SAVE_VER 常量（v9.0 第2步新增）
-├─ wxcs3-game.js            规则与 UI：533 个函数 / 195 个 ACT 入口（M1 后只留薄缝；v11 后已达 15,364 行）
+├─ wxcs3-rules.js           纯规则层：随机源工厂、数值/文本工具、纪事分类、RULES.save 与 SAVE_VER 常量
+├─ wxcs3-game.js            规则与 UI：状态机 + 渲染 + 196 个 ACT；随机工具、纯函数、纪事分类与存档迁移已委派给 rules（15,373 行）
 ├─ wxcs3-icons.js           图标层：内联 SVG（48 行 / 12KB）
 ├─ wxcs3-ext-10-fate.js        扩展：道痕命格（v9.0 M1）——六系命格、进阶、重悟
 ├─ wxcs3-ext-20-trib.js        扩展：五类天劫增强（v9.0 M1）——行为权重、劫类失败余波、破境预览
@@ -55,7 +55,7 @@
 │     ├─ src/views/         AuthView / HomeView / PlayView / CombatView / AdminView
 │     ├─ src/components/    GamePanels / AdvancedPanels / modals / admin + 对应纯函数模型
 │     ├─ src/stores/        game.ts（状态/命令史/本地与云同步）+ session.ts（令牌）+ modals.ts
-│     ├─ e2e/               Playwright 6 条黄金路径 + 1 条移动端冒烟
+│     ├─ e2e/               Playwright 15 条：桌面黄金路径、移动端与六尺寸验收
 │     └─ public/            manifest.webmanifest / sw.js / icons/（PWA 预缓存与安装图标）
 │
 ├─ packages/                新架构四包（P0~P4b 已落地主体）
@@ -68,9 +68,12 @@
 │  └─ sim/                  旧引擎 VM 适配 + 9 条黄金样本（279 帧）+ 字段级 diff
 │
 ├─ tools/                   测试与检查
-│  ├─ run_all.py            单入口：39 个测试 + 6 项检查，任一非 0 即退出非 0
+│  ├─ run_all.py            单入口：45 个测试 + 7 项检查，任一非 0 即退出非 0
+│  ├─ legacy-manifest.json  旧运行时单一加载清单：5 core + 14 extensions + demo 排除
+│  ├─ legacy-loader.js      manifest profile 解析与 VM 通用加载器
+│  ├─ check_legacy_manifest.js  HTML/文件清单/profile 一致性检查
 │  ├─ extract-content.mjs   新架构内容抽取：旧 data.js → packages/content（含 --check）
-│  ├─ test_*.js             39 个文件，共 2034 项断言（v80 110 / play 60 / loops 67 / hooks 32 / econ 27 / text 21 / m1 49 / m2 54 / m3 97 / m4 73 / tier2 61 / tier3 39 / gate_e2e 17 / save 29 / reachability 55 / v107_* 65·64·56·254 / v108_* 66·80·57 / v11_* 32·23·30·50·45 …）
+│  ├─ test_*.js             45 个文件，共 2178 项断言（含 legacy_manifest 14 / save 37 / save_rules 27 / rng 23 / rules 12）
 │  ├─ smoke_econ.js         DOM 桩真跑运行时（经济面 32 项，含四渠道无套利）
 │  ├─ check_ach.js          成就可达性（103 可达 / 5 归档 / 0 待修）
 │  ├─ check_content.js      奇遇与地点内容（75 条 / 五洲各 3 条）
@@ -232,7 +235,7 @@ M3 的四个玩法（师徒/道统/时限/属性）都只往既有面板与结�
 ## 常用命令
 
 ```bash
-# 全量回归单入口（39 个测试 + 6 项检查；全绿 = 2034 条断言）
+# 全量回归单入口（45 个测试 + 7 项检查；全绿 = 2178 条断言）
 python tools/run_all.py
 # 一次跑完（PowerShell）：
 Get-ChildItem tools\test_*.js | ForEach-Object { node $_.FullName }
@@ -248,17 +251,17 @@ node tools/test_v108_ui.js         # 战斗页三栏（66）
 node tools/test_v11_p2.js          # 势 / 符箓乘区 / 坐满（45）
 
 # 新架构五道闸门（P0 起；与 .github/workflows/ci.yml 同一条命令）
-npm run verify                     # lint → format:check → typecheck → 297 项 test → 内容校验/新鲜度
-npm test                           # contracts 5 + content 11 + core 139 + sim 20 + api 75 + web 47
+npm run verify                     # lint → format:check → typecheck → 357 项 test → 内容校验/新鲜度
+npm test                           # contracts 5 + content 13 + core 182 + sim 20 + api 82 + web 55
 npm run typecheck                  # 四包 + apps/api tsc + apps/web vue-tsc
 npm run build                      # contracts/core dist + apps/web/dist（含构建期注入的 PWA sw.js）
-npm -w @wendao/web run test:e2e   # Playwright 7 条：6 条桌面黄金路径 + 1 条移动端冒烟
+npm -w @wendao/web run test:e2e   # Playwright 15 条：桌面黄金路径 + 移动端与六尺寸验收
 node tools/extract-content.mjs     # 旧 data.js → packages/content/tables/*.json（116 表）
 node tools/extract-content.mjs --check   # 只比对不写：改了数据忘了重抽就红
 npm run check:content              # 116 表：类型快照 / id 唯一 / 数值域 / 交叉引用
 
 # 网页单文件
-python mobile/build.py            # → mobile/dist/index.html（插画已 base64 内嵌；模板 ext-demo 自动排除）
+python mobile/build.py            # → mobile/dist/index.html（按 manifest 内联；插画 base64；demo 排除）
 
 # APK 工程
 python mobile/sync_apk.py         # → D:\wendao-apk，HBuilderX 里云打包

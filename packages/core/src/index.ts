@@ -60,6 +60,8 @@ export {
 export {
   breakGate,
   breakReady,
+  tribCounterView,
+  type TribCounter,
   daogongCapInfo,
   jindanRate,
   pillarRate,
@@ -79,6 +81,51 @@ export {
   type CultivateState as CultivationRulesState,
 } from './rules/cultivate.ts';
 export { cmdWorldAction, WORLD_ACTIONS, type WorldActionArgs } from './commands/world/index.ts';
+export {
+  cmdFateAdvance,
+  cmdFatePick,
+  cmdFateReroll,
+  type FatePickArgs,
+} from './commands/world/fate.ts';
+export { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './commands/world/timed.ts';
+export { timedEventInfo, type TimedChoice, type TimedEventInfo } from './rules/timed.ts';
+export { applyFruit, captureFruit } from './rules/fruit.ts';
+export { RELICS, type RelicDef } from './rules/relics.ts';
+export { auctionInfoView, type AuctionCandidate } from './rules/auction.ts';
+export {
+  RUIN_SITES,
+  ruinChoices,
+  ruinInfo,
+  ruinNodeText,
+  type RuinChoice,
+  type RuinSite,
+} from './rules/ruin.ts';
+export {
+  beastAttackBonus,
+  companionMaintenanceCosts,
+  deployCompanions,
+  warBeast,
+} from './rules/companions.ts';
+export {
+  SCHOOL_RULES,
+  discipleBetrayChance,
+  discipleSendRisk,
+  discipleStage,
+  discipleStipend,
+  relationMaintenanceCosts,
+  schoolRuleOf,
+  schoolUpkeep,
+  type SchoolRule,
+} from './rules/relations.ts';
+export {
+  fateAdd,
+  fateCandidates,
+  fateChoices,
+  fateInfo,
+  fateMul,
+  type FateInfo,
+  type FateView,
+} from './rules/fate.ts';
 export {
   cmdCombatAction,
   cmdCombatPill,

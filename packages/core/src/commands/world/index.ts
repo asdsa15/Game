@@ -2,6 +2,17 @@ import type { Command, CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { requireCultivate } from '../../state/cultivate.ts';
 import { clamp, recalcCaps, syncLifeBonus, table } from '../../rules/cultivate.ts';
+import { fateAdd, fateMul } from '../../rules/fate.ts';
+import { captureFruit } from '../../rules/fruit.ts';
+import {
+  chooseRuin,
+  leaveRuin,
+  revealRuin,
+  searchRuin,
+  startRuin,
+  stepRuin,
+  takeRuin,
+} from '../../rules/ruin.ts';
 import {
   addBag,
   addMat,
@@ -27,6 +38,42 @@ import {
 } from '../../rules/world.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 import { cmdStartCombat } from '../combat/index.ts';
+import { cmdFateAdvance, cmdFatePick, cmdFateReroll } from './fate.ts';
+import { cmdExplore, cmdIndustry, cmdTrustee, cmdUseArt } from './misc.ts';
+import {
+  addAuctionItem,
+  bidAuction,
+  openAuction,
+  removeAuctionItem,
+  setAuctionFloor,
+  startAuction,
+} from '../../rules/auction.ts';
+import { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './timed.ts';
+import {
+  cmdBeastFeed,
+  cmdBeastOfficer,
+  cmdBeastTrain,
+  cmdBeastWar,
+  cmdBenmingAdvance,
+  cmdBenmingForge,
+  cmdBenmingName,
+  cmdBenmingPre,
+  cmdBenmingRefine,
+  cmdBenmingRepair,
+} from './companions.ts';
+import {
+  cmdDiscipleAdd,
+  cmdDiscipleBetray,
+  cmdDiscipleGraduate,
+  cmdDiscipleSend,
+  cmdDiscipleStay,
+  cmdDiscipleTeach,
+  cmdMasterTaken,
+  cmdSchoolFound,
+  cmdSchoolLecture,
+  cmdSchoolMove,
+  cmdSchoolRule,
+} from './relations.ts';
 
 export interface WorldActionArgs {
   name: string;
@@ -75,7 +122,7 @@ function learnSkill(ctx: CmdCtx, id: string): void {
 }
 function usePill(ctx: CmdCtx, row: Rows[number]): string {
   const type = String(row.type);
-  const value = n(row.v);
+  const value = Math.round(n(row.v) * fateMul(v(ctx), 'pill'));
   let note = '';
   if (type === 'hp') {
     set(ctx, 'hp', Math.min(vn(ctx, 'hpMax'), vn(ctx, 'hp') + value));
@@ -283,12 +330,24 @@ function doBook(ctx: CmdCtx, args: unknown[], read: boolean): void {
   applyGain(/寿元\s*\+\s*(\d+)/, 'lifeMax');
   applyGain(/修为\s*\+\s*(\d+)/, 'xiuwei');
   if (/阅历/.test(gain)) {
-    let xp = 1 + (rec(v(ctx).fate).id === 'fuxin' ? 1 : 0);
+    let xp = 1 + fateAdd(v(ctx), 'book');
     if (vn(ctx, 'wuXinBuff') > 0) {
       xp += vn(ctx, 'wuXinBuff');
       set(ctx, 'wuXinBuff', 0);
     }
     set(ctx, 'insightXp', vn(ctx, 'insightXp') + xp);
+  }
+  if (!v(ctx).bookRuinClue && count >= 1) {
+    const site = revealRuin(v(ctx));
+    if (site) {
+      set(ctx, 'bookRuinClue', 1);
+      log(
+        ctx,
+        `你在《${String(book.name ?? '').replace(/[《》]/g, '')}》的夹缝里读出一条路：${site.name}。`,
+        'good',
+        'enc',
+      );
+    }
   }
   if (isReread) addMat(ctx, 'zhuShu', 1);
   const fx = rec(layer.fx);
@@ -767,6 +826,38 @@ function doEncounter(ctx: CmdCtx, args: unknown[]): void {
     ...(encounter?.bookOpt ? [rec(encounter.bookOpt)] : []),
   ];
   const option = options.find((row) => String(row.act ?? '').split(':')[2] === opt);
+  if (id === 'beast' && opt !== 'book') {
+    if (opt === 'heal') {
+      if (!spend(ctx, 300, '医治妖物')) {
+        notice(ctx, '灵石不足 300');
+        return;
+      }
+      if (roll <= 55) {
+        const list = arr(v(ctx).barn);
+        const caps = rows<number>(ctx, 'BEAST_BARN');
+        const cap = caps[clamp(integer([vn(ctx, 'lingqi')]), 0, caps.length - 1)] ?? 1;
+        if (list.length < cap) {
+          list.push({ id: 'huyao', name: '狐妖', el: 'wood', bond: 10, power: 1 });
+          set(ctx, 'barn', list);
+          set(ctx, 'yaoshou', true);
+          bump(ctx, 'beastTame');
+          log(ctx, '妖物伤愈后没走，蹲在你洞口。它认你了。', 'good', 'enc');
+        } else {
+          set(ctx, 'merit', vn(ctx, 'merit') + 20);
+          log(ctx, `它伤好了，嗅了嗅槽边的空处，转身走了——兽栏满了。功德 +20。`, 'good', 'enc');
+        }
+      } else {
+        set(ctx, 'merit', vn(ctx, 'merit') + 20);
+        log(ctx, '它伤太重，还是死了。功德 +20。', 'good', 'enc');
+      }
+    } else if (opt === 'kill') {
+      set(ctx, 'karma', vn(ctx, 'karma') + 12);
+      addMat(ctx, 'mudanYao', 1);
+      log(ctx, '取了一枚妖丹，业力 +12。', 'danger', 'enc');
+    } else log(ctx, '你绕过它，什么也没发生。', '', 'enc');
+    advance(ctx);
+    return;
+  }
   if (option?.res) {
     const res = rec(option.res);
     const won = res.hit == null || roll <= n(res.hit);
@@ -980,6 +1071,7 @@ function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
       notice(ctx, '须选一项传承');
       return;
     }
+    set(ctx, 'daoFruit', captureFruit(ctx));
     set(ctx, 'pages', Math.max(0, vn(ctx, 'pages') - 1));
     set(ctx, 'bloodDebt', n(v(ctx).bloodDebt) + 0.1);
     set(ctx, 'legacy', { kind });
@@ -990,6 +1082,7 @@ function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
       notice(ctx, '还有页可烧，先烧一页');
       return;
     }
+    set(ctx, 'daoFruit', captureFruit(ctx));
     set(ctx, 'pages', 0);
     set(ctx, 'legacy', null);
     set(ctx, 'bloodDebt', n(v(ctx).bloodDebt) + 0.1);
@@ -1043,10 +1136,18 @@ export const WORLD_ACTIONS = [
   'do_clanup',
   'do_clanabsorb',
   'do_clanluck',
+  'do_dpadd',
+  'do_dpstay',
+  'do_dpunstay',
+  'do_dpsend',
   'do_dpmaster',
   'do_dpgrad',
   'do_dpteach',
   'do_dpbetray',
+  'do_schfound',
+  'do_schlecture',
+  'do_schrule',
+  'do_schmove',
   'do_meetnp',
   'do_ask',
   'do_iaans',
@@ -1057,6 +1158,39 @@ export const WORLD_ACTIONS = [
   'do_tx',
   'do_veng',
   'do_enc',
+  'do_fatepick',
+  'do_fateadv',
+  'do_faterr',
+  'do_tmgo',
+  'do_tmrush',
+  'do_tmfate',
+  'do_tmskip',
+  'do_beastfeed',
+  'do_beasttrain',
+  'do_beastwar',
+  'do_beastofficer',
+  'do_bmforge',
+  'do_bmrefine',
+  'do_bmadv',
+  'do_bmrepair',
+  'do_bmname',
+  'do_bmpre',
+  'do_ruinsearch',
+  'do_ruingo',
+  'do_ruinstep',
+  'do_ruinopt',
+  'do_ruintake',
+  'do_ruinleave',
+  'do_trustee',
+  'do_useart',
+  'do_xing',
+  'do_ind',
+  'do_aucopen',
+  'do_aucfloor',
+  'do_aucadd',
+  'do_aucdel',
+  'do_aucbid',
+  'do_aucgo',
   'do_gate',
   'do_xs',
   'do_ritualDo',
@@ -1085,6 +1219,10 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (!args?.name) throw new CoreError('COMMAND_PRECONDITION', '世界动作缺少 name');
   const name = args.name;
   const values = args.args ?? [];
+  if (name === 'do_bmpre') {
+    cmdBenmingPre(ctx);
+    return;
+  }
   if (
     [
       'do_die',
@@ -1102,6 +1240,106 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   }
   requirePlay(ctx);
   switch (name) {
+    case 'do_fatepick':
+      cmdFatePick(ctx, { id: arg(values) });
+      return;
+    case 'do_fateadv':
+      cmdFateAdvance(ctx);
+      return;
+    case 'do_faterr':
+      cmdFateReroll(ctx);
+      return;
+    case 'do_tmgo':
+      cmdTimedGo(ctx);
+      return;
+    case 'do_tmrush':
+      cmdTimedRush(ctx);
+      return;
+    case 'do_tmfate':
+      cmdTimedFate(ctx);
+      return;
+    case 'do_tmskip':
+      cmdTimedSkip(ctx);
+      return;
+    case 'do_beastfeed':
+      cmdBeastFeed(ctx);
+      return;
+    case 'do_beasttrain':
+      cmdBeastTrain(ctx);
+      return;
+    case 'do_beastwar':
+      cmdBeastWar(ctx, { index: Number(values[0] ?? 0) });
+      return;
+    case 'do_beastofficer':
+      cmdBeastOfficer(ctx);
+      return;
+    case 'do_bmforge':
+      cmdBenmingForge(ctx, {
+        form: arg(values),
+        el: arg(values, 1),
+        name: arg(values, 2) || undefined,
+      });
+      return;
+    case 'do_bmrefine':
+      cmdBenmingRefine(ctx);
+      return;
+    case 'do_bmadv':
+      cmdBenmingAdvance(ctx);
+      return;
+    case 'do_bmrepair':
+      cmdBenmingRepair(ctx);
+      return;
+    case 'do_bmname':
+      cmdBenmingName(ctx, { name: arg(values) });
+      return;
+    case 'do_ruinsearch':
+      searchRuin(ctx);
+      return;
+    case 'do_ruingo':
+      startRuin(ctx, arg(values));
+      return;
+    case 'do_ruinstep':
+      stepRuin(ctx);
+      return;
+    case 'do_ruinopt':
+      chooseRuin(ctx, arg(values), arg(values, 1));
+      return;
+    case 'do_ruintake':
+      takeRuin(ctx, arg(values));
+      return;
+    case 'do_ruinleave':
+      leaveRuin(ctx);
+      return;
+    case 'do_trustee':
+      cmdTrustee(ctx);
+      return;
+    case 'do_useart':
+      cmdUseArt(ctx, { id: arg(values) });
+      return;
+    case 'do_xing':
+      cmdExplore(ctx, { where: arg(values) });
+      return;
+    case 'do_ind':
+      cmdIndustry(ctx, { id: arg(values), direction: arg(values, 1) });
+      return;
+    case 'do_aucopen':
+      openAuction(ctx);
+      return;
+    case 'do_aucfloor':
+      setAuctionFloor(ctx, arg(values));
+      return;
+    case 'do_aucadd':
+      addAuctionItem(ctx, arg(values), arg(values, 1), arg(values, 2));
+      return;
+    case 'do_aucdel':
+      removeAuctionItem(ctx, Number(values[0]));
+      return;
+    case 'do_aucbid':
+      bidAuction(ctx, Number(values[0]));
+      return;
+    case 'do_aucgo':
+      startAuction(ctx);
+      return;
     case 'do_buy':
       doBuy(ctx, values);
       return;
@@ -1527,41 +1765,42 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
     case 'do_clanluck':
       doClan(ctx, values, 'luck');
       return;
-    case 'do_dpmaster':
-    case 'do_dpgrad':
-    case 'do_dpteach':
-    case 'do_dpbetray': {
-      const disciples = arr(v(ctx).disciples);
-      if (actionOf(name) === 'master') {
-        const id = arg(values);
-        disciples.push({ id, days: 0, stage: 0 });
-        set(ctx, 'disciples', disciples);
-        log(ctx, '收得一名弟子。', 'good', 'npc');
-      } else if (disciples.length) {
-        const idx = clamp(integer(values), 0, disciples.length - 1);
-        if (name === 'do_dpgrad') {
-          const d = rec(disciples[idx]);
-          d.days = n(d.days) + 30;
-          disciples[idx] = d;
-          set(ctx, 'disciples', disciples);
-          log(ctx, '弟子修为精进。', 'good', 'npc');
-          advance(ctx);
-        } else if (name === 'do_dpteach') {
-          const d = rec(disciples[idx]);
-          d.days = n(d.days) + 10;
-          disciples[idx] = d;
-          set(ctx, 'disciples', disciples);
-          log(ctx, '你点拨了弟子一番。', '', 'npc');
-          advance(ctx);
-        } else {
-          disciples.splice(idx, 1);
-          set(ctx, 'disciples', disciples);
-          set(ctx, 'karma', vn(ctx, 'karma') + 10);
-          log(ctx, '弟子离去。', 'danger', 'npc');
-        }
-      }
+    case 'do_dpadd':
+      cmdDiscipleAdd(ctx, { id: arg(values) });
       return;
-    }
+    case 'do_dpmaster':
+      cmdMasterTaken(ctx, { id: arg(values) });
+      return;
+    case 'do_dpteach':
+      cmdDiscipleTeach(ctx, { id: arg(values) });
+      return;
+    case 'do_dpgrad':
+      cmdDiscipleGraduate(ctx, { id: arg(values) });
+      return;
+    case 'do_dpbetray':
+      cmdDiscipleBetray(ctx, { id: arg(values) });
+      return;
+    case 'do_dpstay':
+      cmdDiscipleStay(ctx, { id: arg(values), stay: true });
+      return;
+    case 'do_dpunstay':
+      cmdDiscipleStay(ctx, { id: arg(values), stay: false });
+      return;
+    case 'do_dpsend':
+      cmdDiscipleSend(ctx, { id: arg(values) });
+      return;
+    case 'do_schfound':
+      cmdSchoolFound(ctx, { ruleId: arg(values), name: arg(values, 1) || undefined });
+      return;
+    case 'do_schlecture':
+      cmdSchoolLecture(ctx);
+      return;
+    case 'do_schrule':
+      cmdSchoolRule(ctx, { id: arg(values) });
+      return;
+    case 'do_schmove':
+      cmdSchoolMove(ctx);
+      return;
     case 'do_meetnp':
       doNpc(ctx, values, 'meet');
       return;
@@ -1725,6 +1964,3 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       break;
   }
 };
-function actionOf(name: string): string {
-  return name.slice(3);
-}

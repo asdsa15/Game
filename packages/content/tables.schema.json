@@ -170,9 +170,6 @@
         "txt": {
           "t": "string"
         },
-        "test": {
-          "t": "any"
-        },
         "hidden": {
           "t": "boolean"
         }

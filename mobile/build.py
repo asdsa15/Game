@@ -3,8 +3,8 @@
 """
 问道长生 · 移动端构建脚本
 
-作用：把「HTML + 两个 JS」打成单文件，并自动完成移动端所需的全部注入：
-  1. 内联 wxcs3-data.js / wxcs3-game.js
+作用：把「HTML + 清单中的旧脚本」打成单文件，并自动完成移动端所需的全部注入：
+  1. 按 tools/legacy-manifest.json 的顺序内联核心脚本与功能扩展
   2. 注入 mobile.css（触控、安全区、dvh、单列顺序、对战双栏压缩）
   3. viewport 加 viewport-fit=cover（刘海屏）
   4. 加 PWA meta、manifest、apple-touch-icon
@@ -29,26 +29,24 @@ SRC = ROOT.parent
 DIST = ROOT / 'dist'
 
 HTML_SRC = SRC / '问道长生v6.html'
-DATA_SRC = SRC / 'wxcs3-data.js'
-RULES_SRC = SRC / 'wxcs3-rules.js'
-GAME_SRC = SRC / 'wxcs3-game.js'
+MANIFEST_SRC = SRC / 'tools' / 'legacy-manifest.json'
 CSS_SRC = ROOT / 'mobile.css'
 ART_TAG = '<script src="wxcs3-art.js"></script>'
 ICONS_TAG = '<script src="wxcs3-icons.js"></script>'
-
-# 扩展文件命名约定：wxcs3-ext-*.js
-# 注入顺序＝文件名排序，所以需要「先加载」的用 10-、20- 前缀，
-# 不必改 HTML、也不必改这个脚本。
-EXT_GLOB = 'wxcs3-ext-*.js'
-# 模板文件只作开发参考（示范接缝写法），不进生产包：
-# 2026-11-26 审查发现它被通配收进 dist，线上因此多出一个 do;hello 演示动作。
-EXT_EXCLUDE = ('wxcs3-ext-demo.js',)
 
 
 def read(p: Path) -> str:
     if not p.exists():
         sys.exit(f'缺少文件：{p}')
     return p.read_text(encoding='utf-8')
+
+
+def read_manifest():
+    data = json.loads(read(MANIFEST_SRC))
+    roles = {item['role']: item['file'] for item in data['core']}
+    if list(roles) != ['data', 'art', 'icons', 'rules', 'engine']:
+        sys.exit('legacy-manifest.json 的 core 角色顺序不正确')
+    return data, roles
 
 
 def art_data_script() -> str:
@@ -74,39 +72,34 @@ def art_data_script() -> str:
 def main() -> None:
     html = read(HTML_SRC)
     css = read(CSS_SRC)
-    # v9.0 第2步：rules 必须排在 game 之前——
-    # game.js 在文件开头就把 RULES.* 绑成局部常量，缺了就 throw。
-    scripts = [('wxcs3-data.js', read(DATA_SRC)),
-               ('wxcs3-rules.js', read(RULES_SRC)),
-               ('wxcs3-game.js', read(GAME_SRC))]
+    legacy_manifest, core = read_manifest()
 
     # ---- 0. 插画 base64 注入（在 ART_TAG 还未被内联替换之前插入） ----
-    art_inline = read(SRC / 'wxcs3-art.js')
+    art_inline = read(SRC / core['art'])
     if ART_TAG not in html:
         sys.exit(f'找不到脚本标签：{ART_TAG}（HTML 结构变了？）')
     html = html.replace(ART_TAG, art_data_script(), 1)
-    scripts.insert(1, ('wxcs3-art.js', art_inline))
 
-    # ---- 0.2 图标映射表：条目 → 图标键 → 图源 ----
-    # wxcs3-icons.js 由 art/pipeline/build_icon_map.js 生成（勿手改）。
-    # 缺文件不阻断构建：图标层退化为「无图标」，界面仍可正常跑。
-    icons_inline = ''
-    icons_path = SRC / 'wxcs3-icons.js'
-    if icons_path.exists():
-        icons_inline = icons_path.read_text(encoding='utf-8')
-        if ICONS_TAG not in html:
-            sys.exit(f'找不到脚本标签：{ICONS_TAG}（HTML 结构变了？）')
-    scripts.insert(2, ('wxcs3-icons.js', icons_inline))
+    # ---- 0.2 图标映射表：由 manifest 登记，生成文件勿手改 ----
+    icons_inline = read(SRC / core['icons'])
+    if ICONS_TAG not in html:
+        sys.exit(f'找不到脚本标签：{ICONS_TAG}（HTML 结构变了？）')
 
-    # ---- 0.5 扩展文件：wxcs3-ext-*.js 自动收集 ----
-    # 目的：新玩法一律写在独立文件里，不再往 10k 行的 game.js 里堆。
-    # 约定：文件名排序即加载顺序（build→fate→trib：fate 提供效果注册表，
-    # trib 依赖它）；HTML 里的同名 <script src> 标签只在开发态用，
-    # 构建时剥掉，统一由下面的注入点内联一份，避免双份执行。
-    ext_files = sorted(SRC.glob(EXT_GLOB))
-    ext_skipped = [p.name for p in ext_files if p.name in EXT_EXCLUDE]
-    ext_files = [p for p in ext_files if p.name not in EXT_EXCLUDE]
-    ext_scripts = [(p.name, p.read_text(encoding='utf-8')) for p in ext_files]
+    # 核心脚本严格按 manifest 顺序内联；art/icons 使用上面的已处理内容。
+    scripts = []
+    for item in legacy_manifest['core']:
+        role = item['role']
+        code = art_inline if role == 'art' else icons_inline if role == 'icons' else read(SRC / item['file'])
+        scripts.append((item['file'], code))
+
+    # ---- 0.5 功能扩展：只认 manifest，禁止 glob 把 demo 模板带进生产包 ----
+    ext_scripts = [(item['file'], read(SRC / item['file'])) for item in legacy_manifest['extensions']]
+    ext_skipped = [item['file'] for item in legacy_manifest['excluded'] if (SRC / item['file']).exists()]
+    actual_ext = sorted(p.name for p in SRC.glob('wxcs3-ext-*.js'))
+    expected_ext = sorted([item['file'] for item in legacy_manifest['extensions']] +
+                          [item['file'] for item in legacy_manifest['excluded']])
+    if actual_ext != expected_ext:
+        sys.exit('wxcs3-ext-* 文件与 legacy-manifest.json 不一致：' + ','.join(actual_ext))
     for name, code in ext_scripts:
         if '</script' in code.lower():
             sys.exit(f'{name} 里含 </script 字样，无法安全内联')
@@ -124,7 +117,7 @@ def main() -> None:
     # 扩展紧跟 game.js 之后一次性插入
     if ext_scripts:
         block = '\n'.join('<script>\n' + code + '\n</script>' for _n, code in ext_scripts)
-        anchor = '<script>\n' + read(GAME_SRC) + '\n</script>'
+        anchor = '<script>\n' + read(SRC / core['engine']) + '\n</script>'
         if anchor not in html:
             # 兜底：game.js 内容被其他步骤改过时，退到「最后一个内联 script 之后」
             idx = html.rfind('</script>')
@@ -180,8 +173,8 @@ def main() -> None:
 
     # ---- 6. 落盘 ----
     DIST.mkdir(exist_ok=True)
-    (DIST / 'index.html').write_text(html, encoding='utf-8')
-    (DIST / '问道长生.html').write_text(html, encoding='utf-8')
+    (DIST / 'index.html').write_text(html, encoding='utf-8', newline='\n')
+    (DIST / '问道长生.html').write_text(html, encoding='utf-8', newline='\n')
 
     shutil.copy2(ROOT / 'manifest.webmanifest', DIST / 'manifest.webmanifest')
     # SW 缓存名带本次 index.html 指纹：内容一变，旧缓存自动失效。
@@ -196,7 +189,7 @@ def main() -> None:
     shutil.copytree(ROOT / 'icons', icons_dst)
 
     size = len(html.encode('utf-8')) / 1024
-    save_ver = re.search(r"SAVE_VER\s*=\s*'([^']+)'", read(RULES_SRC))
+    save_ver = re.search(r"SAVE_VER\s*=\s*'([^']+)'", read(SRC / core['rules']))
     print(f'构建完成：dist/')
     print(f'  index.html        {size:7.1f} KB   （单文件，双击即玩）')
     print(f'  manifest.webmanifest')

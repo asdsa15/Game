@@ -21,6 +21,7 @@ const prefixes = [
   '/me',
   '/healthz',
   '/content',
+  '/analytics',
   '/admin',
 ];
 

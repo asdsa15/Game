@@ -1,4 +1,5 @@
 import type { CmdCtx } from '../engine/ctx.ts';
+import { fateAdd as sharedFateAdd, fateMul as sharedFateMul } from './fate.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState, FoeState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
@@ -151,28 +152,10 @@ export function keMul(ctx: CmdCtx, my: unknown, foe: unknown): number {
   return 1;
 }
 export function fateMul(ctx: CmdCtx, kind: string): number {
-  const fate = rec(view(ctx).fate);
-  const tier = n(fate.tier, 1);
-  if (fate.id === 'yijian') return kind === 'sword' ? (tier >= 2 ? 1.45 : 1.25) : 1;
-  if (fate.id === 'xuezhai') return kind === 'loot' ? (tier >= 2 ? 1.5 : 1.3) : 1;
-  if (fate.id === 'shouzhuo') return 0.9;
-  if (fate.id === 'wanxiang') return 0.92;
-  return 1;
+  return sharedFateMul(view(ctx), kind);
 }
 export function fateAdd(ctx: CmdCtx, kind: string): number {
-  const fate = rec(view(ctx).fate);
-  const tier = n(fate.tier, 1);
-  if (fate.id === 'shouzhuo')
-    return kind === 'flee'
-      ? tier >= 2
-        ? 0.15
-        : 0.1
-      : kind === 'defl'
-        ? tier >= 2
-          ? 0.12
-          : 0.08
-        : 0;
-  return 0;
+  return sharedFateAdd(view(ctx), kind === 'defl' ? 'deflect' : kind);
 }
 export function gongfaEffect(ctx: CmdCtx): Row {
   const gongfa = table<Row[]>(ctx, 'GONGFA').find((r) => r.id === requireCultivate(ctx.s).daogong);

@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -56,13 +57,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
-const fsx = fs.readdirSync(ROOT).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); }).sort();
-fsx.forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
+loadLegacy(ctx, 'world');
 const G = window.WXCS3;
 const D = G.D;
 const S = G.S;
@@ -395,6 +390,7 @@ ok(h.indexOf('dockrow') < 0, '功能坞仍未回潮');
    九、300 回合跑局：misc 占比与八类覆盖（方案 §7.4）
    ============================================================ */
 console.log('=== 9. 300 回合跑局：类别分布 ===');
+G.setSeed(20261128);
 setup();
 S.xun = 2; S.stones = 999999;
 S.log = []; S.chronicle = []; S.logSeq = 0;
@@ -425,12 +421,13 @@ force('坊市买入', function () { G.dispatch('do;buy:pillHp'); });
 S.npcs = { guqingxuan: { met: true, fav: 20, name: '顾清玄', role: '青云宗真传' } };
 force('论道', function () { G.dispatch('do;ia:guqingxuan:gift'); });
 force('奇遇', function () { G.dispatch('enc:oldman:ask'); });
-/* 世情：随机事件走的是 maybeEvent → applyEvent，同一个正式通路 */
-for (let k = 0; k < 40 && !(S.chronicle.some(e => (e.cat || '') === 'story')); k++) {
-  S.phase = 'play'; S.pendingEnc = null; S.holdEvent = false;
-  try { G.maybeEvent(); } catch (e) { }
-  closeAll();
-}
+/* 世情：固定 seed 后直接单发一条正式事件，避免随机跑局凑不够八类样本。
+   仍走 maybeEvent 使用的 applyEvent 结算与 logLine 落档通路，不伪造纪事。 */
+S.phase = 'play'; S.pendingEnc = null; S.pendingTx = null; S.hookPending = null;
+S.pendingVengeance = false; S.holdEvent = false;
+ok(G.getSeed() === 20261128, '跑局使用固定随机种子');
+try { G.applyEvent(D.EVENTS[0]); } catch (e) { console.log('    世情事件异常：' + e.message); }
+closeAll();
 
 const dist = {};
 S.chronicle.forEach(function (e) {

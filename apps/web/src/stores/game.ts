@@ -30,7 +30,7 @@ import {
   type GameState,
   type HeartDemonChoice,
 } from '@wendao/core';
-import { CONTENT, CONTENT_VERSION } from '@wendao/content';
+import { getRuntimeContentVersion, runtimeContent as CONTENT } from '@wendao/content';
 
 export const SAVE_KEY = 'wendao.play.v1';
 export const CLOUD_SLOT = 0;
@@ -410,6 +410,13 @@ export const useGame = defineStore('game', () => {
     }
   }
 
+  function track(
+    event: 'start' | 'ending' | 'funnel',
+    step: 'create' | 'start' | 'break' | 'combat' | 'ruin' | 'over',
+  ): void {
+    if (session.user) void api.trackEvent(event, step).catch(() => undefined);
+  }
+
   function dispatch<A>(name: CommandName, args?: A): boolean {
     if (!state.value) {
       error.value = '请先创角';
@@ -482,6 +489,16 @@ export const useGame = defineStore('game', () => {
       state.value = result.state;
       consumeEvents(result.events);
       commands.value.push(args === undefined ? { name } : { name, args });
+      if (name === 'create') track('funnel', 'create');
+      if (name === 'start') {
+        track('start', 'start');
+        track('funnel', 'start');
+      }
+      if (name === 'break-xian') track('funnel', 'break');
+      if (name === 'start-combat') track('funnel', 'combat');
+      if (name === 'world-action' && (args as { name?: string } | undefined)?.name === 'do_ruingo')
+        track('funnel', 'ruin');
+      if (result.state.meta.phase === 'over') track('ending', 'over');
       saveLocal();
       return true;
     } catch (e) {
@@ -492,7 +509,7 @@ export const useGame = defineStore('game', () => {
 
   function create(args: CreateGameArgs = {}): boolean {
     if (state.value) reset();
-    state.value = createGame({ seed: randomSeed(), contentVersion: CONTENT_VERSION });
+    state.value = createGame({ seed: randomSeed(), contentVersion: getRuntimeContentVersion() });
     if (!dispatch('create', args)) return false;
     return dispatch('start');
   }

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { runs } from '../repo/runs.ts';
+import { content } from '../repo/content.ts';
+import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import { badRequest } from '../lib/errors.ts';
 import { computeScore, KNOWN_ENDINGS } from '../lib/score.ts';
 import { MAX_REPLAY_COMMANDS, ReplayCommandSchema, replayRun } from '../lib/replay.ts';
@@ -11,6 +13,7 @@ const SubmitBody = z.object({
   realm: z.coerce.number().int().min(0).max(12),
   age: z.coerce.number().int().min(0).max(2000),
   commands: z.array(ReplayCommandSchema).max(MAX_REPLAY_COMMANDS),
+  contentVersion: z.string().min(1).max(64).optional(),
 });
 
 export const registerRunRoutes: Register = (app, deps: Deps) => {
@@ -25,9 +28,31 @@ export const registerRunRoutes: Register = (app, deps: Deps) => {
       const claims = await requireAuth(req, deps);
       const body = parseBody(SubmitBody, req.body);
       if (!KNOWN_ENDINGS.includes(body.ending)) {
-        throw badRequest('UNKNOWN_ENDING', `未知结局：${body.ending}（需在 lib/score.ts 登记档次）`);
+        throw badRequest(
+          'UNKNOWN_ENDING',
+          `未知结局：${body.ending}（需在 lib/score.ts 登记档次）`,
+        );
       }
-      const replay = replayRun({ ...body, commands: body.commands });
+      const requestedVersion = body.contentVersion ?? CONTENT_VERSION;
+      const release =
+        requestedVersion === CONTENT_VERSION
+          ? null
+          : await content.releaseByVersion(deps.db, requestedVersion);
+      if (requestedVersion !== CONTENT_VERSION && !release)
+        throw badRequest('CONTENT_NOT_FOUND', '重放所需内容版本不存在');
+      const tables = release?.payload.tables;
+      if (release && (!tables || typeof tables !== 'object' || Array.isArray(tables)))
+        throw badRequest('CONTENT_INVALID', '重放内容版本缺少 tables');
+      const replay = replayRun(
+        { ...body, commands: body.commands, contentVersion: requestedVersion },
+        {
+          content:
+            tables && typeof tables === 'object' && !Array.isArray(tables)
+              ? (tables as Record<string, unknown>)
+              : CONTENT,
+          contentVersion: requestedVersion,
+        },
+      );
       const summary = replay.summary;
       const score = computeScore(summary);
       const row = await runs.insert(deps.db, {

@@ -5,6 +5,7 @@ import {
   expectNoHorizontalOverflow,
   gameNav,
   prepareGuest,
+  seedGame,
 } from './support';
 
 test.beforeEach(async ({ page }) => {
@@ -28,5 +29,26 @@ test('390×844 移动端创角、面板与弹窗无横向溢出', async ({ page 
   await expectNoHorizontalOverflow(page);
   await dialog.getByRole('button', { name: '关闭弹窗', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+});
+
+test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) => {
+  await seedGame(page, {
+    arts: ['jiuzhuan', 'taiyinBao', 'wanlingfan'],
+    equipped: { atk: 'jiuzhuan' },
+    pendingTx: 'tx_tian2',
+  });
+  await page.goto('/play');
+  await expectNoHorizontalOverflow(page);
+
+  await actionCard(page, '行囊装备').click();
+  const bag = page.getByRole('dialog', { name: '行囊与装备', exact: true });
+  await expect(bag.locator('.artifact-card img')).toHaveCount(3);
+  await expectNoHorizontalOverflow(page);
+  await bag.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+
+  await actionCard(page, '奇遇事件').click();
+  const encounter = page.getByRole('dialog', { name: '奇遇与事件', exact: true });
+  await expect(encounter.locator('.transmission-art img')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

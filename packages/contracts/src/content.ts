@@ -28,7 +28,9 @@ export const ContentReleaseCreateBodySchema = z.object({
   version: z.string().min(1).max(64),
   note: z.string().max(500).optional(),
   /** 内容快照必须是 JSON 对象；数组、null 与标量不能作为发布包。 */
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
+  /** 0 只保存快照；1~99 灰度；100 全量。 */
+  rolloutPercent: z.number().int().min(0).max(100).default(0),
 });
 export type ContentReleaseCreateBody = z.infer<typeof ContentReleaseCreateBodySchema>;
 
@@ -39,19 +41,33 @@ export const ContentReleaseSummarySchema = z.object({
   publishedAt: z.string().datetime(),
   authorId: z.string().uuid(),
   authorNickname: z.string(),
+  rolloutPercent: z.number().int().min(0).max(100),
+  digest: z.string().length(16),
 });
 export type ContentReleaseSummary = z.infer<typeof ContentReleaseSummarySchema>;
 
 export const ContentReleaseDetailSchema = ContentReleaseSummarySchema.extend({
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 export type ContentReleaseDetail = z.infer<typeof ContentReleaseDetailSchema>;
+
+export const ContentSnapshotSchema = z.object({
+  version: z.string().min(1).max(64),
+  digest: z.string().length(16),
+  tables: z.record(z.string(), z.unknown()),
+});
+export type ContentSnapshot = z.infer<typeof ContentSnapshotSchema>;
+
+export const ContentRolloutBodySchema = z.object({
+  rolloutPercent: z.number().int().min(0).max(100),
+});
+export type ContentRolloutBody = z.infer<typeof ContentRolloutBodySchema>;
 
 export const AdminAuditRowSchema = z.object({
   id: z.string().uuid(),
   action: z.string().min(1),
   target: z.string().min(1),
-  detail: z.record(z.unknown()),
+  detail: z.record(z.string(), z.unknown()),
   createdAt: z.string().datetime(),
   actorId: z.string().uuid(),
   actorNickname: z.string(),

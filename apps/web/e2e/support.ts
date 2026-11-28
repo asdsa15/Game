@@ -1,4 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { CONTENT, CONTENT_VERSION } from '@wendao/content';
+import { migrateState } from '@wendao/core';
+import fixture from '../../../packages/sim/fixtures/economy-heavy.json' with { type: 'json' };
 
 /** 游客路径不依赖账号服务；仅拦截登录探针，游戏规则仍走真实前端与 core。 */
 export async function prepareGuest(page: Page): Promise<void> {
@@ -30,6 +33,20 @@ export async function prepareGuest(page: Page): Promise<void> {
       },
     });
   });
+}
+
+/** 用真实迁移链构造 v3 本地存档，覆盖普通 UI 难以到达的后期状态。 */
+export async function seedGame(page: Page, overrides: Record<string, unknown>): Promise<void> {
+  const state = migrateState(
+    { ...(fixture.state as Record<string, unknown>), ...overrides },
+    { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: 'e2e-seed' },
+  );
+  await page.addInitScript((nextState) => {
+    localStorage.setItem(
+      'wendao.play.v1',
+      JSON.stringify({ format: 'wendao-play', version: 1, state: nextState, commands: [] }),
+    );
+  }, state);
 }
 
 export async function openCharacterCreation(page: Page): Promise<void> {

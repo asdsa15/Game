@@ -24,6 +24,7 @@ export const testConfig: Config = {
   cookieSecure: false,
   bodyLimit: 2 * 1024 * 1024,
   saveBytesMax: 64 * 1024,
+  sentryDsn: '',
 };
 
 /**
@@ -43,7 +44,11 @@ export async function makeTestCtx(overrides: Partial<Config> = {}): Promise<Test
   const db = makeDb(pgliteAdapter(pg));
   const config: Config = { ...testConfig, ...overrides };
   const tokens = makeTokens(config.jwtSecret, config.accessTtl);
-  const app = await buildApp({ config, db, tokens });
+  const backup = async (): Promise<Uint8Array> => {
+    const blob = await pg.dumpDataDir('gzip');
+    return new Uint8Array(await blob.arrayBuffer());
+  };
+  const app = await buildApp({ config, db, tokens, backup });
   await app.ready();
   return {
     app,

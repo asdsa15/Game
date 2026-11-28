@@ -22,6 +22,10 @@ jobs:
           node-version: '22.18'
           cache: npm
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: 安装依赖
         run: npm ci
 
@@ -33,6 +37,9 @@ jobs:
       - name: 类型检查（四包 + 两应用）
         run: npm run typecheck
 
+      - name: 全栈生产构建
+        run: npm run build
+
       - name: 单元与集成测试
         run: npm test
 
@@ -40,3 +47,18 @@ jobs:
         run: |
           npm run check:content
           npm run check:content:fresh
+
+      - name: 旧版回归与静态检查
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: python tools/run_all.py
+
+      - name: 安装 Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 浏览器黄金路径与六尺寸验收
+        run: npm -w @wendao/web run test:e2e
+
+      - name: 旧版单文件构建
+        run: python mobile/build.py

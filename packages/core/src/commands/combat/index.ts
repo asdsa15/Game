@@ -21,6 +21,7 @@ import {
 } from '../../rules/combat-model.ts';
 import { executeCombatAction } from '../../rules/combat-action.ts';
 import { pickIntent } from '../../rules/combat-effects.ts';
+import { deployCompanions } from '../../rules/companions.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 
 export interface CombatActionArgs {
@@ -117,8 +118,7 @@ export const cmdStartCombat: Command<{ counter?: boolean } | undefined> = (ctx, 
   pre.rankUp = false;
   setv(ctx, 'preBuff', pre);
   combat.foeIntent = pickIntent(ctx, combat);
-  const benming = rec(view(ctx).benming);
-  if (benming.form === 'mirror') combat.observed = true;
+  deployCompanions(ctx, combat);
   setv(ctx, 'combat', combat);
   ctx.s.meta.phase = 'combat';
   const tally = rec(view(ctx).tally);

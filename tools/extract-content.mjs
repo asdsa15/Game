@@ -182,7 +182,8 @@ function loadLegacyData() {
   vm.runInContext(code, sandbox, { filename: 'wxcs3-data.js', timeout: 20_000 });
   const data = sandbox.window.WXCS3_DATA;
   if (!data || typeof data !== 'object') throw new Error('wxcs3-data.js 没有导出 WXCS3_DATA');
-  return { data, ms: Date.now() - started };
+  // 内容包只承诺纯 JSON；函数与 undefined 不进入快照，否则 Zod 4 会把它们误判为必填。
+  return { data: JSON.parse(JSON.stringify(data)), ms: Date.now() - started };
 }
 
 /* ---------- 2. 类型快照 ---------- */
@@ -226,7 +227,7 @@ function infer(samples) {
       const vals = present.map((o) => o[k]);
       fields[k] = infer(vals.filter((v) => v !== undefined));
       // 只要有一个样本缺这个键，就当成可选（旧代码里有大量条件字段）
-      if (count < present.length || present.some((o) => !(k in o))) optional.push(k);
+      if (count < present.length || present.some((o) => !(k in o)) || vals.every((v) => v === undefined)) optional.push(k);
     }
     const node = optional.length ? { t: 'object', fields, optional } : { t: 'object', fields };
     return nullable ? { ...node, nullable } : node;

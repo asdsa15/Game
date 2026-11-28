@@ -20,6 +20,8 @@ export interface CmdCtx {
   emit: (event: GameEvent) => void;
   /** 时间注入：测试可冻结，规则层不许直接 Date.now() */
   now: () => number;
+  /** 仅用于 P2a 修炼黄金样本：隔离尚未纳入对照的世界扩展月结。 */
+  isolateWorld?: boolean;
 }
 
 export type Command<A = undefined> = [A] extends [undefined]

@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "db:init": "node --env-file-if-exists=.env scripts/db-init.ts",
-    "db:seed": "node --env-file-if-exists=.env scripts/db-seed.ts"
+    "db:seed": "node --env-file-if-exists=.env scripts/db-seed.ts",
+    "db:restore": "node --env-file-if-exists=.env scripts/restore-pglite.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
@@ -22,17 +23,19 @@
     "@fastify/cors": "^10.0.1",
     "@fastify/helmet": "^13.0.1",
     "@fastify/rate-limit": "^10.2.1",
+    "@fastify/static": "^11.0.0",
+    "@sentry/node": "^10.78.0",
     "@wendao/content": "*",
     "@wendao/core": "*",
     "fastify": "^5.2.0",
     "jose": "^5.9.6",
     "pg": "^8.13.1",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
     "@types/pg": "^8.11.10",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.12"
   }
 }

@@ -94,8 +94,30 @@ create table if not exists content_releases (
 
 -- P5a：兼容已有 PGlite 目录；旧发布记录保留，新发布必须记录作者。
 alter table content_releases add column if not exists author_id uuid references users (id);
+-- P5b：灰度发布。0 表示仅存档不切流；100 表示全量。
+alter table content_releases add column if not exists rollout_percent integer not null default 0;
+alter table content_releases add column if not exists digest text not null default '';
+do $$ begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'content_releases_rollout_chk'
+  ) then
+    alter table content_releases add constraint content_releases_rollout_chk
+      check (rollout_percent between 0 and 100);
+  end if;
+end $$;
 create unique index if not exists content_releases_version_uq on content_releases (version);
 create index if not exists content_releases_published_idx on content_releases (published_at desc, id desc);
+
+-- ---------------------------------------------------------------- 匿名运营事件（不记录命令文本）
+create table if not exists analytics_events (
+  id         uuid        primary key,
+  user_id    uuid        not null references users (id) on delete cascade,
+  event      text        not null,
+  step       text        not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists analytics_events_event_idx on analytics_events (event, created_at);
+create index if not exists analytics_events_user_idx on analytics_events (user_id, created_at);
 
 -- ---------------------------------------------------------------- 管理审计
 create table if not exists admin_audit (

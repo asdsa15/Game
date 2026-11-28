@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue';
-import { CONTENT } from '@wendao/content';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   toLegacyView,
   type CombatState,
@@ -144,6 +144,11 @@ const pillCount = computed(() => num(combat.value?.pillCount));
 const shiLayers = computed(() => num(combat.value?.shiLayers));
 const isShen = computed(() => cultivate.value?.cultivation !== 'xian');
 const xianghuo = computed(() => num(legacy.value.xianghuo));
+const benming = computed(() => record(legacy.value.benming));
+const natalForm = computed(() =>
+  rows<ContentRow>('NATAL_FORMS').find((row) => row.id === benming.value.form),
+);
+const deployedBeast = computed(() => record(combat.value?.beast));
 
 const meStatus = computed(() => {
   const c = combat.value;
@@ -200,6 +205,17 @@ function usePill(id: string): void {
 }
 function useTalisman(id: string): void {
   act('tal', id);
+}
+function useCompanion(action: string): void {
+  act('ext', action);
+}
+function useBenmingPre(): void {
+  game.dispatch('world-action', { name: 'do_bmpre', args: [] });
+}
+function warBeastForCombat(view: Record<string, unknown>): Record<string, unknown> {
+  const list = Array.isArray(view.barn) ? view.barn : [];
+  const index = Math.max(0, Math.min(list.length - 1, Math.trunc(num(view.warBeast))));
+  return record(list[index]);
 }
 function onKeydown(event: KeyboardEvent): void {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -325,6 +341,50 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
             </button>
           </div>
 
+          <section v-if="deployedBeast.hp" class="combat-gear">
+            <h3>
+              灵兽 · {{ deployedBeast.name }} {{ round(deployedBeast.hp) }}/{{
+                round(deployedBeast.hpMax)
+              }}
+            </h3>
+            <button class="gear-row" @click="useCompanion('beast_atk')">
+              <b>令兽攻</b><span>听令取决于亲密</span>
+            </button>
+            <button class="gear-row" @click="useCompanion('beast_guard')">
+              <b>令兽护</b><span>下一击由灵兽承受一半</span>
+            </button>
+            <button
+              v-if="
+                Number(legacy.beastPower ?? 1) >= 1.5 &&
+                Number(warBeastForCombat(legacy).bond ?? 0) >= 60
+              "
+              class="gear-row"
+              @click="useCompanion('beast_skill')"
+            >
+              <b>令兽显化</b><span>兽血 −10% · 伤害 ×1.5</span>
+            </button>
+          </section>
+
+          <section v-if="benming.form && Number(benming.tier) >= 2" class="combat-gear">
+            <h3>本命 · {{ benming.name }}</h3>
+            <button
+              class="gear-row"
+              :disabled="num(legacy.mp) < num(natalForm?.skillCost) || Number(benming.dmg) >= 80"
+              @click="useCompanion('bm_skill')"
+            >
+              <b>{{ natalForm?.skill ?? '本命法技' }}</b><span
+                >耗灵 {{ num(natalForm?.skillCost) }} · 器损 +6</span
+              >
+            </button>
+            <button
+              v-if="Number(benming.tier) >= 3 && !combat?.bmPreUsed"
+              class="gear-row"
+              @click="useBenmingPre"
+            >
+              <b>本命出鞘</b><span>本场一次 · 挡下一击</span>
+            </button>
+          </section>
+
           <section v-if="shiLayers" class="combat-gear">
             <h3>势</h3>
             <button class="gear-row" @click="act('shi')">
@@ -355,8 +415,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
               class="gear-row"
               @click="useShentong(name)"
             >
-              <b>{{ name }}</b
-              ><span>本场一次</span>
+              <b>{{ name }}</b><span>本场一次</span>
             </button>
           </section>
 

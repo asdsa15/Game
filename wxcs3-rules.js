@@ -32,6 +32,37 @@
      不能指望从 game.js 里借——那会造成循环依赖。 */
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function numOr(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+  function clampNum(v, a, b, d) { return clamp(numOr(v, d === undefined ? a : d), a, b); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, ''); }
+
+  var LOG_CATS = D.LOG_CATS || [];
+  var LOG_CAT_RULES = [
+    { id: 'craft', re: /一炉|成丹|炸炉|丹成|炼丹|制符|画符|画阵|布阵|阵盘|品相|配方|材料|采到|采集|技艺|淬体|开炉|残料/ },
+    { id: 'combat', re: /斩|受创|击中|中招|斗法|迎战|出手|遁走|卸力|破绽|守势|蓄力|定神|气血|伤势|敌手|败走|拦住|剑气|拳|掌|暗算|杀|护住|聚气|架势|虚晃/ },
+    { id: 'trade', re: /灵石|卖出|买入|坊市|价钱|市价|售出|购得|账|收支|兑换|契约|年供|抽成|香火钱|庙市/ },
+    { id: 'npc', re: /好感|来访|相识|拜师|收徒|道侣|人情|恩义|宗门|家族|族人|弟子|前辈|论道|送礼|交情|提亲|同门|师父|传法/ },
+    { id: 'cult', re: /修为|打坐|采气|破境|境界|突破|灵力|功法|参悟|静养|闭关|道基|术法|神通|寿元|灵气|灵根|破柱|升位|香火|信众|道心|心魔/ },
+    { id: 'enc', re: /奇遇|机缘|遗迹|洞天|秘境|拾得|遇见|遇上|撞见|古怪|古卷|残卷|异象|托梦/ },
+    { id: 'story', re: /岁月|流年|春|夏|秋|冬|听说|传言|传闻|世道|天灾|荒年|疫|朝廷|江湖|百姓|村镇|城中|庙宇|香客/ }
+  ];
+  function guessCat(txt, cls) {
+    const s = String(txt || '');
+    if (/炉|成丹|丹成|阵盘|符箓成|一品|品相/.test(s)) return 'craft';
+    if (cls === 'danger') return 'combat';
+    for (let i = 0; i < LOG_CAT_RULES.length; i++) {
+      if (LOG_CAT_RULES[i].re.test(s)) return LOG_CAT_RULES[i].id;
+    }
+    return 'misc';
+  }
+  function catName(id) {
+    const c = LOG_CATS.filter(function (x) { return x.id === id; })[0];
+    return c ? c.name : '杂记';
+  }
 
 
   function mulberry32(a) {
@@ -47,6 +78,35 @@
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h | 0;
+  }
+
+  /* 随机源工厂：只管理 seed 与 PRNG 实例，不读状态、不碰 DOM。
+     game.js 通过 RULES.createRng() 取得兼容入口；sim 仍可包装
+     RULES.mulberry32 来记录随机游标，因此这里必须动态调用导出对象。 */
+  function createRng() {
+    let seed = null;
+    let impl = null;
+    function rng() { return impl ? impl() : Math.random(); }
+    function setSeed(value) {
+      if (value === null || value === undefined) { seed = null; impl = null; return null; }
+      const n = (typeof value === 'number' && isFinite(value)) ? (value | 0) : hashStr(String(value));
+      seed = n;
+      impl = RULES.mulberry32(n);
+      return n;
+    }
+    function currentSeed() { return seed; }
+    function rnd(n) { return Math.floor(rng() * n) + 1; }
+    function rnd100() { return rnd(100); }
+    function pick(a) { return a[Math.floor(rng() * a.length)]; }
+    function pickN(arr, n) {
+      const c = arr.slice(), out = [];
+      while (out.length < n && c.length) out.push(c.splice(Math.floor(rng() * c.length), 1)[0]);
+      return out;
+    }
+    return {
+      rng: rng, setSeed: setSeed, currentSeed: currentSeed,
+      rnd: rnd, rnd100: rnd100, pick: pick, pickN: pickN,
+    };
   }
 
   function fmtNum(n) {
@@ -118,6 +178,131 @@
     if (!o.format && !o.state && o.started === undefined) return { ok: false, why: '无法识别的存档' };
     return { ok: true, why: 'ok' };
   }
+
+  /* 存档纯逻辑集中在一个命名空间；原有顶层导出继续保留，game.js 与旧测试无需改入口。 */
+  var SAVE_BATCH_KEYS = ['shop', 'gather', 'craft'];
+  var NATAL_ART_FORMS = {
+    jiuzhuan: 'sword', wanyePiu: 'banner', wanlingfan: 'banner',
+    taiyinBao: 'mirror', guixibao: 'bell', qingyezhou: 'mirror'
+  };
+  var LEGACY_TAL_IDS = ['huoyuyuan', 'jinchuan', 'wuyun', 'hanhuo', 'juxian'];
+
+  function normalizeBatchN(v, gatherMax, craftMax) {
+    const base = typeof v === 'number' ? Math.max(1, Math.floor(v) || 1) : 1;
+    const o = { shop: base, gather: base, craft: base };
+    if (v && typeof v === 'object') {
+      SAVE_BATCH_KEYS.forEach(function (k) {
+        const n = parseInt(v[k], 10);
+        if (!isNaN(n)) o[k] = Math.max(0, n);
+      });
+    }
+    if (o.shop !== 0) o.shop = Math.max(1, o.shop);
+    o.gather = clamp(o.gather, 1, numOr(gatherMax, 3));
+    o.craft = clamp(o.craft, 1, numOr(craftMax, 12));
+    return o;
+  }
+
+  function natalElKey(st) {
+    const e = (st && st.rootEls && st.rootEls[0]) || null;
+    if (e && (D.ELEMENTS[e] || D.MUT_ELEMENTS[e])) return e;
+    return 'metal';
+  }
+
+  function migrateBenming(b, st) {
+    if (!b || typeof b !== 'object') return null;
+    const forms = D.NATAL_FORMS || [];
+    const hasForm = function (id) { return forms.some(function (f) { return f.id === id; }); };
+    const out = (b.ver === 2) ? b : {
+      ver: 2,
+      form: NATAL_ART_FORMS[b.artId] || 'sword',
+      el: natalElKey(st),
+      name: b.name || '',
+      tier: parseInt(b.tier, 10) || 1,
+      xp: Number(b.xp) || 0,
+      dmg: Number(b.dmg) || 0,
+      quality: 'normal',
+      forgedRealm: 2,
+      skillsUsed: 0,
+      legacyArtId: b.artId || null
+    };
+    /* 字段残缺按安全默认值修复（不因为一个坏字段把整件本命丢掉） */
+    out.ver = 2;
+    if (!hasForm(out.form)) out.form = NATAL_ART_FORMS[out.legacyArtId] || 'sword';
+    if (!out.el || !(D.ELEMENTS[out.el] || D.MUT_ELEMENTS[out.el])) out.el = natalElKey(st);
+    out.name = String(out.name || '');
+    out.tier = clamp(parseInt(out.tier, 10) || 1, 1, 4);
+    out.xp = clamp(Number(out.xp) || 0, 0, 100);
+    out.dmg = Math.max(0, Number(out.dmg) || 0);
+    if (!out.quality) out.quality = 'normal';
+    out.forgedRealm = clamp(parseInt(out.forgedRealm, 10) || 2, 1, 9);
+    out.skillsUsed = Math.max(0, parseInt(out.skillsUsed, 10) || 0);
+    return out;
+  }
+
+  function migrateTalismans(out) {
+    if (!out || !Array.isArray(out.arts)) return;
+    if (!out.talismans || typeof out.talismans !== 'object') out.talismans = {};
+    const keep = [];
+    out.arts.forEach(function (id) {
+      if (LEGACY_TAL_IDS.indexOf(id) >= 0) {
+        out.talismans[id] = (out.talismans[id] || 0) + 1;
+      } else {
+        keep.push(id);
+      }
+    });
+    out.arts = keep;
+  }
+
+  function saveStateOf(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o) || o.format === 'wxcs3-all') return null;
+    if (o.state && typeof o.state === 'object' && !Array.isArray(o.state)) return o.state;
+    if (o.save && typeof o.save === 'object' && !Array.isArray(o.save) &&
+        o.save.state && typeof o.save.state === 'object' && !Array.isArray(o.save.state)) return o.save.state;
+    if (o.started !== undefined) return o;
+    return null;
+  }
+
+  function validateSave(o) {
+    const env = (o && typeof o === 'object' && o.save && typeof o.save === 'object') ? o.save : o;
+    const vchk = checkSaveVersion(env);
+    if (!vchk.ok) return { ok: false, why: vchk.why };
+    const state = saveStateOf(env);
+    if (!state) return { ok: false, why: '文件里没有可识别的存档' };
+    if (!state.started) return { ok: false, why: '这份存档还没有开局' };
+    return { ok: true, why: vchk.why, state: state };
+  }
+
+  function validateSlotBackup(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o) ||
+        !o.slots || typeof o.slots !== 'object' || Array.isArray(o.slots)) {
+      return { ok: false, why: '备份包里没有可识别的槽位', records: [] };
+    }
+    if (o.format && o.format !== 'wxcs3-all') return { ok: false, why: '不是全槽位备份包', records: [] };
+    const keys = Object.keys(o.slots);
+    if (!keys.length) return { ok: false, why: '备份包里没有槽位', records: [] };
+    const records = [], errors = [];
+    keys.forEach(function (k) {
+      if (!/^[1-5]$/.test(k)) { errors.push('槽位 ' + k + ' 无效'); return; }
+      const checked = validateSave(o.slots[k]);
+      if (!checked.ok) { errors.push('槽位 ' + k + '：' + checked.why); return; }
+      records.push({ key: k, state: checked.state });
+    });
+    records.sort(function (a, b) { return Number(a.key) - Number(b.key); });
+    if (errors.length) return { ok: false, why: errors.join('；'), records: [] };
+    return { ok: true, why: 'ok', records: records };
+  }
+
+  var SAVE = {
+    version: SAVE_VER,
+    envelope: envelope,
+    checkSaveVersion: checkSaveVersion,
+    buildMeta: buildMeta,
+    validateSave: validateSave,
+    validateSlotBackup: validateSlotBackup,
+    normalizeBatchN: normalizeBatchN,
+    migrateBenming: migrateBenming,
+    migrateTalismans: migrateTalismans
+  };
 
   function keMul(myEl, foeEl) {
     if (!myEl || !foeEl) return 1;
@@ -275,8 +460,15 @@
   /* ---------- 导出：只暴露这一个对象 ---------- */
   RULES.clamp = clamp;
   RULES.numOr = numOr;
+  RULES.clampNum = clampNum;
+  RULES.esc = esc;
+  RULES.stripTags = stripTags;
+  RULES.LOG_CATS = LOG_CATS;
+  RULES.guessCat = guessCat;
+  RULES.catName = catName;
   RULES.mulberry32 = mulberry32;
   RULES.hashStr = hashStr;
+  RULES.createRng = createRng;
   RULES.fmtNum = fmtNum;
   RULES.fmtTime = fmtTime;
   RULES.pad2 = pad2;
@@ -286,6 +478,7 @@
   RULES.SAVE_VER = SAVE_VER;
   RULES.envelope = envelope;
   RULES.checkSaveVersion = checkSaveVersion;
+  RULES.save = SAVE;
   RULES.keMul = keMul;
   RULES.qualityDef = qualityDef;
   RULES.costLine = costLine;

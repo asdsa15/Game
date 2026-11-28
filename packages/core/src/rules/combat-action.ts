@@ -38,6 +38,7 @@ import {
   resolveTalisman,
 } from './combat-resolvers.ts';
 import { applyEffect, beastBonus, consumeEffect, foeTurn, settleWin } from './combat-effects.ts';
+import { companionAction } from './companions.ts';
 
 export interface CombatActionResult {
   damage: number;
@@ -136,7 +137,14 @@ export function executeCombatAction(
   c.comboNote = false;
   let result: CombatActionResult = { damage: 0, note: '' };
 
-  if (sub === 'attack') {
+  if (sub === 'ext') {
+    const companion = companionAction(ctx, c, String(arg ?? ''));
+    if (!companion) {
+      notice(ctx, '此伴生之法此刻不可用');
+      return result;
+    }
+    result = { damage: companion.damage, note: companion.note };
+  } else if (sub === 'attack') {
     const pre = preBoost(ctx);
     const sure = !!rec(view(ctx).preBuff).sureHit;
     if (sure) {
@@ -660,10 +668,6 @@ export function executeCombatAction(
       return { damage: 0, note: '', ended: true };
     }
     result = { damage: 0, note: '不为所动' };
-  } else if (sub === 'ext') {
-    const name = String(arg ?? '');
-    const damage = name.includes('兽') ? Math.round(foe.hpMax * 0.15) : 0;
-    result = { damage, note: name ? `施展${name}` : '' };
   }
 
   if (

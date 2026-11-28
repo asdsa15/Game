@@ -9,6 +9,8 @@ import {
   type ContentVersion,
 } from '../api';
 import { formatAuditDetail, parsePayloadObject } from '../components/admin/admin-model';
+import ContentEditor from '../components/admin/ContentEditor.vue';
+import AdminStats from '../components/admin/AdminStats.vue';
 
 const version = ref<ContentVersion | null>(null);
 const releases = ref<ContentReleaseSummary[]>([]);
@@ -346,6 +348,13 @@ onMounted(() => {
             </button>
           </template>
           <p v-else class="empty">从发布列表选择一个版本，查看完整载荷。</p>
+        </div>
+      </section>
+
+      <section class="panel full">
+        <div class="panel-body">
+          <ContentEditor />
+          <AdminStats />
         </div>
       </section>
 

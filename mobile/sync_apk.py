@@ -41,8 +41,11 @@ def source_files() -> list:
     art/scenes 交付图、icons。
     """
     root = ROOT.parent
-    files = sorted(root.glob('wxcs3-*.js'))
-    files.append(root / '问道长生v6.html')
+    manifest_path = root / 'tools' / 'legacy-manifest.json'
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    files = [root / item['file'] for item in manifest['core'] + manifest['extensions']]
+    files.append(manifest_path)
+    files.append(root / manifest['html'])
     files.append(ROOT / 'mobile.css')
     files += sorted((root / 'art' / 'scenes').glob('*.jpg'))
     files += sorted((ROOT / 'icons').glob('*.png'))

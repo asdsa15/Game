@@ -6,7 +6,9 @@ import type {
   ContentReleaseSummary,
 } from '../../../../packages/contracts/src/content.ts';
 import type { Db } from '../db.ts';
-import { conflict } from '../lib/errors.ts';
+import { conflict, badRequest, notFound } from '../lib/errors.ts';
+import { hashString, stableStringify } from '@wendao/core';
+import { validateContent } from '@wendao/content';
 
 export const CONTENT_RELEASE_CREATE_ACTION = 'content_release.create';
 
@@ -18,6 +20,8 @@ interface ReleaseRow {
   published_at: string | Date;
   author_id: string;
   author_nickname: string;
+  rollout_percent: number;
+  digest: string;
 }
 
 interface AuditRow {
@@ -31,7 +35,8 @@ interface AuditRow {
 }
 
 const RELEASE_COLUMNS = `r.id, r.version, r.note, r.payload, r.published_at,
-                         r.author_id, u.nickname as author_nickname`;
+                         r.author_id, u.nickname as author_nickname,
+                         r.rollout_percent, r.digest`;
 
 function toSummary(row: ReleaseRow): ContentReleaseSummary {
   return {
@@ -41,6 +46,8 @@ function toSummary(row: ReleaseRow): ContentReleaseSummary {
     publishedAt: new Date(row.published_at).toISOString(),
     authorId: row.author_id,
     authorNickname: row.author_nickname,
+    rolloutPercent: row.rollout_percent,
+    digest: row.digest,
   };
 }
 
@@ -97,11 +104,29 @@ export const content = {
     try {
       return await db.tx(async (tx) => {
         const id = randomUUID();
+        const digest = hashString(stableStringify(input.payload)).slice(0, 16);
+        if (input.rolloutPercent > 0) {
+          const tables = input.payload.tables;
+          if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+            throw badRequest('CONTENT_INVALID', '灰度发布必须包含完整 tables 对象');
+          }
+          const result = validateContent(tables as Record<string, unknown>);
+          if (result.issues.length)
+            throw badRequest('CONTENT_INVALID', result.issues[0]?.message ?? '内容校验失败');
+        }
         const inserted = await tx.query<ReleaseRow>(
-          `insert into content_releases (id, version, payload, note, author_id)
-           values ($1, $2, $3::jsonb, $4, $5)
-           returning id, version, payload, note, published_at, author_id`,
-          [id, input.version, JSON.stringify(input.payload), input.note ?? null, authorId],
+          `insert into content_releases (id, version, payload, note, author_id, rollout_percent, digest)
+           values ($1, $2, $3::jsonb, $4, $5, $6, $7)
+           returning id, version, payload, note, published_at, author_id, rollout_percent, digest`,
+          [
+            id,
+            input.version,
+            JSON.stringify(input.payload),
+            input.note ?? null,
+            authorId,
+            input.rolloutPercent,
+            digest,
+          ],
         );
         const row = inserted.rows[0];
         if (!row) throw new Error('写入内容发布失败');
@@ -134,6 +159,64 @@ export const content = {
       if (isUniqueViolation(err)) throw conflict('RELEASE_EXISTS', '这个内容版本已经发布过');
       throw err;
     }
+  },
+
+  async releaseByVersion(db: Db, version: string): Promise<ContentReleaseDetail | null> {
+    const r = await db.query<ReleaseRow>(
+      `select ${RELEASE_COLUMNS} from content_releases r join users u on u.id = r.author_id where r.version = $1`,
+      [version],
+    );
+    const row = r.rows[0];
+    return row ? { ...toSummary(row), payload: row.payload } : null;
+  },
+
+  async releaseForBucket(db: Db, bucket: number): Promise<ContentReleaseDetail | null> {
+    const r = await db.query<ReleaseRow>(
+      `select ${RELEASE_COLUMNS}, r.rollout_percent, r.digest
+         from content_releases r
+         join users u on u.id = r.author_id
+        where r.rollout_percent > $1
+        order by r.published_at desc, r.id desc
+        limit 1`,
+      [bucket],
+    );
+    const row = r.rows[0];
+    return row ? { ...toSummary(row), payload: row.payload } : null;
+  },
+
+  async setRollout(
+    db: Db,
+    id: string,
+    authorId: string,
+    rolloutPercent: number,
+  ): Promise<ContentReleaseDetail> {
+    return db.tx(async (tx) => {
+      const updated = await tx.query<ReleaseRow>(
+        `update content_releases set rollout_percent = $2 where id = $1
+         returning id, version, payload, note, published_at, author_id, rollout_percent, digest`,
+        [id, rolloutPercent],
+      );
+      const row = updated.rows[0];
+      if (!row) throw notFound('RELEASE_NOT_FOUND', '内容发布不存在');
+      const author = await tx.query<{ nickname: string }>(
+        'select nickname from users where id = $1',
+        [authorId],
+      );
+      const nickname = author.rows[0]?.nickname;
+      if (!nickname) throw new Error('内容发布作者不存在');
+      await tx.query(
+        `insert into admin_audit (id, actor_id, action, target, detail)
+         values ($1, $2, $3, $4, $5::jsonb)`,
+        [
+          randomUUID(),
+          authorId,
+          'content_release.rollout',
+          id,
+          JSON.stringify({ version: row.version, rolloutPercent }),
+        ],
+      );
+      return { ...toSummary({ ...row, author_nickname: nickname }), payload: row.payload };
+    });
   },
 
   async listAudit(db: Db): Promise<AdminAuditRow[]> {

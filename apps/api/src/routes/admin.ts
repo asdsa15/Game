@@ -1,8 +1,12 @@
 import { z } from 'zod';
-import { ContentReleaseCreateBodySchema } from '../../../../packages/contracts/src/content.ts';
-import { forbidden, notFound, unauthorized } from '../lib/errors.ts';
+import {
+  ContentReleaseCreateBodySchema,
+  ContentRolloutBodySchema,
+} from '../../../../packages/contracts/src/content.ts';
+import { forbidden, notFound, unauthorized, HttpError } from '../lib/errors.ts';
 import { content } from '../repo/content.ts';
 import { users, type UserRow } from '../repo/users.ts';
+import { adminStats } from '../repo/stats.ts';
 import { type Deps, type Register, parseBody, requireAuth } from './_shared.ts';
 
 const ReleaseIdParamsSchema = z.object({ id: z.string().uuid() });
@@ -36,6 +40,29 @@ export const registerAdminRoutes: Register = (app, deps) => {
     const release = await content.createRelease(deps.db, admin.id, body);
     reply.code(201);
     return release;
+  });
+
+  app.patch('/admin/content/releases/:id/rollout', async (req) => {
+    const admin = await requireAdmin(req, deps);
+    const { id } = parseBody(ReleaseIdParamsSchema, req.params);
+    const body = parseBody(ContentRolloutBodySchema, req.body);
+    return content.setRollout(deps.db, id, admin.id, body.rolloutPercent);
+  });
+
+  app.get('/admin/backup', async (req, reply) => {
+    await requireAdmin(req, deps);
+    if (!deps.backup)
+      throw new HttpError(501, 'BACKUP_UNAVAILABLE', '当前数据库驱动不支持在线备份');
+    const data = await deps.backup();
+    reply
+      .header('content-type', 'application/gzip')
+      .header('content-disposition', 'attachment; filename="wendao-pgdata.tar.gz"');
+    return reply.send(data);
+  });
+
+  app.get('/admin/stats', async (req) => {
+    await requireAdmin(req, deps);
+    return adminStats(deps.db);
   });
 
   app.get('/admin/audit', async (req) => {

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   return { id, innerHTML: '', textContent: '', value: '', className: '', checked: false,
@@ -35,9 +36,7 @@ const ctx = { window, document, localStorage, console, Math, Object, Array, JSON
   URL: window.URL, Blob: function () {}, FileReader: function () {}, requestAnimationFrame() { return 0; } };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-rules.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8'), ctx);
+loadLegacy(ctx, 'engine');
 const G = window.WXCS3, S = G.S, D = G.D;
 
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }

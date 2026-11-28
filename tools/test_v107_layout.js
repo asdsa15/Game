@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -52,14 +53,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
-/* 扩展也要加载：导航入口有一半来自 wxcs3-ext-*.js */
-const fsx = fs.readdirSync(ROOT).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); }).sort();
-fsx.forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
+loadLegacy(ctx, 'world');
 const G = window.WXCS3;
 const D = G.D;
 let S = G.S;

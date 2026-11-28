@@ -9,9 +9,10 @@ export interface Deps {
   config: Config;
   db: Db;
   tokens: Tokens;
+  backup?: () => Promise<Uint8Array>;
 }
 
-export function parseBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: unknown): T {
+export function parseBody<S extends z.ZodType>(schema: S, body: unknown): z.output<S> {
   const r = schema.safeParse(body);
   if (!r.success) {
     throw badRequest(
@@ -23,7 +24,7 @@ export function parseBody<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, body: 
       })),
     );
   }
-  return r.data as T;
+  return r.data;
 }
 
 /** 从 Authorization 头取身份。不做装饰器，避免为类型增强污染全局。 */

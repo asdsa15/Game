@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -48,9 +49,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
+loadLegacy(ctx, 'engine');
 const G = window.WXCS3;
 const D = G.D;
 let S = G.S;

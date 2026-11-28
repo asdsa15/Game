@@ -63,7 +63,7 @@ export const GameStateSchema = z
      * 各域数据。P1b 只有 `legacy`（旧档整包，原样保存、不丢字段）；
      * P2 起逐域搬出，`legacy` 随之缩小，P6 删除。
      */
-    domains: z.record(z.unknown()),
+    domains: z.record(z.string(), z.unknown()),
   })
   .strict();
 

@@ -87,6 +87,9 @@ def archived(name, exact, prefix):
 
 
 def main():
+    # Windows PowerShell 默认使用 GBK；检查符号必须能稳定输出。
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if not os.path.exists(GAME):
         print('找不到 wxcs3-game.js')
         return 2

@@ -33,6 +33,7 @@ const Schema = z
       .int()
       .positive()
       .default(2 * 1024 * 1024),
+    SENTRY_DSN: z.string().optional(),
     SAVE_BYTES_MAX: z.coerce
       .number()
       .int()
@@ -73,6 +74,7 @@ export interface Config {
   cookieSecure: boolean;
   bodyLimit: number;
   saveBytesMax: number;
+  sentryDsn: string;
 }
 
 export function loadConfig(src: NodeJS.ProcessEnv = process.env): Config {
@@ -100,5 +102,6 @@ export function loadConfig(src: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: e.COOKIE_SECURE === 'true',
     bodyLimit: e.BODY_LIMIT,
     saveBytesMax: e.SAVE_BYTES_MAX,
+    sentryDsn: e.SENTRY_DSN ?? '',
   };
 }

@@ -1,4 +1,4 @@
-import { CONTENT } from '@wendao/content';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
 
 export type ContentSource = Readonly<Record<string, unknown>>;

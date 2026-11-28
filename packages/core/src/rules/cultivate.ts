@@ -3,6 +3,9 @@ import { CoreError } from '../errors.ts';
 import { requireCultivate, type CultivateState } from '../state/cultivate.ts';
 import { gameView as legacyOf } from '../state/view.ts';
 import { settleWorldMonth } from './world.ts';
+import { relationMaintenanceCosts } from './relations.ts';
+import { companionMaintenanceCosts } from './companions.ts';
+import { fateMul } from './fate.ts';
 import { XUN_PER_MONTH } from '../state/types.ts';
 
 export { legacyOf, requireCultivate, type CultivateState };
@@ -236,8 +239,8 @@ export function hasDebuff(ctx: CmdCtx, id: string): boolean {
 }
 
 export function fateCultMul(ctx: CmdCtx, c: CultivateState): number {
+  let mul = fateMul(legacyOf(ctx.s), 'cult');
   const fate = legacyOf(ctx.s).fate;
-  let mul = 1;
   if (fate && typeof fate === 'object' && !Array.isArray(fate)) {
     const row = fate as Record<string, unknown>;
     if (row.id === 'danhuo') mul *= num(row.tier, 1) >= 2 ? 0.97 : 0.95;
@@ -570,7 +573,19 @@ function applyMaintenance(ctx: CmdCtx, c: CultivateState): void {
     const miao = table<Record<string, number>>(ctx, 'MIAO_COEFF')[String(c.miao)] ?? 1;
     costs.push({ name: '庙宇修缮', stones: Math.max(10, Math.round(fixed.templeBase * miao)) });
   }
+  costs.push(...relationMaintenanceCosts(legacy));
   let unpaid = 0;
+  for (const cost of companionMaintenanceCosts(legacy)) {
+    if (cost.xianghuo) {
+      if (num(legacy.xianghuo) >= cost.xianghuo)
+        legacy.xianghuo = num(legacy.xianghuo) - cost.xianghuo;
+      else {
+        legacy.xianghuo = 0;
+        unpaid += 1;
+        emitLog(ctx, `${cost.name}没付上，气息跟着滞了一层。`, 'danger', 'trade');
+      }
+    } else costs.push({ name: cost.name, stones: cost.stones });
+  }
   for (const cost of costs) {
     if (num(legacy.stones) >= cost.stones) {
       legacy.stones = num(legacy.stones) - cost.stones;

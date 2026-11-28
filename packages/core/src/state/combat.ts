@@ -5,11 +5,11 @@ import type { GameState } from './types.ts';
 /** 战斗态保留旧字段名，额外字段由 catchall 容纳，避免迁移丢扩展状态。 */
 export const CombatStateSchema = z
   .object({
-    foe: z.record(z.unknown()).nullable().optional(),
+    foe: z.record(z.string(), z.unknown()).nullable().optional(),
     round: z.number().int().nonnegative().optional(),
-    foeIntent: z.record(z.unknown()).nullable().optional(),
+    foeIntent: z.record(z.string(), z.unknown()).nullable().optional(),
     stance: z.string().nullable().optional(),
-    stanceUsed: z.record(z.unknown()).optional(),
+    stanceUsed: z.record(z.string(), z.unknown()).optional(),
     shiLayers: z.number().int().nonnegative().optional(),
   })
   .catchall(z.unknown());

@@ -2,12 +2,16 @@ import { loadConfig } from './env.ts';
 import { openDatabase } from './open-db.ts';
 import { makeTokens } from './lib/tokens.ts';
 import { buildApp } from './app.ts';
+import * as Sentry from '@sentry/node';
 
 async function main(): Promise<void> {
   const config = loadConfig();
+  if (config.sentryDsn) {
+    Sentry.init({ dsn: config.sentryDsn, environment: config.nodeEnv, tracesSampleRate: 0.1 });
+  }
   const opened = await openDatabase(config);
   const tokens = makeTokens(config.jwtSecret, config.accessTtl);
-  const app = await buildApp({ config, db: opened.db, tokens });
+  const app = await buildApp({ config, db: opened.db, tokens, backup: opened.backup });
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, '准备关闭');
@@ -25,6 +29,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
+  Sentry.captureException(err);
   console.error('启动失败：', err instanceof Error ? err.message : err);
   process.exit(1);
 });

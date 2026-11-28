@@ -1,4 +1,4 @@
-import { CONTENT } from '@wendao/content';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
@@ -25,6 +25,7 @@ export interface AdvancedCard {
   facts?: AdvancedFact[];
   tags?: string[];
   action?: AdvancedAction | null;
+  actions?: AdvancedAction[];
   unavailableReason?: string;
 }
 
@@ -287,6 +288,23 @@ export function buildFamilyModel(
       description: text(industry.eff),
       tags: [`已分配 ${format(count)} 人`],
       facts: [fact('未分配', format(Math.max(0, population - assigned)))],
+      actions: [
+        playAction(
+          phase,
+          'do_ind',
+          [id, 'plus'],
+          '增派一成',
+          `每步 ${Math.max(1, Math.round(population * 0.1))} 人`,
+        ),
+        playAction(
+          phase,
+          'do_ind',
+          [id, 'minus'],
+          '减派一成',
+          '族人返回未分配',
+          count <= 0 ? '尚未分配族人' : undefined,
+        ),
+      ].filter((action): action is AdvancedAction => !!action),
     } satisfies AdvancedCard;
   });
 

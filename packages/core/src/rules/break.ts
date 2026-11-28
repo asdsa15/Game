@@ -343,59 +343,136 @@ export function rollTribulation(ctx: CmdCtx, c = requireCultivate(ctx.s)): Tribu
   return fallback;
 }
 
-export function tribCounter(ctx: CmdCtx, id: string, c = requireCultivate(ctx.s)) {
+export interface TribCounterInput {
+  heart: number;
+  daogongElement: string;
+  isShen: boolean;
+  piety: number;
+  arts: number;
+  divineArts: number;
+  quench: number;
+  hooksDue: number;
+}
+
+export interface TribCounter {
+  bonus: number;
+  text: string;
+  gap?: string;
+  failCost?: string;
+}
+
+const TRIB_GAPS: Record<string, string> = {
+  lei: '道心练到 12',
+  shui: '道基属水，或信众虔诚 ×1.5',
+  huo: '神道请神器；仙道佩一件法宝',
+  feng: '淬体 3 阶以上',
+  gu: '把欠下的恩义还清',
+};
+const TRIB_COSTS: Record<string, string> = {
+  lei: '道心 −2，夜多心魔',
+  shui: '修为再散两成',
+  huo: '佩着的法宝黯淡失灵',
+  feng: '气血再损一成半，三旬行功折半',
+  gu: '故人成仇，寻上门来',
+};
+
+function tribCounterFrom(input: TribCounterInput, id: string): TribCounter {
+  let result: TribCounter;
   if (id === 'lei') {
-    const heart = stat(ctx, 'heart');
-    return {
-      bonus: heart >= 12 ? 0.12 : 0,
-      text: `道心 ${heart}${heart >= 12 ? '，雷声不乱' : '，其心先怯'}`,
+    result = {
+      bonus: input.heart >= 12 ? 0.12 : 0,
+      text: `道心 ${input.heart}${input.heart >= 12 ? '，雷声不乱' : '，其心先怯'}`,
     };
-  }
-  if (id === 'shui') {
-    if (!isShen(c)) {
-      const el = getDaogong(ctx, c).el;
-      return {
-        bonus: el === 'water' ? 0.12 : 0,
-        text: el === 'water' ? '道基属水，河声相认' : '道基非水，水势逼人',
-      };
-    }
-    const piety = sharedNum(ctx, 'piety', 1);
-    return {
-      bonus: piety >= 1.5 ? 0.1 : 0,
-      text: `信众虔诚 ×${piety.toFixed(1)}${piety >= 1.5 ? '，香火可制水' : '，香火不敌'}`,
+  } else if (id === 'shui') {
+    result = input.isShen
+      ? {
+          bonus: input.piety >= 1.5 ? 0.1 : 0,
+          text: `信众虔诚 ×${input.piety.toFixed(1)}${input.piety >= 1.5 ? '，香火可制水' : '，香火不敌'}`,
+        }
+      : {
+          bonus: input.daogongElement === 'water' ? 0.12 : 0,
+          text: input.daogongElement === 'water' ? '道基属水，河声相认' : '道基非水，水势逼人',
+        };
+  } else if (id === 'huo') {
+    const count = input.isShen ? input.divineArts : input.arts;
+    result = {
+      bonus: count > 0 ? (input.isShen ? 0.12 : 0.1) : 0,
+      text: count
+        ? `${input.isShen ? '神器' : '法宝'} ${count} ${input.isShen ? '级，灯自明' : '件，灯焰有蔽'}`
+        : input.isShen
+          ? '无神器，灯遂灭'
+          : '无神器法宝，灯不及身',
     };
-  }
-  if (id === 'huo') {
-    if (!isShen(c)) {
-      const arts = legacyOf(ctx.s).arts;
-      const count = Array.isArray(arts) ? arts.length : 0;
-      return {
-        bonus: count > 0 ? 0.1 : 0,
-        text: count ? `法宝 ${count} 件，灯焰有蔽` : '无神器法宝，灯不及身',
-      };
-    }
-    const art = legacyOf(ctx.s).dArt;
-    const count =
-      art && typeof art === 'object' && !Array.isArray(art)
-        ? num((art as Record<string, unknown>).staff) +
-          num((art as Record<string, unknown>).mirror) +
-          num((art as Record<string, unknown>).seal)
-        : 0;
-    return {
-      bonus: count > 0 ? 0.12 : 0,
-      text: count ? `神器 ${count} 级，灯自明` : '无神器，灯遂灭',
+  } else if (id === 'feng') {
+    const bonus = input.quench >= 6 ? 0.16 : input.quench >= 3 ? 0.1 : 0;
+    result = { bonus, text: `淬体 ${input.quench} 阶${bonus ? '，骨已换' : '，皮肉未坚'}` };
+  } else if (id === 'gu') {
+    result = {
+      bonus: input.hooksDue === 0 ? 0.12 : 0,
+      text: input.hooksDue ? `尚有 ${input.hooksDue} 笔恩义未偿` : '恩义皆清',
     };
+  } else {
+    result = { bonus: 0, text: '无' };
   }
-  if (id === 'feng') {
-    const level = c.quench;
-    const bonus = level >= 6 ? 0.16 : level >= 3 ? 0.1 : 0;
-    return { bonus, text: `淬体 ${level} 阶${bonus ? '，骨已换' : '，皮肉未坚'}` };
-  }
-  if (id === 'gu') {
-    const count = hookCount(ctx);
-    return { bonus: count === 0 ? 0.12 : 0, text: count ? `尚有 ${count} 笔恩义未偿` : '恩义皆清' };
-  }
-  return { bonus: 0, text: '无' };
+  if (!result.bonus && TRIB_GAPS[id]) result.gap = TRIB_GAPS[id];
+  if (TRIB_COSTS[id]) result.failCost = TRIB_COSTS[id];
+  return result;
+}
+
+export function tribCounter(ctx: CmdCtx, id: string, c = requireCultivate(ctx.s)): TribCounter {
+  const art = legacyOf(ctx.s).dArt;
+  const divineArts =
+    art && typeof art === 'object' && !Array.isArray(art)
+      ? num((art as Record<string, unknown>).staff) +
+        num((art as Record<string, unknown>).mirror) +
+        num((art as Record<string, unknown>).seal)
+      : 0;
+  const arts = legacyOf(ctx.s).arts;
+  return tribCounterFrom(
+    {
+      heart: stat(ctx, 'heart'),
+      daogongElement: getDaogong(ctx, c).el ?? '',
+      isShen: isShen(c),
+      piety: sharedNum(ctx, 'piety', 1),
+      arts: Array.isArray(arts) ? arts.length : 0,
+      divineArts,
+      quench: c.quench,
+      hooksDue: hookCount(ctx),
+    },
+    id,
+  );
+}
+
+/** 面板只读投影与结算共用同一判据，避免预览和实际成功率说谎。 */
+export function tribCounterView(
+  view: Record<string, unknown>,
+  id: string,
+  content: Readonly<Record<string, unknown>>,
+): TribCounter {
+  const list = Array.isArray(content.GONGFA) ? content.GONGFA : [];
+  const daogong = list.find(
+    (row) => row && typeof row === 'object' && (row as Record<string, unknown>).id === view.daogong,
+  ) as Record<string, unknown> | undefined;
+  const art = view.dArt && typeof view.dArt === 'object' ? view.dArt : {};
+  const hooks = Array.isArray(view.hooks) ? view.hooks : [];
+  return tribCounterFrom(
+    {
+      heart: num((view.stats as Record<string, unknown> | undefined)?.heart, 8),
+      daogongElement: String(daogong?.el ?? ''),
+      isShen: view.cultivation === 'shen',
+      piety: num(view.piety, 1),
+      arts: Array.isArray(view.arts) ? view.arts.length : 0,
+      divineArts:
+        num((art as Record<string, unknown>).staff) +
+        num((art as Record<string, unknown>).mirror) +
+        num((art as Record<string, unknown>).seal),
+      quench: num(view.quench),
+      hooksDue: hooks.filter(
+        (hook) => hook && typeof hook === 'object' && !(hook as Record<string, unknown>).done,
+      ).length,
+    },
+    id,
+  );
 }
 
 const TRIB_FAIL_TEXT: Record<string, string> = {

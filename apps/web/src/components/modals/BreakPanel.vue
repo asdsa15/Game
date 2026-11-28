@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { toLegacyView } from '@wendao/core';
+import { toLegacyView, tribCounterView, type TribCounter } from '@wendao/core';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../../stores/game';
 import { buildBreakModel } from '../modal-model';
 import { runModalAction } from './useModalActions';
@@ -9,6 +10,16 @@ const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildBreakModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
+const trib = computed<(Record<string, unknown> & { counter: TribCounter }) | null>(() => {
+  const value = legacy.value.trib;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const id = String(row.id ?? '');
+  const def = (Array.isArray(CONTENT.TRIBULATION) ? CONTENT.TRIBULATION : []).find(
+    (item) => (item as Record<string, unknown>).id === id,
+  ) as Record<string, unknown> | undefined;
+  return { ...row, ...def, counter: tribCounterView(legacy.value, id, CONTENT) };
+});
 const progress = computed(() => {
   const value = model.value;
   if (value.cultivation === 'shen') {
@@ -61,6 +72,19 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           <span :style="{ width: `${progressPercent}%` }"></span>
         </div>
       </div>
+    </section>
+
+    <section v-if="trib" class="modal-section trib-preview">
+      <h3>天劫 · {{ trib.name }}</h3>
+      <p>{{ trib.line }} · 验{{ trib.test }}</p>
+      <p>
+        克法：{{ trib.counter.text
+        }}<b v-if="trib.counter.bonus"> +{{ Math.round(trib.counter.bonus * 100) }}%</b>
+      </p>
+      <p v-if="trib.counter.gap" class="modal-description">缺口：{{ trib.counter.gap }}</p>
+      <p class="modal-description">
+        若败：气血落一成、修为跌三成、锁三旬；{{ trib.counter.failCost }}
+      </p>
     </section>
 
     <section class="modal-section">

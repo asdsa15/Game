@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   const cls = {};
@@ -57,9 +58,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
+loadLegacy(ctx, 'engine');
 const G = window.WXCS3;
 let S = G.S;
 
@@ -183,10 +182,12 @@ console.log('=== 5. 产物新鲜度闸门 ===');
 const syncApp = fs.readFileSync(path.join(ROOT, 'desktop', 'scripts', 'sync-app.js'), 'utf8');
 const syncApk = fs.readFileSync(path.join(ROOT, 'mobile', 'sync_apk.py'), 'utf8');
 ok(/assertFresh\(\);/.test(syncApp), 'sync-app 同步前校验产物新鲜度');
-ok(/wxcs3-\.\*\\\.js|wxcs3-.*\.js/.test(syncApp) || syncApp.indexOf('wxcs3-') > 0,
-  'sync-app 的新鲜度比对覆盖全部 wxcs3-*.js');
+ok(/legacyManifest\.core\.concat\(legacyManifest\.extensions\)/.test(syncApp) &&
+  syncApp.indexOf('legacy-manifest.json') > 0,
+  'sync-app 的新鲜度比对覆盖 manifest 全部生产脚本');
 ok(syncApk.indexOf('source_files()') > 0, 'sync_apk 用全量源文件清单');
-ok(syncApk.indexOf("glob('wxcs3-*.js')") > 0, 'sync_apk 扫描全部 wxcs3-*.js（含扩展）');
+ok(syncApk.indexOf("manifest['core'] + manifest['extensions']") > 0,
+  'sync_apk 使用 manifest 全量生产脚本清单');
 ok(syncApk.indexOf('art') > 0 && syncApk.indexOf('mobile.css') > 0, 'sync_apk 也算上插画与移动端样式');
 
 console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');

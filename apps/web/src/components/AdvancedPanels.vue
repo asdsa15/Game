@@ -115,6 +115,16 @@ function run(action: AdvancedAction | null | undefined): void {
               </template>
             </dl>
             <button
+              v-for="action in card.actions ?? []"
+              :key="`${action.name}:${action.args.join(':')}`"
+              class="ap-button ghost"
+              :disabled="!!action.disabledReason"
+              :title="action.disabledReason ?? action.hint"
+              @click="run(action)"
+            >
+              {{ action.disabledReason ?? action.label }}
+            </button>
+            <button
               v-if="card.action"
               class="ap-button ghost"
               type="button"

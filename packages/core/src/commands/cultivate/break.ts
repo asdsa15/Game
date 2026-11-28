@@ -194,7 +194,11 @@ export const cmdBreakXian: Command = (ctx) => {
       type: 'prompt',
       promptId: 'tribulation',
       title: `天劫 · ${trib.name}`,
-      payload: { rate: xianBreakRate(ctx, c), tribulation: trib },
+      payload: {
+        rate: xianBreakRate(ctx, c),
+        tribulation: trib,
+        counter: tribCounter(ctx, String(trib.id), c),
+      },
     });
     return;
   }

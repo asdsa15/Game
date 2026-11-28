@@ -10,15 +10,16 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { manifest } = require('./legacy-loader');
 
 const w = {};
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'),
+const dataFile = manifest.core.find(function (item) { return item.role === 'data'; }).file;
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, dataFile), 'utf8'),
   { window: w, G: w, Math, Object, Array, JSON, String, Number });
 const D = w.WXCS3_DATA;
-const gcode = [path.join(ROOT, 'wxcs3-game.js')].concat(
-  fs.readdirSync(ROOT).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); })
-    .sort().map(function (f) { return path.join(ROOT, f); })
-).map(function (p) { return fs.readFileSync(p, 'utf8'); }).join('\n');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const gcode = [engineFile].concat(manifest.extensions.map(function (item) { return item.file; }))
+  .map(function (f) { return fs.readFileSync(path.join(ROOT, f), 'utf8'); }).join('\n');
 
 /* ---------- 1. 被写入过的 tally 键 ---------- */
 const written = new Set();

@@ -135,6 +135,7 @@ export interface ReplaySubmit {
   realm: number;
   age: number;
   commands: ReplayCommand[];
+  contentVersion?: string;
 }
 
 export interface ReplayResult {
@@ -150,19 +151,28 @@ function replayError(err: unknown): HttpError {
   return badRequest('REPLAY_INVALID', `结局重放失败：${message}`);
 }
 
-function applyCommand(state: GameState, command: ReplayCommand): GameState {
+function applyCommand(
+  state: GameState,
+  command: ReplayCommand,
+  content: Readonly<Record<string, unknown>>,
+): GameState {
   const handler = COMMANDS[command.name];
   if (!handler) {
     throw badRequest('REPLAY_INVALID', `未知重放命令：${command.name}`);
   }
   return apply(state, handler, command.args, {
-    content: CONTENT,
+    content,
     now: () => REPLAY_NOW,
   }).state;
 }
 
 /** 用固定时钟和当前内容包重放一整局；任何CoreError/普通Error都在边界转成 400。 */
-export function replayRun(input: ReplaySubmit): ReplayResult {
+export function replayRun(
+  input: ReplaySubmit,
+  options: { content?: Readonly<Record<string, unknown>>; contentVersion?: string } = {},
+): ReplayResult {
+  const content = options.content ?? CONTENT;
+  const contentVersion = options.contentVersion ?? CONTENT_VERSION;
   try {
     if (!Array.isArray(input.commands) || input.commands.length > MAX_REPLAY_COMMANDS) {
       throw badRequest('REPLAY_INVALID', `重放命令数不能超过 ${MAX_REPLAY_COMMANDS}`);
@@ -170,7 +180,7 @@ export function replayRun(input: ReplaySubmit): ReplayResult {
 
     let state = createGame({
       seed: input.seed,
-      contentVersion: CONTENT_VERSION,
+      contentVersion,
       now: REPLAY_NOW,
     });
     for (let index = 0; index < input.commands.length; index += 1) {
@@ -179,7 +189,7 @@ export function replayRun(input: ReplaySubmit): ReplayResult {
       if (!parsed.success) {
         throw badRequest('REPLAY_INVALID', `第 ${index + 1} 条重放命令结构不合法`);
       }
-      state = applyCommand(state, parsed.data);
+      state = applyCommand(state, parsed.data, content);
     }
 
     if (state.meta.phase !== 'over') {
@@ -209,7 +219,7 @@ export function replayRun(input: ReplaySubmit): ReplayResult {
       summary,
       verified: true,
       replayHash: hashState(state),
-      contentVersion: CONTENT_VERSION,
+      contentVersion,
     };
   } catch (err) {
     if (err instanceof CoreError) {

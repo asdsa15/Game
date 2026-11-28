@@ -2,6 +2,8 @@ import type { CmdCtx, Command } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
 import { CULTIVATE_DEFAULTS, type CultivateState } from '../state/cultivate.ts';
 import { domainOf, isDomainRecord } from '../state/domains.ts';
+import { gameView } from '../state/view.ts';
+import { applyFruit } from '../rules/fruit.ts';
 
 export interface CreateGameArgs {
   name?: string;
@@ -61,6 +63,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     lifeMax,
   };
 
+  const inheritedFruit = gameView(ctx.s).daoFruit ?? null;
   const shared: Record<string, unknown> = {
     name: name || '无名',
     dao: '',
@@ -196,7 +199,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     ruinsCleared: {},
     ruinsKnown: {},
     relics: [],
-    daoFruit: null,
+    daoFruit: inheritedFruit,
     inDongtian: false,
     barn: [],
     warBeast: 0,
@@ -237,5 +240,6 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     const target = isDomainRecord(current) ? current : (ctx.s.domains[domain] = {});
     target[key] = value;
   }
+  applyFruit(ctx);
   ctx.emit({ type: 'notice', text: `道号已定：${name || '无名'}` });
 };

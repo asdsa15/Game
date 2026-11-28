@@ -2,6 +2,9 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { gameView } from '../state/view.ts';
 import { advanceCultivationTime, clamp, monthXiuwei, num, table } from './cultivate.ts';
+import { settleTimedMonth } from './timed.ts';
+import { settleRelationsMonth } from './relations.ts';
+import { settleCompanionsMonth } from './companions.ts';
 
 export function rec(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -305,11 +308,27 @@ export function encOp(ctx: CmdCtx, op: unknown[]): void {
 }
 
 export function settleWorldMonth(ctx: CmdCtx): void {
+  const fate = rec(v(ctx).fate);
+  if (fate.id === 'fuxin') spend(ctx, 15, '负薪问道 · 负薪之资');
+  const fruit = rec(v(ctx).daoFruit);
+  if (fruit.applied && fruit.temple) {
+    if (vn(ctx, 'xianghuo') >= 15) set(ctx, 'xianghuo', vn(ctx, 'xianghuo') - 15);
+    else {
+      set(ctx, 'xianghuo', 0);
+      set(ctx, 'arrears', vn(ctx, 'arrears') + 1);
+      log(ctx, '旧庙残香供不上，山门外的香火淡了一分。', 'danger', 'trade');
+    }
+  }
   set(ctx, 'dishes', { dan: 0, qi: 0, fu: 0, zhen: 0 });
   set(ctx, 'votMade', 0);
   set(ctx, 'votSold', 0);
   set(ctx, 'xiangExchangeMonth', 0);
   set(ctx, 'sellMonth', { market: 0 });
+  if (!ctx.isolateWorld) {
+    settleTimedMonth(ctx);
+    settleRelationsMonth(ctx);
+    settleCompanionsMonth(ctx);
+  }
   if (ctx.s.meta.month === 1) {
     const market = rec(v(ctx).market);
     const mul = rec(market.mul);

@@ -1,6 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, EffectState, FoeState, IntentState } from '../state/combat.ts';
 import { advanceCultivationTime, table } from './cultivate.ts';
+import { companionGuard } from './companions.ts';
 import {
   arr,
   burnTick,
@@ -435,6 +436,7 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
       log(ctx, `神行符身形一晃，${foe.name}这一击落了空。`, 'good');
       continue;
     }
+    if (companionGuard(ctx, c, damage)) continue;
     setv(ctx, 'hp', Math.max(0, vnum(ctx, 'hp') - damage));
     total += damage;
   }
@@ -571,10 +573,4 @@ export function settleLose(ctx: CmdCtx, _c: CombatState): void {
   log(ctx, '重伤而仆。及醒，资财尽失。', 'danger');
   advanceCultivationTime(ctx, 1);
 }
-export function beastBonus(ctx: CmdCtx): number {
-  const beasts = arr(view(ctx).barn).filter((b) => n(rec(b).bond) >= 0);
-  if (!beasts.length) return 0;
-  const beast = rec(beasts[0]);
-  const stock = table<Record<string, unknown>[]>(ctx, 'BEAST_STOCK').find((s) => s.id === beast.id);
-  return Math.max(0, n(stock?.atk, 1) * Math.min(2, Math.max(0.5, vnum(ctx, 'beastPower', 1))) - 1);
-}
+export { beastAttackBonus as beastBonus } from './companions.ts';

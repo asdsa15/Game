@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -55,9 +56,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'].forEach(function (f) {
-  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-});
+loadLegacy(ctx, 'engine');
 const RULES = window.WXCS3_RULES;
 const G = window.WXCS3;
 
@@ -164,6 +163,61 @@ const after = G.S;
 ok(after.started === true, '从槽位读回后已开局');
 ok(after.dao === '清微', '读回的道号一致', after.dao);
 ok(typeof after.started === 'boolean' && !!after.tally, 'applyState 兜底字段齐备');
+
+/* ============ 5. 导入预检：坏包不写槽位，未开局不误报 ============ */
+console.log('=== 5. 导入预检 ===');
+function clearSlots() {
+  for (let i = 1; i <= 5; i++) delete store['wxcs3_slot_' + i];
+  delete store['wxcs3_slots'];
+}
+function importJson(obj) {
+  const text = JSON.stringify(obj);
+  window.WENDAO_DESKTOP = {
+    openFile() {
+      return {
+        then(cb) {
+          cb({ ok: true, text: text, name: 'test-save.json' });
+          return { catch() {} };
+        }
+      };
+    }
+  };
+  G.ACT.do_imp();
+}
+const validState = JSON.parse(JSON.stringify(G.S));
+
+clearSlots();
+importJson(RULES.envelope({ started: false }));
+ok(!store['wxcs3_slot_1'], '未开局单档不写入槽位');
+ok(toastText().indexOf('还没有开局') >= 0, '未开局单档给出明确拒绝提示');
+
+clearSlots();
+importJson({
+  format: 'wxcs3-all',
+  slots: {
+    1: { save: RULES.envelope(validState) },
+    6: { save: RULES.envelope(validState) }
+  }
+});
+ok(!store['wxcs3_slot_1'] && !store['wxcs3_slot_6'], '含越界槽位的备份包不产生部分写入');
+ok(toastText().indexOf('备份包无法导入') >= 0 && toastText().indexOf('槽位 6') >= 0,
+  '备份包拒绝提示包含坏槽位');
+
+clearSlots();
+importJson({
+  format: 'wxcs3-all',
+  slots: {
+    1: { save: RULES.envelope(validState) },
+    5: { save: RULES.envelope(validState) }
+  }
+});
+ok(!!store['wxcs3_slot_1'] && !!store['wxcs3_slot_5'], '合法备份包可导入多个槽位', toastText());
+ok(toastText().indexOf('已导入 2 个槽位') >= 0, '合法备份包导入数量正确', toastText());
+
+clearSlots();
+importJson(RULES.envelope(validState));
+ok(!!store['wxcs3_slot_1'] && G.S.started === true, '合法单档仍可写槽位并载入', toastText());
+ok(toastText().indexOf('已导入槽位 1 并载入') >= 0, '合法单档保留原成功提示', toastText());
 
 console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

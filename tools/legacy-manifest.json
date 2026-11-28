@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "html": "问道长生v6.html",
+  "core": [
+    { "file": "wxcs3-data.js", "role": "data" },
+    { "file": "wxcs3-art.js", "role": "art" },
+    { "file": "wxcs3-icons.js", "role": "icons" },
+    { "file": "wxcs3-rules.js", "role": "rules" },
+    { "file": "wxcs3-game.js", "role": "engine" }
+  ],
+  "extensions": [
+    { "file": "wxcs3-ext-10-fate.js" },
+    { "file": "wxcs3-ext-20-trib.js" },
+    { "file": "wxcs3-ext-30-build.js" },
+    { "file": "wxcs3-ext-40-benming.js" },
+    { "file": "wxcs3-ext-50-beast.js" },
+    { "file": "wxcs3-ext-60-gongfa.js" },
+    { "file": "wxcs3-ext-70-root.js" },
+    { "file": "wxcs3-ext-80-gate.js" },
+    { "file": "wxcs3-ext-90-revive.js" },
+    { "file": "wxcs3-ext-91-disciple.js" },
+    { "file": "wxcs3-ext-92-school.js" },
+    { "file": "wxcs3-ext-93-timed.js" },
+    { "file": "wxcs3-ext-94-ruin.js" },
+    { "file": "wxcs3-ext-95-fruit.js" }
+  ],
+  "excluded": [
+    { "file": "wxcs3-ext-demo.js", "reason": "扩展模板，不进入生产包" }
+  ],
+  "profiles": {
+    "data": ["data"],
+    "rules": ["data", "rules"],
+    "engine": ["data", "rules", "engine"],
+    "sim": ["data", "rules", "engine", "extensions"],
+    "world": ["data", "rules", "engine", "extensions"],
+    "iconsWorld": ["data", "icons", "rules", "engine", "extensions"],
+    "full": ["core", "extensions"],
+    "ritual": [
+      "wxcs3-data.js",
+      "wxcs3-rules.js",
+      "wxcs3-art.js",
+      "wxcs3-game.js"
+    ]
+  },
+  "profileExclusions": {
+    "sim": ["wxcs3-ext-93-timed.js"]
+  }
+}

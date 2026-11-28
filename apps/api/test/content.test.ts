@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
-import { CONTENT_DIGEST, CONTENT_TABLE_NAMES, CONTENT_VERSION } from '@wendao/content';
+import { CONTENT, CONTENT_DIGEST, CONTENT_TABLE_NAMES, CONTENT_VERSION } from '@wendao/content';
+import { hashString } from '@wendao/core';
 import {
   AdminAuditRowSchema,
   ContentReleaseCreateBodySchema,
   ContentReleaseDetailSchema,
   ContentReleaseSummarySchema,
+  ContentSnapshotSchema,
   ContentVersionResponseSchema,
 } from '../../../packages/contracts/src/content.ts';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -208,6 +210,114 @@ describe('管理审计', () => {
   });
 });
 
+describe('P5b 内容编辑与灰度', () => {
+  it('完整内容快照可全量发布、按客户端命中并在回滚后恢复构建内容', async () => {
+    const tables = JSON.parse(JSON.stringify(CONTENT)) as Record<string, unknown>;
+    const npcs = tables.NPC_POOL as Record<string, unknown>[];
+    npcs[0].name = '灰度故人';
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/admin/content/releases',
+      headers: auth(admin.access),
+      payload: { version: '2.0.0', payload: { tables }, rolloutPercent: 100 },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const release = ContentReleaseDetailSchema.parse(created.json());
+    expect(release.rolloutPercent).toBe(100);
+    const snapshot = await ctx.app.inject({
+      method: 'GET',
+      url: '/content/snapshot',
+      headers: { 'x-wendao-client': 'gray-player' },
+    });
+    expect(snapshot.statusCode).toBe(200);
+    expect(
+      (ContentSnapshotSchema.parse(snapshot.json()).tables.NPC_POOL as Record<string, unknown>[])[0]
+        .name,
+    ).toBe('灰度故人');
+    const rolled = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/admin/content/releases/${release.id}/rollout`,
+      headers: auth(admin.access),
+      payload: { rolloutPercent: 0 },
+    });
+    expect(rolled.statusCode).toBe(200);
+    const fallback = await ctx.app.inject({
+      method: 'GET',
+      url: '/content/version',
+      headers: { 'x-wendao-client': 'gray-player' },
+    });
+    expect(ContentVersionResponseSchema.parse(fallback.json()).version).toBe(CONTENT_VERSION);
+  });
+
+  it('50% 灰度按稳定客户端分桶，不随请求变化', async () => {
+    const tables = JSON.parse(JSON.stringify(CONTENT)) as Record<string, unknown>;
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/admin/content/releases',
+      headers: auth(admin.access),
+      payload: { version: '2.1.0', payload: { tables }, rolloutPercent: 50 },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const inside = Array.from({ length: 200 }, (_, i) => `bucket-${i}`).find(
+      (id) => Number.parseInt(hashString(id).slice(0, 8), 16) % 100 < 50,
+    )!;
+    const outside = Array.from({ length: 200 }, (_, i) => `bucket-${i}`).find(
+      (id) => Number.parseInt(hashString(id).slice(0, 8), 16) % 100 >= 50,
+    )!;
+    for (const [id, expected] of [
+      [inside, '2.1.0'],
+      [outside, CONTENT_VERSION],
+    ] as const) {
+      const first = await ctx.app.inject({
+        method: 'GET',
+        url: '/content/version',
+        headers: { 'x-wendao-client': id },
+      });
+      const second = await ctx.app.inject({
+        method: 'GET',
+        url: '/content/version',
+        headers: { 'x-wendao-client': id },
+      });
+      expect(ContentVersionResponseSchema.parse(first.json()).version).toBe(expected);
+      expect(ContentVersionResponseSchema.parse(second.json()).version).toBe(expected);
+    }
+  });
+
+  it('灰度发布拒绝不完整或语义无效的内容', async () => {
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/admin/content/releases',
+      headers: auth(admin.access),
+      payload: {
+        version: 'invalid-gray',
+        payload: { tables: { NPC_POOL: [] } },
+        rolloutPercent: 10,
+      },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'CONTENT_INVALID' } });
+  });
+});
+
+describe('运营统计', () => {
+  it('返回真实聚合值并明确未采集的漏斗', async () => {
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/admin/stats',
+      headers: auth(admin.access),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      users: 3,
+      active30d: 0,
+      runs: 0,
+      verifiedRuns: 0,
+      endings: [],
+    });
+    expect((res.json() as { note: string }).note).toContain('不记录命令文本');
+  });
+});
+
 describe('管理路由权限', () => {
   const requests = [
     { method: 'GET' as const, url: '/admin/content/releases' },
@@ -218,6 +328,13 @@ describe('管理路由权限', () => {
       payload: { version: 'blocked', payload: {} },
     },
     { method: 'GET' as const, url: '/admin/audit' },
+    { method: 'GET' as const, url: '/admin/stats' },
+    { method: 'GET' as const, url: '/admin/backup' },
+    {
+      method: 'PATCH' as const,
+      url: `/admin/content/releases/${randomUUID()}/rollout`,
+      payload: { rolloutPercent: 0 },
+    },
   ];
 
   it('未登录访问全部管理接口返回 401', async () => {

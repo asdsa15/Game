@@ -27,9 +27,9 @@ export const SaveEnvelopeV2Schema = z.object({
   savedAt: z.number().int().nonnegative(),
   seed: Seed,
   /** 内核状态。信封层不解析；`@wendao/core` 的 parseSave 负责字段级校验。 */
-  state: z.record(z.unknown()),
+  state: z.record(z.string(), z.unknown()),
   /** 列表页用的摘要（道号 / 境界 / 年龄 / 回合），免得解包整份存档 */
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type SaveEnvelopeV2 = z.infer<typeof SaveEnvelopeV2Schema>;
@@ -39,7 +39,7 @@ export const LegacySaveEnvelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT_LEGACY),
   version: z.union([z.string(), z.number()]),
   savedAt: z.number().optional(),
-  state: z.record(z.unknown()),
+  state: z.record(z.string(), z.unknown()),
 });
 
 export type LegacySaveEnvelope = z.infer<typeof LegacySaveEnvelopeSchema>;
@@ -53,7 +53,7 @@ export const SaveSummarySchema = z.object({
   version: z.number().int().positive(),
   contentVersion: ContentVersion,
   savedAt: z.number().int().nonnegative(),
-  meta: z.record(z.unknown()),
+  meta: z.record(z.string(), z.unknown()),
   updatedAt: z.string(),
 });
 

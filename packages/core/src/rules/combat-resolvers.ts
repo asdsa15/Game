@@ -273,7 +273,14 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResu
     mult: input.mult,
     ke: input.ke,
     atk: artBonus(ctx, 'atk') + input.beast,
-    fate: fateMul(ctx, 'dmg') * (skill.kind === 'sword' ? fateMul(ctx, 'sword') : 1),
+    fate:
+      fateMul(ctx, 'dmg') *
+      (skill.kind === 'sword' ? fateMul(ctx, 'sword') : 1) *
+      (rec(rec(ctx.s.domains.meta).benming).form === 'sword' && skill.kind === 'sword' ? 1.12 : 1) *
+      (rec(rec(ctx.s.domains.meta).benming).form === 'banner' &&
+      (n(c.foeBurn) > 0 || n(c.foePoison) > 0)
+        ? 1.15
+        : 1),
     buff: talBuffMul(c),
     pre: pre * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
     deflect: defl,

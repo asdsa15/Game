@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { loadLegacy } = require('./legacy-loader');
 
 function makeEl(id) {
   const el = {
@@ -49,9 +50,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-rules.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8'), ctx);
+loadLegacy(ctx, 'engine');
 /* 依赖顺序＝文件名前缀：10 fate 注册表 → 20 trib → 30 build → 40 benming → 50 beast */
 ['wxcs3-ext-10-fate.js', 'wxcs3-ext-20-trib.js', 'wxcs3-ext-30-build.js',
  'wxcs3-ext-40-benming.js', 'wxcs3-ext-50-beast.js'].forEach(function (f) {

@@ -267,6 +267,12 @@
     if (!S || !S.started) return;
     var b = '<div class="small">筑基既成，气海里有一团未成形的胚。你亲手铸一件本命——<b>终身只有这一件</b>。</div>';
     b += '<div class="small muted" style="margin:4px 0">不查炼器火候，也不再掷成败：你已经过了筑基这一关。器形定终身，先想清楚。</div>';
+    if (typeof u.renderSceneArt === 'function') {
+      b += '<div class="natal-gallery">' + forms().map(function (f) {
+        return '<div class="natal-card">' + u.renderSceneArt('natal_' + f.id, 'portrait') +
+          '<div class="small">' + escHtml(f.name) + '</div></div>';
+      }).join('') + '</div>';
+    }
     b += u.divider() + '<ul class="opts">';
     forms().forEach(function (f, i) {
       b += u.optRow('ABCDE'[i] || '·', f.name, { name: '器形', cls: 'chance' },
@@ -370,6 +376,7 @@
       '）嗡鸣一声——从今往后，它就是你。', 'good');
     u.toast('本命 · 认主');
     u.closeModal();
+    if (typeof u.showFx === 'function') u.showFx('natal', '本命 · 认主', 'natal_' + d.form);
     /* 回到破境队列（仙基 → 锻造 → 道印 → 神通 → 命格） */
     if (typeof G.WXCS3.afterBreakDone === 'function') { G.WXCS3.afterBreakDone('forge'); return; }
     u.render();
@@ -470,7 +477,7 @@
     var S = cur(), u = ui();
     if (!S || !S.started) return;
     var p = panelHtml();
-    u.openModal(p.title, p.body);
+    u.openModal(p.title, p.body, false, bm() ? { key: 'natal_' + bm().form, variant: 'portrait' } : undefined);
   };
 
   EXT_ACT.bm_refine = function () {
@@ -500,6 +507,7 @@
     u.toast('本命 · ' + TIER_NAMES[b.tier - 1]);
     EXT_ACT.bm();
     u.render();
+    if (typeof u.showFx === 'function') u.showFx('natal', '本命进阶 · ' + TIER_NAMES[b.tier - 1], 'natal_' + b.form);
   };
 
   EXT_ACT.bm_repair = function () {

@@ -5,11 +5,11 @@
 
 > **全栈重构进度（2026-11-28）** ｜ **核心状态 v3** ｜ **旧版存档格式 10.2（未变）** ｜ **桌面包 11.0.0（2026-11-26 已重打）**
 >
-> 新架构已完成 P0/P1、P2a/b/c 全域内核、P3a 可玩前端、P3b-1 战斗切片、P3b-2 百工面板、P3b-3 首批弹窗与仙途面板、PWA、云存档同步、P4a/P4b 与 P5a 内容发布/管理页。
-> `npm run verify` **297 项测试全绿**（contracts 5 / content 11 / core 139 / sim 20 / api 75 / web 47），`npm run build` 通过；Playwright 7 条 E2E 全绿。
-> **P3b 尚未全量完成**：已接入首批弹窗与前 6 条黄金路径；其余弹窗、剩余黄金路径与三尺寸界面验收仍是后续工作。
+> 新架构已完成 P0/P1、P2a/b/c 全域内核、P3a 可玩前端、P3b 主要业务域、PWA、云存档同步、P4a/P4b 与 P5b+ 内容编辑/灰度/管理页。
+> `npm run verify` **357 项测试全绿**（contracts 5 / content 13 / core 182 / sim 20 / api 82 / web 55），`npm run build` 通过；Playwright 15 条 E2E 全绿，`npm audit` 0 漏洞。
+> **P3b 主要业务域已覆盖**：命格/天劫/构筑、师徒/道统、本命/灵兽、时限、遗迹、百世道果、拍卖与外出历练均已接入；真机和外部部署验收仍待后续。
 >
-> 旧版功能版本 v11（玩法 P0 / P1 / P2 全部落地），2034 项旧版断言持续作为回归基线。
+> 旧版功能版本 v11（玩法 P0 / P1 / P2 全部落地），2178 项旧版断言持续作为回归基线。
 > 文档已于 2026-11-26 整体重整：活跃目录只留当前版本与常青参考，v10 系方案与记录全部迁入
 > `docs/99_归档/`，41 篇移动明细见 `docs/99_归档/README.md`；整体结论见
 > `docs/01_审查与诊断/项目整体审查报告_20261126.md`。
@@ -18,11 +18,16 @@
 >
 > - v10.5 P0/P1/P2 + v10.6 叙事素材 + v10.7 三阶段 + v10.8 P0/P1/P2（战斗页三栏 / 中栏四页 / 批量执行器）
 > - **v11 P0 杀招·奇遇分档·神通变体·果位经营 · P1 道书重读·五洲内容·人情三用 · P2 势·符箓境界乘区·坐到此境满**。
->   测试基线 **2034 项断言全绿**（39 个测试文件实跑 0 失败），静态检查与冒烟（动作 / 时间 / 成就 / 内容 / 图标 / 经济）全部通过。
->   源码分层：`data`（116 张表）→ `rules`（33 个纯函数 + `SAVE_VER`）→ `game`（薄缝）→ 14 个功能扩展 + 1 个模板。
->   新玩法写在 `wxcs3-ext-*.js`，`build.py` 自动收集，不再往 `game.js` 里堆。
+>   测试基线 **2178 项断言全绿**（45 个测试文件实跑 0 失败），静态检查与冒烟（动作 / 时间 / 成就 / 内容 / 旧脚本清单 / 图标 / 经济）全部通过。
+>   2026-11-28 阶段 A 已固定 `test_v108_p1` 跑局种子，并修复 Python 检查在 Windows 默认编码下的输出失败。
+>   老文件拆分第一批已把随机源状态管理从 `wxcs3-game.js` 抽到 `wxcs3-rules.js` 的 `createRng()`，旧 `WXCS3.setSeed/getSeed/rng` 入口保持不变。
+>   第二批继续把 `rnd/rnd100/pick/pickN`、`esc/clampNum/stripTags` 与纪事分类 `guessCat/catName` 归入规则层，`game.js` 只保留兼容别名。
+>   第三批把存档预检、本命/符箓迁移和批量默认值归入 `RULES.save`；修复未开局单档误报成功与坏备份包部分写入，旧入口和 `SAVE_VER=10.2` 不变。
+>   第四批建立 `tools/legacy-manifest.json`，统一 HTML 校验、移动构建、sim、桌面/APK 新鲜度检查和旧测试加载；demo 模板明确排除，黄金样本未漂移。
+>   源码分层：`data`（116 张表）→ `rules`（纯规则/工厂，含 `createRng`、纪事分类、`RULES.save` 与 `SAVE_VER`）→ `game`（薄缝）→ 14 个功能扩展 + 1 个模板。
+>   新玩法写在 `wxcs3-ext-*.js`，并在 `tools/legacy-manifest.json` 登记；HTML 增加对应脚本标签，构建与测试从 manifest 加载，不再往 `game.js` 里堆。
 >
-> ✅ **发布已重建（2026-11-26）**：`mobile/dist` 与 `desktop/app` 由 v11 源码重建，桌面包 `desktop/release_m4/问道长生-win32-x64` 版本 11.0.0；
+> ✅ **发布产物已重建（2026-11-28）**：`mobile/dist` 与 `desktop/app` 已由最新源码重建；Electron 安装包仍为 2026-11-26 的 11.0.0 快照；
 > `sync-app.js` 新增版本一致性闸门（包版本 / README 功能版本 / `SAVE_VER` 三处对齐）。命令见 `docs/02_平台部署/部署总纲_移动与桌面_20261126.md`。
 
 ---
@@ -35,8 +40,8 @@
 │
 ├── wxcs3-data.js            数据表（116 张：境界/功法/宗门/家族/事件/NPC/杀招/插画键…）
 ├── wxcs3-art.js             插画层（ART_DATA，缺图回落 art/scenes）
-├── wxcs3-rules.js           纯规则层（34 个不碰 DOM、不写 S 的函数，含存档版本常量）
-├── wxcs3-game.js            游戏逻辑（状态机 + 渲染 + 195 个 ACT；M1 后只留薄缝）
+├── wxcs3-rules.js           纯规则/工厂层（含 createRng、纪事分类、RULES.save 与存档版本常量）
+├── wxcs3-game.js            游戏逻辑（状态机 + 渲染 + 196 个 ACT；随机源委派给 rules）
 ├── wxcs3-ext-10-fate.js        扩展：道痕命格（v9.0 M1）
 ├── wxcs3-ext-20-trib.js        扩展：五类天劫增强（v9.0 M1）
 ├── wxcs3-ext-30-build.js       扩展：构筑面板（v9.0 M1）
@@ -54,7 +59,7 @@
 ├── wxcs3-ext-demo.js        扩展模板（新玩法照抄改名）
 │
 ├── art/                     ← 插画素材（原始大图不入库）
-│   ├── scenes/              交付 JPEG 33 张 5.6MB（构建时 base64 内嵌）
+│   ├── scenes/              交付 JPEG 65 张（构建时 base64 内嵌）
 │   ├── generated/           生成原图 36 张
 │   └── pipeline/            art_batch*.json、compress_art.py
 │
@@ -81,7 +86,7 @@
 │   ├── 06_界面视觉/          插画体系 + 图形体系规格 + 界面优化方案 + 验收截图
 │   └── 99_归档/             旧文档（10 个子库，各带 README，总表见 99_归档/README.md）
 │
-├── tools/                   ← 测试与检查（2034 项断言 + 5 项静态检查 + 图标自检）
+├── tools/                   ← 测试与检查（2035 项断言 + 5 项静态检查 + 图标自检）
 │   ├── test_*.js            39 个文件：v80(110) / play(60) / loops(67) / hooks(32) / econ(27)
 │   │                        / text(21) / beast_disciple(92) / m1(49) / m2(54) / m3(97)
 │   │                        / m4(73) / reachability(55) / tier2(61) / tier3(39) / gate_e2e(17)
@@ -94,13 +99,13 @@
 │   ├── check_ach.js         成就可达性（103 可达 / 5 归档 / 0 待修）
 │   └── check_content.js     奇遇与地点内容校验（75 条 / 五洲各 3 条）
 │
-├─ apps/api/                ← 服务端：账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容发布（Fastify + PGlite，75 项测试）
-├─ apps/web/                ← Vue 3 玩家端：创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA / 内容管理（47 项测试）
+├─ apps/api/                ← 服务端：账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容灰度 / 备份（Fastify + PGlite，81 项测试）
+├─ apps/web/                ← Vue 3 玩家端：创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 伴生 / 遗迹 / 拍卖 / 云存档 / 结局榜 / PWA / 内容管理（49 项测试）
 │
 ├─ packages/                ← 新架构四包（P0~P4b 已落地主体）
 │   ├── contracts/           双端契约：存档信封 / 账号 / 结局 / 榜单 / 错误体（zod）
-│   ├── content/             116 张表（JSON）+ 类型快照 + 语义校验 + 交叉引用（zod）
-│   ├── core/                全域内核：apply+事件流 / 命令 / 规则 / 状态域 / v1→v3 迁移（139 项测试）
+│   ├── content/             116 张表（JSON）+ 类型快照 + 语义校验 + 运行时内容替换（zod）
+│   ├── core/                全域内核：apply+事件流 / 命令 / 规则 / 状态域 / v1→v3 迁移（182 项测试）
 │   └── sim/                 旧引擎适配 + 9 条黄金样本 / 279 帧对照（20 项测试）
 │
 ├── _archive/                ← 归档：只增不删
@@ -131,10 +136,10 @@
 | **改架构 / 想上后端**            | `docs/05_架构方案/全栈重构方案_20261126.md`（§18 为 2026-11-28 进度）+ `docs/源码地图.md`（新架构文件落点）                                                             |
 | **改插画 / 加图标**              | `docs/06_界面视觉/插画体系_规格与落地_20261126.md` + `图形体系规格_20261118.md`                                                                                         |
 | **查有没有断链**                 | `python tools/check_actions.py`（195 ACT / 251 可点击）                                                                                                                 |
-| **跑全量回归**                   | `python tools/run_all.py`（39 个测试 + 6 项检查，任一非 0 即退出非 0）                                                                                                  |
-| **跑新架构的闸门**               | `npm run verify`（lint → format → typecheck 四包两应用 → 297 项测试 → 116 表内容校验与新鲜度比对）                                                                      |
+| **跑全量回归**                   | `python tools/run_all.py`（45 个测试 + 7 项检查，任一非 0 即退出非 0）                                                                                                  |
+| **跑新架构的闸门**               | `npm run verify`（lint → format → typecheck 四包两应用 → 357 项测试 → 116 表内容校验与新鲜度比对）                                                                      |
 | **改内容表（116 张）**           | 改 `wxcs3-data.js` 后跑 `node tools/extract-content.mjs`，再 `npm run check:content`                                                                                    |
-| **验存档链路**                   | `node tools/test_save.js`（29 项：版本/信封/槽位/Electron 导出闸门）                                                                                                    |
+| **验存档链路**                   | `node tools/test_save.js`（37 项：版本/信封/槽位/Electron 导出闸门/导入预检）                                                                                              |
 | **验结局可达**                   | `node tools/test_reachability.js`（55 项：含真实死亡流程）                                                                                                              |
 | **验战斗页与批量**               | `node tools/test_v108_ui.js`（66 项）+ `node tools/test_v108_p2.js`（57 项）                                                                                            |
 | **回到某个历史结论**             | `docs/99_归档/README.md` 的总表按原文件名反查                                                                                                                           |
@@ -246,33 +251,33 @@
 | P3b-1           | ✅ 独立战斗页：敌方意图、六项基础动作、术法/神通/丹药/符箓、状态与本场战况、键盘 1~6                                |
 | P3b-2           | ✅ 百工面板：坊市买卖、四艺配方/采集、宗门任务/术法/晋升                                                            |
 | P3b-3           | ✅ 首批弹窗：行囊装备、术法神通、破境准备、人情关系、奇遇事件；新增家族/神道/人生/元系统“仙途”面板                  |
-| P3b 全量        | 🚧 **未完成**：仍需补齐其余弹窗、剩余黄金路径与三尺寸界面验收；当前是可玩切片，不是旧版全量等价迁移                 |
+| P3b 全量        | 🚧 **主要域已覆盖**：其余弹窗/黄金路径/三尺寸已补，真机与逐像素等价仍未声称完成 |
 | P4a / P4b       | ✅ 账号、云存档 CRUD/旧档导入、版本冲突；结局命令链服务端重放、`verified` 标记与 verified-only 榜单                 |
-| P5a             | ✅ 公开内容版本端点、admin 内容发布列表/详情/创建、审计记录与实时数据库角色校验；新增 `/admin` 管理页               |
-| E2E             | ✅ Playwright 6 条桌面黄金路径 + 1 条 390×844 移动端冒烟，7/7 通过                                                  |
+| P5a/P5b+        | ✅ 内容发布/审计/角色校验；表编辑、字段 diff、灰度/回滚、运行时内容与运营聚合已落地 |
+| E2E             | ✅ Playwright 15 条通过；六尺寸覆盖 1366/1440/1920/390/412/496，PWA 断网重载通过 |
 | PWA             | ✅ manifest、四档图标、构建期预缓存 Service Worker；静态资源缓存优先、导航网络优先并离线回落，API 不缓存            |
 
 **当前能力**：新前端游客可完整游玩已接入口；本地自动存档，登录后每 800ms 防抖同步云槽 0。云端与本地不同会保留双方并要求玩家选择，`If-Match` 冲突返回 409，不会静默覆盖。结局仅上报已登记命令链，服务端以固定时钟重放并核对结局/境界/寿元，榜单只收 `verified=true`。
 
-**验证基线**：`npm run verify` 为 297 项测试全绿，`npm run build` 通过；`npm -w @wendao/web run test:e2e` 为 7/7 通过。旧版 `python tools/run_all.py` 仍为 39 个测试 / 2034 项断言 + 6 项检查，两套口径不相加。
+**验证基线**：`npm run verify` 为 357 项测试全绿，`npm run build` 通过；`npm -w @wendao/web run test:e2e` 为 15/15 通过。旧版 `python tools/run_all.py` 为 45 个测试 / 2178 项断言 + 7 项检查，两套口径不相加。
 
 **已知限制**：
 
-- 新前端已覆盖行事、战斗、百工、首批弹窗与仙途面板；遗迹、轮回等旧版系统尚未全部面板化，其余弹窗与剩余黄金路径未验收。
-- PWA 离线覆盖已预缓存静态产物，不缓存 API；首次安装需联网，云存档/榜单必须联网。当前未做浏览器 E2E、三尺寸截图与真机验收。
-- 服务端为本地 PGlite 单写者；P5a 已打通内容发布与管理页，但完整表编辑、diff、灰度与看数仍未做，也未做 Docker、Redis、Sentry 与生产部署。`DB_DRIVER=postgres` 是预留路径，不等于已完成生产运维。
+- 新前端主要业务域已覆盖；旧版 43 类弹窗的逐像素等价、真机触控和完整玩家长局性能仍未声称完成。
+- PWA 已通过生产构建断网重载与本地进度恢复；首次安装需联网，云功能必须联网，真机验收仍待做。
+- 服务端为本地 PGlite 单写者；P5b+ 已打通表编辑、diff、灰度、回滚与基础看数。Docker 生产镜像、Sentry 接入、在线备份/恢复已就绪；正式部署、7 天灰度和生产监控配置经确认暂缓。
 - 结局重放只接受 `lib/replay.ts` 白名单内的最多 5000 条命令，参数有深度/体积限制；旧版完整对局不能直接当作新架构重放链。
-- 旧版 v11 发布产物仍是 2026-11-26 快照；新前端 `apps/web/dist` 是独立产物，尚未回填 APK/Electron 或替换旧版发布链。
+- 旧版 v11 单文件、APK 源副本与 `desktop/app` 已于 2026-11-28 重建；Electron 安装包仍是 2026-11-26 快照，新前端 `apps/web/dist` 尚未回填 APK/Electron。
 
 ### 旧版 v11 状态速览（2026-11-26 审查快照）
 
 | 项       | 实况                                                                                                                                   |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 功能     | v11 三批全部落地；源码可玩，无未完成批次                                                                                               |
-| 测试     | 39 个文件 / **2034 项断言 0 失败**；`check_actions` / `check_time` / `check_ach` / `check_content` / `smoke_econ` / `check_icons` 全过 |
+| 测试     | 45 个文件 / **2178 项断言 0 失败**；`check_actions` / `check_time` / `check_ach` / `check_content` / `check_legacy_manifest` / `smoke_econ` / `check_icons` 全过 |
 | 存档     | `SAVE_VER='10.2'`，自 v10.2 未变，老档可继续读                                                                                         |
-| 发布     | ✅ dist（10,101,623 B（9865.1 KB））与 desktop/app、桌面包 11.0.0 均为 2026-11-26 重建；APK 仍需 HBuilderX 云打包                      |
-| 结构风险 | `game.js` 15,364 行，`ACT.do_cbt` 629 行、`ACT.do_enc` 579 行，已到拆分临界                                                            |
+| 发布     | ✅ `mobile/dist` 与 `desktop/app` 已于 2026-11-28 由最新源码重建；APK 源副本 versionCode 650，待 HBuilderX 云打包。Electron 安装包仍为 2026-11-26 的 11.0.0 快照 |
+| 结构风险 | `game.js` 15,373 行，`ACT.do_cbt` 629 行、`ACT.do_enc` 579 行，已到拆分临界                                                            |
 | 文档     | 本轮由 68 篇活跃收至 32 篇，旧文档全部归档且可反查                                                                                     |
 
 > 详见 `docs/01_审查与诊断/项目整体审查报告_20261126.md`。以下为按版本倒序的沿革，供查"某功能是哪一版加的"；
@@ -521,7 +526,7 @@ python tools/check_time.py && node tools/check_ach.js && node tools/check_conten
 # 动了存档 / 导出 / 读档之后，先跑这一条
 node tools/test_save.js
 
-# 全量回归：39 个测试 + 6 项检查，任一非 0 即退出非 0
+# 全量回归：45 个测试 + 7 项检查，任一非 0 即退出非 0
 python tools/run_all.py
 
 # 手机本地预览
@@ -532,10 +537,10 @@ npm install          # 一次装齐 apps/* + packages/*
 npm run dev          # 前端 http://127.0.0.1:5173 ｜ 服务端 http://127.0.0.1:8787
 
 npm run db:seed      # 造演示账号 demo@wendao.local / demo12345
-npm test             # 六工作区共 297 项（api 75 + web 47 + 四包 175）
+npm test             # 六工作区共 357 项（api 82 + web 55 + 四包 220）
 npm run typecheck    # 四包 + 服务端 tsc + 前端 vue-tsc
 npm run build        # contracts/core dist + 前端产物 apps/web/dist（含 PWA sw.js）
-npm -w @wendao/web run test:e2e   # Playwright 6 条桌面黄金路径 + 1 条移动端冒烟
+npm -w @wendao/web run test:e2e   # Playwright 15 条（含六尺寸、真实场景图、拍卖/本命与移动端）
 
 # 新架构的五道闸门（CI 与本地同一条命令）
 npm run verify       # lint → format:check → typecheck → test → 116 表内容校验
@@ -580,7 +585,7 @@ art/scenes/           插画交付图（构建时 base64 注入 dist）
 art/generated/        插画原图（不入库）
 art/pipeline/         插画生成 / 压缩 / 图标映射脚本
 docs/                 00 项目地图 + 01~06 分类 + 99 归档
-tools/                39 个测试 / 5 项检查 / 3 个模拟 / run_all.py 单入口
+tools/                45 个测试 / 7 项检查 / 3 个模拟 / legacy-manifest 加载清单 / run_all.py 单入口
 mobile/               移动端构建（build.py / sync_apk.py / PWA）
 desktop/              Electron 桌面壳
 _archive/             旧文档、历史截图、临时文件（只归档不删除）

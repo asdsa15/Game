@@ -65,6 +65,7 @@
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
       transition-duration:.001ms!important;scroll-behavior:auto!important}
     .opt:hover,.dockbtn:hover{transform:none}
+    .fx{display:none!important}
   }
 
   /* ============ 顶栏 ============ */
@@ -507,6 +508,47 @@
   .sceneart--combat{height:120px;margin-bottom:0;grid-column:1/-1;border-radius:8px 8px 0 0}
   .sceneart--combat::after{background:linear-gradient(to bottom,transparent 50%,rgba(31,27,22,.28) 100%)}
   .sceneart--create{height:220px}
+  /* 方形插画完整展示，不沿用横幅 object-fit:cover 的裁切。 */
+  .sceneart--portrait{height:240px;max-width:280px;margin:0 auto 12px}
+  .sceneart--artifact{height:190px;max-width:210px;margin:0 auto 12px}
+  .sceneart--portrait img,.sceneart--artifact img{object-fit:contain;object-position:center}
+  .sceneart--portrait::after,.sceneart--artifact::after{background:linear-gradient(to bottom,transparent 70%,rgba(239,232,216,.45))}
+  .natal-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:10px 0}
+  .natal-gallery .sceneart--portrait{height:112px;margin-bottom:4px}
+  .natal-card,.artifact-card{min-width:0;text-align:center;border:1px solid var(--edge);border-radius:7px;
+    padding:5px;background:rgba(255,254,251,.65)}
+  .natal-card .small,.artifact-card .small{font-size:12px;line-height:1.4}
+  .artifact-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0}
+  .artifact-gallery .sceneart--artifact{height:126px;margin-bottom:4px}
+
+  /* 四类轻动效原型：单次 0.9s，结算先行、展示后置。
+     容器不拦操作；只有「跳过」按钮接收点击，1.2s 兜底自动移除。 */
+  .fx{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;padding:20px}
+  .fx__card{position:relative;min-width:210px;max-width:min(360px,88vw);padding:18px 28px;
+    text-align:center;background:rgba(250,246,238,.96);border:1.5px solid var(--gold);border-radius:8px;
+    box-shadow:0 12px 36px rgba(31,27,22,.22);animation:fx-rise .9s ease-out both}
+  .fx__text{font-size:17px;font-weight:700;letter-spacing:2px;color:var(--strong)}
+  .fx__art .sceneart{height:150px;margin:0 auto 8px;background:transparent;animation:none}
+  .fx__skip{position:absolute;right:5px;top:3px;border:0;background:none;color:var(--muted);
+    font:inherit;font-size:11px;padding:3px 6px;cursor:pointer;pointer-events:auto}
+  .fx--natal .fx__card{animation-name:fx-natal}
+  .fx--break .fx__card{animation-name:fx-break}
+  .fx--combo .fx__card{animation-name:fx-combo;border-color:#B8410F}
+  .fx--combo .fx__text{color:#B8410F}
+  .fx--result .fx__card{animation-name:fx-result}
+  .fx--fail .fx__card{border-color:var(--cinnabar)}
+  .fx--fail .fx__text{color:var(--cinnabar)}
+  @keyframes fx-rise{0%{opacity:0;transform:translateY(10px)}18%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+  @keyframes fx-natal{0%{opacity:0;transform:scale(.9);box-shadow:0 0 0 0 rgba(184,145,47,.4)}
+    22%,72%{opacity:1;transform:scale(1);box-shadow:0 0 0 9px rgba(184,145,47,.08)}100%{opacity:0;transform:scale(1.03)}}
+  @keyframes fx-break{0%{opacity:0;transform:scaleX(.8);filter:blur(3px)}20%,75%{opacity:1;transform:scaleX(1);filter:none}100%{opacity:0;transform:scaleX(1.04)}}
+  @keyframes fx-combo{0%{opacity:0;transform:translateX(-28px) skewX(-5deg)}20%,76%{opacity:1;transform:none}100%{opacity:0;transform:translateX(22px)}}
+  @keyframes fx-result{0%{opacity:0;transform:translateY(16px)}24%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+  @media(max-width:600px){
+    .sceneart--portrait{height:190px}.sceneart--artifact{height:160px}
+    .fx__card{padding:14px 22px}.fx__text{font-size:15px}
+  }
   /* 临终 / 结局整页衬底：0.25 不透明 + 去饱和，不抢文字 */
   .sceneart--backdrop{position:absolute;inset:0;margin:0;border-radius:0;height:auto;opacity:.25;
     filter:saturate(.45);animation:none;z-index:0}
@@ -787,7 +829,7 @@
   .poem{text-align:center;font-size:16px;line-height:2.1;color:#3F3A34;
     letter-spacing:.10em;padding:14px 6px 6px;font-family:"Songti SC","STSong",serif}
   .poemnote{text-align:center;font-size:12px;color:#6E6759;letter-spacing:2px;margin-top:2px}
-  @media(max-width:560px){.poem{font-size:15px;line-height:2}} 
+  @media(max-width:560px){.poem{font-size:15px;line-height:2}}
   .gainlist{list-style:none;padding:0;margin:4px 0}
   .gainlist li{display:flex;gap:8px;align-items:baseline;padding:5px 0;
     border-bottom:1px dashed rgba(140,133,120,.22);font-size:13px;color:#3F3A34}

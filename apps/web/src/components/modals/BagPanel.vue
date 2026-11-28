@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
+import { CORE_ARTIFACT_IDS, CORE_ARTIFACT_SCENES } from '../../scene-assets';
+import SceneImage from '../SceneImage.vue';
 import { buildArtsModel, buildBagModel, type BagItemModel } from '../modal-model';
 import { runModalAction } from './useModalActions';
 
@@ -29,6 +32,40 @@ const categoryNames: Record<BagItemModel['category'], string> = {
   talisman: '符箓',
 };
 const slotNames: Record<string, string> = { atk: '兵刃', body: '护身', move: '行装' };
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const coreArtifacts = computed(() => {
+  const owned = new Set(
+    Array.isArray(legacy.value.arts)
+      ? legacy.value.arts.filter((id): id is string => typeof id === 'string')
+      : [],
+  );
+  const equipped = new Set(
+    Object.values(record(legacy.value.equipped)).flatMap((value) => {
+      const id = typeof value === 'string' ? value : record(value).id;
+      return typeof id === 'string' ? [id] : [];
+    }),
+  );
+  const rows = Array.isArray(CONTENT.SHOP) ? CONTENT.SHOP.map(record) : [];
+  return CORE_ARTIFACT_IDS.flatMap((id) => {
+    if (!owned.has(id)) return [];
+    const row = rows.find((item) => item.id === id) ?? {};
+    const description = [row.eff, row.desc].find(
+      (value): value is string => typeof value === 'string' && value.length > 0,
+    );
+    return [
+      {
+        id,
+        sceneKey: CORE_ARTIFACT_SCENES[id],
+        name: typeof row.name === 'string' ? row.name : id,
+        description: description ?? '核心法宝',
+        equipped: equipped.has(id),
+      },
+    ];
+  });
+});
 
 function run(action: Parameters<typeof runModalAction>[0]): void {
   runModalAction(action);
@@ -69,9 +106,39 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           </div>
           <p v-if="item.description" class="modal-description">{{ item.description }}</p>
           <p v-else class="modal-description muted">暂无说明</p>
+          <button
+            v-if="item.category === 'talisman' && ['jinchuan', 'hanhuo'].includes(item.id)"
+            type="button"
+            class="ap-button ghost"
+            :disabled="!canAct"
+            @click="game.dispatch('world-action', { name: 'do_useart', args: [item.id] })"
+          >
+            使用
+          </button>
         </article>
       </div>
       <p v-else class="modal-empty">行囊中暂无此类物品。</p>
+    </section>
+
+    <section v-if="coreArtifacts.length" class="modal-section">
+      <div class="modal-section-head">
+        <h3>核心法宝</h3>
+        <span class="muted">已得 {{ coreArtifacts.length }} / 3</span>
+      </div>
+      <div class="modal-card-grid">
+        <article v-for="item in coreArtifacts" :key="item.id" class="modal-card artifact-card">
+          <SceneImage :asset-key="item.sceneKey" class="artifact-card__image" />
+          <div class="artifact-card__copy">
+            <div class="modal-card-title">
+              <b>{{ item.name }}</b>
+              <span class="modal-tag" :class="{ 'tag-active': item.equipped }">
+                {{ item.equipped ? '已装' : '藏于行囊' }}
+              </span>
+            </div>
+            <p class="modal-description">{{ item.description }}</p>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section class="modal-section">
@@ -156,3 +223,26 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
     </section>
   </section>
 </template>
+
+<style scoped>
+.artifact-card {
+  display: grid;
+  grid-template-columns: minmax(84px, 116px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.artifact-card__image {
+  width: 100%;
+}
+.artifact-card__copy {
+  min-width: 0;
+}
+@media (max-width: 680px) {
+  .artifact-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .artifact-card__image {
+    max-width: 180px;
+  }
+}
+</style>

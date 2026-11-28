@@ -32,6 +32,7 @@ export interface OpenedDb {
   driver: 'pglite' | 'postgres';
   location: string;
   close: () => Promise<void>;
+  backup?: () => Promise<Uint8Array>;
 }
 
 /** 建表放在启动里：本地项目，不该让用户先跑一条 db:init 才能用 */
@@ -50,6 +51,10 @@ export async function openPglite(dir: string): Promise<OpenedDb> {
     location: memory ? ':memory:' : dir,
     close: async () => {
       await pg.close();
+    },
+    backup: async () => {
+      const blob = await pg.dumpDataDir('gzip');
+      return new Uint8Array(await blob.arrayBuffer());
     },
   };
 }

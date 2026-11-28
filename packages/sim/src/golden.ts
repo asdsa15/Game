@@ -266,7 +266,11 @@ export function runNewFixture(fixture: LegacyFixture, reference?: GoldenRun): Go
         state = { ...state, meta: { ...state.meta, rngState: frameRng } };
       }
     }
-    const result = apply(state, mapped.command, mapped.args, { content: CONTENT, now: () => 0 });
+    const result = apply(state, mapped.command, mapped.args, {
+      content: CONTENT,
+      now: () => 0,
+      isolateWorld: fixture.isolateWorld !== false,
+    });
     state = result.state;
     for (const event of result.events) {
       if (event.type === 'log') logs.unshift(event.text);

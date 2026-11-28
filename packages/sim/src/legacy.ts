@@ -5,6 +5,35 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
+interface LegacyManifestItem {
+  file: string;
+  role?: string;
+}
+interface LegacyManifest {
+  core: LegacyManifestItem[];
+  extensions: LegacyManifestItem[];
+  profiles: Record<string, string[]>;
+  profileExclusions?: Record<string, string[]>;
+}
+const legacyManifest = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'tools', 'legacy-manifest.json'), 'utf8'),
+) as LegacyManifest;
+
+function manifestFiles(profile: string): string[] {
+  const tokens = legacyManifest.profiles[profile];
+  if (!tokens) throw new Error(`未知旧脚本加载 profile：${profile}`);
+  const roles = Object.fromEntries(legacyManifest.core.map((item) => [item.role, item.file]));
+  const files: string[] = [];
+  for (const token of tokens) {
+    if (token === 'core') files.push(...legacyManifest.core.map((item) => item.file));
+    else if (token === 'extensions')
+      files.push(...legacyManifest.extensions.map((item) => item.file));
+    else files.push(roles[token] || token);
+  }
+  const excluded = legacyManifest.profileExclusions?.[profile] || [];
+  return files.filter((file) => !excluded.includes(file));
+}
+
 export interface LegacyCommand {
   cmd: string;
   args?: unknown[];
@@ -236,20 +265,7 @@ export function createLegacySession(
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
 
-  const files = [
-    'wxcs3-data.js',
-    'wxcs3-rules.js',
-    'wxcs3-game.js',
-    ...fs
-      .readdirSync(ROOT)
-      // 时限事件属于 P2c 世界域；P2a 黄金样本明确隔离该类月结钩子。
-      .filter(
-        (file) =>
-          /^wxcs3-ext-.*\.js$/.test(file) &&
-          (options.isolateWorld === false || file !== 'wxcs3-ext-93-timed.js'),
-      )
-      .sort(),
-  ];
+  const files = manifestFiles(options.isolateWorld === false ? 'world' : 'sim');
   let rngState = 0;
   for (const file of files) {
     if (file === 'wxcs3-game.js') {

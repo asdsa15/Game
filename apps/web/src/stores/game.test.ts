@@ -8,7 +8,7 @@ vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api')>();
   return {
     ...actual,
-    api: { ...actual.api, getSave: vi.fn(), putSave: vi.fn() },
+    api: { ...actual.api, getSave: vi.fn(), putSave: vi.fn(), trackEvent: vi.fn() },
   };
 });
 

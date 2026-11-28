@@ -1,6 +1,7 @@
 
 const fs=require('fs'),path=require('path'),vm=require('vm');
-const ROOT=path.join(__dirname,'..');
+const ROOT = path.join(__dirname, '..');
+const { legacyFiles } = require('./legacy-loader');
 function makeEl(id){return{id,innerHTML:'',textContent:'',value:'',className:'',checked:false,style:{},dataset:{},children:[],parentNode:null,
 classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},removeEventListener(){},appendChild(c){this.children.push(c)},
 removeChild(){},setAttribute(){},getAttribute(){return null},querySelector(){return makeEl('q')},querySelectorAll(){return[]},
@@ -15,8 +16,7 @@ navigator:{userAgent:'node'},location:{href:'http://localhost/'},alert(){},confi
 const ctx={window,document,localStorage,console,Math,Object,Array,JSON,String,Number,Date,parseInt,parseFloat,isNaN,
 setTimeout:window.setTimeout,clearTimeout:window.clearTimeout,URL:window.URL,Blob:function(){},FileReader:function(){},requestAnimationFrame(){return 0}};
 ctx.globalThis=ctx;vm.createContext(ctx);
-const FILES=['wxcs3-data.js','wxcs3-rules.js','wxcs3-game.js'];
-fs.readdirSync(ROOT).filter(f=>/^wxcs3-ext-.*\.js$/.test(f)).sort().forEach(f=>FILES.push(f));
+const FILES=legacyFiles('world');
 FILES.forEach(f=>vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f}));
 const G=window.WXCS3,D=G.D,EXT=window.WXCS3_EXT;let S=G.S;
 let pass=0,fail=0;

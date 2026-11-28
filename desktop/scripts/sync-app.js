@@ -13,6 +13,9 @@ const ROOT = path.dirname(__dirname);                 // desktop/
 const SRC = path.join(ROOT, '..', 'mobile', 'dist');  // mobile/dist/
 const DST = path.join(ROOT, 'app');
 const PROJECT = path.join(ROOT, '..');
+const legacyManifest = JSON.parse(
+  fs.readFileSync(path.join(PROJECT, 'tools', 'legacy-manifest.json'), 'utf8'),
+);
 
 const COPY_FILES = ['index.html'];
 const COPY_DIRS = ['icons'];
@@ -22,12 +25,12 @@ const COPY_DIRS = ['icons'];
    于是发出去的包里没有 IO 桥、没有菜单，页面也是旧的 —— 全程无任何提示。
    sync 时比对「dist 的 mtime」与「源码最大 mtime」，产物更旧就中止。 */
 function sourceFiles() {
-  const out = [];
-  for (const name of fs.readdirSync(PROJECT)) {
-    if (/^wxcs3-.*\.js$/.test(name)) out.push(path.join(PROJECT, name));
-  }
-  out.push(path.join(PROJECT, '问道长生v6.html'));
+  const out = legacyManifest.core.concat(legacyManifest.extensions).map(function (item) {
+    return path.join(PROJECT, item.file);
+  });
+  out.push(path.join(PROJECT, legacyManifest.html));
   out.push(path.join(PROJECT, 'mobile', 'mobile.css'));
+  out.push(path.join(PROJECT, 'tools', 'legacy-manifest.json'));
   return out.filter(function (f) { return fs.existsSync(f); });
 }
 
@@ -62,7 +65,8 @@ function assertVersions() {
   const av = pack.match(/--app-version=([0-9.]+)/);
   if (av && av[1] !== pkg.version) problems.push('pack 的 --app-version ' + av[1] + ' ≠ package.json ' + pkg.version);
 
-  const rules = fs.readFileSync(path.join(PROJECT, 'wxcs3-rules.js'), 'utf8');
+  const rulesFile = legacyManifest.core.find(function (item) { return item.role === 'rules'; }).file;
+  const rules = fs.readFileSync(path.join(PROJECT, rulesFile), 'utf8');
   const sv = rules.match(/SAVE_VER\s*=\s*'([^']+)'/);
   const dist = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
   const svHit = new RegExp("SAVE_VER\\s*=\\s*'" + (sv ? sv[1] : '') + "'").test(dist);

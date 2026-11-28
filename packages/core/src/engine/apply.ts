@@ -27,6 +27,8 @@ export interface ApplyOptions {
   now?: () => number;
   /** 是否在出口再做一次 schema 校验。默认开：宁可慢一点，也别让坏状态流出去 */
   validate?: boolean;
+  /** 测试/样本隔离开关；正常游戏与生产重放必须保持默认 false。 */
+  isolateWorld?: boolean;
 }
 
 export interface ApplyResult {
@@ -147,6 +149,7 @@ export function apply<A = undefined>(
       if (event.type === 'log') stamps.push(stampOf(draft, ctx.c));
     },
     now: opts.now ?? systemNow,
+    isolateWorld: opts.isolateWorld,
   };
 
   // 命令在这里跑。抛错就让它抛——调用方拿到的旧快照仍然完好

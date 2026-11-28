@@ -55,6 +55,9 @@ def collect_do_targets(text: str, source: str, out: list):
 
 
 def main() -> int:
+    # Windows PowerShell 默认使用 GBK；检查符号必须能稳定输出。
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     data = io.open(DATA, encoding='utf-8').read()
     game = io.open(GAME, encoding='utf-8').read()
 

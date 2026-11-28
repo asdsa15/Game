@@ -1,17 +1,49 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
-import { buildEncounterModel } from '../modal-model';
+import { transmissionSceneKey } from '../../scene-assets';
+import SceneImage from '../SceneImage.vue';
+import { buildEncounterModel, makeModalWorldAction } from '../modal-model';
 import { runModalAction } from './useModalActions';
 
 const game = useGame();
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildEncounterModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
+const pendingTxId = computed(() => {
+  const value = legacy.value.pendingTx;
+  if (typeof value === 'string') return value;
+  return typeof record(value).id === 'string' ? String(record(value).id) : '';
+});
+const transmission = computed(() => {
+  const rows = Array.isArray(CONTENT.TRANSMISSIONS) ? CONTENT.TRANSMISSIONS : [];
+  return rows.map(record).find((row) => row.id === pendingTxId.value);
+});
+const transmissionScene = computed(() => transmissionSceneKey(pendingTxId.value));
+const transmissionOptions = computed(() => {
+  const id = pendingTxId.value;
+  const raw = Array.isArray(transmission.value?.opts) ? transmission.value.opts : [];
+  return raw.flatMap((value, index) => {
+    const option = record(value);
+    const act = typeof option.act === 'string' ? option.act : '';
+    const [, owner, choice] = act.split(':');
+    if (owner !== id || !choice) return [];
+    const label = typeof option.t === 'string' ? option.t : `回应 ${index + 1}`;
+    const effect = typeof option.eff === 'string' ? option.eff : '回应此缘';
+    const action = makeModalWorldAction('do_tx', [id, choice], label, effect);
+    return action ? [{ id: `${id}:${choice}`, label, effect, action }] : [];
+  });
+});
 const hasContent = computed(
   () =>
     model.value.pending ||
+    !!transmission.value ||
     model.value.vengeance ||
     !!model.value.eventTitle ||
     !!model.value.eventDescription ||
@@ -34,6 +66,28 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
     </div>
 
     <template v-if="hasContent">
+      <section v-if="transmission && transmissionScene" class="modal-section transmission-story">
+        <span class="modal-eyebrow">碑前传道</span>
+        <h3>{{ transmission.name }}</h3>
+        <SceneImage :asset-key="transmissionScene" eager class="transmission-art" />
+        <p v-if="transmission.poem" class="encounter-poem">{{ transmission.poem }}</p>
+        <p class="encounter-text">{{ transmission.verse }}</p>
+        <p v-if="transmission.hint" class="muted">{{ transmission.hint }}</p>
+        <div v-if="transmissionOptions.length" class="modal-action-list">
+          <button
+            v-for="option in transmissionOptions"
+            :key="option.id"
+            type="button"
+            class="modal-choice"
+            :disabled="!canAct || !!option.action.disabledReason"
+            @click="run(option.action)"
+          >
+            <b>{{ option.label }}</b>
+            <span>{{ option.effect }}</span>
+          </button>
+        </div>
+      </section>
+
       <section v-if="model.pending" class="modal-section encounter-story">
         <span class="modal-eyebrow">奇遇</span>
         <h3>{{ model.title }}</h3>
@@ -95,3 +149,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
     <p v-else class="modal-empty">此刻风平浪静，没有待处理的奇遇或事件。</p>
   </section>
 </template>
+
+<style scoped>
+.transmission-art {
+  margin: 10px 0 14px;
+}
+</style>

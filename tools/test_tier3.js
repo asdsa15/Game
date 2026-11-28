@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { legacyFiles } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -50,9 +51,7 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 
-const FILES = ['wxcs3-data.js', 'wxcs3-rules.js', 'wxcs3-game.js'];
-fs.readdirSync(ROOT).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); })
-  .sort().forEach(function (f) { FILES.push(f); });
+const FILES = legacyFiles('world');
 FILES.forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 });

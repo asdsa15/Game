@@ -18,8 +18,8 @@ export const SaveV2Schema = z.object({
   contentVersion: z.string().min(1).max(64),
   savedAt: z.number().int().nonnegative(),
   seed: z.string().min(1).max(128),
-  state: z.record(z.unknown()),
-  meta: z.record(z.unknown()).optional(),
+  state: z.record(z.string(), z.unknown()),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type SaveV2 = z.infer<typeof SaveV2Schema>;
@@ -29,7 +29,7 @@ const LegacyEnvelope = z.object({
   format: z.literal('wxcs3-save'),
   version: z.union([z.string(), z.number()]),
   savedAt: z.number().optional(),
-  state: z.record(z.unknown()),
+  state: z.record(z.string(), z.unknown()),
 });
 
 interface MigrateResult {

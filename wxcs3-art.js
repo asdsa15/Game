@@ -26,7 +26,16 @@
     'zhou_qingyue', 'zhou_nanyue', 'zhou_xisha', 'zhou_beiyuan', 'zhou_zhongzhou',
     'map',
     'end_sit', 'end_fall', 'end_daohua', 'end_reinc', 'end_guowei', 'end_zhenjun',
-    'end_daotai', 'end_ascend', 'end_xiaoyao', 'end_xianzun', 'end_modao', 'end_shizun'
+    'end_daotai', 'end_ascend', 'end_xiaoyao', 'end_xianzun', 'end_modao', 'end_shizun',
+    // 仪式插画（19）：仙道六境 / 神道八柱 / 五类天劫，仍走 ART_DATA/scenes 通道
+    'break_0', 'break_1', 'break_2', 'break_3', 'break_4', 'break_5',
+    'pillar_0', 'pillar_1', 'pillar_2', 'pillar_3',
+    'pillar_4', 'pillar_5', 'pillar_6', 'pillar_7',
+    'trib_lei', 'trib_shui', 'trib_huo', 'trib_feng', 'trib_gu',
+    // 本命五器形（768×768）/ 五类传法横幅（1320×570）/ 三件核心法宝（640×640）
+    'natal_sword', 'natal_seal', 'natal_mirror', 'natal_bell', 'natal_banner',
+    'tx_di', 'tx_di2', 'tx_tian', 'tx_tian2', 'tx_xian',
+    'artifact_jiuzhuan', 'artifact_taiyin', 'artifact_wanling'
   ];
 
   function has(key) {

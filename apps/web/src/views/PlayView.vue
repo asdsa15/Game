@@ -2,14 +2,23 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api';
-import { CONTENT } from '@wendao/content';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
 import { toLegacyView } from '@wendao/core';
 import { endingName } from '../endings';
 import CombatView from './CombatView.vue';
 import GamePanels from '../components/GamePanels.vue';
 import AdvancedPanels from '../components/AdvancedPanels.vue';
+import BuildPanel from '../components/BuildPanel.vue';
+import TimedPanel from '../components/TimedPanel.vue';
+import RelationsPanel from '../components/RelationsPanel.vue';
+import CompanionPanel from '../components/CompanionPanel.vue';
+import RuinPanel from '../components/RuinPanel.vue';
+import AuctionPanel from '../components/AuctionPanel.vue';
+import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
+import GameMotionLayer from '../components/GameMotionLayer.vue';
+import { useGameMotion } from '../useGameMotion';
 import { useGame, type GameCommand } from '../stores/game';
 import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
@@ -37,10 +46,22 @@ const round = (value: unknown): string => Math.round(num(value)).toLocaleString(
 const game = useGame();
 const modals = useModals();
 const session = useSession();
+const { cue: motionCue, dismiss: dismissMotion } = useGameMotion();
 const router = useRouter();
-const tab = ref<'actions' | 'craft' | 'advanced' | 'chronicle' | 'ledger' | 'foundation'>(
-  'actions',
-);
+const tab = ref<
+  | 'actions'
+  | 'craft'
+  | 'build'
+  | 'timed'
+  | 'relations'
+  | 'companions'
+  | 'ruin'
+  | 'auction'
+  | 'advanced'
+  | 'chronicle'
+  | 'ledger'
+  | 'foundation'
+>('actions');
 const logFilter = ref<LogCategory | 'all'>('all');
 const years = ref(1);
 const submitting = ref(false);
@@ -267,6 +288,7 @@ async function submitEnding(): Promise<void> {
       realm: cultivate.value?.xRealm ?? 0,
       age: cultivate.value?.age ?? 0,
       commands: game.commands as GameCommand[],
+      contentVersion: game.state.meta.contentVersion,
     };
     const result = await api.submitRun(payload);
     submitted.value = true;
@@ -407,6 +429,12 @@ onMounted(() => {
               v-for="item in [
                 ['actions', '行事'],
                 ['craft', '百工'],
+                ['build', '构筑'],
+                ['timed', '时限'],
+                ['relations', '人事'],
+                ['companions', '伴生'],
+                ['ruin', '遗迹'],
+                ['auction', '拍卖'],
                 ['advanced', '仙途'],
                 ['chronicle', '纪事'],
                 ['ledger', '账目'],
@@ -505,6 +533,24 @@ onMounted(() => {
                 </button>
               </div>
               <div class="section-title world-title">
+                <h2>外出</h2>
+                <span class="hint">山野历练与坊市打探</span>
+              </div>
+              <div class="action-grid">
+                <button
+                  class="action-card"
+                  @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
+                >
+                  <b>山野历练</b><span>占一旬 · 可能遇敌</span>
+                </button>
+                <button
+                  class="action-card"
+                  @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
+                >
+                  <b>坊市打探</b><span>占一旬 · 听闻世情</span>
+                </button>
+              </div>
+              <div class="section-title world-title">
                 <h2>尘世</h2>
                 <span class="hint">world-action</span>
               </div>
@@ -519,6 +565,13 @@ onMounted(() => {
                   @click="game.dispatch('world-action', { name: 'do_meetnp' })"
                 >
                   <b>外出访友</b><span>结识有缘之人</span>
+                </button>
+                <button
+                  v-if="legacy.cultivation !== 'xian'"
+                  class="action-card"
+                  @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
+                >
+                  <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
                 </button>
               </div>
               <div class="section-title world-title">
@@ -546,6 +599,30 @@ onMounted(() => {
 
             <section v-else-if="tab === 'craft'" class="tab-page">
               <GamePanels />
+            </section>
+
+            <section v-else-if="tab === 'build'" class="tab-page">
+              <BuildPanel />
+            </section>
+
+            <section v-else-if="tab === 'timed'" class="tab-page">
+              <TimedPanel />
+            </section>
+
+            <section v-else-if="tab === 'relations'" class="tab-page">
+              <RelationsPanel />
+            </section>
+
+            <section v-else-if="tab === 'companions'" class="tab-page">
+              <CompanionPanel />
+            </section>
+
+            <section v-else-if="tab === 'ruin'" class="tab-page">
+              <RuinPanel />
+            </section>
+
+            <section v-else-if="tab === 'auction'" class="tab-page">
+              <AuctionPanel />
             </section>
 
             <section v-else-if="tab === 'advanced'" class="tab-page">
@@ -747,10 +824,25 @@ onMounted(() => {
                 <b>{{ Math.round(num(promptPayload('tribulation').rate) * 100) }}%</b>。
               </p>
               <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
+              <p class="note">克法：{{ record(promptPayload('tribulation').counter).text }}</p>
+              <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
+                缺口：{{ record(promptPayload('tribulation').counter).gap }}
+              </p>
               <button class="btn" @click="game.dispatch('confirm-tribulation')">
                 直面天劫
               </button></template
             >
+            <template
+              v-else-if="
+                game.prompt.promptId === 'fate-choice' ||
+                game.prompt.promptId === 'after-break:fate'
+              "
+            >
+              <FateChoicePanel />
+            </template>
+            <template v-else-if="game.prompt.promptId === 'after-break:forge'">
+              <CompanionPanel />
+            </template>
             <template v-else-if="game.prompt.promptId === 'heart-demon'"
               ><p>心魔问：这一路，你可曾无悔？</p>
               <div class="prompt-actions">
@@ -807,6 +899,7 @@ onMounted(() => {
       </div>
     </template>
     <ModalHost />
+    <GameMotionLayer :cue="motionCue" @finished="dismissMotion" />
   </div>
 </template>
 

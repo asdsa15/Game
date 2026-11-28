@@ -3,7 +3,12 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { extname } from 'node:path';
 import { ZodError } from 'zod';
+import * as Sentry from '@sentry/node';
 import { HttpError } from './lib/errors.ts';
 import type { Deps } from './routes/_shared.ts';
 import { registerHealthRoutes } from './routes/health.ts';
@@ -12,6 +17,7 @@ import { registerSaveRoutes } from './routes/saves.ts';
 import { registerRunRoutes } from './routes/runs.ts';
 import { registerLeaderboardRoutes } from './routes/leaderboard.ts';
 import { registerContentRoutes } from './routes/content.ts';
+import { registerAnalyticsRoutes } from './routes/analytics.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
@@ -29,13 +35,19 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   await app.register(cors, {
     origin: deps.config.corsOrigins,
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'If-Match'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'If-Match', 'X-Wendao-Client'],
     exposedHeaders: ['ETag'],
   });
   await app.register(cookie);
   // 默认不限流，登录类路由在各自 config 里单独设
   await app.register(rateLimit, { global: false });
+  if (deps.config.nodeEnv === 'production') {
+    const webRoot = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+    if (existsSync(webRoot)) {
+      await app.register(fastifyStatic, { root: webRoot, index: ['index.html'] });
+    }
+  }
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) {
@@ -64,12 +76,22 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
       });
     }
     req.log.error({ err }, 'unhandled error');
+    if (deps.config.sentryDsn) Sentry.captureException(err);
     return reply
       .code(500)
       .send({ error: { code: 'INTERNAL', message: '服务器开小差了，请稍后再试' } });
   });
 
   app.setNotFoundHandler((req, reply) => {
+    if (
+      deps.config.nodeEnv === 'production' &&
+      existsSync(fileURLToPath(new URL('../../web/dist/index.html', import.meta.url))) &&
+      req.method === 'GET' &&
+      String(req.headers.accept ?? '').includes('text/html') &&
+      !extname(req.url)
+    ) {
+      return reply.sendFile('index.html');
+    }
     reply
       .code(404)
       .send({ error: { code: 'NO_ROUTE', message: `没有这个接口：${req.method} ${req.url}` } });
@@ -81,6 +103,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   registerRunRoutes(app, deps);
   registerLeaderboardRoutes(app, deps);
   registerContentRoutes(app, deps);
+  registerAnalyticsRoutes(app, deps);
   registerAdminRoutes(app, deps);
 
   return app;

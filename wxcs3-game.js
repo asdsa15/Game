@@ -31,47 +31,28 @@
   const tallyInit = RULES.tallyInit, placeBaseLingqi = RULES.placeBaseLingqi;
   const goalRewardText = RULES.goalRewardText;
 
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  /* v8.1 P0 M4：clamp 会原样放行 NaN（Math.min(NaN, x) → NaN）。
-     御兽/师徒这批字段是后加的，旧档与旧测试里可能是 undefined；
-     一旦 NaN 写进状态，后续每条公式都会静默变成 NaN，且不会抛错。
-     凡是从存档读出来的数值，一律先过 numOr。 */
-  const numOr = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
-  const clampNum = (v, a, b, d) => clamp(numOr(v, d === undefined ? a : d), a, b);
+  const clamp = RULES.clamp;
+  const numOr = RULES.numOr;
+  const clampNum = RULES.clampNum;
+  const esc = RULES.esc;
+  const stripTags = RULES.stripTags;
   /* 版本号只在规则层定义一次，这里引用。
      旧代码把 '6.2' 硬编码在 envelope、checkSaveVersion、导出文件名、帮助面板四处；
      v9.0 把 envelope/checkSaveVersion 搬进 rules.js 时没把常量一起搬过去，
      造成「存档全端失败」。现在唯一权威来源是 RULES.SAVE_VER。 */
   const VER = RULES.SAVE_VER;
 
-  const rnd = (n) => Math.floor(rng() * n) + 1;
-  const rnd100 = () => rnd(100);
-  const pick = (a) => a[Math.floor(rng() * a.length)];
   /* v9.0 M0：统一可复现随机数。
-     背景：全项目 61 处裸 Math.random，天劫、拍卖、NPC 来访、遗迹都不可复现，
-     出了问题只能靠猜。这里换成一层可注入的 rng()：
-       · 不注入时 rng = Math.random，普通玩家体验一字不变；
-       · 注入 seed 后走 mulberry32，同一存档同一序列必定复现。
-     只换「随机源」，所有概率公式、判定顺序一律不动——
-     这样 M0 不会改变任何数值平衡，只是让随机变得可对账。 */
-  let _rngSeed = null;      // null = 未注入，走系统随机
-  let _rngState = 0;
-  let _rngImpl = null;      // 当前 PRNG 实例
-  function rng() { return _rngImpl ? _rngImpl() : Math.random(); }
-  /* 注入/清除种子。seed 变化后序列从头开始，便于「同一测试存档复现」。 */
-  function setSeed(seed) {
-    if (seed === null || seed === undefined) { _rngSeed = null; _rngImpl = null; _rngState = 0; return null; }
-    const n = (typeof seed === 'number' && isFinite(seed)) ? (seed | 0) : RULES.hashStr(String(seed));
-    _rngSeed = n; _rngState = n; _rngImpl = RULES.mulberry32(n);
-    return n;
-  }
-  function currentSeed() { return _rngSeed; }
-  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function pickN(arr, n) {
-    const c = arr.slice(), out = [];
-    while (out.length < n && c.length) out.push(c.splice(Math.floor(rng() * c.length), 1)[0]);
-    return out;
-  }
+     随机源状态管理已抽到 rules 层；这里只保留游戏侧别名，
+     确保既有 WXCS3.setSeed/getSeed/rng 入口和调用点不变。 */
+  const random = RULES.createRng();
+  const rng = random.rng;
+  const setSeed = random.setSeed;
+  const currentSeed = random.currentSeed;
+  const rnd = random.rnd;
+  const rnd100 = random.rnd100;
+  const pick = random.pick;
+  const pickN = random.pickN;
 
   /* ============ 状态 ============ */
   let S = null;
@@ -781,33 +762,9 @@
      342 个 logLine 调用点不可能逐个改类别；改多了回归风险比收益大。
      三层并行：热点显式传第三参数 → guessCat 关键词兜底 → 都没有就进 misc。
      guessCat 只做「大致归堆」，不追求判对每一条：纪事是给人扫的，不是给人查的。 */
-  const LOG_CATS = D.LOG_CATS || [];
-  const LOG_CAT_RULES = [
-    /* 顺序即优先级：具体（四艺产物）先于笼统（打斗）。
-       「阵盘」「符箓」在两头都出现，归四艺更合适——它们是做出来的东西。 */
-    { id: 'craft', re: /一炉|成丹|炸炉|丹成|炼丹|制符|画符|画阵|布阵|阵盘|品相|配方|材料|采到|采集|技艺|淬体|开炉|残料/ },
-    { id: 'combat', re: /斩|受创|击中|中招|斗法|迎战|出手|遁走|卸力|破绽|守势|蓄力|定神|气血|伤势|敌手|败走|拦住|剑气|拳|掌|暗算|杀|护住|聚气|架势|虚晃/ },
-    { id: 'trade', re: /灵石|卖出|买入|坊市|价钱|市价|售出|购得|账|收支|兑换|契约|年供|抽成|香火钱|庙市/ },
-    { id: 'npc', re: /好感|来访|相识|拜师|收徒|道侣|人情|恩义|宗门|家族|族人|弟子|前辈|论道|送礼|交情|提亲|同门|师父|传法/ },
-    { id: 'cult', re: /修为|打坐|采气|破境|境界|突破|灵力|功法|参悟|静养|闭关|道基|术法|神通|寿元|灵气|灵根|破柱|升位|香火|信众|道心|心魔/ },
-    { id: 'enc', re: /奇遇|机缘|遗迹|洞天|秘境|拾得|遇见|遇上|撞见|古怪|古卷|残卷|异象|托梦/ },
-    { id: 'story', re: /岁月|流年|春|夏|秋|冬|听说|传言|传闻|世道|天灾|荒年|疫|朝廷|江湖|百姓|村镇|城中|庙宇|香客/ }
-  ];
-  function guessCat(txt, cls) {
-    const s = String(txt || '');
-    /* 红字多半是打斗与灾祸；但「炸炉」这类四艺事故不该算战事，
-       所以先看四艺关键词，再看 danger，最后才是普通关键词。 */
-    if (/炉|成丹|丹成|阵盘|符箓成|一品|品相/.test(s)) return 'craft';
-    if (cls === 'danger') return 'combat';
-    for (let i = 0; i < LOG_CAT_RULES.length; i++) {
-      if (LOG_CAT_RULES[i].re.test(s)) return LOG_CAT_RULES[i].id;
-    }
-    return 'misc';
-  }
-  function catName(id) {
-    const c = LOG_CATS.filter(function (x) { return x.id === id; })[0];
-    return c ? c.name : '杂记';
-  }
+  const LOG_CATS = RULES.LOG_CATS;
+  const guessCat = RULES.guessCat;
+  const catName = RULES.catName;
 
   function logLine(txt, cls, cat) {
     /* v10.8 P0：给每条纪事一个自增序号。
@@ -1463,9 +1420,6 @@
     } else b += '<span class="csi muted">尚无</span>';
     b += '<span class="csa">展开 ›</span></div>';
     return b;
-  }
-  function stripTags(s) {
-    return String(s || '').replace(/<[^>]*>/g, '');
   }
 
   function renderChronCol() {
@@ -2494,7 +2448,7 @@
       Math.round(clamp(rate + c.bonus, 0.05, 0.95) * 100) + '%</b></span></div>';
     b += '<div class="hint">若不渡：气血去一成，修为退三成，三旬内不得复破。</div>';
     b += '<ul class="opts">' + optRow('A', '渡劫', { name: '风险', cls: 'risk' }, '该来者终须来', false, 'do;tribGo') + '</ul>';
-    openModal('天劫 · ' + t.name, b, true);
+    openModal('天劫 · ' + t.name, b, true, tribArtKey(t.id));
   }
 
   /* ---------- 体质读数（v8.1 P0 M2） ----------
@@ -3025,8 +2979,24 @@
   /* ---------- 水墨插画层（纯渲染，逻辑零改动） ----------
      键优先级与 scene() 的特殊场景链完全对齐——图文永远匹配。
      WXCS3_ART 缺失（Node 测试桩只装 data+game 两文件）时静默回退纯文字。 */
+  /* 仪式图只在大境界成功时使用；小阶不写 breakPop，也不会误取大境图。
+     越界/未知键回退通用 break，兼容尚未生成专属图的构建。 */
+  function ritualArtKey(group, index) {
+    let valid = false;
+    if (group === 'break') valid = D.XIAN_REALMS.some(function (r) { return r.idx === index; });
+    else if (group === 'pillar') valid = D.PILLARS.some(function (p) { return p.idx === index; });
+    const key = valid ? group + '_' + index : 'break';
+    const A = (typeof WXCS3_ART !== 'undefined') ? WXCS3_ART : null;
+    return A && typeof A.has === 'function' && !A.has(key) ? 'break' : key;
+  }
+  function tribArtKey(id) {
+    const valid = D.TRIBULATION.some(function (t) { return t.id === id; });
+    const key = valid ? 'trib_' + id : 'break';
+    const A = (typeof WXCS3_ART !== 'undefined') ? WXCS3_ART : null;
+    return A && typeof A.has === 'function' && !A.has(key) ? 'break' : key;
+  }
   function sceneArtKey() {
-    if (S.justBroke) return 'break';
+    if (S.justBroke) return ritualArtKey('break', S.xRealm || 0);
     if (hpRatio() < 0.33) return 'hurt';
     if (S.justClosed) return 'closed';
     if (S.visitorIncoming) return 'visitor';
@@ -3043,10 +3013,62 @@
   function renderSceneArt(key, variant) {
     const A = (typeof WXCS3_ART !== 'undefined') ? WXCS3_ART : null;
     if (!A || !A.has(key)) return '';
-    return '<div class="sceneart sceneart--' + (variant || 'banner') +
+    /* 方形本命/法宝不按横幅裁切；不传 variant 时按键名推断。
+       白名单同时挡住把任意字符串拼进 class 的旧调用。 */
+    const variants = ['banner', 'combat', 'create', 'backdrop', 'portrait', 'artifact'];
+    const kind = variant || (/^(natal_)/.test(key) ? 'portrait' :
+      (/^(artifact_)/.test(key) ? 'artifact' : 'banner'));
+    if (variants.indexOf(kind) < 0) kind = 'banner';
+    return '<div class="sceneart sceneart--' + kind +
       ' sceneart--' + artSeasonCls() + '">' +
       '<img src="' + esc(A.src(key)) + '" alt="" onerror="this.parentNode.style.display=\'none\'">' +
       '</div>';
+  }
+
+  /* 器形/事件/商品 ID 与插画键的显式映射，避免把 taiyinBao、wanlingfan
+     错接成不存在的图片。非核心法宝返回 null，保持纯文字回退。 */
+  function artifactArtKey(id) {
+    const key = ({ jiuzhuan: 'artifact_jiuzhuan', taiyinBao: 'artifact_taiyin', wanlingfan: 'artifact_wanling' })[id];
+    const A = (typeof WXCS3_ART !== 'undefined') ? WXCS3_ART : null;
+    return key && A && typeof A.has === 'function' && A.has(key) ? key : null;
+  }
+
+  /* ---------- 轻动效反馈（纯 CSS，单次 0.9 秒） ----------
+     所有结果先结算、后展示；固定层不接管指针，跳过按钮可立即移除。
+     不解析日志文本，不等待动画，不影响战斗/破境/存档流程。 */
+  let fxNode = null, fxTimer = 0;
+  function showFx(kind, text, art, tone) {
+    if (typeof document === 'undefined' || !document.body || !document.createElement) return;
+    const kinds = ['natal', 'break', 'combo', 'result'];
+    if (kinds.indexOf(kind) < 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (reduced && reduced.matches) return;
+    }
+    if (fxTimer) { clearTimeout(fxTimer); fxTimer = 0; }
+    if (fxNode && fxNode.parentNode) fxNode.parentNode.removeChild(fxNode);
+    const node = document.createElement('div');
+    node.className = 'fx fx--' + kind + (tone === 'fail' ? ' fx--fail' : '');
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+    let html = '<div class="fx__card">';
+    if (art) html += '<div class="fx__art">' + renderSceneArt(art,
+      kind === 'natal' ? 'portrait' : (kind === 'break' ? 'banner' : 'artifact')) + '</div>';
+    html += '<div class="fx__text">' + esc(text || '') + '</div>';
+    html += '<button type="button" class="fx__skip" aria-label="跳过动画">跳过</button></div>';
+    node.innerHTML = html;
+    const remove = function () {
+      if (fxTimer) { clearTimeout(fxTimer); fxTimer = 0; }
+      if (node.parentNode) node.parentNode.removeChild(node);
+      if (fxNode === node) fxNode = null;
+    };
+    const skip = node.querySelector('.fx__skip');
+    if (skip) skip.onclick = remove;
+    /* 连点/切场时上一帧自动失效，不叠 layer、不阻塞下一动作。 */
+    node.onclick = function (ev) { if (ev && ev.target === node) remove(); };
+    fxNode = node;
+    document.body.appendChild(node);
+    fxTimer = setTimeout(remove, 1200);
   }
   function renderOverArt() {
     const end = resolveEnding();
@@ -3742,6 +3764,7 @@
           title: '破境 · ' + nr.name,
           poem: verse,
           sub: realmName() + '　' + (nr.idx === 2 ? '六轮兵解' : nr.idx === 3 ? '三关俱过' : nr.idx === 4 ? '金性已凝' : '气海翻涌'),
+          art: ritualArtKey('break', nr.idx),
           life: lifeBefore && nr.life ? (nr.life - lifeBefore) : 0
         };
       }
@@ -3789,6 +3812,7 @@
     // 破境的诗必须压在最后弹：advanceMonth 可能开奇遇，先弹会被顶掉
     if (S.breakPop && !modalBusy()) {
       const p = S.breakPop; S.breakPop = null;
+      showFx('break', p.fail ? '破境未成' : '破境成功 · ' + realmName(), p.fail ? null : p.art, p.fail ? 'fail' : 'success');
       if (p.fail) {
         openVersePop(p.title, p.poem, [
           { k: '气血', v: '−' + p.dmg, cls: 'hno' },
@@ -3801,6 +3825,7 @@
         rows.push({ k: '气血灵力', v: '尽复' });
         openVersePop(p.title, p.poem, rows, {
           sub: p.sub,
+          art: p.art,
           tail: (S.afterBreak || []).length ? '还有一件事要办。' : '',
           btn: (S.afterBreak || []).indexOf('xianji') >= 0 ? '六轮兵解' : '继续',
           act: 'do;afterbreak'
@@ -4169,10 +4194,12 @@
       addRenGong(400);
       reciteLiturgy('breakShen');
       S.pendingQuanbing = true;
-      if (!S.lu) { logLine('破柱已成，当受天箓——否则入洞天即为邪魔。', 'danger'); openLuPick(); return; }
-      S.pendingQuanbing = false;
-      if (S.phase === 'play') maybeTransmitNow();   // P0-1
-      openQuanbingPick();
+      /* 先让新柱位图完整显示一帧，再进受箓/权柄；pendingQuanbing 沿用原字段，
+         不在仪式弹窗里写存档，也不阻塞后续回调。 */
+      const art = ritualArtKey('pillar', S.pillar);
+      const body = `<div class="small">破柱功成，晋入 <b>${esc(realmName())}</b>。新庙已正其位，香火自此重续。</div>` +
+        '<div style="margin-top:12px"><button class="btn" data-act="do;pilbreak_done">继续</button></div>';
+      openModal('破柱 · ' + realmName(), body, true, art);
       return;
     }
     if (S.pillar <= 2) {
@@ -4194,6 +4221,14 @@
     S.tribLock = 4;   // 含本次这一旬，玩家实等 3 旬
     logLine('天劫未渡：三旬之内不得再破柱。', 'danger');
     advanceXun(1); maybeEvent(); render();
+  };
+
+  ACT.do_pilbreak_done = () => {
+    closeModal();
+    if (!S.lu) { logLine('破柱已成，当受天箓——否则入洞天即为邪魔。', 'danger'); openLuPick(); return; }
+    S.pendingQuanbing = false;
+    if (S.phase === 'play') maybeTransmitNow();   // P0-1
+    openQuanbingPick();
   };
 
   function openQuanbingPick() {
@@ -5155,7 +5190,17 @@
 
   /* 法器：购买入包 + 佩戴 */
   ACT.openArts = () => {
-    let b = '<div class="small muted">法宝只有佩戴才生效。攻击位加伤、护体位减伤、遁走位加遁速。</div>' + divider();
+    const core = D.ARTIFACT_EXT.filter(function (a) {
+      return (S.arts || []).indexOf(a.id) >= 0 && artifactArtKey(a.id);
+    });
+    let b = '<div class="small muted">法宝只有佩戴才生效。攻击位加伤、护体位减伤、遁走位加遁速。</div>';
+    if (core.length) {
+      b += '<div class="artifact-gallery">' + core.map(function (a) {
+        return '<div class="artifact-card">' + renderSceneArt(artifactArtKey(a.id), 'artifact') +
+          '<div class="small">' + esc(a.name) + '</div></div>';
+      }).join('') + '</div>';
+    }
+    b += divider();
     const own = S.arts || [];
     /* v10.7 P1·战斗口径：一次性之物单列。
        它们没有对应的装备位（slot='once'），旧版混在装备列表里，
@@ -5271,7 +5316,7 @@
       return;
     }
     if (it.cat === 'art') {
-      S.arts.push(it.id);
+      grantArtifact(it.id, '获得');
       logLine('购得「' + it.name + '」，可佩戴。', 'good');
       toast('购得 ' + it.name + ' · 余 ' + fmtNum(S.stones) + ' 石');
       S.gainQueue = S.gainQueue || [];
@@ -6630,8 +6675,7 @@
     if (eff.art) {
       const a = D.ARTIFACT_EXT.find(function (x) { return x.id === eff.art; });
       if (a) {
-        S.arts = S.arts || [];
-        S.arts.push(a.id);
+        grantArtifact(a.id, '获得');
         out.push('得' + a.name);
       } else {
         /* v10.7 阶段三：传音符等已迁入符箓表，事件发放走唯一符箓库存 */
@@ -6723,69 +6767,10 @@
   /* 把局面打包成能导入导出的信封 */
 
   /* 读回来时补齐缺失字段，免得旧档 / 残档把引擎打崩 */
-  /* ---------- v10.7 阶段二：本命独立化迁移 ----------
-     旧档 S.benming = {artId, name, tier, xp, dmg}：本命只是「某件普通法器的认主」，
-     与 S.arts/装备槽绑死。新结构 ver:2 不再引用普通法器，按物映射器形、保留培养。
-     迁移一次性、幂等：二次读档结果完全一致；不删普通物品、不重复发材料。 */
-  const NATAL_ART_FORMS = {
-    jiuzhuan: 'sword', wanyePiu: 'banner', wanlingfan: 'banner',
-    taiyinBao: 'mirror', guixibao: 'bell', qingyezhou: 'mirror'
-  };
-  function natalElKey(S2) {
-    const e = (S2 && S2.rootEls && S2.rootEls[0]) || null;
-    if (e && (D.ELEMENTS[e] || D.MUT_ELEMENTS[e])) return e;
-    return 'metal';
-  }
-  function migrateBenming(b, S2) {
-    if (!b || typeof b !== 'object') return null;
-    const forms = D.NATAL_FORMS || [];
-    const hasForm = function (id) { return forms.some(function (f) { return f.id === id; }); };
-    const out = (b.ver === 2) ? b : {
-      ver: 2,
-      form: NATAL_ART_FORMS[b.artId] || 'sword',
-      el: natalElKey(S2),
-      name: b.name || '',
-      tier: parseInt(b.tier, 10) || 1,
-      xp: Number(b.xp) || 0,
-      dmg: Number(b.dmg) || 0,
-      quality: 'normal',
-      forgedRealm: 2,
-      skillsUsed: 0,
-      legacyArtId: b.artId || null
-    };
-    /* 字段残缺按安全默认值修复（不因为一个坏字段把整件本命丢掉） */
-    out.ver = 2;
-    if (!hasForm(out.form)) out.form = NATAL_ART_FORMS[out.legacyArtId] || 'sword';
-    if (!out.el || !(D.ELEMENTS[out.el] || D.MUT_ELEMENTS[out.el])) out.el = natalElKey(S2);
-    out.name = String(out.name || '');
-    out.tier = clamp(parseInt(out.tier, 10) || 1, 1, 4);
-    out.xp = clamp(Number(out.xp) || 0, 0, 100);
-    out.dmg = Math.max(0, Number(out.dmg) || 0);
-    if (!out.quality) out.quality = 'normal';
-    out.forgedRealm = clamp(parseInt(out.forgedRealm, 10) || 2, 1, 9);
-    out.skillsUsed = Math.max(0, parseInt(out.skillsUsed, 10) || 0);
-    return out;
-  }
-
-  /* v10.7 阶段三·批次D：符箓体系统一迁移。
-     旧档把火云符/传音符/五雷符/祈雨符箓/拘仙敕神符当一次性法器存在 S.arts（数组，可重复）。
-     现在它们是符箓，唯一库存是 S.talismans{id:数量}。迁移按出现次数累加，
-     从 S.arts 移除这些 id（破宝锥 duzuo 保留）。幂等：二次执行 S.arts 已无这些 id，结果不变。
-     品相记录 craftedQ 一并保留（id 不变，无需搬动）。 */
-  const LEGACY_TAL_IDS = ['huoyuyuan', 'jinchuan', 'wuyun', 'hanhuo', 'juxian'];
-  function migrateTalismans(out) {
-    if (!out || !Array.isArray(out.arts)) return;
-    if (!out.talismans || typeof out.talismans !== 'object') out.talismans = {};
-    const keep = [];
-    out.arts.forEach(function (id) {
-      if (LEGACY_TAL_IDS.indexOf(id) >= 0) {
-        out.talismans[id] = (out.talismans[id] || 0) + 1;
-      } else {
-        keep.push(id);
-      }
-    });
-    out.arts = keep;
-  }
+  /* 存档迁移与预检已下沉到规则层；这里只保留兼容别名和存储编排。 */
+  const saveRules = RULES.save;
+  const migrateBenming = saveRules.migrateBenming;
+  const migrateTalismans = saveRules.migrateTalismans;
 
   function applyState(st) {
     if (!st || typeof st !== 'object') { toast('存档内容无效'); return false; }
@@ -6894,20 +6879,7 @@
     /* v10.8 P2：批量段控的记忆（坊市 / 采集 / 炼制各一份）。
        旧档没有这个字段 → 三处都缺省 1；万一旧档里是裸数字，按同一值铺开。
        这是本批唯一新增的存档字段，SAVE_VER 不动。 */
-    out.batchN = (function (v) {
-      const base = typeof v === 'number' ? Math.max(1, Math.floor(v) || 1) : 1;
-      const o = { shop: base, gather: base, craft: base };
-      if (v && typeof v === 'object') {
-        BATCH_KEYS.forEach(function (k) {
-          const n = parseInt(v[k], 10);
-          if (!isNaN(n)) o[k] = Math.max(0, n);
-        });
-      }
-      if (o.shop !== 0) o.shop = Math.max(1, o.shop);
-      o.gather = clamp(o.gather, 1, GATHER_BATCH_MAX);
-      o.craft = clamp(o.craft, 1, CRAFT_BATCH_MAX);
-      return o;
-    })(st.batchN);
+    out.batchN = saveRules.normalizeBatchN(st.batchN, GATHER_BATCH_MAX, CRAFT_BATCH_MAX);
     /* 临终状态要留：不然在读档时把「还有一口气」吞掉，等于白送一条命 */
     out.dying = st.dying || null;
     if (out.phase === 'dying' && !out.dying) out.phase = 'over';
@@ -7311,38 +7283,49 @@
     chooseFile(function (txt, fname) {
       let o = null;
       try { o = JSON.parse(txt); } catch (e) { toast('这不是合法的存档文件'); return; }
-      // ① 全槽位备份包
+      // ① 全槽位备份包：先校验全部记录，再决定是否覆盖，避免坏包写出半套槽位。
       if (o && o.slots && typeof o.slots === 'object') {
-        const keys = Object.keys(o.slots);
-        let hit = keys.filter(function (k) { return !!slotRead(k); });
+        const checked = saveRules.validateSlotBackup(o);
+        if (!checked.ok) { toast('备份包无法导入：' + checked.why); return; }
+        const records = checked.records;
+        const hit = records.filter(function (r) { return !!slotRead(r.key); });
         const doImport = function () {
-          let n = 0;
-          for (const k of keys) {
-            const rec = o.slots[k];
-            const env = (rec && rec.save) ? rec.save : rec;
-            const st = (env && env.state) ? env.state : env;
-            if (!st || typeof st !== 'object') continue;
-            try {
-              localStorage.setItem(slotKey(k), JSON.stringify(envelope(st)));
-              slotWriteMeta(k, buildMeta(st));
-              n++;
-            } catch (e) { }
+          let writes;
+          try {
+            writes = records.map(function (r) {
+              return {
+                key: r.key,
+                raw: JSON.stringify(envelope(r.state)),
+                meta: buildMeta(r.state)
+              };
+            });
+          } catch (e) {
+            toast('备份包序列化失败：' + e.message);
+            return;
           }
-          toast('已导入 ' + n + ' 个槽位');
+          let n = 0, failed = 0;
+          for (const w of writes) {
+            try {
+              localStorage.setItem(slotKey(w.key), w.raw);
+              slotWriteMeta(w.key, w.meta);
+              n++;
+            } catch (e) { failed++; }
+          }
+          toast(failed ? ('已导入 ' + n + ' 个槽位，失败 ' + failed + ' 个')
+                       : ('已导入 ' + n + ' 个槽位'));
           ACT.openSave();
         };
         if (hit.length) {
-          confirmAction('覆盖存档', '备份包里含槽位 ' + hit.join('、') +
+          confirmAction('覆盖存档', '备份包里含槽位 ' + hit.map(function (r) { return r.key; }).join('、') +
             '，本机已有内容会被覆盖。确定继续？', doImport);
         } else doImport();
         return;
       }
-      // ② 单个存档
-      const vchk = checkSaveVersion(o);
-      if (!vchk.ok) { toast('存档无法识别：' + vchk.why); return; }
-      if (vchk.why !== 'ok' && vchk.why !== '备份包') console.log('导入：' + vchk.why);
-      const st = (o && o.state) ? o.state : ((o && o.save && o.save.state) ? o.save.state : o);
-      if (!st || typeof st !== 'object' || st.started === undefined) { toast('文件里没有可识别的存档'); return; }
+      // ② 单个存档：未开局或结构不明的文件不写槽位，也不报成功。
+      const checked = saveRules.validateSave(o);
+      if (!checked.ok) { toast('存档无法识别：' + checked.why); return; }
+      if (checked.why !== 'ok' && checked.why !== '备份包') console.log('导入：' + checked.why);
+      const st = checked.state;
       let put = 0;
       for (let i = 1; i <= SLOT_N; i++) {
         if (!slotRead(i)) {
@@ -7354,7 +7337,14 @@
           break;
         }
       }
-      applyState(st);
+      if (!applyState(st)) {
+        if (put) {
+          try { localStorage.removeItem(slotKey(put)); } catch (e) { }
+          slotWriteMeta(put, null);
+        }
+        toast('存档载入失败');
+        return;
+      }
       toast(put ? ('已导入槽位 ' + put + ' 并载入：' + fname) : ('槽位已满，仅在本次载入：' + fname));
       resumeAfterBreak();
     });
@@ -8652,7 +8642,7 @@
     });
     b += '</ul>';
     b += '<div class="hint">此法不传于坊市。得之是缘，失之是命。</div>';
-    openModal('传法 · ' + t.name, b, true);
+    openModal('传法 · ' + t.name, b, true, { key: 'tx_' + t.id, variant: 'banner' });
     logLine('你遇上了「' + t.name + '」。', 'good', 'enc');
   }
 
@@ -8833,7 +8823,7 @@
     b += '<ul class="opts" style="margin-top:12px">' +
       optRow('A', opt.btn || '继续', { name: '前行', cls: 'chance' }, '', false, opt.act || 'modal:close') +
       '</ul>';
-    openModal(title, b, true);
+    openModal(title, b, true, opt.art);
   }
 
   function reciteLiturgy(kind) {
@@ -8851,6 +8841,16 @@
   }
 
   function ownedArts() { return S.arts || []; }
+  /* 所有核心法宝获得口共用一次短反馈；重复获得不播，非核心图静默跳过。 */
+  function grantArtifact(id, source) {
+    const a = D.ARTIFACT_EXT.find(function (x) { return x.id === id; });
+    if (!a) return false;
+    S.arts = S.arts || [];
+    S.arts.push(id);
+    const key = artifactArtKey(id);
+    if (key) showFx('result', (source ? source + ' · ' : '') + a.name, key);
+    return true;
+  }
   function equipArt(id) {
     const a = D.ARTIFACT_EXT.find(function (x) { return x.id === id; });
     if (!a) return;
@@ -8858,6 +8858,8 @@
     if (S.equipped[a.slot] === id) { delete S.equipped[a.slot]; logLine('收起「' + a.name + '」。', ''); return; }
     S.equipped[a.slot] = id;
     logLine('祭起「' + a.name + '」。', 'good');
+    const key = artifactArtKey(id);
+    if (key) showFx('result', '佩戴 · ' + a.name, key);
   }
   function artBonus(kind) {
     let v = 0;
@@ -9235,7 +9237,7 @@
           S.stones -= 800;
           if (hit(50)) {
             const pool = D.ARTIFACT_EXT.filter(function (a) { return a.price <= 2500 && !(S.arts || []).includes(a.id); });
-            if (pool.length) { const a = pick(pool); S.arts = (S.arts || []).concat([a.id]); msg = '拍得「' + a.name + '」：' + a.eff; }
+            if (pool.length) { const a = pick(pool); grantArtifact(a.id, '拍得'); msg = '拍得「' + a.name + '」：' + a.eff; }
             else { S.stones += 600; msg = '拍下的是旧货，你识破了，钱没白花，转了 600 灵石。'; }
             cls = 'good';
           } else { msg = '价被抬到天上去，你没拿下，800 灵石打了水漂。'; cls = 'danger'; }
@@ -10682,6 +10684,7 @@
   /* 败北唯一出口（敌方 DoT 致死与直接致死共用）。
      旧版内联在 foeTurn，持续伤害致死无法复用——现在收成一函数。 */
   function combatLose(c) {
+    showFx('result', '败北', null, 'fail');
     if (rng() < 0.4) { die('为' + (c && c.foe ? c.foe.name : '敌') + '所戕，血溅于地。'); return; }
     S.combat = null; S.phase = 'play'; S.hp = 1;
     S.stones = Math.floor(S.stones * 0.5);
@@ -11407,6 +11410,7 @@
         logLine('生死之间有一线明悟，修为 +' + Math.round(g2) + '。', 'good');
       }
     }
+    showFx('result', '斗法胜利');
     advanceXun(1); render();
   }
 
@@ -11590,6 +11594,7 @@
         }
         note = '「' + _cb.name + '」' + _cb.text + extra;
         c.comboNote = true;   // 日志与战况区据此标色（方案：触发那一行要能认出来）
+        showFx('combo', '连携 · ' + _cb.name);
       } else {
         dmg = Math.round(raw2 * (0.94 + rng() * 0.12));
         /* 雷火引爆：雷系术法命中灼烧之敌，按剩余灼烧追加伤害并消耗一层（不递归） */
@@ -11929,7 +11934,7 @@
       note = '调息行功，灵力 +' + (S.mp - before) + '（敌方仍行动）';
     }
     else if (sub === 'flee') {
-      if (S.preBuff && S.preBuff.escape) { S.preBuff.escape = false; 
+      if (S.preBuff && S.preBuff.escape) { S.preBuff.escape = false;
         S.combat = null; S.phase = 'play'; logLine('破宝锥开路，你从容遁走。', 'good'); advanceXun(1); render(); return; }
       /* v10.1 第二梯队·问题2：御风术/凌波仙经/天遁剑诀的「遁速」从此兑现 */
       const _gesc = (G.WXCS3_EXT && G.WXCS3_EXT.gongfaEscape) ? G.WXCS3_EXT.gongfaEscape() : 0;
@@ -12182,7 +12187,10 @@
     return !!(S && S.phase === 'combat' && S.combat && typeof window !== 'undefined' &&
       (window.innerWidth || 0) >= 880);
   }
-  function openModal(title, body, noClose) {
+  function openModal(title, body, noClose, art) {
+    /* art 仍接受旧字符串键；方形图用 {key, variant} 显式指定画幅。 */
+    const artKey = art && typeof art === 'object' ? art.key : art;
+    const artVariant = art && typeof art === 'object' ? art.variant : undefined;
     const active = document.activeElement;
     if (active && active !== document.body) modalFocusReturn = active;
     document.body.classList.add('modal-open');
@@ -12190,7 +12198,7 @@
     const side = sidePanelFight();
     box.innerHTML = `<div class="modal${side ? ' modal--side' : ''}"${noClose ? ' data-noclose="1"' : ''}>` +
       `<div class="box">${side ? '<div class="sidegrip"></div>' : ''}
-      <h3 id="modal-title">${esc(title)}</h3>${body}
+      <h3 id="modal-title">${esc(title)}</h3>${artKey ? renderSceneArt(artKey, artVariant) : ''}${body}
       ${noClose ? '' : '<div style="margin-top:12px"><button class="btn ghost" data-act="modal:close">关闭</button></div>'}
     </div></div>`;
     enhanceA11y(box);
@@ -13692,8 +13700,7 @@
         msg = '阵盘成了（' + q.name + '）。可在洞府布下。';
         queueGain(outNameOf(r) + '（' + q.name + '）', 1, '阵盘 · 洞府布下', true);
       } else if (r.kind === 'qi') {
-        S.arts = S.arts || [];
-        S.arts.push(r.out);
+        grantArtifact(r.out, '炼成');
         msg = '炼成「' + outNameOf(r) + '」（' + q.name + '·' + ot + '）。';
         queueGain(outNameOf(r) + '（' + q.name + '）', 1, '法宝 · 记得佩戴才生效', true);
       } else {
@@ -14836,7 +14843,7 @@
       render();
       return;
     }
-    toast('不识此用法'); 
+    toast('不识此用法');
   };
 
   ACT.do_claim = (i) => {
@@ -15334,6 +15341,8 @@
        测试要验「每一步都能续接」「迁移两次结果一致」，没有出口就只能靠点 UI。 */
     afterBreakDone, afterBreakStepDone, migrateBenming,
     pageCount,
+    /* 仪式图选择探针：只读现有境界/柱位/天劫，不新增状态字段。 */
+    sceneArtKey, ritualArtKey, tribArtKey, renderSceneArt, artifactArtKey, showFx,
     setSeed,
     getSeed: currentSeed,
     rng,

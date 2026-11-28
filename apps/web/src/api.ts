@@ -28,8 +28,22 @@ export const setToken = (t: string): void => {
 };
 export const hasToken = (): boolean => !!accessToken;
 
+function clientId(): string {
+  try {
+    const key = 'wendao-content-client';
+    const old = globalThis.localStorage?.getItem(key);
+    if (old) return old;
+    const value = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+    globalThis.localStorage?.setItem(key, value);
+    return value;
+  } catch {
+    return 'guest';
+  }
+}
+
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
+  headers.set('x-wendao-client', clientId());
   if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
   if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
   return fetch(path, { ...init, headers, credentials: 'same-origin' });
@@ -147,16 +161,36 @@ export interface ContentReleaseSummary {
   publishedAt: string;
   authorId: string;
   authorNickname: string;
+  rolloutPercent: number;
+  digest: string;
 }
 
 export interface ContentReleaseDetail extends ContentReleaseSummary {
   payload: Record<string, unknown>;
 }
 
+export interface ContentSnapshot {
+  version: string;
+  digest: string;
+  tables: Record<string, unknown>;
+}
+
 export interface CreateContentReleaseBody {
   version: string;
   note?: string;
   payload: Record<string, unknown>;
+  rolloutPercent?: number;
+}
+
+export interface AdminStats {
+  users: number;
+  active30d: number;
+  runs: number;
+  verifiedRuns: number;
+  starts: number;
+  funnel: { step: string; count: number }[];
+  endings: { ending: string; count: number }[];
+  note: string;
 }
 
 export interface AuditRecord {
@@ -215,6 +249,7 @@ export const api = {
     realm: number;
     age: number;
     commands: { name: string; args?: unknown }[];
+    contentVersion?: string;
   }) => request<RunRecord>('/runs', { method: 'POST', body: JSON.stringify(body) }),
 
   myRuns: () => request<{ total: number; runs: RunRecord[] }>('/runs/mine'),
@@ -223,6 +258,8 @@ export const api = {
     request<{ board: Board; entries: BoardEntry[] }>(`/leaderboard?board=${board}&size=${size}`),
 
   getContentVersion: () => request<ContentVersion>('/content/version'),
+
+  getContentSnapshot: () => request<ContentSnapshot>('/content/snapshot'),
 
   listContentReleases: () =>
     request<{ releases: ContentReleaseSummary[] }>('/admin/content/releases'),
@@ -235,6 +272,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+
+  setContentRollout: (id: string, rolloutPercent: number) =>
+    request<ContentReleaseDetail>(`/admin/content/releases/${encodeURIComponent(id)}/rollout`, {
+      method: 'PATCH',
+      body: JSON.stringify({ rolloutPercent }),
+    }),
+
+  trackEvent: (
+    event: 'start' | 'ending' | 'funnel',
+    step: 'create' | 'start' | 'break' | 'combat' | 'ruin' | 'over',
+  ) => request<void>('/analytics/event', { method: 'POST', body: JSON.stringify({ event, step }) }),
+
+  adminStats: () => request<AdminStats>('/admin/stats'),
 
   listAudit: () => request<{ audit: AuditRecord[] }>('/admin/audit'),
 };
