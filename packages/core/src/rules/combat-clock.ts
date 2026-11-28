@@ -14,6 +14,30 @@ import { n, rec } from './combat-model.ts';
 export const COMBAT_CLOCK_VERSION = 2;
 export const INITIAL_FOE_DELAY = 10;
 export const FOE_INTENT_INTERVAL = 10;
+/** 连招前招与守势都允许落在 [startAt, startAt + 10] 的逻辑拍闭窗口。 */
+export const COMBO_WINDOW_TICKS = FOE_INTENT_INTERVAL;
+export const GUARD_WINDOW_TICKS = FOE_INTENT_INTERVAL;
+/** 同种丹药两次服用至少间隔 10 拍；到达第 10 拍即可再次使用。 */
+export const PILL_REUSE_INTERVAL_TICKS = FOE_INTENT_INTERVAL;
+
+export function withinClockWindow(at: number, startAt: unknown, ticks: number): boolean {
+  return (
+    Number.isFinite(at) &&
+    typeof startAt === 'number' &&
+    Number.isFinite(startAt) &&
+    at >= startAt &&
+    at - startAt <= ticks
+  );
+}
+
+export function combatPillReuseBlockReason(c: CombatState, id: string): string | null {
+  const lastAt = c.lastPillAt;
+  if (!id || c.lastPillId !== id || typeof lastAt !== 'number' || !Number.isFinite(lastAt))
+    return null;
+  const elapsed = n(c.clock) - lastAt;
+  if (elapsed < 0 || elapsed >= PILL_REUSE_INTERVAL_TICKS) return null;
+  return `同种丹药需间隔 ${PILL_REUSE_INTERVAL_TICKS} 拍（尚需 ${PILL_REUSE_INTERVAL_TICKS - elapsed} 拍）`;
+}
 
 export interface CombatTiming {
   ticks: number;
@@ -87,10 +111,29 @@ function migrateLegacyScheduling(c: CombatState): void {
   delete c.foeCharging;
 }
 
+function migrateLegacyActionWindows(c: CombatState, at: number): void {
+  const round = n(c.round);
+  const migrate = (field: string, legacyField: string): void => {
+    if (c[field] === undefined && typeof c[legacyField] === 'number') {
+      const legacyAt = n(c[legacyField], Number.NaN);
+      const age = round - legacyAt;
+      // 旧档没有逻辑拍：仍满足旧窗口的前招/守势/丹药锚定到当前拍，过期状态直接清理。
+      if (Number.isFinite(legacyAt) && age >= 0 && age <= 1) c[field] = at;
+    }
+    delete c[legacyField];
+  };
+  migrate('prevSkillAt', 'prevSkillRound');
+  migrate('lastGuardAt', 'lastGuardRound');
+  migrate('lastPillAt', 'lastPillRound');
+  if (!c.lastPillId) delete c.lastPillAt;
+}
+
 export function ensureCombatClock(c: CombatState): void {
+  const clock = Math.max(0, n(c.clock));
+  c.clock = clock;
   migrateCombatEffects(c);
   migrateLegacyScheduling(c);
-  const clock = Math.max(0, n(c.clock));
+  migrateLegacyActionWindows(c, clock);
   c.ver = COMBAT_CLOCK_VERSION;
   c.clock = clock;
   c.playerNextAt = Math.max(clock, n(c.playerNextAt));
@@ -117,6 +160,10 @@ export function combatActionBlockReason(c: CombatState, sub: string, arg?: unkno
   const key = combatActionKey(sub, arg);
   const readyAt = n(rec(c.cooldowns)[key]);
   if (readyAt > n(c.clock)) return `尚需 ${readyAt - n(c.clock)} 拍恢复`;
+  if (sub === 'pill') {
+    const pillReason = combatPillReuseBlockReason(c, String(arg ?? ''));
+    if (pillReason) return pillReason;
+  }
   if (sub === 'move' && hasEffect(c, 'me', 'moveUsed')) return '本轮意图已移动过';
   const timing = combatTiming(sub);
   if (typeof c.foeNextAt === 'number' && n(c.clock) + timing.ticks > c.foeNextAt)

@@ -198,6 +198,27 @@ describe('P1 动态行动实例', () => {
     expect(combatOf(state).clock).toBe(0);
   });
 
+  it('同种丹药按 10 拍间隔拦截，到达间隔后不依赖 round 放行', () => {
+    let state = start({ bag: { pillHp: 2 } });
+    state = act(state, 'pill', 'pillHp');
+    expect(combatOf(state)).toMatchObject({ clock: 5, lastPillAt: 0, pillCount: 1 });
+    expect(combatOf(state).lastPillRound).toBeUndefined();
+
+    state = wait(state);
+    expect(combatOf(state)).toMatchObject({ clock: 8, phase: 'player', round: 0 });
+    expect(action(state, 'pill', 'pillHp').reason).toContain('同种丹药需间隔 10 拍');
+    const before = structuredClone(state);
+    const blocked = act(state, 'pill', 'pillHp');
+    expect(combatOf(blocked)).toEqual(combatOf(before));
+    expect(blocked.domains.economy).toEqual(before.domains.economy);
+
+    state = wait(state);
+    expect(combatOf(state)).toMatchObject({ clock: 10, phase: 'player', round: 1 });
+    expect(action(state, 'pill', 'pillHp').ready).toBe(true);
+    state = act(state, 'pill', 'pillHp');
+    expect(combatOf(state)).toMatchObject({ clock: 15, lastPillAt: 10, pillCount: 2 });
+  });
+
   it('本命出鞘成为耗时行动且每场限一次', () => {
     const state = start({ benming: { form: 'bell', name: '守命钟', tier: 3, dmg: 0 } });
     expect(action(state, 'ext', 'bm_pre')).toMatchObject({ ready: true, usesLeft: 1 });

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "问道长生 · 玩家端（本地运行）",
   "scripts": {
+    "predev": "npm -w @wendao/core run build",
     "dev": "vite --port 5173 --strictPort",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",

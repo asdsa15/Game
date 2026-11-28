@@ -27,11 +27,7 @@ const LEGACY_DOMAINS = [
   'shinto',
 ];
 const TABLE_NAMES = ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS'];
-const ART_KEYS = {
-  yaowang_gu: 'front_dungeon_yaowang',
-  jianzhong: 'front_dungeon_jianzhong',
-  guixu: 'front_dungeon_guixu',
-};
+const CONTENT_VERSION = '0.2.0';
 
 const kindOf = (value) => {
   if (Array.isArray(value)) return 'array';
@@ -91,7 +87,7 @@ for (const domain of LEGACY_DOMAINS)
   Object.assign(legacy, readJson(path.join(TABLES, `${domain}.json`)));
 const merged = { ...legacy, ...source };
 const manifest = {
-  contentVersion: legacyManifest.contentVersion,
+  contentVersion: CONTENT_VERSION,
   digest: digestOf(merged),
   legacyDigest: legacyManifest.digest,
   extensionDigest: digestOf(source),
@@ -156,8 +152,8 @@ for (const dungeon of dungeons) {
   const owned = rooms
     .filter((room) => room.dungeonId === dungeon.id)
     .sort((a, b) => a.index - b.index);
-  if (dungeon.artKey !== ART_KEYS[dungeon.id])
-    throw new Error(`${dungeon.id} artKey 不符合 P0 场景契约`);
+  if (!/^front_dungeon_[a-z0-9_]+$/.test(String(dungeon.artKey)))
+    throw new Error(`${dungeon.id} artKey 必须使用 front_dungeon_* 稳定命名`);
   if (JSON.stringify(dungeon.rooms) !== JSON.stringify(owned.map((room) => room.id)))
     throw new Error(`${dungeon.id} rooms 与房间索引不一致`);
   if (owned.length < 5 || owned.length > 6) throw new Error(`${dungeon.id} 房间数必须为 5~6`);

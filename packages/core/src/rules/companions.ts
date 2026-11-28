@@ -1,7 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
-import { applyEffect, hasEffect } from './combat-effects.ts';
+import { applyEffect, hasEffect } from './combat-effect-state.ts';
 import { nextIntent } from './combat-intent.ts';
 
 export function rec(value: unknown): Record<string, unknown> {

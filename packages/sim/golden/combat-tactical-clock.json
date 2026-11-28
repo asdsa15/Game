@@ -1,0 +1,1892 @@
+{
+  "schemaVersion": 1,
+  "fixture": "combat-tactical-clock",
+  "seed": 20261133,
+  "contentVersion": "0.2.0",
+  "contentDigest": "fb1e11e71fc1433c",
+  "generation": {
+    "command": "node packages/sim/src/generate-golden.ts combat-tactical-clock",
+    "format": "npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json",
+    "script": "packages/sim/src/generate-golden.ts",
+    "state": "packages/sim/src/golden.ts:TACTICAL_COMBAT_STATE",
+    "now": 0
+  },
+  "commands": [
+    {
+      "command": "start-combat",
+      "args": {
+        "foe": {
+          "name": "固定剑修",
+          "rank": 13,
+          "power": 300,
+          "hp": 20000,
+          "hpMax": 20000,
+          "trait": "normal",
+          "style": "sword",
+          "el": "metal"
+        }
+      }
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "move",
+        "arg": "far"
+      }
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "skill",
+        "arg": "落石诀"
+      }
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "skill",
+        "arg": "惊雷引"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "defend"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "move",
+        "arg": "mid"
+      }
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "tal",
+        "arg": "fuJin"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "observe"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      }
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "tal",
+        "arg": "fuHuo"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "attack"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "defend"
+      }
+    },
+    {
+      "command": "combat-wait",
+      "args": null
+    },
+    {
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      }
+    }
+  ],
+  "frames": [
+    {
+      "step": 1,
+      "command": "start-combat",
+      "args": {
+        "foe": {
+          "name": "固定剑修",
+          "rank": 13,
+          "power": 300,
+          "hp": 20000,
+          "hpMax": 20000,
+          "trait": "normal",
+          "style": "sword",
+          "el": "metal"
+        }
+      },
+      "stateHash": "56e13514dd40578e",
+      "rngState": 3619451562,
+      "rngDraws": 9,
+      "logTail": [],
+      "noticeTail": [],
+      "clock": 0,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 0,
+      "foeNextAt": 10,
+      "round": 0,
+      "player": {
+        "hp": 900,
+        "mp": 500
+      },
+      "foe": {
+        "hp": 20000,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 10,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 14,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": []
+      }
+    },
+    {
+      "step": 2,
+      "command": "combat-action",
+      "args": {
+        "sub": "move",
+        "arg": "far"
+      },
+      "stateHash": "a5a9e1aa34f4719a",
+      "rngState": 3619451562,
+      "rngDraws": 9,
+      "logTail": ["你移至far距离。"],
+      "noticeTail": [],
+      "clock": 2,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 2,
+      "foeNextAt": 10,
+      "round": 0,
+      "player": {
+        "hp": 900,
+        "mp": 500
+      },
+      "foe": {
+        "hp": 20000,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 10,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 14,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:0:0",
+            "startAt": 0,
+            "dispel": true,
+            "endAt": 11
+          }
+        ],
+        "foe": []
+      }
+    },
+    {
+      "step": 3,
+      "command": "combat-action",
+      "args": {
+        "sub": "skill",
+        "arg": "落石诀"
+      },
+      "stateHash": "a5a9e1aa34f4719a",
+      "rngState": 3619451562,
+      "rngDraws": 9,
+      "logTail": ["你移至far距离。"],
+      "noticeTail": ["距离不够（需中，当前远）"],
+      "clock": 2,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 2,
+      "foeNextAt": 10,
+      "round": 0,
+      "player": {
+        "hp": 900,
+        "mp": 500
+      },
+      "foe": {
+        "hp": 20000,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 10,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 14,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:0:0",
+            "startAt": 0,
+            "dispel": true,
+            "endAt": 11
+          }
+        ],
+        "foe": []
+      }
+    },
+    {
+      "step": 4,
+      "command": "combat-action",
+      "args": {
+        "sub": "skill",
+        "arg": "惊雷引"
+      },
+      "stateHash": "551ef83a00ab7e01",
+      "rngState": 2355780222,
+      "rngDraws": 13,
+      "logTail": [
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 6,
+      "phase": "cast",
+      "gamePhase": "combat",
+      "playerNextAt": 8,
+      "foeNextAt": 12,
+      "round": 0,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 12,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        },
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:0:0",
+            "startAt": 0,
+            "dispel": true,
+            "endAt": 11
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          },
+          {
+            "id": "stun:2",
+            "type": "stun",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 13,
+            "value": 1,
+            "interrupt": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "de374ac9dbfec2ce",
+      "rngState": 2355780222,
+      "rngDraws": 13,
+      "logTail": [
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 8,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 8,
+      "foeNextAt": 12,
+      "round": 0,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 12,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        },
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:0:0",
+            "startAt": 0,
+            "dispel": true,
+            "endAt": 11
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          },
+          {
+            "id": "stun:2",
+            "type": "stun",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 13,
+            "value": 1,
+            "interrupt": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "command": "combat-action",
+      "args": {
+        "sub": "defend"
+      },
+      "stateHash": "02dec7ec835e3822",
+      "rngState": 4187346035,
+      "rngDraws": 14,
+      "logTail": [
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 10,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 10,
+      "foeNextAt": 12,
+      "round": 0,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 12,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        },
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:0:0",
+            "startAt": 0,
+            "dispel": true,
+            "endAt": 11
+          },
+          {
+            "type": "defending",
+            "source": "defend",
+            "value": 0.5,
+            "id": "me:defending:8:1",
+            "startAt": 8,
+            "dispel": true,
+            "endAt": 13
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          },
+          {
+            "id": "stun:2",
+            "type": "stun",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 13,
+            "value": 1,
+            "interrupt": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "297c2421e9d03ca1",
+      "rngState": 4187346035,
+      "rngDraws": 14,
+      "logTail": [
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 12,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 12,
+      "foeNextAt": 22,
+      "round": 1,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "far",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 8,
+      "command": "combat-action",
+      "args": {
+        "sub": "move",
+        "arg": "mid"
+      },
+      "stateHash": "ce0f2ab8a5ab373a",
+      "rngState": 4187346035,
+      "rngDraws": 14,
+      "logTail": [
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 14,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 14,
+      "foeNextAt": 22,
+      "round": 1,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:12:0",
+            "startAt": 12,
+            "dispel": true,
+            "endAt": 23
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 9,
+      "command": "combat-action",
+      "args": {
+        "sub": "tal",
+        "arg": "fuJin"
+      },
+      "stateHash": "f269155e301bd5c8",
+      "rngState": 4187346035,
+      "rngDraws": 14,
+      "logTail": [
+        "贴「金刚符」",
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 18,
+      "phase": "cast",
+      "gamePhase": "combat",
+      "playerNextAt": 20,
+      "foeNextAt": 22,
+      "round": 1,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:12:0",
+            "startAt": 12,
+            "dispel": true,
+            "endAt": 23
+          },
+          {
+            "type": "shield",
+            "v": 0.6,
+            "id": "me:shield:14:1",
+            "source": "shield",
+            "startAt": 14,
+            "value": 0.6,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 10,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "ef27fd8ef6d35b54",
+      "rngState": 4187346035,
+      "rngDraws": 14,
+      "logTail": [
+        "贴「金刚符」",
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
+        "你移至far距离。"
+      ],
+      "noticeTail": [],
+      "clock": 20,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 20,
+      "foeNextAt": 22,
+      "round": 1,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:12:0",
+            "startAt": 12,
+            "dispel": true,
+            "endAt": 23
+          },
+          {
+            "type": "shield",
+            "v": 0.6,
+            "id": "me:shield:14:1",
+            "source": "shield",
+            "startAt": 14,
+            "value": 0.6,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 11,
+      "command": "combat-action",
+      "args": {
+        "sub": "observe"
+      },
+      "stateHash": "ecb2b2260965f62c",
+      "rngState": 1723944552,
+      "rngDraws": 15,
+      "logTail": [
+        "他呼吸在第三下之后会乱半拍（看破了破绽）",
+        "贴「金刚符」",
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。",
+        "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。"
+      ],
+      "noticeTail": [],
+      "clock": 22,
+      "phase": "enemy",
+      "gamePhase": "combat",
+      "playerNextAt": 22,
+      "foeNextAt": 22,
+      "round": 1,
+      "player": {
+        "hp": 890,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 22,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "moveUsed",
+            "source": "move",
+            "value": 1,
+            "id": "me:moveUsed:12:0",
+            "startAt": 12,
+            "dispel": true,
+            "endAt": 23
+          },
+          {
+            "type": "shield",
+            "v": 0.6,
+            "id": "me:shield:14:1",
+            "source": "shield",
+            "startAt": 14,
+            "value": 0.6,
+            "dispel": true
+          },
+          {
+            "type": "observed",
+            "source": "observe",
+            "value": 1,
+            "id": "me:observed:20:2",
+            "startAt": 20,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 12,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "5b7a0e5840205e14",
+      "rngState": 460273212,
+      "rngDraws": 19,
+      "logTail": [
+        "你挡住兵器，未挡住他随后一膝　固定剑修「疾剑」气血 −39",
+        "他呼吸在第三下之后会乱半拍（看破了破绽）",
+        "贴「金刚符」",
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031",
+        "百魂幡反噬，气血 −10。"
+      ],
+      "noticeTail": [],
+      "clock": 22,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 22,
+      "foeNextAt": 32,
+      "round": 2,
+      "player": {
+        "hp": 851,
+        "mp": 460
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_combo",
+          "at": 32,
+          "type": "attack",
+          "name": "连击",
+          "tell": "手腕翻转，连击两剑将出",
+          "interruptible": false,
+          "mul": 0.62,
+          "hits": 2,
+          "srcId": "sw_combo"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "observed",
+            "source": "observe",
+            "value": 1,
+            "id": "me:observed:20:2",
+            "startAt": 20,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 13,
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      },
+      "stateHash": "99b1a148a3e55fb9",
+      "rngState": 460273212,
+      "rngDraws": 19,
+      "logTail": [
+        "调息行功，灵力 +72（等待后敌方才会行动）",
+        "你挡住兵器，未挡住他随后一膝　固定剑修「疾剑」气血 −39",
+        "他呼吸在第三下之后会乱半拍（看破了破绽）",
+        "贴「金刚符」",
+        "你移至mid距离。",
+        "固定剑修被镇压之势未散，这一招没能出手。",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "「惊雷引」；造成 7031"
+      ],
+      "noticeTail": [],
+      "clock": 27,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 27,
+      "foeNextAt": 32,
+      "round": 2,
+      "player": {
+        "hp": 851,
+        "mp": 532
+      },
+      "foe": {
+        "hp": 12969,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_combo",
+          "at": 32,
+          "type": "attack",
+          "name": "连击",
+          "tell": "手腕翻转，连击两剑将出",
+          "interruptible": false,
+          "mul": 0.62,
+          "hits": 2,
+          "srcId": "sw_combo"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "observed",
+            "source": "observe",
+            "value": 1,
+            "id": "me:observed:20:2",
+            "startAt": 20,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "step": 14,
+      "command": "combat-action",
+      "args": {
+        "sub": "tal",
+        "arg": "fuHuo"
+      },
+      "stateHash": "777f88c30b1bcf06",
+      "rngState": 460273212,
+      "rngDraws": 19,
+      "logTail": [
+        "固定剑修身上火势未熄，灼伤 900",
+        "贴「火符」（火）；造成 3439",
+        "百魂幡反噬，气血 −10。",
+        "灼烧生效。",
+        "调息行功，灵力 +72（等待后敌方才会行动）",
+        "你挡住兵器，未挡住他随后一膝　固定剑修「疾剑」气血 −39",
+        "他呼吸在第三下之后会乱半拍（看破了破绽）",
+        "贴「金刚符」"
+      ],
+      "noticeTail": [],
+      "clock": 31,
+      "phase": "cast",
+      "gamePhase": "combat",
+      "playerNextAt": 33,
+      "foeNextAt": 32,
+      "round": 2,
+      "player": {
+        "hp": 841,
+        "mp": 532
+      },
+      "foe": {
+        "hp": 8630,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_combo",
+          "at": 32,
+          "type": "attack",
+          "name": "连击",
+          "tell": "手腕翻转，连击两剑将出",
+          "interruptible": false,
+          "mul": 0.62,
+          "hits": 2,
+          "srcId": "sw_combo"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "observed",
+            "source": "observe",
+            "value": 1,
+            "id": "me:observed:20:2",
+            "startAt": 20,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "id": "calm:2",
+            "type": "calm",
+            "source": "interrupt",
+            "startAt": 2,
+            "endAt": 32,
+            "value": 2
+          },
+          {
+            "type": "burn",
+            "turns": 2,
+            "mul": 1,
+            "id": "foe:burn:27:1",
+            "source": "burn",
+            "startAt": 27,
+            "value": 1,
+            "dispel": true,
+            "tickAt": 35,
+            "endAt": 39,
+            "ticksLeft": 1
+          }
+        ]
+      }
+    },
+    {
+      "step": 15,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "9968682a01ec99b5",
+      "rngState": 396332015,
+      "rngDraws": 26,
+      "logTail": [
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97",
+        "固定剑修身上火势未熄，灼伤 900",
+        "贴「火符」（火）；造成 3439",
+        "百魂幡反噬，气血 −10。",
+        "灼烧生效。",
+        "调息行功，灵力 +72（等待后敌方才会行动）",
+        "你挡住兵器，未挡住他随后一膝　固定剑修「疾剑」气血 −39",
+        "他呼吸在第三下之后会乱半拍（看破了破绽）"
+      ],
+      "noticeTail": [],
+      "clock": 33,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 33,
+      "foeNextAt": 42,
+      "round": 3,
+      "player": {
+        "hp": 744,
+        "mp": 532
+      },
+      "foe": {
+        "hp": 8630,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 42,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "observed",
+            "source": "observe",
+            "value": 1,
+            "id": "me:observed:20:2",
+            "startAt": 20,
+            "dispel": true
+          }
+        ],
+        "foe": [
+          {
+            "type": "burn",
+            "turns": 2,
+            "mul": 1,
+            "id": "foe:burn:27:1",
+            "source": "burn",
+            "startAt": 27,
+            "value": 1,
+            "dispel": true,
+            "tickAt": 35,
+            "endAt": 39,
+            "ticksLeft": 1
+          }
+        ]
+      }
+    },
+    {
+      "step": 16,
+      "command": "combat-action",
+      "args": {
+        "sub": "attack"
+      },
+      "stateHash": "0aafff0b78400bc9",
+      "rngState": 4059463641,
+      "rngDraws": 28,
+      "logTail": [
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97",
+        "固定剑修身上火势未熄，灼伤 900",
+        "贴「火符」（火）；造成 3439",
+        "百魂幡反噬，气血 −10。",
+        "灼烧生效。"
+      ],
+      "noticeTail": [],
+      "clock": 36,
+      "phase": "cast",
+      "gamePhase": "combat",
+      "playerNextAt": 37,
+      "foeNextAt": 42,
+      "round": 3,
+      "player": {
+        "hp": 734,
+        "mp": 532
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 42,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": [
+          {
+            "type": "burn",
+            "turns": 2,
+            "mul": 1,
+            "id": "foe:burn:27:1",
+            "source": "burn",
+            "startAt": 27,
+            "value": 1,
+            "dispel": true,
+            "tickAt": 39,
+            "endAt": 39,
+            "ticksLeft": 0
+          }
+        ]
+      }
+    },
+    {
+      "step": 17,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "b55c257515a20e63",
+      "rngState": 4059463641,
+      "rngDraws": 28,
+      "logTail": [
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97",
+        "固定剑修身上火势未熄，灼伤 900",
+        "贴「火符」（火）；造成 3439",
+        "百魂幡反噬，气血 −10。",
+        "灼烧生效。"
+      ],
+      "noticeTail": [],
+      "clock": 37,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 37,
+      "foeNextAt": 42,
+      "round": 3,
+      "player": {
+        "hp": 734,
+        "mp": 532
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 42,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": [
+          {
+            "type": "burn",
+            "turns": 2,
+            "mul": 1,
+            "id": "foe:burn:27:1",
+            "source": "burn",
+            "startAt": 27,
+            "value": 1,
+            "dispel": true,
+            "tickAt": 39,
+            "endAt": 39,
+            "ticksLeft": 0
+          }
+        ]
+      }
+    },
+    {
+      "step": 18,
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      },
+      "stateHash": "0a1fcc67a27545b6",
+      "rngState": 4059463641,
+      "rngDraws": 28,
+      "logTail": [
+        "调息行功，灵力 +68（等待后敌方才会行动）",
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97",
+        "固定剑修身上火势未熄，灼伤 900",
+        "贴「火符」（火）；造成 3439",
+        "百魂幡反噬，气血 −10。"
+      ],
+      "noticeTail": [],
+      "clock": 42,
+      "phase": "enemy",
+      "gamePhase": "combat",
+      "playerNextAt": 42,
+      "foeNextAt": 42,
+      "round": 3,
+      "player": {
+        "hp": 734,
+        "mp": 600
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "mid"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge",
+          "at": 42,
+          "type": "charge",
+          "name": "蓄力重剑",
+          "tell": "剑举过顶，剑气暗蓄——下回合重剑劈落（可打断）",
+          "interruptible": true,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": []
+      }
+    },
+    {
+      "step": 19,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "366c93cc457037c1",
+      "rngState": 4059463641,
+      "rngDraws": 28,
+      "logTail": [
+        "固定剑修蓄力重剑，气机暗蓄而未发（下拍释放，可打断）。",
+        "固定剑修突进，距离转为near。",
+        "调息行功，灵力 +68（等待后敌方才会行动）",
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97",
+        "固定剑修身上火势未熄，灼伤 900"
+      ],
+      "noticeTail": [],
+      "clock": 42,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 42,
+      "foeNextAt": 46,
+      "round": 4,
+      "player": {
+        "hp": 734,
+        "mp": 600
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "near"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": []
+      }
+    },
+    {
+      "step": 20,
+      "command": "combat-action",
+      "args": {
+        "sub": "defend"
+      },
+      "stateHash": "af5d84167239439a",
+      "rngState": 1596062158,
+      "rngDraws": 29,
+      "logTail": [
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "固定剑修蓄力重剑，气机暗蓄而未发（下拍释放，可打断）。",
+        "固定剑修突进，距离转为near。",
+        "调息行功，灵力 +68（等待后敌方才会行动）",
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「连击」气血 −97"
+      ],
+      "noticeTail": [],
+      "clock": 44,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 44,
+      "foeNextAt": 46,
+      "round": 4,
+      "player": {
+        "hp": 734,
+        "mp": 600
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "near"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_charge_burst",
+          "at": 46,
+          "type": "burst",
+          "name": "蓄力重剑·释放",
+          "tell": "蓄力重剑劈落——重击将至！",
+          "interruptible": false,
+          "mul": 2.2,
+          "hits": 1,
+          "srcId": "sw_charge",
+          "targetPosition": "near"
+        },
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [
+          {
+            "type": "defending",
+            "source": "defend",
+            "value": 0.5,
+            "id": "me:defending:42:0",
+            "startAt": 42,
+            "dispel": true,
+            "endAt": 47
+          }
+        ],
+        "foe": []
+      }
+    },
+    {
+      "step": 21,
+      "command": "combat-wait",
+      "args": null,
+      "stateHash": "47bed099744a84af",
+      "rngState": 964226488,
+      "rngDraws": 31,
+      "logTail": [
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「蓄力重剑·释放」气血 −86",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "固定剑修蓄力重剑，气机暗蓄而未发（下拍释放，可打断）。",
+        "固定剑修突进，距离转为near。",
+        "调息行功，灵力 +68（等待后敌方才会行动）",
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842",
+        "百魂幡反噬，气血 −10。"
+      ],
+      "noticeTail": [],
+      "clock": 46,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 46,
+      "foeNextAt": 56,
+      "round": 5,
+      "player": {
+        "hp": 648,
+        "mp": 600
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "near"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": []
+      }
+    },
+    {
+      "step": 22,
+      "command": "combat-action",
+      "args": {
+        "sub": "rest"
+      },
+      "stateHash": "2b1b124f79fed22f",
+      "rngState": 964226488,
+      "rngDraws": 31,
+      "logTail": [
+        "调息行功，灵力 +0（等待后敌方才会行动）",
+        "他一掌拍在你胸口，气闷一瞬　固定剑修「蓄力重剑·释放」气血 −86",
+        "你沉肩收肘，把气提到胸口，什么都不做（守势）",
+        "固定剑修蓄力重剑，气机暗蓄而未发（下拍释放，可打断）。",
+        "固定剑修突进，距离转为near。",
+        "调息行功，灵力 +68（等待后敌方才会行动）",
+        "固定剑修身上火势未熄，灼伤 900",
+        "看破了破绽，这一下结实，闻骨闷响一声；造成 3842"
+      ],
+      "noticeTail": [],
+      "clock": 51,
+      "phase": "player",
+      "gamePhase": "combat",
+      "playerNextAt": 51,
+      "foeNextAt": 56,
+      "round": 5,
+      "player": {
+        "hp": 648,
+        "mp": 600
+      },
+      "foe": {
+        "hp": 3888,
+        "hpMax": 20000
+      },
+      "position": {
+        "me": "mid",
+        "foe": "near"
+      },
+      "intentQueue": [
+        {
+          "id": "sw_atk",
+          "at": 56,
+          "type": "attack",
+          "name": "疾剑",
+          "tell": "剑尖微沉，下一招是疾剑直刺",
+          "interruptible": false,
+          "mul": 1,
+          "hits": 1,
+          "srcId": "sw_atk"
+        }
+      ],
+      "effects": {
+        "me": [],
+        "foe": []
+      }
+    }
+  ]
+}

@@ -7,7 +7,9 @@ import {
   cmdCombatPill,
   cmdCombatWait,
   cmdStartCombat,
+  ensureCombatClock,
   migrateState,
+  resolveCombo,
   type CombatState,
   type GameState,
 } from '../src/index.ts';
@@ -76,6 +78,55 @@ describe('P0 动态战术时钟', () => {
     expect(combatOf(state)).toMatchObject({ clock: 8, phase: 'player', round: 0 });
   });
 
+  it('同一意图窗口内两招按逻辑拍连招，round 始终不参与', () => {
+    let state = apply(
+      fresh({ mp: 1000, mpMax: 1000, skillsEquip: ['leiming', 'shenying'] }),
+      cmdStartCombat,
+      { foe: { hp: 1_000_000_000, hpMax: 1_000_000_000, power: 1_000_000_000 } },
+      options,
+    ).state;
+    combatOf(state).position = { me: 'far', foe: 'mid' };
+    const first = apply(state, cmdCombatAction, { sub: 'skill', arg: '惊雷引' }, options);
+    expect(first.state.meta.phase, JSON.stringify(first.events)).toBe('combat');
+    state = first.state;
+    expect(combatOf(state)).toMatchObject({ clock: 4, round: 0, prevSkillAt: 0 });
+    expect(combatOf(state).prevSkillRound).toBeUndefined();
+
+    state = wait(state);
+    expect(combatOf(state)).toMatchObject({ clock: 6, round: 0 });
+    const result = apply(state, cmdCombatAction, { sub: 'skill', arg: '神霄御剑' }, options);
+    expect(
+      result.events.some(
+        (event) => event.type === 'log' && event.cls === 'combo' && event.text.includes('雷落九霄'),
+      ),
+    ).toBe(true);
+    expect(combatOf(result.state)).toMatchObject({ clock: 10, round: 0, prevSkillAt: 6 });
+  });
+
+  it('守势剑招在同一逻辑窗口生效，并要求 defending 效果仍在', () => {
+    let state = apply(
+      fresh({ mp: 1000, mpMax: 1000, skillsEquip: ['liuJian', 'jianqi'] }),
+      cmdStartCombat,
+      { foe: { hp: 1_000_000_000, hpMax: 1_000_000_000, power: 1_000_000_000 } },
+      options,
+    ).state;
+    combatOf(state).position = { me: 'near', foe: 'mid' };
+    const first = apply(state, cmdCombatAction, { sub: 'skill', arg: '流转剑罡' }, options);
+    expect(first.state.meta.phase, JSON.stringify(first.events)).toBe('combat');
+    state = first.state;
+    expect(combatOf(state)).toMatchObject({ lastGuardAt: 0, prevSkillAt: 0 });
+    expect(combatOf(state).effects?.me?.some((effect) => effect.type === 'defending')).toBe(true);
+
+    state = wait(state);
+    const result = apply(state, cmdCombatAction, { sub: 'skill', arg: '剑气纵横' }, options);
+    expect(
+      result.events.some(
+        (event) => event.type === 'log' && event.cls === 'combo' && event.text.includes('流转不绝'),
+      ),
+    ).toBe(true);
+    expect(combatOf(result.state)).toMatchObject({ clock: 10, round: 0, lastGuardAt: 6 });
+  });
+
   it('赶不上敌方意图的行动不会执行或推进时钟', () => {
     let state = act(start(), 'attack');
     state = wait(state);
@@ -133,6 +184,67 @@ describe('P0 动态战术时钟', () => {
     domain.combat = old;
     const acted = act(legacy, 'attack');
     expect(combatOf(acted)).toMatchObject({ ver: 2, clock: 3, phase: 'cast', foeNextAt: 10 });
+  });
+
+  it('P1 旧 round 窗口迁移到当前逻辑拍并保留连招与守势', () => {
+    const legacy = {
+      clock: 12,
+      round: 4,
+      prevSkillName: '上一招',
+      prevSkillRound: 3,
+      lastGuardRound: 3,
+      defending: true,
+      lastPillId: 'pillHp',
+      lastPillRound: 3,
+    } as CombatState;
+    ensureCombatClock(legacy);
+
+    expect(legacy).toMatchObject({ prevSkillAt: 12, lastGuardAt: 12, lastPillAt: 12 });
+    expect(legacy.prevSkillRound).toBeUndefined();
+    expect(legacy.lastGuardRound).toBeUndefined();
+    expect(legacy.lastPillRound).toBeUndefined();
+    expect(legacy.defending).toBeUndefined();
+    expect(legacy.effects?.me?.some((effect) => effect.type === 'defending')).toBe(true);
+    expect(
+      resolveCombo([{ id: 'seq', prev: '上一招', cur: '本招', cond: 'seq' }], {
+        name: '本招',
+        kind: 'normal',
+        combat: legacy,
+        hpRatio: 0.8,
+      })?.id,
+    ).toBe('seq');
+  });
+
+  it('P0 无 clock 旧档按相对回合保留有效窗口，清理过期时间戳', () => {
+    const valid = {
+      round: 4,
+      prevSkillName: '上一招',
+      prevSkillRound: 3,
+      lastGuardRound: 3,
+      defending: true,
+    } as CombatState;
+    ensureCombatClock(valid);
+    expect(valid).toMatchObject({ clock: 0, prevSkillAt: 0, lastGuardAt: 0 });
+
+    const stale = {
+      clock: 20,
+      round: 4,
+      prevSkillName: '上一招',
+      prevSkillRound: 2,
+      prevSkillAt: 3,
+      lastGuardRound: 2,
+      defending: true,
+      lastPillId: 'pillHp',
+      lastPillRound: 2,
+    } as CombatState;
+    ensureCombatClock(stale);
+    expect(stale.prevSkillAt).toBe(3);
+    expect(stale.lastGuardAt).toBeUndefined();
+    expect(stale.lastPillAt).toBeUndefined();
+    expect(stale.prevSkillRound).toBeUndefined();
+    expect(stale.lastGuardRound).toBeUndefined();
+    expect(stale.lastPillRound).toBeUndefined();
+    expect(stale.effects?.me?.some((effect) => effect.type === 'defending')).toBe(true);
   });
 
   it('兼容丹药入口也转为耗时行动', () => {

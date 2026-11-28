@@ -1,4 +1,4 @@
-import { CONTENT, CONTENT_VERSION } from '@wendao/content';
+import { CONTENT, CONTENT_DIGEST, CONTENT_VERSION } from '@wendao/content';
 import {
   apply,
   cmdAnswerHeartDemon,
@@ -8,6 +8,7 @@ import {
   cmdCombatAction,
   cmdCombatPill,
   cmdCombatPrepare,
+  cmdCombatWait,
   cmdCompleteAfterBreak,
   cmdContinueAfterBreak,
   cmdCultivate,
@@ -16,18 +17,24 @@ import {
   cmdMeditate,
   cmdPrepareBreak,
   cmdQuench,
+  cmdStartCombat,
   cmdTransformDaotai,
   cmdWorldAction,
   WORLD_ACTIONS,
   DOMAIN_KEYS,
   CULTIVATE_DEFAULTS,
   CULTIVATE_KEYS,
+  hashState,
   hashString,
   migrateState,
+  requireCombat,
   stableStringify,
   toLegacyView,
+  type ApplyResult,
+  type CombatActionArgs,
   type Command,
   type GameState,
+  type StartCombatArgs,
 } from '@wendao/core';
 import {
   createLegacySession,
@@ -290,6 +297,248 @@ export function runLegacyGolden(fixture: LegacyFixture): GoldenRun {
 export function generateGoldenFile(fixtureName: string, fixture: LegacyFixture): GoldenFile {
   const run = runLegacyGolden(fixture);
   return { fixture: fixtureName, seed: fixture.seed, frames: run.frames };
+}
+
+export const TACTICAL_COMBAT_SEED = 20261133;
+
+/** 固定旧档形状，由迁移链补全后再执行新战斗命令；不读取随机敌人或宿主时钟。 */
+export const TACTICAL_COMBAT_STATE: Record<string, unknown> = {
+  phase: 'play',
+  started: true,
+  cultivation: 'xian',
+  root: 'true_',
+  rootEls: ['metal', 'wood', 'water'],
+  body: 'sword',
+  gongfa: ['juqi'],
+  daogong: 'juqi',
+  ownedGongfa: ['juqi'],
+  xRealm: 2,
+  xStage: 1,
+  xiuwei: 200,
+  age: 60,
+  lifeMax: 300,
+  hp: 900,
+  hpMax: 1000,
+  mp: 500,
+  mpMax: 600,
+  stones: 10000,
+  skillsKnown: ['liehuo', 'luoshi', 'zhenya', 'leiming'],
+  skillsEquip: ['liehuo', 'luoshi', 'leiming'],
+  talismans: { fuHuo: 20, fuJin: 10, fuZeng: 10, fuLei: 10, fuFu: 10 },
+  bag: { pillHp: 20, pillMp: 20, huMai: 10 },
+  bagMat: {},
+  arts: [],
+  disks: [],
+  books: [],
+  stats: { qualify: 12, insight: 12, sense: 12, speed: 12, heart: 12, fate: 12 },
+  year: 388,
+  month: 1,
+  xun: 0,
+  holdEvent: true,
+};
+
+export type TacticalCombatCommand =
+  | { command: 'start-combat'; args: StartCombatArgs }
+  | { command: 'combat-action'; args: CombatActionArgs }
+  | { command: 'combat-wait'; args: null };
+
+/**
+ * 强基线脚本：首拍蓄力由雷术打断，随后覆盖位移、距离拒绝、护符/火符、
+ * 灼烧跳拍、敌方蓄力释放与恢复。敌人所有身份字段均固定，避免随机姓名漂移。
+ */
+export const TACTICAL_COMBAT_COMMANDS = [
+  {
+    command: 'start-combat',
+    args: {
+      foe: {
+        name: '固定剑修',
+        rank: 13,
+        power: 300,
+        hp: 20000,
+        hpMax: 20000,
+        trait: 'normal',
+        style: 'sword',
+        el: 'metal',
+      },
+    },
+  },
+  { command: 'combat-action', args: { sub: 'move', arg: 'far' } },
+  { command: 'combat-action', args: { sub: 'skill', arg: '落石诀' } },
+  { command: 'combat-action', args: { sub: 'skill', arg: '惊雷引' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'defend' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'move', arg: 'mid' } },
+  { command: 'combat-action', args: { sub: 'tal', arg: 'fuJin' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'observe' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'rest' } },
+  { command: 'combat-action', args: { sub: 'tal', arg: 'fuHuo' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'attack' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'rest' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'defend' } },
+  { command: 'combat-wait', args: null },
+  { command: 'combat-action', args: { sub: 'rest' } },
+] as const satisfies readonly TacticalCombatCommand[];
+
+export interface TacticalCombatGoldenFrame {
+  step: number;
+  command: TacticalCombatCommand['command'];
+  args: unknown;
+  stateHash: string;
+  rngState: number;
+  rngDraws: number;
+  logTail: string[];
+  noticeTail: string[];
+  clock: number;
+  phase: string;
+  gamePhase: string;
+  playerNextAt: number;
+  foeNextAt: number | null;
+  round: number;
+  player: { hp: number; mp: number };
+  foe: { hp: number; hpMax: number };
+  position: { me: string; foe: string };
+  intentQueue: unknown[];
+  effects: { me: unknown[]; foe: unknown[] };
+}
+
+export interface TacticalCombatGoldenFile {
+  schemaVersion: 1;
+  fixture: 'combat-tactical-clock';
+  seed: number;
+  contentVersion: string;
+  contentDigest: string;
+  generation: {
+    command: string;
+    format: string;
+    script: string;
+    state: string;
+    now: number;
+  };
+  commands: readonly TacticalCombatCommand[];
+  frames: TacticalCombatGoldenFrame[];
+}
+
+export interface TacticalCombatGoldenRun {
+  frames: TacticalCombatGoldenFrame[];
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function applyTacticalCombatCommand(state: GameState, step: TacticalCombatCommand): ApplyResult {
+  const options = { content: CONTENT, now: () => 0 };
+  switch (step.command) {
+    case 'start-combat':
+      return apply(state, cmdStartCombat, step.args, options);
+    case 'combat-action':
+      return apply(state, cmdCombatAction, step.args, options);
+    case 'combat-wait':
+      return apply(state, cmdCombatWait, undefined, options);
+  }
+}
+
+function tacticalCombatFrame(
+  step: number,
+  command: TacticalCombatCommand,
+  state: GameState,
+  logs: string[],
+  notices: string[],
+): TacticalCombatGoldenFrame {
+  const combat = requireCombat(state);
+  const meta = recordOf(state.domains.meta);
+  const foe = recordOf(combat.foe);
+  const position = recordOf(combat.position);
+  return {
+    step,
+    command: command.command,
+    args: compact(command.args),
+    // 完整状态哈希覆盖伤害、资源、行动实例、冷却、意图、效果、日志与命令副作用。
+    stateHash: hashState(state),
+    rngState: state.meta.rngState,
+    rngDraws: state.meta.rngDraws,
+    logTail: logs.slice(0, 8),
+    noticeTail: notices,
+    clock: Number(combat.clock ?? 0),
+    phase: combat.phase ?? 'player',
+    gamePhase: state.meta.phase,
+    playerNextAt: Number(combat.playerNextAt ?? 0),
+    foeNextAt: typeof combat.foeNextAt === 'number' ? combat.foeNextAt : null,
+    round: Number(combat.round ?? 0),
+    player: { hp: Number(meta.hp ?? 0), mp: Number(meta.mp ?? 0) },
+    foe: { hp: Number(foe.hp ?? 0), hpMax: Number(foe.hpMax ?? 0) },
+    position: {
+      me: String(position.me ?? 'mid'),
+      foe: String(position.foe ?? 'mid'),
+    },
+    intentQueue: compact(combat.intentQueue ?? []) as unknown[],
+    effects: {
+      me: compact(combat.effects?.me ?? []) as unknown[],
+      foe: compact(combat.effects?.foe ?? []) as unknown[],
+    },
+  };
+}
+
+export function runTacticalCombatGolden(): TacticalCombatGoldenRun {
+  let state = migrateState(TACTICAL_COMBAT_STATE, {
+    contentVersion: CONTENT_VERSION,
+    savedAt: 0,
+    from: 'legacy/bare',
+    seed: String(TACTICAL_COMBAT_SEED),
+  });
+  // 与旧 harness 的整数 setSeed 对齐：迁移后的字符串种子哈希不参与本基线。
+  state = {
+    ...state,
+    meta: {
+      ...state.meta,
+      seed: String(TACTICAL_COMBAT_SEED),
+      rngState: TACTICAL_COMBAT_SEED >>> 0,
+      rngDraws: 0,
+    },
+  };
+  const logs: string[] = [];
+  const frames: TacticalCombatGoldenFrame[] = [];
+  for (let index = 0; index < TACTICAL_COMBAT_COMMANDS.length; index++) {
+    const command = TACTICAL_COMBAT_COMMANDS[index];
+    if (!command) throw new Error(`动态战斗脚本第 ${index + 1} 步不存在`);
+    const result = applyTacticalCombatCommand(state, command);
+    state = result.state;
+    const notices: string[] = [];
+    for (const event of result.events) {
+      if (event.type === 'log') logs.unshift(event.text);
+      else if (event.type === 'notice') notices.push(event.text);
+    }
+    if (logs.length > 200) logs.length = 200;
+    frames.push(tacticalCombatFrame(index + 1, command, state, logs, notices));
+  }
+  return { frames };
+}
+
+export function generateTacticalCombatGoldenFile(): TacticalCombatGoldenFile {
+  return {
+    schemaVersion: 1,
+    fixture: 'combat-tactical-clock',
+    seed: TACTICAL_COMBAT_SEED,
+    contentVersion: CONTENT_VERSION,
+    contentDigest: CONTENT_DIGEST,
+    generation: {
+      command: 'node packages/sim/src/generate-golden.ts combat-tactical-clock',
+      format: 'npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json',
+      script: 'packages/sim/src/generate-golden.ts',
+      state: 'packages/sim/src/golden.ts:TACTICAL_COMBAT_STATE',
+      now: 0,
+    },
+    commands: structuredClone(TACTICAL_COMBAT_COMMANDS),
+    frames: runTacticalCombatGolden().frames,
+  };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

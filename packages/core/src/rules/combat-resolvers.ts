@@ -3,6 +3,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { table } from './cultivate.ts';
 import { effectTicks, effectValue, hasEffect } from './combat-effects.ts';
+import { COMBO_WINDOW_TICKS, GUARD_WINDOW_TICKS, withinClockWindow } from './combat-clock.ts';
 import {
   artBonus,
   computePower,
@@ -36,16 +37,26 @@ export interface ComboInput {
   kind: string;
   combat: CombatState;
   hpRatio: number;
+  /** 当前动作开始时的逻辑拍；省略时读取 combat.clock。 */
+  at?: number;
+  prevSkillAt?: number;
+  lastGuardAt?: number;
+  /** @deprecated round 只供旧接口展示，不参与连招判定。 */
   prevRound?: number;
-  round: number;
+  /** @deprecated round 只供旧接口展示，不参与连招判定。 */
+  round?: number;
+  /** @deprecated 使用 lastGuardAt。 */
   lastGuardRound?: number;
 }
 export function resolveCombo(rows: Row[], input: ComboInput): Row | null {
   const c = input.combat;
+  const at = input.at ?? n(c.clock);
+  const prevSkillAt = input.prevSkillAt ?? c.prevSkillAt;
+  const lastGuardAt = input.lastGuardAt ?? c.lastGuardAt;
   for (const row of rows) {
     const prevOk =
       (row.prev ? row.prev === c.prevSkillName : row.prevKind === input.kind) &&
-      input.round - n(input.prevRound ?? c.prevSkillRound, -9) <= 1;
+      withinClockWindow(at, prevSkillAt, COMBO_WINDOW_TICKS);
     const curOk = row.cur ? row.cur === input.name : row.curKind === input.kind;
     if (!prevOk || !curOk) continue;
     const cond = row.cond;
@@ -63,7 +74,7 @@ export function resolveCombo(rows: Row[], input: ComboInput): Row | null {
                 : cond === 'hpLow'
                   ? input.hpRatio < 0.5
                   : cond === 'wasGuard'
-                    ? input.round - n(input.lastGuardRound ?? c.lastGuardRound, -9) === 1 &&
+                    ? withinClockWindow(at, lastGuardAt, GUARD_WINDOW_TICKS) &&
                       hasEffect(c, 'me', 'defending')
                     : cond === 'seq';
     if (ok) return row;
@@ -265,7 +276,6 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResu
     kind: skill.kind,
     combat: c,
     hpRatio: hpRatio(ctx),
-    round: n(c.round),
   });
   const fx = rec(combo?.fx);
   let damage = resolveDamage({

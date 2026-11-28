@@ -50,6 +50,7 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { companionAction } from './companions.ts';
+import { combatPillReuseBlockReason } from './combat-clock.ts';
 import {
   combatRangeBlockReason,
   nextCombatPosition,
@@ -112,8 +113,9 @@ function finishWinCheck(
   if (note) log(ctx, note, combo ? 'combo' : '');
   if (skillName) {
     if (!combo) c.prevSkillName = skillName;
-    c.prevSkillRound = c.round;
-  } else if (hasEffect(c, 'me', 'defending')) c.lastGuardRound = c.round;
+    c.prevSkillAt = n(c.clock);
+  }
+  if (hasEffect(c, 'me', 'defending')) c.lastGuardAt = n(c.clock);
   if (foe.hp <= 0) {
     settleWin(ctx, c);
     return { damage, note, ended: true, skillName, combo };
@@ -618,10 +620,15 @@ export function executeCombatAction(
       notice(ctx, '本场丹药已用尽');
       return result;
     }
+    const pillReason = combatPillReuseBlockReason(c, String(row.id));
+    if (pillReason) {
+      notice(ctx, pillReason);
+      return result;
+    }
     addBag(ctx, 'bag', String(row.id), -1);
     c.pillCount = n(c.pillCount) + 1;
-    c.lastPillId = row.id;
-    c.lastPillRound = c.round;
+    c.lastPillId = String(row.id);
+    c.lastPillAt = n(c.clock);
     const type = String(row.type);
     let note = '';
     if (type === 'guard') {

@@ -11,12 +11,17 @@ export const CombatOriginSchema = z
 
 export type CombatOrigin = z.infer<typeof CombatOriginSchema>;
 
-/** 战斗态保留旧字段名，额外字段由 catchall 容纳，避免迁移丢扩展状态。 */
+/** round 仅用于展示与旧接口；战斗规则统一读取 clock 时间戳。 */
 export const CombatStateSchema = z
   .object({
     origin: CombatOriginSchema.optional(),
     foe: z.record(z.string(), z.unknown()).nullable().optional(),
     round: z.number().int().nonnegative().optional(),
+    prevSkillName: z.string().nullable().optional(),
+    prevSkillAt: z.number().int().nonnegative().optional(),
+    lastGuardAt: z.number().int().nonnegative().optional(),
+    lastPillId: z.string().nullable().optional(),
+    lastPillAt: z.number().int().nonnegative().optional(),
     foeIntent: z.record(z.string(), z.unknown()).nullable().optional(),
     stance: z.string().nullable().optional(),
     stanceUsed: z.record(z.string(), z.unknown()).optional(),

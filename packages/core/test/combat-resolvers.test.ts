@@ -40,32 +40,74 @@ const comboRows = [
 ];
 const seqRow = { id: 'a', name: '甲', prev: '上一招', cur: '本招', cond: 'seq', fx: { mul: 1.5 } };
 const comboCases = [
-  ['本招', 'normal', {}, 0.8, 0, undefined, 'a'],
-  ['本招', 'normal', {}, 0.4, 0, undefined, 'c'],
-  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, undefined, 'b'],
-  ['本招', 'sword', { effects: { me: [], foe: [] } }, 0.8, 0, undefined, null],
-  ['本招', 'normal', {}, 0.8, 1, undefined, 'a'],
-  ['本招', 'normal', {}, 0.8, 2, undefined, null],
-  ['本招', 'normal', {}, 0.8, 0, 0, null],
-  ['本招', 'normal', { effects: { me: [{ type: 'defending' }], foe: [] } }, 0.8, 0, -1, 'd'],
-  ['本招', 'normal', {}, 0.8, 0, 1, null],
-  ['别招', 'normal', {}, 0.8, 0, undefined, null],
-  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 3, undefined, null],
-  ['本招', 'normal', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, undefined, 'a'],
-  ['本招', 'normal', {}, 0.7, 0, undefined, null],
-  ['本招', 'normal', {}, 0.71, 0, undefined, null],
-  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, 0, 'b'],
-  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, 1, 'b'],
+  ['本招', 'normal', {}, 0.8, 4, 4, undefined, 'a'],
+  ['本招', 'normal', {}, 0.8, 8, 0, undefined, 'a'],
+  ['本招', 'normal', {}, 0.8, 10, 0, undefined, 'a'],
+  ['本招', 'normal', {}, 0.8, 11, 0, undefined, null],
+  ['本招', 'normal', {}, 0.8, 4, undefined, undefined, null],
+  ['本招', 'normal', {}, 0.8, 4, 5, undefined, null],
+  ['本招', 'normal', {}, 0.4, 0, 0, undefined, 'c'],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 8, 0, undefined, 'b'],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 11, 0, undefined, null],
+  ['本招', 'sword', { effects: { me: [], foe: [] } }, 0.8, 0, 0, undefined, null],
+  [
+    '本招',
+    'normal',
+    { effects: { me: [{ type: 'defending', endAt: 11 }], foe: [] } },
+    0.8,
+    6,
+    6,
+    0,
+    'd',
+  ],
+  [
+    '本招',
+    'normal',
+    { effects: { me: [{ type: 'defending', endAt: 11 }], foe: [] } },
+    0.8,
+    10,
+    10,
+    0,
+    'd',
+  ],
+  [
+    '本招',
+    'normal',
+    { effects: { me: [{ type: 'defending', endAt: 12 }], foe: [] } },
+    0.8,
+    11,
+    11,
+    0,
+    null,
+  ],
+  ['本招', 'normal', { effects: { me: [], foe: [] } }, 0.8, 6, 6, 0, null],
+  [
+    '本招',
+    'normal',
+    { effects: { me: [{ type: 'defending', endAt: 10 }], foe: [] } },
+    0.8,
+    10,
+    10,
+    0,
+    null,
+  ],
+  ['别招', 'normal', {}, 0.8, 0, 0, undefined, null],
+  ['本招', 'normal', {}, 0.7, 0, 0, undefined, null],
+  ['本招', 'normal', {}, 0.71, 0, 0, undefined, null],
 ] as const;
 
 describe('resolveCombo 杀招链', () => {
   it.each(comboCases)(
-    '%s/%s 状态=%j hp=%f round=%i guard=%j → %s',
-    (name, kind, state, hpRatio, round, guard, expected) => {
+    '%s/%s 状态=%j hp=%f at=%i prevAt=%i guardAt=%j → %s',
+    (name, kind, state, hpRatio, at, prevAt, guardAt, expected) => {
       const combat = {
+        clock: at,
+        round: 999,
         prevSkillName: '上一招',
+        prevSkillAt: prevAt,
         prevSkillRound: 0,
-        lastGuardRound: guard,
+        lastGuardAt: guardAt,
+        lastGuardRound: 0,
         ...state,
       } as CombatState;
       expect(
@@ -74,11 +116,26 @@ describe('resolveCombo 杀招链', () => {
           kind,
           combat,
           hpRatio,
-          round,
+          at,
+          round: 0,
+          prevRound: 0,
+          lastGuardRound: 0,
         })?.id ?? null,
       ).toBe(expected);
     },
   );
+
+  it('旧 round 字段不能替代缺失的 clock 时间戳', () => {
+    const combat = {
+      clock: 0,
+      round: 0,
+      prevSkillName: '上一招',
+      prevSkillRound: 0,
+    } as CombatState;
+    expect(
+      resolveCombo([seqRow], { name: '本招', kind: 'normal', combat, hpRatio: 0.8 }),
+    ).toBeNull();
+  });
 });
 
 const shiCases = Array.from({ length: 16 }, (_, i) => ({

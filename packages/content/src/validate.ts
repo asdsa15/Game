@@ -227,12 +227,6 @@ const DUNGEON_REWARD_KINDS = new Set([
   'fame',
   'clue',
 ]);
-const DUNGEON_ART_KEYS: Record<string, string> = {
-  yaowang_gu: 'front_dungeon_yaowang',
-  jianzhong: 'front_dungeon_jianzhong',
-  guixu: 'front_dungeon_guixu',
-};
-
 function checkDungeons(content: Dict, issues: Issue[]): void {
   const dungeons = asArray(content.DUNGEONS);
   const rooms = asArray(content.DUNGEON_ROOMS);
@@ -286,8 +280,8 @@ function checkDungeons(content: Dict, issues: Issue[]): void {
     for (const field of ['entryCost', 'cooldown'] as const) {
       if (!nonNegative(dungeon[field])) reject('DUNGEONS', path(field), '必须为非负整数');
     }
-    if (DUNGEON_ART_KEYS[id] !== dungeon.artKey)
-      reject('DUNGEONS', path('artKey'), 'artKey 与 P0 场景契约不符');
+    if (!/^front_dungeon_[a-z0-9_]+$/.test(String(dungeon.artKey)))
+      reject('DUNGEONS', path('artKey'), 'artKey 必须使用 front_dungeon_* 稳定命名');
     for (const field of ['bossPower', 'bossHp'] as const) {
       if (typeof dungeon[field] !== 'number' || dungeon[field] <= 0)
         reject('DUNGEONS', path(field), '必须为正数');

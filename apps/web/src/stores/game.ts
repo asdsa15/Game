@@ -8,6 +8,7 @@ import {
   cmdAnswerHeartDemon,
   cmdBreakXian,
   cmdCombatAction,
+  cmdCombatPrepare,
   cmdCombatWait,
   cmdCompleteAfterBreak,
   cmdConfirmTribulation,
@@ -22,6 +23,7 @@ import {
   cmdQuench,
   cmdStart,
   cmdStartCombat,
+  cmdUseTalisman,
   cmdWorldAction,
   createGame,
   isGameState,
@@ -59,7 +61,9 @@ export type CommandName =
   | 'world-action'
   | 'start-combat'
   | 'combat-action'
+  | 'combat-prepare'
   | 'combat-wait'
+  | 'use-talisman'
   | 'equip-skill'
   | 'equip-shentong'
   | 'prepare-break'
@@ -470,8 +474,14 @@ export const useGame = defineStore('game', () => {
       case 'combat-action':
         command = cmdCombatAction as unknown as Command<A>;
         break;
+      case 'combat-prepare':
+        command = cmdCombatPrepare as unknown as Command<A>;
+        break;
       case 'combat-wait':
         command = cmdCombatWait as unknown as Command<A>;
+        break;
+      case 'use-talisman':
+        command = cmdUseTalisman as unknown as Command<A>;
         break;
       case 'equip-skill':
         command = cmdEquipSkill as unknown as Command<A>;

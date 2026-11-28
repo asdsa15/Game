@@ -30,7 +30,7 @@
     "format:check": "prettier --check packages *.json *.mjs",
     "test": "npm test --workspaces --if-present",
     "check:content": "npm -w @wendao/content run validate",
-    "check:content:fresh": "node tools/extract-content.mjs --check",
+    "check:content:fresh": "npm -w @wendao/content run check:fresh",
     "check:legacy": "node tools/check_legacy_manifest.js",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check:content && npm run check:content:fresh && npm run check:legacy",
     "db:init": "npm -w @wendao/api run db:init",
