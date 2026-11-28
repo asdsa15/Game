@@ -1,0 +1,164 @@
+{
+  "DUNGEONS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "entry": {
+          "t": "string"
+        },
+        "minRealm": {
+          "t": "integer"
+        },
+        "entryCost": {
+          "t": "integer"
+        },
+        "cooldown": {
+          "t": "integer"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "artKey": {
+          "t": "string"
+        },
+        "bossName": {
+          "t": "string"
+        },
+        "bossPower": {
+          "t": "integer"
+        },
+        "bossHp": {
+          "t": "integer"
+        },
+        "rooms": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "minPos": {
+          "t": "integer"
+        }
+      },
+      "optional": [
+        "minPos"
+      ]
+    }
+  },
+  "DUNGEON_ROOMS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "dungeonId": {
+          "t": "string"
+        },
+        "index": {
+          "t": "integer"
+        },
+        "type": {
+          "t": "string"
+        },
+        "title": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "options": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "key": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "note": {
+                "t": "string"
+              },
+              "effect": {
+                "t": "string"
+              },
+              "next": {
+                "t": "string"
+              },
+              "cost": {
+                "t": "integer"
+              },
+              "flag": {
+                "t": "string"
+              },
+              "rate": {
+                "t": "number"
+              },
+              "loot": {
+                "t": "string"
+              }
+            },
+            "optional": [
+              "next",
+              "cost",
+              "flag",
+              "rate",
+              "loot"
+            ]
+          }
+        },
+        "rewardPool": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "rewardPool"
+      ]
+    }
+  },
+  "DUNGEON_REWARDS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "dungeonId": {
+          "t": "string"
+        },
+        "rank": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "refId": {
+          "t": "string"
+        },
+        "count": {
+          "t": "integer"
+        },
+        "weight": {
+          "t": "integer"
+        },
+        "unique": {
+          "t": "boolean"
+        }
+      }
+    }
+  }
+}

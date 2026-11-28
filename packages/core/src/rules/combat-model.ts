@@ -196,14 +196,25 @@ export function shentongVariant(ctx: CmdCtx, name: string): string {
   setv(ctx, 'stVariant', cache);
   return variant;
 }
+export function shentongCost(ctx: CmdCtx, name: string): number {
+  const base = shentongBase();
+  const parts = stParts(ctx, name);
+  const costBase =
+    parts.length === 1
+      ? n(base[parts[0] ?? '术']?.cost)
+      : Math.round(parts.reduce((sum, part) => sum + n(base[part]?.cost), 0) * 0.7);
+  const temperRows = table<Record<string, Row>>(ctx, 'DAOTONG_TEMPER');
+  const temperRow = Object.values(temperRows).find((r) =>
+    arr(r.daotong).includes(requireCultivate(ctx.s).daotong),
+  );
+  return Math.max(5, costBase + n(temperRow?.cost));
+}
+
 export function shentongSpec(ctx: CmdCtx, name: string): ShentongSpec {
   const base = shentongBase();
   const parts = stParts(ctx, name);
   const single = base[parts[0] ?? '术'] ?? base.术 ?? {};
-  const costBase =
-    parts.length === 1
-      ? n(single.cost)
-      : Math.round(parts.reduce((sum, p) => sum + n(base[p]?.cost), 0) * 0.7);
+  const costBase = shentongCost(ctx, name);
   let mul =
     parts.length === 1 ? n(single.mul) : Math.max(...parts.map((p) => n(base[p]?.mul))) * 1.1;
   const temperRows = table<Record<string, Row>>(ctx, 'DAOTONG_TEMPER');
@@ -321,9 +332,15 @@ export function randomCombatLine(ctx: CmdCtx, key: string): string {
   return pick(rows[key] ?? [], ctx.rng.next);
 }
 export function talBuffMul(c: CombatState): number {
-  return n(c.talBuffTurns) > 0 && n(c.talBuff) ? 1 + n(c.talBuff) : 1;
+  const buff = arr(rec(c.effects).me)
+    .map(rec)
+    .find((effect) => effect.type === 'talBuff');
+  return buff ? 1 + n(buff.value, n(buff.v)) : 1;
 }
 export function burnTick(c: CombatState): number {
   const foe = rec(c.foe);
-  return n(c.foeBurn) > 0 ? Math.max(1, Math.round(n(foe.hpMax) * 0.045 * n(c.foeBurnMul, 1))) : 0;
+  const burn = arr(rec(c.effects).foe)
+    .map(rec)
+    .find((effect) => effect.type === 'burn');
+  return burn ? Math.max(1, Math.round(n(foe.hpMax) * 0.045 * n(burn.mul, 1))) : 0;
 }

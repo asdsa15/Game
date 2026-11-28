@@ -4,6 +4,7 @@ import {
   apply,
   cmdAdvanceXun,
   cmdCombatAction,
+  cmdCombatWait,
   cmdCreate,
   cmdStart,
   cmdStartCombat,
@@ -139,6 +140,9 @@ describe('P4b 结局重放', () => {
     while (state.meta.phase === 'combat' && commands.length < 100) {
       commands.push({ name: 'combat-action', args: { sub: 'attack' } });
       state = apply(state, cmdCombatAction, { sub: 'attack' }, options).state;
+      if (state.meta.phase !== 'combat') break;
+      commands.push({ name: 'combat-wait' });
+      state = apply(state, cmdCombatWait, undefined, options).state;
     }
     if (state.meta.phase === 'dying') {
       commands.push({ name: 'world-action', args: { name: 'do_die', args: ['close'] } });

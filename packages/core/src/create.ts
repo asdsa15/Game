@@ -1,13 +1,14 @@
 import { systemNow } from './engine/clock.ts';
 import { seedToInt } from './engine/rng.ts';
 import { STATE_FORMAT, STATE_VERSION, type GameState } from './state/types.ts';
+import { DUNGEON_DEFAULTS } from './state/dungeon.ts';
 
 /**
  * 创建一局空状态。
  *
  * P1b 只做"外壳"：版本、种子、随机数游标、时间、阶段。
  * 创角（灵根 / 天赋 / 出身 / 道途）是 P3 的前端流程 + P2 的 `create` 命令，
- * 这里**不许**先塞一份假初始值——那会让"创角到底做了什么"在新架构里查无实据。
+ * 这里不塞假角色数值；仅初始化可选玩法域的空状态，便于旧档与新档统一读取。
  */
 export interface CreateGameOptions {
   seed: string;
@@ -40,6 +41,8 @@ export function createGame(options: CreateGameOptions): GameState {
       started: false,
       createdAt: options.now ?? systemNow(),
     },
-    domains: {},
+    domains: {
+      encounter: structuredClone(DUNGEON_DEFAULTS),
+    },
   };
 }

@@ -2,6 +2,7 @@ import type { CombatState, EffectState, FoeState } from '../state/combat.ts';
 import type { CmdCtx } from '../engine/ctx.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { table } from './cultivate.ts';
+import { effectTicks, effectValue, hasEffect } from './combat-effects.ts';
 import {
   artBonus,
   computePower,
@@ -50,19 +51,20 @@ export function resolveCombo(rows: Row[], input: ComboInput): Row | null {
     const cond = row.cond;
     const ok =
       cond === 'foeBurn'
-        ? n(c.foeBurn) > 0
+        ? hasEffect(c, 'foe', 'burn')
         : cond === 'foeWeaken'
-          ? n(c.foeWeaken) > 0
+          ? hasEffect(c, 'foe', 'weaken')
           : cond === 'foeShred'
-            ? n(c.foeShred) > 0
+            ? hasEffect(c, 'foe', 'shred')
             : cond === 'foeCalm'
-              ? n(c.foeCalm) > 0
+              ? hasEffect(c, 'foe', 'calm')
               : cond === 'hpHigh'
                 ? input.hpRatio > 0.7
                 : cond === 'hpLow'
                   ? input.hpRatio < 0.5
                   : cond === 'wasGuard'
-                    ? input.round - n(input.lastGuardRound ?? c.lastGuardRound, -9) === 1
+                    ? input.round - n(input.lastGuardRound ?? c.lastGuardRound, -9) === 1 &&
+                      hasEffect(c, 'me', 'defending')
                     : cond === 'seq';
     if (ok) return row;
   }
@@ -225,16 +227,16 @@ export function resolveAttack(input: AttackContext): AttackResult {
       ? 0
       : Math.min(0.55, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)),
     observed: input.observed,
-    shred: n(c.foeShred),
-    shredV: n(c.foeShredV, 0.2),
-    guard: n(c.foeGuard),
+    shred: effectTicks(c, 'foe', 'shred'),
+    shredV: effectValue(c, 'foe', 'shred', 0.2),
+    guard: effectValue(c, 'foe', 'guard'),
     pre: 1,
     variance: 0.94 + ctx.rng.next() * 0.12,
   };
   return {
     damage: resolveDamage({ ...common, base: 0.19 }),
     note: '',
-    guardConsumed: n(c.foeGuard),
+    guardConsumed: effectValue(c, 'foe', 'guard'),
     observed: false,
   };
 }
@@ -278,32 +280,38 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResu
       (skill.kind === 'sword' ? fateMul(ctx, 'sword') : 1) *
       (rec(rec(ctx.s.domains.meta).benming).form === 'sword' && skill.kind === 'sword' ? 1.12 : 1) *
       (rec(rec(ctx.s.domains.meta).benming).form === 'banner' &&
-      (n(c.foeBurn) > 0 || n(c.foePoison) > 0)
+      (hasEffect(c, 'foe', 'burn') || hasEffect(c, 'foe', 'poison'))
         ? 1.15
         : 1),
     buff: talBuffMul(c),
     pre: pre * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
     deflect: defl,
     observed: input.observed,
-    shred: n(c.foeShred),
-    shredV: n(c.foeShredV, 0.2),
-    guard: n(c.foeGuard),
+    shred: effectTicks(c, 'foe', 'shred'),
+    shredV: effectValue(c, 'foe', 'shred', 0.2),
+    guard: effectValue(c, 'foe', 'guard'),
     variance: 0.94 + ctx.rng.next() * 0.12,
   });
   if (fx.deflZero) damage = Math.round(damage / Math.max(0.001, 1 - defl));
-  if (fx.burnBurst && n(c.foeBurn) > 0)
+  if (fx.burnBurst && hasEffect(c, 'foe', 'burn'))
     damage += Math.max(
       1,
-      Math.round(foe.hpMax * 0.05 * n(c.foeBurn) * n(c.foeBurnMul) * n(fx.burnBurst)),
+      Math.round(
+        foe.hpMax *
+          0.05 *
+          effectTicks(c, 'foe', 'burn') *
+          effectValue(c, 'foe', 'burn', 1) *
+          n(fx.burnBurst),
+      ),
     );
-  else if (skill.kind === 'thunder' && n(c.foeBurn) > 0)
-    damage += Math.max(1, Math.round(foe.hpMax * 0.05 * n(c.foeBurn)));
+  else if (skill.kind === 'thunder' && hasEffect(c, 'foe', 'burn'))
+    damage += Math.max(1, Math.round(foe.hpMax * 0.05 * effectTicks(c, 'foe', 'burn')));
   return {
     damage,
     note: combo ? `「${combo.name}」${combo.text}` : `「${skill.name}」`,
     skill,
     combo,
-    guardConsumed: n(c.foeGuard),
+    guardConsumed: effectValue(c, 'foe', 'guard'),
     observed: false,
   };
 }
@@ -352,7 +360,7 @@ export function resolveFavor(input: AttackContext, weight: number, power: number
         Math.max(0.08, 0.15 * ratio) *
         Math.max(1, weight) *
         0.6 *
-        (1 - n(input.combat.foeGuard)),
+        (1 - effectValue(input.combat, 'foe', 'guard')),
     ),
   );
 }

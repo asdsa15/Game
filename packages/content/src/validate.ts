@@ -177,6 +177,225 @@ function checkNumbers(content: Dict, issues: Issue[]): void {
 }
 
 /* ---------- 4. 交叉引用 ---------- */
+const DUNGEON_RELICS = new Set([
+  'yaowang_lu',
+  'jianzhong_feng',
+  'guixu_jing',
+  'tianji_pan',
+  'leiyuan_ding',
+  'xuehe_deng',
+  'taixu_yin',
+]);
+const DUNGEON_ROOM_TYPES = new Set([
+  'threshold',
+  'explore',
+  'puzzle',
+  'encounter',
+  'combat',
+  'boss',
+  'reward',
+]);
+const DUNGEON_EFFECTS = new Set([
+  'none',
+  'stones',
+  'hpLoss',
+  'mpLoss',
+  'hpHeal',
+  'mpHeal',
+  'material',
+  'pill',
+  'talisman',
+  'insight',
+  'beastBond',
+  'natalXp',
+  'combat',
+  'boss',
+  'retreat',
+  'relic',
+  'gongfa',
+  'clue',
+]);
+const DUNGEON_REWARD_KINDS = new Set([
+  'material',
+  'pill',
+  'talisman',
+  'relic',
+  'gongfa',
+  'book',
+  'natalXp',
+  'beastBond',
+  'fame',
+  'clue',
+]);
+const DUNGEON_ART_KEYS: Record<string, string> = {
+  yaowang_gu: 'front_dungeon_yaowang',
+  jianzhong: 'front_dungeon_jianzhong',
+  guixu: 'front_dungeon_guixu',
+};
+
+function checkDungeons(content: Dict, issues: Issue[]): void {
+  const dungeons = asArray(content.DUNGEONS);
+  const rooms = asArray(content.DUNGEON_ROOMS);
+  const rewards = asArray(content.DUNGEON_REWARDS);
+  if (!dungeons.length && !rooms.length && !rewards.length) return;
+
+  const dungeonIds = new Set(dungeons.map((row) => row.id));
+  const roomIds = new Set(rooms.map((row) => row.id));
+  const regions = idsOf(content, 'REGIONS');
+  const scenes = asDict(content.SCENES);
+  const realms = asArray(content.XIAN_REALMS);
+  const rewardRefs: Record<string, Set<string>> = {
+    material: idsOf(content, 'MATERIAL_EXT'),
+    pill: idsOf(content, 'PILL_EXT'),
+    talisman: idsOf(content, 'TALISMANS'),
+    relic: DUNGEON_RELICS,
+    gongfa: idsOf(content, 'GONGFA'),
+    book: idsOf(content, 'DAOSHU'),
+  };
+  const reject = (table: string, path: string, message: string): void => {
+    issues.push({ table, path, message });
+  };
+  const nonNegative = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+  for (const [i, dungeon] of dungeons.entries()) {
+    const id = String(dungeon.id);
+    const path = (field: string): string => `[${i}].${field}`;
+    if (typeof dungeon.region === 'string' && !regions.has(dungeon.region))
+      reject('DUNGEONS', path('region'), '区域不存在');
+    if (typeof dungeon.entry === 'string' && !(dungeon.entry in scenes))
+      reject('DUNGEONS', path('entry'), '入口场景不存在');
+    const realmIndex = dungeon.minRealm;
+    if (
+      typeof realmIndex !== 'number' ||
+      !Number.isInteger(realmIndex) ||
+      realmIndex < 0 ||
+      realmIndex >= realms.length
+    ) {
+      reject('DUNGEONS', path('minRealm'), '境界序号不存在');
+    } else if (dungeon.minPos !== undefined) {
+      const stages = realms[realmIndex]?.stages;
+      if (
+        !Array.isArray(stages) ||
+        !nonNegative(dungeon.minPos) ||
+        dungeon.minPos >= stages.length
+      ) {
+        reject('DUNGEONS', path('minPos'), '境界阶段序号不存在');
+      }
+    }
+    for (const field of ['entryCost', 'cooldown'] as const) {
+      if (!nonNegative(dungeon[field])) reject('DUNGEONS', path(field), '必须为非负整数');
+    }
+    if (DUNGEON_ART_KEYS[id] !== dungeon.artKey)
+      reject('DUNGEONS', path('artKey'), 'artKey 与 P0 场景契约不符');
+    for (const field of ['bossPower', 'bossHp'] as const) {
+      if (typeof dungeon[field] !== 'number' || dungeon[field] <= 0)
+        reject('DUNGEONS', path(field), '必须为正数');
+    }
+
+    const owned = rooms
+      .filter((room) => room.dungeonId === id)
+      .sort((a, b) => Number(a.index) - Number(b.index));
+    const roomList = Array.isArray(dungeon.rooms) ? dungeon.rooms.map(String) : [];
+    if (owned.length < 5 || owned.length > 6)
+      reject('DUNGEONS', path('rooms'), 'P0 秘境必须包含 5~6 个房间');
+    if (JSON.stringify(roomList) !== JSON.stringify(owned.map((room) => room.id))) {
+      reject('DUNGEONS', path('rooms'), 'rooms 必须按 index 顺序且与本秘境房间完全一致');
+    }
+    if (owned.some((room, index) => room.index !== index))
+      reject('DUNGEONS', path('rooms'), '房间 index 必须从 0 连续递增');
+    const types = new Set(owned.map((room) => room.type));
+    if (owned[0]?.type !== 'threshold') reject('DUNGEONS', path('rooms'), '首房必须是入口房');
+    for (const type of ['combat', 'boss', 'reward']) {
+      if (!types.has(type)) reject('DUNGEONS', path('rooms'), `缺少 ${type} 房`);
+    }
+    if (
+      !owned.some((room) =>
+        asArray(room.options).some((option) => !['combat', 'boss'].includes(String(option.effect))),
+      )
+    ) {
+      reject('DUNGEONS', path('rooms'), '至少需要一个非战斗选择');
+    }
+    const pool = `${id}_rewards`;
+    if (!rewards.some((reward) => reward.dungeonId === id))
+      reject('DUNGEONS', path('rooms'), '奖励表没有对应掉落');
+    if (
+      !rewards.some(
+        (reward) => reward.dungeonId === id && reward.kind === 'relic' && reward.unique === true,
+      )
+    ) {
+      reject('DUNGEONS', path('rooms'), '首通唯一遗物缺失');
+    }
+    for (const room of owned) {
+      if (room.rewardPool !== undefined && room.rewardPool !== pool)
+        reject('DUNGEON_ROOMS', id, 'rewardPool 与奖励池命名不符');
+      if (room.type === 'reward' && room.rewardPool !== pool)
+        reject('DUNGEON_ROOMS', id, '奖励房必须声明 rewardPool');
+    }
+  }
+
+  for (const room of rooms) {
+    const id = String(room.id);
+    if (!dungeonIds.has(String(room.dungeonId))) reject('DUNGEON_ROOMS', id, '所属秘境不存在');
+    if (!DUNGEON_ROOM_TYPES.has(String(room.type))) reject('DUNGEON_ROOMS', id, '房间类型非法');
+    const options = asArray(room.options);
+    if (!options.length) reject('DUNGEON_ROOMS', id, '至少需要一个选项');
+    const keys = new Set<string>();
+    for (const option of options) {
+      const key = String(option.key);
+      if (!key || keys.has(key))
+        reject('DUNGEON_ROOMS', `${id}.options.${key}`, '选项 key 为空或重复');
+      keys.add(key);
+      if (!DUNGEON_EFFECTS.has(String(option.effect)))
+        reject('DUNGEON_ROOMS', `${id}.${key}`, 'effect 非法');
+      if (option.next !== undefined && !roomIds.has(String(option.next)))
+        reject('DUNGEON_ROOMS', `${id}.${key}`, 'next 房间不存在');
+      if (option.cost !== undefined && !nonNegative(option.cost))
+        reject('DUNGEON_ROOMS', `${id}.${key}`, 'cost 必须为非负整数');
+      if (
+        option.rate !== undefined &&
+        (typeof option.rate !== 'number' || option.rate < 0 || option.rate > 1)
+      ) {
+        reject('DUNGEON_ROOMS', `${id}.${key}`, 'rate 必须位于 0~1');
+      }
+      if (option.loot !== undefined) {
+        const loot = rewards.find((reward) => reward.id === option.loot);
+        if (!loot) reject('DUNGEON_ROOMS', `${id}.${key}`, 'loot 奖励不存在');
+        else if (loot.dungeonId !== room.dungeonId)
+          reject('DUNGEON_ROOMS', `${id}.${key}`, 'loot 不能跨秘境引用');
+        else if (option.effect !== loot.kind)
+          reject('DUNGEON_ROOMS', `${id}.${key}`, 'effect 与 loot.kind 不一致');
+      }
+    }
+    if (
+      room.type === 'reward' &&
+      options.filter((option) => option.loot !== undefined).length < 3
+    ) {
+      reject('DUNGEON_ROOMS', id, '奖励房至少需要三个可选奖励');
+    }
+  }
+
+  for (const [i, reward] of rewards.entries()) {
+    const path = (field: string): string => `[${i}].${field}`;
+    const kind = String(reward.kind);
+    if (!dungeonIds.has(String(reward.dungeonId)))
+      reject('DUNGEON_REWARDS', path('dungeonId'), '所属秘境不存在');
+    if (!DUNGEON_REWARD_KINDS.has(kind)) reject('DUNGEON_REWARDS', path('kind'), '奖励类型非法');
+    if (typeof reward.refId !== 'string' || !reward.refId)
+      reject('DUNGEON_REWARDS', path('refId'), '奖励引用不能为空');
+    else if (rewardRefs[kind] && !rewardRefs[kind].has(reward.refId))
+      reject('DUNGEON_REWARDS', path('refId'), `奖励引用不存在：${reward.refId}`);
+    if (!nonNegative(reward.count) || reward.count === 0)
+      reject('DUNGEON_REWARDS', path('count'), '数量必须为正整数');
+    if (typeof reward.weight !== 'number' || reward.weight <= 0)
+      reject('DUNGEON_REWARDS', path('weight'), '权重必须为正数');
+    if (kind === 'relic' && reward.unique !== true)
+      reject('DUNGEON_REWARDS', path('unique'), '遗物必须唯一');
+    if (typeof reward.rank !== 'string' || !['S', 'A', 'B'].includes(reward.rank))
+      reject('DUNGEON_REWARDS', path('rank'), 'rank 仅支持 S/A/B');
+  }
+}
+
 function checkRefs(content: Dict, issues: Issue[]): void {
   const materials = idsOf(content, 'MATERIAL_EXT');
   const craftables = new Set([
@@ -306,6 +525,7 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkSchema(dict, issues);
   checkIdentities(dict, issues);
   checkNumbers(dict, issues);
+  checkDungeons(dict, issues);
   checkRefs(dict, issues);
 
   return { issues, stats: { tables: Object.keys(dict).length, records, textChars } };

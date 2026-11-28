@@ -1,7 +1,12 @@
 import type { Command, CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { requireCultivate } from '../../state/cultivate.ts';
-import { requireCombat, type CombatState, type FoeState } from '../../state/combat.ts';
+import {
+  requireCombat,
+  type CombatOrigin,
+  type CombatState,
+  type FoeState,
+} from '../../state/combat.ts';
 import { advanceCultivationTime, table } from '../../rules/cultivate.ts';
 import {
   arr,
@@ -20,7 +25,15 @@ import {
   view,
 } from '../../rules/combat-model.ts';
 import { executeCombatAction } from '../../rules/combat-action.ts';
-import { pickIntent } from '../../rules/combat-effects.ts';
+import { refreshCombatActions } from '../../rules/combat-actions.ts';
+import { ensureIntentQueue } from '../../rules/combat-intent.ts';
+import { combatRangeBlockReason } from '../../rules/combat-position.ts';
+import {
+  advanceCombatClock,
+  combatActionBlockReason,
+  completeCombatAction,
+  ensureCombatClock,
+} from '../../rules/combat-clock.ts';
 import { deployCompanions } from '../../rules/companions.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 
@@ -29,8 +42,14 @@ export interface CombatActionArgs {
   arg?: unknown;
 }
 
+export interface StartCombatArgs {
+  counter?: boolean;
+  origin?: CombatOrigin;
+  foe?: Partial<FoeState>;
+}
+
 /** 旧 startCombat 的纯规则版；随机顺序与旧引擎一致。 */
-export const cmdStartCombat: Command<{ counter?: boolean } | undefined> = (ctx, args) => {
+export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) => {
   requirePlay(ctx);
   const counter = !!args?.counter;
   const maxRealm = isShen(ctx)
@@ -70,41 +89,18 @@ export const cmdStartCombat: Command<{ counter?: boolean } | undefined> = (ctx, 
     trait: traits[Math.floor(ctx.rng.next() * traits.length)] ?? 'normal',
     style: String(style?.id ?? 'sword'),
     el: el ? String(el) : null,
+    ...args?.foe,
   };
+  if (args?.foe?.hp !== undefined && args.foe.hpMax === undefined)
+    foe.hpMax = Math.max(foe.hpMax, args.foe.hp);
+  if (args?.foe?.hpMax !== undefined && args.foe.hp === undefined) foe.hp = args.foe.hpMax;
   const combat: CombatState = {
+    ...(args?.origin ? { origin: args.origin } : {}),
     foe,
     round: 0,
-    observed: false,
-    defending: false,
-    foePoison: 0,
-    foePoisonPct: 0,
-    foeShred: 0,
-    foeShredV: 0,
-    foeStun: 0,
-    foeCalm: 0,
-    foeGuard: 0,
-    foeCounter: 0,
-    meGuard: 0,
-    meGuardTurns: 0,
-    meDodge: false,
-    meMpSave: false,
-    meBurst: false,
-    meRegen: 0,
-    mePoison: 0,
-    mePoisonPct: 0,
-    meBurn: 0,
-    meBurnPct: 0,
-    meBurnFresh: false,
-    meSlow: 0,
-    meLock: 0,
-    meFrail: 0,
     pillCount: 0,
     lastPillId: null,
     lastPillRound: -9,
-    talCd: {},
-    foeCd: {},
-    foeCharging: null,
-    foeIntent: null,
     favorUsed: false,
     shiLayers: 0,
     shiHit: 0,
@@ -117,8 +113,10 @@ export const cmdStartCombat: Command<{ counter?: boolean } | undefined> = (ctx, 
   const pre = rec(view(ctx).preBuff);
   pre.rankUp = false;
   setv(ctx, 'preBuff', pre);
-  combat.foeIntent = pickIntent(ctx, combat);
+  ensureCombatClock(combat);
+  ensureIntentQueue(ctx, combat);
   deployCompanions(ctx, combat);
+  refreshCombatActions(ctx, combat);
   setv(ctx, 'combat', combat);
   ctx.s.meta.phase = 'combat';
   const tally = rec(view(ctx).tally);
@@ -140,10 +138,35 @@ export function doCbt(ctx: CmdCtx, args: CombatActionArgs): void {
   )
     return;
   const combat = requireCombat(ctx.s);
+  ensureCombatClock(combat);
+  ensureIntentQueue(ctx, combat);
+  refreshCombatActions(ctx, combat);
+  const blocked =
+    combatActionBlockReason(combat, args.sub, args.arg) ??
+    combatRangeBlockReason(combat, args.sub, args.arg);
+  if (blocked) {
+    notice(ctx, blocked);
+    return;
+  }
   const result = executeCombatAction(ctx, combat, args.sub, args.arg);
-  if (!result.ended && ctx.s.meta.phase === 'combat')
-    ctx.emit({ type: 'combat-round', round: n(combat.round) });
+  if (!result.accepted || result.ended) return;
+  completeCombatAction(ctx, combat, args.sub, args.arg);
+  if (ctx.s.meta.phase !== 'combat') return;
+  refreshCombatActions(ctx, combat);
+  ctx.emit({ type: 'combat-clock', clock: n(combat.clock), phase: combat.phase ?? 'player' });
+  if (ctx.s.meta.phase === 'combat') ctx.emit({ type: 'combat-round', round: n(combat.round) });
 }
+
+export const cmdCombatWait: Command = (ctx) => {
+  if (ctx.s.meta.phase !== 'combat') return;
+  const combat = requireCombat(ctx.s);
+  ensureCombatClock(combat);
+  ensureIntentQueue(ctx, combat);
+  if (!advanceCombatClock(ctx, combat)) return;
+  refreshCombatActions(ctx, combat);
+  ctx.emit({ type: 'combat-clock', clock: n(combat.clock), phase: combat.phase ?? 'player' });
+  if (ctx.s.meta.phase === 'combat') ctx.emit({ type: 'combat-round', round: n(combat.round) });
+};
 
 export const cmdCombatAction: Command<CombatActionArgs> = (ctx, args) => {
   if (!args || typeof args.sub !== 'string')
@@ -154,6 +177,17 @@ export const cmdCombatAction: Command<CombatActionArgs> = (ctx, args) => {
 export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
   if (ctx.s.meta.phase !== 'combat') return;
   const combat = requireCombat(ctx.s);
+  ensureCombatClock(combat);
+  ensureIntentQueue(ctx, combat);
+  if (
+    n(combat.clock) > 0 ||
+    n(combat.round) > 0 ||
+    combat.phase !== 'player' ||
+    n(combat.playerNextAt) > n(combat.clock)
+  ) {
+    notice(ctx, '战前准备已结束，战斗中不能再免费改势或用符丹');
+    return;
+  }
   const id = args.id;
   if (id.startsWith('stance_')) {
     const sid = id.slice(7);
@@ -179,6 +213,7 @@ export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
       return;
     }
     combat.stance = sid;
+    refreshCombatActions(ctx, combat);
     log(ctx, `改以「${sid}」之势入场。`, 'good');
     return;
   }
@@ -229,26 +264,11 @@ export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
     }
   }
   setv(ctx, 'preBuff', pre);
+  refreshCombatActions(ctx, combat);
 };
 
 export const cmdCombatPill: Command<{ id: string }> = (ctx, args) => {
-  if (ctx.s.meta.phase !== 'combat') return;
-  requireCombat(ctx.s);
-  const row = table<Record<string, unknown>[]>(ctx, 'PILL_EXT').find((p) => p.id === args.id);
-  const bag = rec(view(ctx).bag);
-  if (!row || n(bag[args.id]) < 1) {
-    notice(ctx, '没有');
-    return;
-  }
-  bag[args.id] = n(bag[args.id]) - 1;
-  setv(ctx, 'bag', bag);
-  if (row.type === 'hp') setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + n(row.v)));
-  else if (row.type === 'mp')
-    setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), vnum(ctx, 'mp') + n(row.v)));
-  const tally = rec(view(ctx).tally);
-  tally.pillUsed = n(tally.pillUsed) + 1;
-  setv(ctx, 'tally', tally);
-  log(ctx, `战前服下 ${row.name}。`, 'good');
+  doCbt(ctx, { sub: 'pill', arg: args.id });
 };
 
 export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {

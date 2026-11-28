@@ -14,6 +14,7 @@ import TimedPanel from '../components/TimedPanel.vue';
 import RelationsPanel from '../components/RelationsPanel.vue';
 import CompanionPanel from '../components/CompanionPanel.vue';
 import RuinPanel from '../components/RuinPanel.vue';
+import DungeonPanel from '../components/DungeonPanel.vue';
 import AuctionPanel from '../components/AuctionPanel.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
@@ -22,6 +23,8 @@ import { useGameMotion } from '../useGameMotion';
 import { useGame, type GameCommand } from '../stores/game';
 import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
+import SceneImage from '../components/SceneImage.vue';
+import { wuxingSceneKey } from '../scene-assets';
 
 interface Row {
   id: string;
@@ -48,7 +51,7 @@ const modals = useModals();
 const session = useSession();
 const { cue: motionCue, dismiss: dismissMotion } = useGameMotion();
 const router = useRouter();
-const tab = ref<
+type PlayTab =
   | 'actions'
   | 'craft'
   | 'build'
@@ -56,12 +59,48 @@ const tab = ref<
   | 'relations'
   | 'companions'
   | 'ruin'
+  | 'dungeon'
   | 'auction'
   | 'advanced'
   | 'chronicle'
   | 'ledger'
-  | 'foundation'
->('actions');
+  | 'foundation';
+const tab = ref<PlayTab>('actions');
+const navGroups: { name: string; items: { id: PlayTab; label: string }[] }[] = [
+  {
+    name: '修行',
+    items: [
+      { id: 'actions', label: '行事' },
+      { id: 'foundation', label: '道基' },
+      { id: 'advanced', label: '仙途' },
+    ],
+  },
+  {
+    name: '百艺',
+    items: [
+      { id: 'craft', label: '百工' },
+      { id: 'build', label: '构筑' },
+      { id: 'timed', label: '时限' },
+    ],
+  },
+  {
+    name: '红尘',
+    items: [
+      { id: 'relations', label: '人事' },
+      { id: 'companions', label: '伴生' },
+      { id: 'ruin', label: '遗迹' },
+      { id: 'dungeon', label: '秘境' },
+      { id: 'auction', label: '拍卖' },
+    ],
+  },
+  {
+    name: '录册',
+    items: [
+      { id: 'chronicle', label: '纪事' },
+      { id: 'ledger', label: '账目' },
+    ],
+  },
+];
 const logFilter = ref<LogCategory | 'all'>('all');
 const years = ref(1);
 const submitting = ref(false);
@@ -99,6 +138,15 @@ const elements = computed(() =>
     id,
     ...record(value),
   })),
+);
+const elementCards = computed(() =>
+  elements.value.flatMap((element) => {
+    const sceneKey = wuxingSceneKey(element.id);
+    return sceneKey ? [{ ...element, sceneKey }] : [];
+  }),
+);
+const rootLimit = computed(() =>
+  Number(roots.value.find((root) => root.id === form.value.root)?.els ?? 5),
 );
 const bodies = computed(() => rows<ContentRow>('BODIES'));
 const gongfas = computed(() => rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'));
@@ -251,11 +299,10 @@ function act(
   game.dispatch(command, args);
 }
 function toggleElement(id: string): void {
-  const max = Number(roots.value.find((r) => r.id === form.value.root)?.els ?? 5);
   const list = [...form.value.rootEls];
   const at = list.indexOf(id);
   if (at >= 0) list.splice(at, 1);
-  else if (list.length < max) list.push(id);
+  else if (list.length < rootLimit.value) list.push(id);
   form.value.rootEls = list;
 }
 function promptPayload(promptId: string): Record<string, unknown> {
@@ -315,6 +362,9 @@ onMounted(() => {
   <div class="play">
     <template v-if="!game.hasGame">
       <section class="create-intro">
+        <div class="create-scene" aria-hidden="true">
+          <SceneImage asset-key="front_moment_create" alt="问法残碑" eager />
+        </div>
         <span class="eyebrow">离线可玩 · 自动存档</span>
         <h1>一世修真</h1>
         <p>道号初定，灵根已生。此界不问你姓名，只问你能走多远。</p>
@@ -342,7 +392,7 @@ onMounted(() => {
             <label for="age">开局年龄</label
             ><input id="age" v-model.number="form.age" type="number" min="16" max="60" />
           </div>
-          <div class="field">
+          <div class="field choice-field">
             <label for="path">道途</label
             ><select id="path" v-model="form.cultivation">
               <option value="xian">仙道</option>
@@ -350,7 +400,7 @@ onMounted(() => {
               <option value="both">仙神双修</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field choice-field">
             <label for="root">灵根</label
             ><select id="root" v-model="form.root">
               <option v-for="r in roots" :key="r.id" :value="r.id">
@@ -358,7 +408,7 @@ onMounted(() => {
               </option>
             </select>
           </div>
-          <div class="field">
+          <div class="field choice-field">
             <label for="body">体质</label
             ><select id="body" v-model="form.body">
               <option v-for="b in bodies" :key="b.id" :value="b.id">
@@ -366,7 +416,7 @@ onMounted(() => {
               </option>
             </select>
           </div>
-          <div class="field">
+          <div class="field choice-field">
             <label for="gongfa">初始功法</label
             ><select id="gongfa" v-model="form.gongfa">
               <option v-for="g in gongfas" :key="g.id" :value="g.id">
@@ -376,14 +426,37 @@ onMounted(() => {
           </div>
           <fieldset class="elements">
             <legend>五行灵根（按灵根上限选择）</legend>
-            <label v-for="el in elements" :key="el.id" class="check"
-              ><input
-                type="checkbox"
-                :checked="form.rootEls.includes(el.id)"
-                @change="toggleElement(el.id)"
-              />
-              {{ el.name }}</label
-            >
+            <p class="element-limit">已纳 {{ form.rootEls.length }} / {{ rootLimit }} 系</p>
+            <div class="element-grid">
+              <label
+                v-for="el in elementCards"
+                :key="el.id"
+                class="element-card"
+                :class="{
+                  on: form.rootEls.includes(el.id),
+                  'is-limit': form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id),
+                }"
+              >
+                <input
+                  class="element-check"
+                  type="checkbox"
+                  :checked="form.rootEls.includes(el.id)"
+                  :disabled="form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id)"
+                  @change="toggleElement(el.id)"
+                />
+                <span class="element-art" aria-hidden="true">
+                  <SceneImage :asset-key="el.sceneKey" :alt="`${el.name}灵根图腾`" />
+                </span>
+                <span class="element-name">{{ el.name }}</span>
+                <span class="element-state">{{
+                  form.rootEls.includes(el.id)
+                    ? '已纳'
+                    : form.rootEls.length >= rootLimit
+                      ? '已满'
+                      : '未选'
+                }}</span>
+              </label>
+            </div>
           </fieldset>
         </div>
         <div class="create-footer">
@@ -396,56 +469,73 @@ onMounted(() => {
     <template v-else>
       <CombatView v-if="game.phase === 'combat'" />
       <section v-else-if="game.phase === 'dying'" class="panel dying-card">
-        <span class="eyebrow">油尽灯枯</span>
-        <h2>最后一息</h2>
-        <p>{{ legacy.deathReason || '道消身殒，此生已至尽头。' }}</p>
-        <p class="note">你还有一次选择：强撑得返，或就此闭目。</p>
-        <div class="prompt-actions">
-          <button
-            class="btn"
-            @click="game.dispatch('world-action', { name: 'do_die', args: ['stand'] })"
-          >
-            最后一搏
-          </button>
-          <button
-            class="btn ghost"
-            @click="game.dispatch('world-action', { name: 'do_die', args: ['close'] })"
-          >
-            闭目
-          </button>
+        <div class="scene-backdrop" aria-hidden="true">
+          <SceneImage asset-key="front_scene_huanxin_jing" alt="幻心境" eager />
+        </div>
+        <div class="scene-content">
+          <span class="eyebrow">油尽灯枯</span>
+          <h2>最后一息</h2>
+          <p>{{ legacy.deathReason || '道消身殒，此生已至尽头。' }}</p>
+          <p class="note">你还有一次选择：强撑得返，或就此闭目。</p>
+          <div class="prompt-actions">
+            <button
+              class="btn"
+              @click="game.dispatch('world-action', { name: 'do_die', args: ['stand'] })"
+            >
+              最后一搏
+            </button>
+            <button
+              class="btn ghost"
+              @click="game.dispatch('world-action', { name: 'do_die', args: ['close'] })"
+            >
+              闭目
+            </button>
+          </div>
         </div>
       </section>
       <div v-else class="game-grid">
         <aside class="left-col">
           <section class="identity">
-            <span class="eyebrow">道籍</span>
-            <h1>{{ legacy.name || '无名' }}</h1>
-            <p>{{ realmName }}</p>
+            <div class="identity-top">
+              <div class="identity-portrait" aria-hidden="true">
+                <SceneImage asset-key="front_character_protagonist" alt="坚韧散修" eager />
+              </div>
+              <div class="identity-copy">
+                <span class="eyebrow">道籍</span>
+                <h1>{{ legacy.name || '无名' }}</h1>
+                <p>{{ realmName }}</p>
+              </div>
+            </div>
+            <dl class="identity-vitals">
+              <div>
+                <dt>寿元</dt>
+                <dd>{{ life[0] }} / {{ life[1] }}</dd>
+              </div>
+              <div>
+                <dt>灵力</dt>
+                <dd>{{ mp[0] }} / {{ mp[1] }}</dd>
+              </div>
+            </dl>
             <p class="note">{{ calendar }}</p>
             <span class="seed">种 {{ game.state?.meta.seed.slice(0, 8) }}</span>
           </section>
           <nav class="game-nav" aria-label="游戏页面">
-            <button
-              v-for="item in [
-                ['actions', '行事'],
-                ['craft', '百工'],
-                ['build', '构筑'],
-                ['timed', '时限'],
-                ['relations', '人事'],
-                ['companions', '伴生'],
-                ['ruin', '遗迹'],
-                ['auction', '拍卖'],
-                ['advanced', '仙途'],
-                ['chronicle', '纪事'],
-                ['ledger', '账目'],
-                ['foundation', '道基'],
-              ] as const"
-              :key="item[0]"
-              :class="{ on: tab === item[0] }"
-              @click="tab = item[0]"
-            >
-              {{ item[1] }}
-            </button>
+            <details v-for="group in navGroups" :key="group.name" class="nav-group" open>
+              <summary>
+                <span>{{ group.name }}</span>
+                <i class="nav-group-toggle" aria-hidden="true"></i>
+              </summary>
+              <div class="nav-group-items">
+                <button
+                  v-for="item in group.items"
+                  :key="item.id"
+                  :class="{ on: tab === item.id }"
+                  @click="tab = item.id"
+                >
+                  {{ item.label }}
+                </button>
+              </div>
+            </details>
           </nav>
           <div class="local-tools">
             <button class="btn ghost sm" @click="game.saveLocal">存档</button
@@ -481,16 +571,21 @@ onMounted(() => {
 
         <main class="center-col panel">
           <div v-if="game.phase === 'over'" class="ending-card">
-            <span class="eyebrow">此世落幕</span>
-            <h2>{{ ending }}</h2>
-            <p>{{ legacy.deathReason || '一生修行，至此落笔。' }}</p>
-            <p>
-              寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
-            </p>
-            <p v-if="submitMessage" class="ok">{{ submitMessage }}</p>
-            <p v-else-if="session.user" class="note">正在上报结局…</p>
-            <p v-else class="note">登录后可把这一世写入结局榜。</p>
-            <button class="btn" @click="restart">再入轮回</button>
+            <div class="scene-backdrop" aria-hidden="true">
+              <SceneImage asset-key="front_moment_ascend" alt="天门飞升" eager />
+            </div>
+            <div class="scene-content">
+              <span class="eyebrow">此世落幕</span>
+              <h2>{{ ending }}</h2>
+              <p>{{ legacy.deathReason || '一生修行，至此落笔。' }}</p>
+              <p>
+                寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
+              </p>
+              <p v-if="submitMessage" class="ok">{{ submitMessage }}</p>
+              <p v-else-if="session.user" class="note">正在上报结局…</p>
+              <p v-else class="note">登录后可把这一世写入结局榜。</p>
+              <button class="btn" @click="restart">再入轮回</button>
+            </div>
           </div>
           <template v-else>
             <section v-if="tab === 'actions'" class="tab-page">
@@ -598,10 +693,18 @@ onMounted(() => {
             </section>
 
             <section v-else-if="tab === 'craft'" class="tab-page">
+              <div class="tab-scene" aria-hidden="true">
+                <SceneImage asset-key="front_scene_fangshi" alt="修真坊市" />
+                <span>坊市</span>
+              </div>
               <GamePanels />
             </section>
 
             <section v-else-if="tab === 'build'" class="tab-page">
+              <div class="tab-scene" aria-hidden="true">
+                <SceneImage asset-key="front_scene_dongfu" alt="灵机洞府" />
+                <span>洞府</span>
+              </div>
               <BuildPanel />
             </section>
 
@@ -621,11 +724,19 @@ onMounted(() => {
               <RuinPanel />
             </section>
 
+            <section v-else-if="tab === 'dungeon'" class="tab-page">
+              <DungeonPanel />
+            </section>
+
             <section v-else-if="tab === 'auction'" class="tab-page">
               <AuctionPanel />
             </section>
 
             <section v-else-if="tab === 'advanced'" class="tab-page">
+              <div class="tab-scene" aria-hidden="true">
+                <SceneImage asset-key="front_scene_leijie_jing" alt="雷劫境" />
+                <span>雷劫</span>
+              </div>
               <AdvancedPanels />
             </section>
 
@@ -909,8 +1020,46 @@ onMounted(() => {
   margin: 0 auto;
 }
 .create-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   text-align: center;
-  padding: 18px 0 22px;
+  padding: 30px 18px 26px;
+  margin-bottom: 18px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 8px;
+  background: var(--panel-surface);
+  box-shadow: var(--shadow-ink);
+}
+.create-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--panel-surface) 90%, transparent),
+    color-mix(in srgb, var(--panel-surface) 58%, transparent)
+  );
+}
+.create-intro > :not(.create-scene) {
+  position: relative;
+  z-index: 2;
+}
+.create-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0.68;
+  pointer-events: none;
+}
+.create-scene :deep(.scene-image) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.create-scene :deep(img) {
+  object-position: center 44%;
 }
 .eyebrow {
   color: var(--jade-deep);
@@ -923,7 +1072,8 @@ onMounted(() => {
   letter-spacing: 10px;
 }
 .create-intro p {
-  margin: 6px 0;
+  max-width: 620px;
+  margin: 6px auto;
 }
 .create-links {
   justify-content: center;
@@ -938,25 +1088,123 @@ onMounted(() => {
   grid-template-columns: 1fr 1fr;
   gap: 0 18px;
 }
+.choice-field {
+  position: relative;
+  min-width: 0;
+  padding-left: 38px;
+}
+.choice-field > label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-content: center;
+  width: 30px;
+  min-height: 34px;
+  padding: 2px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-soft);
+  color: var(--jade-deep);
+  background: var(--paper2);
+  font-family: var(--font-title);
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: center;
+}
+.choice-field select {
+  width: 100%;
+  min-height: 44px;
+}
 .elements {
   grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
   border: 1px solid var(--edge);
   border-radius: 6px;
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 12px;
 }
 .elements legend {
   color: var(--muted);
   font-size: 12px;
   padding: 0 6px;
 }
-.check {
-  font-size: 14px;
+.element-limit {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
 }
-.check input {
-  margin-right: 4px;
+.element-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.element-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--panel-surface);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+.element-card:hover:not(.is-limit) {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+.element-card.on {
+  border-color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 12%, var(--panel-surface));
+  box-shadow: inset 0 -2px 0 var(--jade);
+}
+.element-card.is-limit {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+.element-check {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.element-card:has(.element-check:focus-visible) {
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+}
+.element-art {
+  display: block;
+  width: 100%;
+}
+.element-art :deep(.scene-image) {
+  border-radius: 5px;
+}
+.element-name {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 17px;
+  line-height: 1.1;
+}
+.element-state {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.element-card.on .element-state {
+  color: var(--jade-deep);
 }
 .create-footer {
   display: flex;
@@ -976,45 +1224,155 @@ onMounted(() => {
   min-width: 0;
 }
 .identity {
-  padding: 14px;
+  min-width: 0;
+  padding: 12px;
   border: 1px solid var(--edge);
-  background: var(--paper2);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--jade) 8%, var(--paper2)),
+    var(--paper2)
+  );
   border-radius: 8px;
 }
+.identity-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.identity-portrait {
+  flex: 0 0 68px;
+  width: 68px;
+  min-width: 0;
+}
+.identity-portrait :deep(.scene-image) {
+  height: 100%;
+  border-color: var(--gold-dim);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+.identity-portrait :deep(img) {
+  object-position: center 28%;
+}
+.identity-copy {
+  min-width: 0;
+}
 .identity h1 {
-  margin: 6px 0 0;
-  font-size: 25px;
-  letter-spacing: 4px;
+  margin: 5px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  overflow-wrap: anywhere;
 }
 .identity p {
-  margin: 2px 0;
+  margin: 3px 0 0;
+  line-height: 1.5;
+}
+.identity-copy p {
+  color: var(--jade-deep);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.identity-vitals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 11px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--edge);
+}
+.identity-vitals > div {
+  min-width: 0;
+}
+.identity-vitals dt {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.identity-vitals dd {
+  margin: 3px 0 0;
+  color: var(--strong);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .seed {
   display: block;
-  margin-top: 10px;
+  margin-top: 9px;
   font-size: 11px;
   color: var(--muted);
 }
 .game-nav {
   display: grid;
-  gap: 6px;
+  gap: 7px;
   margin-top: 14px;
 }
-.game-nav button {
-  text-align: left;
-  font: inherit;
-  letter-spacing: 3px;
-  padding: 9px 14px;
+.nav-group {
+  min-width: 0;
   border: 1px solid var(--edge);
-  background: #fffdf8;
-  color: var(--muted);
   border-radius: 6px;
+  background: var(--panel-surface);
+}
+.nav-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 7px 10px;
+  color: var(--jade-deep);
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 3px;
+  list-style: none;
   cursor: pointer;
 }
+.nav-group summary::-webkit-details-marker {
+  display: none;
+}
+.nav-group-toggle {
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 160ms ease;
+}
+.nav-group[open] .nav-group-toggle {
+  transform: rotate(45deg);
+}
+.nav-group-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0 6px 7px;
+}
+.game-nav button {
+  min-width: 0;
+  text-align: center;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 8px 2px;
+  border: 1px solid var(--edge);
+  background: var(--panel-surface);
+  color: var(--muted);
+  border-radius: 5px;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.game-nav button:hover {
+  color: var(--strong);
+  border-color: var(--gold);
+}
 .game-nav button.on {
-  color: #fff;
-  background: var(--jade-deep);
-  border-color: var(--jade-deep);
+  color: var(--button-ink);
+  background: var(--gold-bright);
+  border-color: var(--gold);
+  box-shadow: inset 0 -2px 0 var(--gold);
 }
 .local-tools {
   display: flex;
@@ -1029,7 +1387,49 @@ onMounted(() => {
   min-height: 580px;
 }
 .tab-page {
+  min-width: 0;
   padding: 16px;
+}
+.tab-scene {
+  position: relative;
+  height: 82px;
+  margin: -16px -16px 16px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper2);
+}
+.tab-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--panel-surface) 76%, transparent),
+    transparent 72%
+  );
+}
+.tab-scene :deep(.scene-image) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.tab-scene :deep(.scene-image.is-loaded img) {
+  opacity: 0.62;
+  object-position: center 46%;
+}
+.tab-scene > span {
+  position: absolute;
+  bottom: 10px;
+  left: 16px;
+  z-index: 1;
+  padding: 3px 9px;
+  border-left: 2px solid var(--gold);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--panel-surface) 84%, transparent);
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 4px;
 }
 .section-title {
   display: flex;
@@ -1215,9 +1615,47 @@ onMounted(() => {
   color: var(--muted);
   font-size: 12px;
 }
-.ending-card {
-  padding: 70px 30px;
+.ending-card,
+.dying-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   text-align: center;
+}
+.scene-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.44;
+  pointer-events: none;
+}
+.scene-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-surface) 58%, transparent),
+    color-mix(in srgb, var(--panel-surface) 84%, transparent)
+  );
+}
+.scene-backdrop :deep(.scene-image) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.scene-backdrop :deep(img) {
+  object-position: center;
+}
+.scene-content {
+  position: relative;
+  z-index: 2;
+}
+.ending-card {
+  display: grid;
+  place-content: center;
+  min-height: 480px;
+  padding: 70px 30px;
 }
 .ending-card h2 {
   font-size: 32px;
@@ -1230,8 +1668,7 @@ onMounted(() => {
 .dying-card {
   max-width: 620px;
   margin: 60px auto;
-  padding: 42px 30px;
-  text-align: center;
+  padding: 48px 30px;
 }
 .dying-card h2 {
   font-size: 30px;
@@ -1270,6 +1707,28 @@ onMounted(() => {
   .game-grid {
     grid-template-columns: 160px minmax(0, 1fr);
   }
+  .identity {
+    padding: 10px;
+  }
+  .identity-portrait {
+    flex-basis: 58px;
+    width: 58px;
+  }
+  .identity h1 {
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
+  .nav-group summary {
+    padding-inline: 8px;
+    letter-spacing: 2px;
+  }
+  .nav-group-items {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .game-nav button {
+    font-size: 12px;
+  }
   .right-col {
     grid-column: 1 / -1;
     display: grid;
@@ -1282,31 +1741,60 @@ onMounted(() => {
 }
 @media (max-width: 720px) {
   .game-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .identity {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    padding: 12px;
+  }
+  .identity-portrait {
+    flex-basis: 72px;
+    width: 72px;
   }
   .identity h1 {
-    grid-row: 1 / 3;
+    font-size: 24px;
+    letter-spacing: 3px;
   }
-  .game-nav {
-    grid-template-columns: repeat(3, 1fr);
+  .identity-copy p {
+    font-size: 13px;
+  }
+  .identity-vitals dd {
+    font-size: 12px;
+  }
+  .nav-group summary,
+  .game-nav button {
+    min-height: 44px;
+  }
+  .nav-group-items {
+    gap: 6px;
+    padding-inline: 7px;
   }
   .game-nav button {
-    text-align: center;
-    letter-spacing: 1px;
-    padding: 8px 4px;
+    font-size: 13px;
   }
   .right-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .create-intro {
+    padding: 26px 14px 22px;
   }
   .create-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .elements {
     grid-column: auto;
+    padding: 10px;
+  }
+  .element-grid {
+    gap: 5px;
+  }
+  .element-card {
+    padding: 6px 3px;
+  }
+  .element-name {
+    font-size: 16px;
+  }
+  .element-state {
+    letter-spacing: 0;
   }
   .create-footer {
     align-items: stretch;
@@ -1314,12 +1802,42 @@ onMounted(() => {
   }
   .create-intro h1 {
     font-size: 28px;
+    letter-spacing: 6px;
   }
   .action-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .center-col {
     min-height: 420px;
+  }
+  .ending-card {
+    min-height: 420px;
+    padding: 48px 18px;
+  }
+  .ending-card h2 {
+    font-size: 27px;
+    letter-spacing: 5px;
+  }
+  .dying-card {
+    margin: 24px auto;
+    padding: 36px 18px;
+  }
+  .dying-card h2 {
+    font-size: 27px;
+    letter-spacing: 5px;
+  }
+  .tab-scene {
+    height: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-toggle,
+  .element-card,
+  .game-nav button {
+    transition: none;
+  }
+  .element-card:hover:not(.is-limit) {
+    transform: none;
   }
 }
 </style>

@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_MANIFEST } from '../src/index.ts';
+import legacyManifest from '../tables/manifest.json' with { type: 'json' };
 
 /**
  * 旧版对照：把 `wxcs3-data.js` 在 vm 里重新跑一遍，逐表深比对。
@@ -45,8 +46,19 @@ function loadLegacy(): Record<string, unknown> {
 describe('与旧版 wxcs3-data.js 的逐表对照', () => {
   const legacy = loadLegacy();
 
-  it('表名集合完全一致（不多不少）', () => {
-    expect(Object.keys(CONTENT).sort()).toEqual(Object.keys(legacy).sort());
+  it('旧版表名完整保留，仅新增三张秘境表', () => {
+    const dungeonTables = new Set(['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS']);
+    expect(Object.keys(legacy).sort()).toEqual(
+      Object.keys(CONTENT)
+        .filter((name) => !dungeonTables.has(name))
+        .sort(),
+    );
+    expect(
+      Object.keys(CONTENT)
+        .filter((name) => !(name in legacy))
+        .sort(),
+    ).toEqual(['DUNGEONS', 'DUNGEON_REWARDS', 'DUNGEON_ROOMS']);
+    expect(CONTENT_MANIFEST.legacyDigest).toBe(legacyManifest.digest);
   });
 
   it('每张表的深层内容与旧版完全相同', () => {
@@ -66,6 +78,7 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
       else if (v && typeof v === 'object') Object.values(v).forEach(walk);
     };
     walk(legacy);
-    expect(CONTENT_MANIFEST.textChars).toBe(legacyChars);
+    expect(CONTENT_MANIFEST.legacyDigest).toBe(legacyManifest.digest);
+    expect(legacyManifest.textChars).toBe(legacyChars);
   });
 });

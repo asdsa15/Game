@@ -7,6 +7,7 @@ import {
   cmdSetFlag,
   cmdStart,
   createGame,
+  DUNGEON_DEFAULTS,
   eventsOfType,
   hashState,
   hashString,
@@ -34,7 +35,7 @@ describe('createGame', () => {
     expect(s.meta.started).toBe(false);
     expect(s.meta.rngState).toBe(seedToInt('20261121'));
     expect(s.meta.rngDraws).toBe(0);
-    expect(s.domains).toEqual({});
+    expect(s.domains).toEqual({ encounter: DUNGEON_DEFAULTS });
   });
 
   it('拒收空种子', () => {

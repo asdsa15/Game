@@ -15,7 +15,7 @@ console.log(
 console.log(`表名清单：${CONTENT_TABLE_NAMES.length} 个`);
 
 if (!issues.length) {
-  console.log('✔ 116 张表全部通过：类型快照、id 唯一、数值域、交叉引用。');
+  console.log(`✔ ${stats.tables} 张表全部通过：类型快照、id 唯一、数值域、交叉引用。`);
   process.exit(0);
 }
 

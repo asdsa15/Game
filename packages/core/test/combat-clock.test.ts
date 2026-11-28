@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
+import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
+import {
+  apply,
+  cmdCombatAction,
+  cmdCombatPill,
+  cmdCombatWait,
+  cmdStartCombat,
+  migrateState,
+  type CombatState,
+  type GameState,
+} from '../src/index.ts';
+
+const options = { content: CONTENT, now: () => 0 };
+
+function fresh(overrides: Record<string, unknown> = {}): GameState {
+  return migrateState(
+    { ...(fixture.state as Record<string, unknown>), ...overrides },
+    { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: '42' },
+  );
+}
+
+function start(overrides: Record<string, unknown> = {}): GameState {
+  return apply(fresh(overrides), cmdStartCombat, undefined, options).state;
+}
+
+function combatOf(state: GameState): CombatState {
+  return (state.domains.combat as Record<string, unknown>).combat as CombatState;
+}
+
+function act(state: GameState, sub: string, arg?: unknown): GameState {
+  return apply(state, cmdCombatAction, { sub, arg }, options).state;
+}
+
+function wait(state: GameState): GameState {
+  return apply(state, cmdCombatWait, undefined, options).state;
+}
+
+describe('P0 动态战术时钟', () => {
+  it('开战即建立逻辑时钟与下一敌方意图', () => {
+    const combat = combatOf(start());
+    expect(combat).toMatchObject({
+      ver: 2,
+      clock: 0,
+      phase: 'player',
+      playerNextAt: 0,
+      foeNextAt: 10,
+      cooldowns: {},
+      cast: null,
+    });
+  });
+
+  it('玩家行动只推进自身耗时，不自动触发敌方行动', () => {
+    const started = start();
+    const hpBefore = (started.domains.cultivate as Record<string, unknown>).hp;
+    const foeBefore = combatOf(started).foe?.hp;
+    const acted = act(started, 'attack');
+    const combat = combatOf(acted);
+
+    expect(combat.clock).toBe(3);
+    expect(combat.phase).toBe('cast');
+    expect(combat.playerNextAt).toBe(4);
+    expect(combat.round).toBe(0);
+    expect(combat.foe?.hp).toBeLessThan(Number(foeBefore));
+    expect((acted.domains.cultivate as Record<string, unknown>).hp).toBe(hpBefore);
+  });
+
+  it('同一敌方意图窗口内可以完成多个短动作', () => {
+    let state = act(start(), 'attack');
+    state = wait(state);
+    expect(combatOf(state)).toMatchObject({ clock: 4, phase: 'player', round: 0 });
+    state = act(state, 'attack');
+    expect(combatOf(state)).toMatchObject({ clock: 7, phase: 'cast', round: 0 });
+    state = wait(state);
+    expect(combatOf(state)).toMatchObject({ clock: 8, phase: 'player', round: 0 });
+  });
+
+  it('赶不上敌方意图的行动不会执行或推进时钟', () => {
+    let state = act(start(), 'attack');
+    state = wait(state);
+    state = act(state, 'attack');
+    state = wait(state);
+    const before = combatOf(state);
+    const hpBefore = (state.domains.cultivate as Record<string, unknown>).hp;
+    const blocked = act(state, 'attack');
+
+    expect(combatOf(blocked)).toMatchObject({ clock: before.clock, phase: before.phase });
+    expect((blocked.domains.cultivate as Record<string, unknown>).hp).toBe(hpBefore);
+    const advanced = wait(blocked);
+    expect(combatOf(advanced).round).toBe(1);
+    expect(combatOf(advanced).foeNextAt).toBe(20);
+  });
+
+  it('资源不足的无效行动不推进时钟', () => {
+    const state = start({ mp: 0 });
+    const result = apply(state, cmdCombatAction, { sub: 'skill', arg: '焚山掌' }, options);
+    expect(combatOf(result.state).clock).toBe(0);
+    expect(
+      result.events.some((event) => event.type === 'notice' && event.text.includes('灵力不足')),
+    ).toBe(true);
+  });
+
+  it('冷却按逻辑拍恢复，暂停不会扣冷却', () => {
+    const observed = act(start(), 'observe');
+    expect(combatOf(observed)).toMatchObject({ clock: 2, phase: 'player' });
+    expect(combatOf(observed).cooldowns?.observe).toBe(10);
+    const blocked = act(observed, 'observe');
+    expect(combatOf(blocked).clock).toBe(2);
+    const advanced = wait(blocked);
+    expect(combatOf(advanced).clock).toBe(10);
+    expect(combatOf(advanced).cooldowns?.observe).toBe(10);
+  });
+
+  it('旧战斗状态在首次命令时补全 ver:2 时钟字段', () => {
+    const legacy = start();
+    const domain = legacy.domains.combat as Record<string, unknown>;
+    const old = { ...(domain.combat as Record<string, unknown>) };
+    for (const key of [
+      'ver',
+      'clock',
+      'phase',
+      'playerNextAt',
+      'foeNextAt',
+      'cooldowns',
+      'cast',
+      'queue',
+      'position',
+      'intentQueue',
+      'effects',
+    ])
+      delete old[key];
+    domain.combat = old;
+    const acted = act(legacy, 'attack');
+    expect(combatOf(acted)).toMatchObject({ ver: 2, clock: 3, phase: 'cast', foeNextAt: 10 });
+  });
+
+  it('兼容丹药入口也转为耗时行动', () => {
+    const started = start();
+    const before = Number(
+      ((started.domains.economy as Record<string, unknown>).bag as Record<string, number>).pillHp,
+    );
+    const used = apply(started, cmdCombatPill, { id: 'pillHp' }, options).state;
+    const after = Number(
+      ((used.domains.economy as Record<string, unknown>).bag as Record<string, number>).pillHp,
+    );
+    expect(after).toBe(before - 1);
+    expect(combatOf(used)).toMatchObject({ clock: 5, phase: 'cast', round: 0 });
+  });
+
+  it('同一命令序列得到相同战斗时钟与随机结果', () => {
+    const run = () => {
+      let state = start();
+      state = act(state, 'attack');
+      state = wait(state);
+      state = act(state, 'attack');
+      state = wait(state);
+      state = wait(state);
+      return state;
+    };
+    expect(run()).toEqual(run());
+  });
+});

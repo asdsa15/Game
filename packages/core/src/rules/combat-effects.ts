@@ -4,7 +4,6 @@ import { advanceCultivationTime, table } from './cultivate.ts';
 import { companionGuard } from './companions.ts';
 import {
   arr,
-  burnTick,
   combatGap,
   computePower,
   deflect,
@@ -20,376 +19,420 @@ import {
   vnum,
   view,
 } from './combat-model.ts';
+import { ensureIntentQueue, interruptCurrentIntent, takeIntent } from './combat-intent.ts';
+import { setCombatPosition } from './combat-position.ts';
+import { resolveDungeonVictory } from './dungeon.ts';
 
-const CLEANSE = ['mePoison', 'meBurn', 'meSlow', 'meLock'];
+export const EFFECT_TICK_INTERVAL = 4;
+const DOT_TYPES = new Set(['burn', 'poison', 'regen']);
+const CLEANSE = ['poison', 'burn', 'slow', 'lock'];
 const LABELS: Record<string, string> = {
-  mePoison: '中毒',
-  meBurn: '灼烧',
-  meSlow: '迟滞',
-  meLock: '锁灵',
+  poison: '中毒',
+  burn: '灼烧',
+  slow: '迟滞',
+  lock: '锁灵',
+};
+const ALIASES: Record<string, string> = {
+  foeBurn: 'burn',
+  foePoison: 'poison',
+  foeWeaken: 'weaken',
+  foeShred: 'shred',
+  foeSlow: 'slow',
+  foeCalm: 'calm',
+  foeStun: 'stun',
+  foeGuard: 'guard',
+  foeCounter: 'counter',
+  meGuard: 'meGuard',
+  meDodge: 'dodge',
+  meMpSave: 'mpSave',
+  meBurst: 'burst',
+  meRegen: 'regen',
+  mePoison: 'poison',
+  meBurn: 'burn',
+  meSlow: 'slow',
+  meLock: 'lock',
+  meFrail: 'frail',
+  talShield: 'shield',
+  defending: 'defending',
+  foeMark: 'mark',
+  observed: 'observed',
+  talBuff: 'talBuff',
 };
 
-export function applyEffect(
-  ctx: CmdCtx,
-  c: CombatState,
-  side: 'foe' | 'me',
-  ef: EffectState,
-): boolean {
-  const type = ef.type;
-  if (side === 'foe') {
-    if (type === 'burn') {
-      const was = n(c.foeBurn) > 0;
-      c.foeBurn = Math.max(n(c.foeBurn), ef.turns || 2);
-      c.foeBurnMul = Math.max(n(c.foeBurnMul), ef.mul || 1);
-      c.burnFresh = true;
-      log(
-        ctx,
-        was
-          ? `余焰再起，火势续为 ${c.foeBurn} 回合。`
-          : `焰起——灼烧 ${c.foeBurn} 回合（下回合起每回合灼伤）。`,
-        'good',
-      );
-      return true;
-    }
-    if (type === 'poison') {
-      const was = n(c.foePoison) > 0;
-      c.foePoison = Math.max(n(c.foePoison), ef.turns || 3);
-      c.foePoisonPct = Math.max(n(c.foePoisonPct), ef.pct || 0.035);
-      c.poisonFresh = true;
-      log(
-        ctx,
-        was
-          ? `毒势续命，中毒 ${c.foePoison} 回合。`
-          : `毒入经脉——中毒 ${c.foePoison} 回合（下回合起每回合真伤）。`,
-        'good',
-      );
-      return true;
-    }
-    if (type === 'weaken' || type === 'shred' || type === 'slow') {
-      const key = type === 'weaken' ? 'foeWeaken' : type === 'shred' ? 'foeShred' : 'foeSlow';
-      const was = n(c[key]) > 0;
-      c[key] = Math.max(n(c[key]), (ef.turns || (type === 'weaken' ? 1 : 2)) + 1);
-      if (type === 'shred') c.foeShredV = Math.max(n(c.foeShredV), ef.v || 0.2);
-      const label = type === 'weaken' ? '压制' : type === 'shred' ? '破甲' : '迟滞';
-      log(
-        ctx,
-        was
-          ? `${label}续上（${ef.turns ?? (type === 'weaken' ? 1 : 2)} 回合）。`
-          : `${label}生效。`,
-        'good',
-      );
-      return true;
-    }
-    if (type === 'interrupt') {
-      const intent = rec(c.foeIntent);
-      if (intent.type !== 'charge') return false;
-      c.foeCharging = null;
-      c.foeIntent = null;
-      c.foeCalm = 3;
-      log(ctx, `蓄力被打断！${rec(c.foe).name}气机一散，进入定神（2 回合）。`, 'good');
-      return true;
-    }
-    if (type === 'stun') {
-      if (n(c.foeCalm) > 0) {
-        c.foeWeaken = Math.max(n(c.foeWeaken), (ef.turns || 1) + 1);
-        log(ctx, '定神之中，硬控化为压制。');
-        return true;
-      }
-      c.foeStun = Math.max(n(c.foeStun), ef.turns || 1);
-      c.foeCalm = 3;
-      log(ctx, `${rec(c.foe).name}被镇压，下次行动失效（定神 2 回合随后至）。`, 'good');
-      return true;
-    }
-    return false;
+type Side = 'foe' | 'me';
+
+function effectsOf(c: CombatState, side: Side): EffectState[] {
+  const effects = rec(c.effects);
+  return arr(effects[side]) as EffectState[];
+}
+
+function setEffects(c: CombatState, side: Side, effects: EffectState[]): void {
+  c.effects = { me: effectsOf(c, 'me'), foe: effectsOf(c, 'foe'), [side]: effects };
+}
+
+function canonicalType(type: string): string {
+  return ALIASES[type] ?? type.replace(/^(foe|me)/, '');
+}
+
+function active(effect: EffectState, c: CombatState): boolean {
+  return effect.endAt === undefined || n(effect.endAt) > n(c.clock);
+}
+
+export function effectValue(c: CombatState, side: Side, id: string, fallback = 0): number {
+  const type = canonicalType(id);
+  const effect = effectsOf(c, side).find((item) => item.type === type && active(item, c));
+  if (!effect) return fallback;
+  return n(effect.mul, n(effect.pct, n(effect.value, n(effect.v, 1))));
+}
+
+export function hasEffect(c: CombatState, side: Side, id: string): boolean {
+  const type = canonicalType(id);
+  return effectsOf(c, side).some((item) => item.type === type && active(item, c));
+}
+
+export function effectTicks(c: CombatState, side: Side, id: string): number {
+  const type = canonicalType(id);
+  return effectsOf(c, side).find((item) => item.type === type && active(item, c))?.ticksLeft ?? 0;
+}
+
+export function reduceEffectTicks(c: CombatState, side: Side, id: string, amount = 1): void {
+  const type = canonicalType(id);
+  const effect = effectsOf(c, side).find((item) => item.type === type && active(item, c));
+  if (!effect) return;
+  if (effect.tickAt === undefined) {
+    effect.endAt = Math.max(n(c.clock), n(effect.endAt, n(c.clock)) - amount * 10);
+    if (n(effect.endAt) <= n(c.clock)) removeEffect(c, side, type);
+    return;
   }
-  if (type === 'guard') {
-    c.defending = true;
-    return true;
-  }
-  if (type === 'shield') {
-    c.talShield = Math.max(n(c.talShield), ef.v || 0.6);
-    c.defending = true;
-    return true;
-  }
-  if (type === 'dodge') {
-    c.meDodge = true;
-    log(ctx, '神行符贴身——下一次直接攻击将被规避。', 'good');
-    return true;
-  }
-  if (type === 'mpSave') {
-    if (c.meMpSave) return false;
-    c.meMpSave = true;
-    log(ctx, '聚灵符——下一门术法耗灵减半。', 'good');
-    return true;
-  }
-  if (type === 'burst') {
-    if (c.meBurst) return false;
-    c.meBurst = true;
-    return true;
-  }
-  if (type === 'meGuard') {
-    c.meGuard = Math.max(n(c.meGuard), ef.v || 0.2);
-    c.meGuardTurns = Math.max(n(c.meGuardTurns), (ef.turns || 2) + 1);
-    return true;
-  }
-  if (type === 'regen') {
-    c.meRegen = Math.max(n(c.meRegen), (ef.turns || 3) + 1);
-    return true;
-  }
-  if (type === 'burn' || type === 'poison') {
-    const prefix = type === 'burn' ? 'meBurn' : 'mePoison';
-    c[prefix] = Math.max(n(c[prefix]), (ef.turns || 2) + 1);
-    c[prefix + 'Pct'] = Math.max(n(c[prefix + 'Pct']), ef.pct || 0.03);
-    if (type === 'burn') c.meBurnFresh = true;
-    log(ctx, type === 'burn' ? '你身上着了火。' : '毒入你经脉。', 'danger');
-    return true;
-  }
-  if (type === 'slow' || type === 'lock') {
-    const key = type === 'slow' ? 'meSlow' : 'meLock';
-    c[key] = Math.max(n(c[key]), (ef.turns || 2) + 1);
-    log(ctx, type === 'slow' ? '你身法被滞。' : '灵台被锁——术法耗灵 +30%。', 'danger');
-    return true;
-  }
-  if (type === 'cleanse') {
-    const key = CLEANSE.find((k) => n(c[k]) > 0);
-    if (!key) return false;
-    c[key] = 0;
-    log(ctx, `净化——${LABELS[key]}已清。`, 'good');
-    return true;
-  }
-  if (type === 'cleanseCtl' || type === 'antidote') {
-    const keys = type === 'cleanseCtl' ? ['meLock', 'meSlow'] : ['mePoison', 'meBurn'];
+  effect.ticksLeft = Math.max(0, n(effect.ticksLeft) - amount);
+  effect.endAt = Math.max(n(c.clock), n(effect.tickAt) + effect.ticksLeft * EFFECT_TICK_INTERVAL);
+  if (effect.ticksLeft <= 0) removeEffect(c, side, type);
+}
+
+export function removeEffect(c: CombatState, side: Side, id: string): boolean {
+  const type = canonicalType(id);
+  const before = effectsOf(c, side);
+  const after = before.filter((item) => item.id !== id && item.type !== type);
+  if (after.length === before.length) return false;
+  setEffects(c, side, after);
+  return true;
+}
+
+export function consumeEffect(c: CombatState, side: Side, id: string): number {
+  const effect = effectsOf(c, side).find(
+    (item) => (item.id === id || item.type === canonicalType(id)) && active(item, c),
+  );
+  if (!effect) return 0;
+  const value = effectValue(c, side, id);
+  removeEffect(c, side, String(effect.id ?? effect.type));
+  return value;
+}
+
+function addEffect(c: CombatState, side: Side, effect: EffectState): void {
+  const effects = effectsOf(c, side);
+  const index = effects.findIndex((item) => item.type === effect.type);
+  if (index >= 0) effects[index] = effect;
+  else effects.push(effect);
+  setEffects(c, side, effects);
+}
+
+function nextEnemyEvent(c: CombatState): number {
+  return typeof c.foeNextAt === 'number' ? c.foeNextAt + 1 : n(c.clock) + 10;
+}
+
+function durationEnd(c: CombatState, turns: number): number {
+  return n(c.clock) + Math.max(1, turns) * 10;
+}
+
+export function applyEffect(ctx: CmdCtx, c: CombatState, side: Side, ef: EffectState): boolean {
+  const type = canonicalType(ef.type);
+  const at = n(c.clock);
+  if (type === 'cleanse' || type === 'cleanseCtl' || type === 'antidote') {
+    const allowed =
+      type === 'cleanse' ? CLEANSE : type === 'cleanseCtl' ? ['lock', 'slow'] : ['poison', 'burn'];
     let did = false;
-    for (const key of keys)
-      if (n(c[key]) > 0) {
-        c[key] = 0;
+    for (const key of allowed) {
+      const effect = effectsOf(c, 'me').find((item) => item.type === key && item.dispel !== false);
+      if (effect && removeEffect(c, 'me', key)) {
+        log(ctx, `净化——${LABELS[key]}已清。`, 'good');
         did = true;
       }
-    if (did) log(ctx, type === 'cleanseCtl' ? '清神——控制已解。' : '解毒——毒与焰俱清。', 'good');
+    }
     return did;
   }
-  return false;
-}
-
-export function consumeEffect(c: CombatState, side: 'foe' | 'me', id: string): number {
-  if (side === 'me') {
-    if (id === 'meDodge') {
-      const value = c.meDodge ? 1 : 0;
-      c.meDodge = false;
-      return value;
-    }
-    if (id === 'talShield') {
-      const value = n(c.talShield);
-      c.talShield = 0;
-      return value;
-    }
-    if (id === 'meMpSave') {
-      const value = c.meMpSave ? 1 : 0;
-      c.meMpSave = false;
-      return value;
-    }
-    if (id === 'meBurst') {
-      const value = c.meBurst ? 1 : 0;
-      c.meBurst = false;
-      return value;
-    }
-  }
-  if (side === 'foe') {
-    if (id === 'foeStun') {
-      const value = n(c.foeStun);
-      c.foeStun = 0;
-      return value;
-    }
-    if (id === 'foeGuard') {
-      const value = n(c.foeGuard);
-      c.foeGuard = 0;
-      return value;
-    }
-    if (id === 'foeCounter') {
-      const value = n(c.foeCounter);
-      c.foeCounter = 0;
-      return value;
-    }
-  }
-  return 0;
-}
-
-export function pickIntent(ctx: CmdCtx, c: CombatState): IntentState | null {
-  const foe = rec(c.foe) as unknown as FoeState;
-  const styles = table<Record<string, unknown>[]>(ctx, 'FOE_STYLES');
-  const style = styles.find((s) => s.id === foe.style) ?? styles[0];
-  if (!style) return null;
-  const charging = rec(c.foeCharging);
-  if (charging.id) {
-    c.foeCharging = null;
-    return {
-      id: String(charging.id) + '_burst',
-      name: String(charging.name) + '·释放',
-      type: 'burst',
-      mul: n(charging.mul),
-      intent: String(charging.name) + '劈落——重击将至！',
-      srcId: String(charging.id),
-    };
-  }
-  const cd = rec(c.foeCd);
-  const low = foe.hp <= foe.hpMax * 0.35;
-  const actions = arr(style.actions).map(rec);
-  const pool = actions.filter(
-    (a) =>
-      !(a.type === 'flee' && !low) && !(a.cond === 'lowHp' && !low) && n(cd[String(a.id)]) <= 0,
-  );
-  const usable = pool.length ? pool : actions.filter((a) => a.type === 'attack');
-  const weight = (a: Record<string, unknown>): number =>
-    n(a.weight, 1) * (a.cond === 'lowHp' && low ? 2 : 1);
-  let roll = ctx.rng.next() * usable.reduce((sum, a) => sum + weight(a), 0);
-  let chosen = usable[usable.length - 1] ?? { name: '攻击', type: 'attack', mul: 1 };
-  for (const action of usable) {
-    roll -= weight(action);
-    if (roll <= 0) {
-      chosen = action;
-      break;
-    }
-  }
-  if (chosen.cd) cd[String(chosen.id)] = n(chosen.cd) + 1;
-  c.foeCd = cd;
-  if (chosen.type === 'charge') {
-    c.foeCharging = { id: chosen.id, name: chosen.name, mul: chosen.mul };
-    return {
-      id: String(chosen.id),
-      name: String(chosen.name),
-      type: 'charge',
-      mul: n(chosen.mul),
-      intent: chosen.intent as string | undefined,
-      srcId: String(chosen.id),
-    };
-  }
-  return {
-    id: String(chosen.id),
-    name: String(chosen.name),
-    type: String(chosen.type),
-    mul: n(chosen.mul),
-    hits: chosen.hits as number | undefined,
-    v: chosen.v as number | undefined,
-    effects: chosen.effects as EffectState[] | undefined,
-    srcId: String(chosen.id),
-    intent: chosen.intent as string | undefined,
-  };
-}
-
-function tick(ctx: CmdCtx, c: CombatState, timing: 'foeStart' | 'roundEnd'): boolean {
-  const foe = rec(c.foe) as unknown as FoeState;
-  if (timing === 'foeStart') {
-    if (n(c.foeBurn) > 0 && c.burnFresh) c.burnFresh = false;
-    else if (n(c.foeBurn) > 0) {
-      const damage = burnTick(c);
-      foe.hp = Math.max(0, foe.hp - damage);
-      c.foeBurn = n(c.foeBurn) - 1;
-      log(
-        ctx,
-        `${foe.name}身上火势未熄，灼伤 ${damage}${n(c.foeBurn) > 0 ? `（余 ${c.foeBurn} 回合）` : '（火熄）'}`,
-        'good',
-      );
-      if (foe.hp <= 0) {
-        settleWin(ctx, c);
-        return false;
-      }
-    }
-    if (n(c.foePoison) > 0 && c.poisonFresh) c.poisonFresh = false;
-    else if (n(c.foePoison) > 0) {
-      const damage = Math.max(1, Math.round(foe.hpMax * n(c.foePoisonPct, 0.035)));
-      foe.hp = Math.max(0, foe.hp - damage);
-      c.foePoison = n(c.foePoison) - 1;
-      log(ctx, `${foe.name}毒发，真伤 ${damage}`, 'good');
-      if (foe.hp <= 0) {
-        settleWin(ctx, c);
-        return false;
-      }
-    }
+  if (type === 'interrupt') {
+    const interrupted = interruptCurrentIntent(ctx, c);
+    if (!interrupted) return false;
+    const delayedAt = n(c.foeNextAt);
+    for (const effect of effectsOf(c, 'me'))
+      if (effect.type === 'defending' && effect.endAt !== undefined) effect.endAt = delayedAt + 1;
+    addEffect(c, 'foe', {
+      id: `calm:${at}`,
+      type: 'calm',
+      source: ef.source ?? 'interrupt',
+      startAt: at,
+      endAt: delayedAt + 20,
+      value: 2,
+    });
+    addEffect(c, 'foe', {
+      id: `stun:${at}`,
+      type: 'stun',
+      source: ef.source ?? 'interrupt',
+      startAt: at,
+      endAt: delayedAt + 1,
+      value: 1,
+      interrupt: true,
+    });
+    log(ctx, `蓄力被打断！${rec(c.foe).name}气机一散，下一意图延后 2 拍。`, 'good');
     return true;
   }
-  if (n(c.meRegen) > 0) {
+  if (type === 'stun' && side === 'foe' && hasEffect(c, 'foe', 'calm')) {
+    applyEffect(ctx, c, 'foe', { type: 'weaken', turns: n(ef.turns, 1) + 1 });
+    log(ctx, '定神之中，硬控化为压制。', 'good');
+    return true;
+  }
+  if (type === 'mpSave' && hasEffect(c, side, type)) return false;
+  if (type === 'burst' && hasEffect(c, side, type)) return false;
+  const turns = Math.max(1, n(ef.turns, type === 'poison' ? 3 : type === 'regen' ? 3 : 2));
+  const effect: EffectState = {
+    ...ef,
+    id: ef.id ?? `${side}:${type}:${at}:${effectsOf(c, side).length}`,
+    type,
+    source: ef.source ?? type,
+    startAt: at,
+    value: n(ef.value, n(ef.v, type === 'shield' ? 0.6 : type === 'meGuard' ? 0.2 : 1)),
+    dispel: ef.dispel !== false,
+  };
+  if (DOT_TYPES.has(type)) {
+    effect.tickAt = n(ef.tickAt, at + EFFECT_TICK_INTERVAL);
+    effect.endAt = n(ef.endAt, effect.tickAt + turns * EFFECT_TICK_INTERVAL);
+    effect.ticksLeft = n(ef.ticksLeft, turns);
+    if (type === 'burn' && effect.mul === undefined) effect.mul = 1;
+    if (type === 'poison' && effect.pct === undefined) effect.pct = 0.035;
+  } else if (type === 'defending') {
+    effect.endAt = n(ef.endAt, nextEnemyEvent(c));
+    effect.value = n(ef.value, 0.5);
+  } else if (type === 'stun' && side === 'foe') {
+    effect.endAt = n(ef.endAt, nextEnemyEvent(c));
+  } else if (type === 'moveUsed') {
+    effect.endAt = n(ef.endAt, nextEnemyEvent(c));
+  } else if (
+    !['dodge', 'shield', 'mpSave', 'burst', 'guard', 'counter', 'observed'].includes(type)
+  ) {
+    effect.endAt = n(ef.endAt, durationEnd(c, turns));
+    effect.value = n(ef.value, n(ef.v, type === 'shred' ? 0.2 : 1));
+  }
+  addEffect(c, side, effect);
+  if (type === 'burn' || type === 'poison')
+    log(
+      ctx,
+      side === 'foe' ? `${LABELS[type]}生效。` : `你身上${LABELS[type]}了。`,
+      side === 'foe' ? 'good' : 'danger',
+    );
+  else if (type === 'dodge') log(ctx, '神行符贴身——下一次直接攻击将被规避。', 'good');
+  else if (type === 'mpSave') log(ctx, '聚灵符——下一门术法耗灵减半。', 'good');
+  else if (type === 'stun' && side === 'foe')
+    log(ctx, `${rec(c.foe).name}被镇压，下次行动失效。`, 'good');
+  return true;
+}
+
+/** Convert P0/P1 scalar status fields exactly once, then delete them. */
+export function migrateCombatEffects(c: CombatState): void {
+  const at = n(c.clock);
+  const add = (
+    side: Side,
+    type: string,
+    source: string,
+    extra: Partial<EffectState> = {},
+  ): void => {
+    const effect: EffectState = {
+      id: `legacy:${side}:${type}`,
+      type,
+      source,
+      startAt: at,
+      ...extra,
+    };
+    const turns = n(extra.turns, 1);
+    if (DOT_TYPES.has(type)) {
+      effect.tickAt = at + EFFECT_TICK_INTERVAL;
+      effect.endAt = effect.tickAt + turns * EFFECT_TICK_INTERVAL;
+      effect.ticksLeft = turns;
+    } else if (type === 'defending' || type === 'stun') {
+      effect.endAt = typeof c.foeNextAt === 'number' ? c.foeNextAt + 1 : at + 10;
+    } else if (
+      !['dodge', 'shield', 'mpSave', 'burst', 'guard', 'counter', 'observed'].includes(type)
+    ) {
+      effect.endAt = at + turns * 10;
+    }
+    addEffect(c, side, effect);
+  };
+  if (n(c.foeBurn) > 0)
+    add('foe', 'burn', 'legacy', { turns: n(c.foeBurn), mul: n(c.foeBurnMul, 1) });
+  if (n(c.foePoison) > 0)
+    add('foe', 'poison', 'legacy', { turns: n(c.foePoison), pct: n(c.foePoisonPct, 0.035) });
+  if (n(c.foeWeaken) > 0) add('foe', 'weaken', 'legacy', { turns: n(c.foeWeaken) });
+  if (n(c.foeShred) > 0)
+    add('foe', 'shred', 'legacy', { turns: n(c.foeShred), value: n(c.foeShredV, 0.2) });
+  if (n(c.foeSlow) > 0) add('foe', 'slow', 'legacy', { turns: n(c.foeSlow) });
+  if (n(c.foeCalm) > 0) add('foe', 'calm', 'legacy', { turns: n(c.foeCalm), value: n(c.foeCalm) });
+  if (n(c.foeStun) > 0) add('foe', 'stun', 'legacy', { turns: n(c.foeStun), value: n(c.foeStun) });
+  if (n(c.foeGuard) > 0) add('foe', 'guard', 'legacy', { value: n(c.foeGuard) });
+  if (n(c.foeCounter) > 0) add('foe', 'counter', 'legacy', { value: n(c.foeCounter) });
+  if (n(c.meGuard) > 0 && n(c.meGuardTurns) > 0)
+    add('me', 'meGuard', 'legacy', { turns: n(c.meGuardTurns), value: n(c.meGuard) });
+  if (c.meDodge) add('me', 'dodge', 'legacy', { value: 1 });
+  if (n(c.talShield) > 0) add('me', 'shield', 'legacy', { value: n(c.talShield) });
+  if (c.meMpSave) add('me', 'mpSave', 'legacy', { value: 1 });
+  if (c.meBurst) add('me', 'burst', 'legacy', { value: 1 });
+  if (n(c.meRegen) > 0) add('me', 'regen', 'legacy', { turns: n(c.meRegen) });
+  if (n(c.mePoison) > 0)
+    add('me', 'poison', 'legacy', { turns: n(c.mePoison), pct: n(c.mePoisonPct, 0.03) });
+  if (n(c.meBurn) > 0)
+    add('me', 'burn', 'legacy', { turns: n(c.meBurn), pct: n(c.meBurnPct, 0.03), mul: 1 });
+  if (n(c.meSlow) > 0) add('me', 'slow', 'legacy', { turns: n(c.meSlow) });
+  if (n(c.meLock) > 0) add('me', 'lock', 'legacy', { turns: n(c.meLock) });
+  if (n(c.meFrail) > 0) add('me', 'frail', 'legacy', { turns: n(c.meFrail) });
+  if (c.defending) add('me', 'defending', 'legacy', { value: 0.5 });
+  if (c.observed) add('me', 'observed', 'legacy', { value: 1 });
+  if (n(c.foeMark) > 0) add('foe', 'mark', 'legacy', { turns: n(c.foeMark), value: n(c.foeMark) });
+  if (n(c.talBuffTurns) > 0 && n(c.talBuff) > 0)
+    add('me', 'talBuff', 'legacy', { turns: n(c.talBuffTurns), value: n(c.talBuff) });
+  for (const key of Object.keys(ALIASES)) delete c[key];
+  for (const key of [
+    'foeBurnMul',
+    'foePoisonPct',
+    'foeShredV',
+    'meGuardTurns',
+    'mePoisonPct',
+    'meBurnPct',
+    'talBuffTurns',
+    'burnFresh',
+    'poisonFresh',
+    'meBurnFresh',
+  ])
+    delete c[key];
+}
+
+export function nextEffectAt(c: CombatState, fromAt: number): number {
+  let next = Number.POSITIVE_INFINITY;
+  for (const side of ['me', 'foe'] as const)
+    for (const effect of effectsOf(c, side)) {
+      if (effect.endAt !== undefined && n(effect.endAt) <= fromAt) {
+        next = Math.min(next, fromAt);
+        continue;
+      }
+      if (!active(effect, c)) continue;
+      const at = DOT_TYPES.has(effect.type)
+        ? n(effect.tickAt)
+        : n(effect.endAt, Number.POSITIVE_INFINITY);
+      if (at <= fromAt) next = Math.min(next, fromAt);
+      else next = Math.min(next, at);
+    }
+  return next;
+}
+
+function applyDot(ctx: CmdCtx, c: CombatState, side: Side, effect: EffectState): void {
+  const foe = rec(c.foe) as unknown as FoeState;
+  if (side === 'foe' && effect.type === 'burn') {
+    const damage = Math.max(1, Math.round(foe.hpMax * 0.045 * n(effect.mul, 1)));
+    foe.hp = Math.max(0, foe.hp - damage);
+    log(ctx, `${foe.name}身上火势未熄，灼伤 ${damage}`, 'good');
+    if (foe.hp <= 0) settleWin(ctx, c);
+  } else if (side === 'foe' && effect.type === 'poison') {
+    const damage = Math.max(1, Math.round(foe.hpMax * n(effect.pct, 0.035)));
+    foe.hp = Math.max(0, foe.hp - damage);
+    log(ctx, `${foe.name}毒发，真伤 ${damage}`, 'good');
+    if (foe.hp <= 0) settleWin(ctx, c);
+  } else if (side === 'me' && effect.type === 'regen') {
     const heal = Math.max(1, Math.round(vnum(ctx, 'hpMax') * 0.04));
     setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + heal));
-    c.meRegen = n(c.meRegen) - 1;
     log(ctx, `生生丹药力流转，气血 +${heal}`, 'good');
-  }
-  if (n(c.mePoison) > 0) {
-    const damage = Math.max(1, Math.round(vnum(ctx, 'hpMax') * n(c.mePoisonPct, 0.03)));
+  } else if (side === 'me' && (effect.type === 'burn' || effect.type === 'poison')) {
+    const damage = Math.max(1, Math.round(vnum(ctx, 'hpMax') * n(effect.pct, 0.03)));
     setv(ctx, 'hp', Math.max(0, vnum(ctx, 'hp') - damage));
-    c.mePoison = n(c.mePoison) - 1;
-    log(ctx, `你毒发，气血 −${damage}`, 'danger');
+    log(ctx, `你${effect.type === 'burn' ? '余焰灼身' : '毒发'}，气血 −${damage}`, 'danger');
+    if (vnum(ctx, 'hp') <= 0) settleLose(ctx, c);
   }
-  if (n(c.meBurn) > 0 && c.meBurnFresh) c.meBurnFresh = false;
-  else if (n(c.meBurn) > 0) {
-    const damage = Math.max(1, Math.round(vnum(ctx, 'hpMax') * n(c.meBurnPct, 0.03)));
-    setv(ctx, 'hp', Math.max(0, vnum(ctx, 'hp') - damage));
-    c.meBurn = n(c.meBurn) - 1;
-    log(ctx, `你身上余焰灼身，气血 −${damage}`, 'danger');
-  }
-  if (vnum(ctx, 'hp') <= 0) {
-    settleLose(ctx, c);
-    return false;
-  }
-  for (const key of ['foeMark', 'foeWeaken', 'foeShred', 'foeSlow', 'foeCalm'])
-    if (n(c[key]) > 0) c[key] = n(c[key]) - 1;
-  if (n(c.talBuffTurns) > 0) {
-    c.talBuffTurns = n(c.talBuffTurns) - 1;
-    if (n(c.talBuffTurns) <= 0) {
-      c.talBuffTurns = 0;
-      c.talBuff = 0;
+}
+
+/** Settle every due tick/expiry while crossing logical time; returns false if combat ended. */
+export function tickCombatEffects(ctx: CmdCtx, c: CombatState, targetAt: number): boolean {
+  let guard = 0;
+  while (ctx.s.meta.phase === 'combat' && guard++ < 1000) {
+    const due = nextEffectAt(c, n(c.clock));
+    if (due > targetAt) break;
+    c.clock = Math.max(n(c.clock), due);
+    for (const side of ['me', 'foe'] as const) {
+      const effects = effectsOf(c, side);
+      for (const effect of effects) {
+        if (
+          DOT_TYPES.has(effect.type) &&
+          n(effect.tickAt) === due &&
+          n(effect.tickAt) < n(effect.endAt)
+        ) {
+          applyDot(ctx, c, side, effect);
+          effect.tickAt = due + EFFECT_TICK_INTERVAL;
+          effect.ticksLeft = Math.max(0, n(effect.ticksLeft) - 1);
+        }
+      }
+      setEffects(
+        c,
+        side,
+        effects.filter((effect) => n(effect.endAt, Number.POSITIVE_INFINITY) > due),
+      );
     }
+    if (ctx.s.meta.phase !== 'combat') return false;
   }
-  for (const key of ['meGuardTurns', 'meSlow', 'meLock', 'meFrail'])
-    if (n(c[key]) > 0) c[key] = n(c[key]) - 1;
-  if (n(c.meGuardTurns) <= 0) c.meGuard = 0;
-  for (const bag of ['talCd', 'foeCd']) {
-    const values = rec(c[bag]);
-    for (const key of Object.keys(values)) values[key] = Math.max(0, n(values[key]) - 1);
-    c[bag] = values;
-  }
-  c.round = n(c.round) + 1;
-  return true;
+  c.clock = Math.max(n(c.clock), targetAt);
+  return ctx.s.meta.phase === 'combat';
+}
+
+function moveFoe(ctx: CmdCtx, c: CombatState, intent: IntentState): void {
+  if (intent.targetPosition && setCombatPosition(c, 'foe', intent.targetPosition))
+    log(
+      ctx,
+      `${rec(c.foe).name}${intent.targetPosition === 'near' ? '突进' : '拉远'}，距离转为${intent.targetPosition}。`,
+    );
 }
 
 export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
   const foe = rec(c.foe) as unknown as FoeState;
   const gap = combatGap(ctx, c);
-  if (!tick(ctx, c, 'foeStart')) return false;
-  c.momentum = Math.min(3, n(c.momentum) + (n(c.round) > 0 && n(c.round) % 3 === 0 ? 1 : 0));
-  const mom = [1, 1.1, 1.2, 1.35][n(c.momentum)] ?? 1;
-  const intent = (
-    c.foeIntent && typeof c.foeIntent === 'object' ? c.foeIntent : pickIntent(ctx, c)
-  ) as IntentState | null;
-  if (consumeEffect(c, 'foe', 'foeStun')) {
+  const intent = takeIntent(c);
+  if (!intent) return true;
+  c.round = n(c.round) + 1;
+  moveFoe(ctx, c, intent);
+  if (consumeEffect(c, 'foe', 'stun')) {
     log(ctx, `${foe.name}被镇压之势未散，这一招没能出手。`, 'good');
-    c.foeIntent = pickIntent(ctx, c);
-    return tick(ctx, c, 'roundEnd');
+    removeEffect(c, 'me', 'defending');
+    ensureIntentQueue(ctx, c);
+    return true;
   }
   if (foe.trait === 'slippery' && foe.hp <= foe.hpMax * 0.5 && ctx.rng.next() < 0.35) {
     if (c.noFoeFlee) {
       log(ctx, `${foe.name}欲遁，为锁灵阵所遏。`, 'good');
       foe.trait = 'normal';
-      c.foeIntent = pickIntent(ctx, c);
-      return tick(ctx, c, 'roundEnd');
+    } else {
+      setv(ctx, 'combat', null);
+      ctx.s.meta.phase = 'play';
+      log(ctx, `${randomCombatLine(ctx, 'foeFlee')}\u3000${foe.name}遁走了。`);
+      advanceCultivationTime(ctx, 1);
+      return false;
     }
-    setv(ctx, 'combat', null);
-    ctx.s.meta.phase = 'play';
-    log(ctx, `${randomCombatLine(ctx, 'foeFlee')}\u3000${foe.name}遁走了。`);
-    advanceCultivationTime(ctx, 1);
-    return false;
   }
-  const it = intent ?? { name: '攻击', type: 'attack', mul: 1 };
-  if (['gather', 'guard', 'counter', 'flee', 'charge'].includes(it.type)) {
-    if (it.type === 'gather') {
-      c.foeGuard = 0;
+  c.momentum = Math.min(3, n(c.momentum) + (n(c.round) > 0 && n(c.round) % 3 === 0 ? 1 : 0));
+  const mom = [1, 1.1, 1.2, 1.35][n(c.momentum)] ?? 1;
+  if (['gather', 'guard', 'counter', 'flee', 'charge', 'move'].includes(intent.type)) {
+    if (intent.type === 'gather') {
+      removeEffect(c, 'foe', 'guard');
       log(ctx, `${foe.name}闭目聚气，灵力暗复，门户大开。`);
-    } else if (it.type === 'guard') {
-      c.foeGuard = Math.max(n(c.foeGuard), it.v || 0.4);
+    } else if (intent.type === 'guard') {
+      applyEffect(ctx, c, 'foe', { type: 'guard', value: n(intent.v, 0.4) });
       log(ctx, `${foe.name}双臂交叠，护住周身。`);
-    } else if (it.type === 'counter') {
-      c.foeCounter = Math.max(n(c.foeCounter), it.v || 0.5);
+    } else if (intent.type === 'counter') {
+      applyEffect(ctx, c, 'foe', { type: 'counter', value: n(intent.v, 0.5) });
       log(ctx, `${foe.name}摆出反击架势。`);
-    } else if (it.type === 'flee') {
+    } else if (intent.type === 'flee') {
       if (c.noFoeFlee) log(ctx, `${foe.name}欲遁，为锁灵阵所遏。`, 'good');
       else {
         setv(ctx, 'combat', null);
@@ -398,9 +441,12 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
         advanceCultivationTime(ctx, 1);
         return false;
       }
-    } else log(ctx, `${foe.name}${it.name}，气机暗蓄而未发（下回合释放，可打断）。`);
-    c.foeIntent = pickIntent(ctx, c);
-    return tick(ctx, c, 'roundEnd');
+    } else if (intent.type === 'charge')
+      log(ctx, `${foe.name}${intent.name}，气机暗蓄而未发（下拍释放，可打断）。`);
+    removeEffect(c, 'me', 'defending');
+    removeEffect(c, 'me', 'moveUsed');
+    ensureIntentQueue(ctx, c);
+    return true;
   }
   const ratio = Math.min(
     2.5,
@@ -411,28 +457,31 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
     (0.8 + ctx.rng.next() * 0.4) *
     mom *
     gapMul(gap).inc *
-    (it.mul || 1);
-  if (n(c.foeWeaken) > 0) base *= 0.7;
-  if (n(c.foeSlow) > 0) base *= 0.85;
+    (intent.mul || 1);
+  if (hasEffect(c, 'foe', 'weaken')) base *= 0.7;
+  if (hasEffect(c, 'foe', 'slow')) base *= 0.85;
   if (foe.trait === 'brute') base *= 1.25;
   if (foe.trait === 'veteran') base *= 0.9;
-  const defl = Math.min(0.55, deflect(ctx, c, 'me'));
-  base *= 1 - defl;
-  if (n(c.meFrail) > 0) base *= 1.25;
+  base *= 1 - Math.min(0.55, deflect(ctx, c, 'me'));
+  if (hasEffect(c, 'me', 'frail')) base *= 1.25;
   if (c.stance === 'shouzhong' && !rec(c.stanceUsed).stGuard) {
     base *= 0.7;
     c.stanceUsed = { ...rec(c.stanceUsed), stGuard: true };
   }
-  const reduction = Math.max(c.defending ? 0.5 : 0, n(c.talShield), n(c.meGuard));
+  const reduction = Math.max(
+    hasEffect(c, 'me', 'defending') ? effectValue(c, 'me', 'defending', 0.5) : 0,
+    effectValue(c, 'me', 'shield'),
+    effectValue(c, 'me', 'meGuard'),
+  );
   if (reduction > 0) base *= Math.min(0.95, Math.max(0.05, 1 - reduction));
-  consumeEffect(c, 'me', 'talShield');
+  consumeEffect(c, 'me', 'shield');
   const natal = rec(view(ctx).benming);
   if (natal.form === 'bell') base *= 0.94;
   let total = 0;
-  const hits = it.hits || 1;
+  const hits = intent.hits || 1;
   for (let h = 0; h < hits; h++) {
     const damage = Math.round(base * (hits > 1 ? 0.9 + ctx.rng.next() * 0.2 : 1));
-    if (h === 0 && consumeEffect(c, 'me', 'meDodge')) {
+    if (h === 0 && consumeEffect(c, 'me', 'dodge')) {
       log(ctx, `神行符身形一晃，${foe.name}这一击落了空。`, 'good');
       continue;
     }
@@ -443,11 +492,11 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
   if (total > 0) {
     log(
       ctx,
-      `${randomCombatLine(ctx, defl >= 0.25 ? 'fDefl' : 'fHit')}\u3000${foe.name}「${it.name}」气血 −${total}`,
+      `${randomCombatLine(ctx, deflect(ctx, c, 'me') >= 0.25 ? 'fDefl' : 'fHit')}\u3000${foe.name}「${intent.name}」气血 −${total}`,
       'danger',
     );
     if (n(c.shiLayers) < 4) {
-      if (c.defending) {
+      if (hasEffect(c, 'me', 'defending')) {
         c.shiLayers = n(c.shiLayers) + 1;
         if (n(c.shiLayers) === 4) log(ctx, '势蓄满了。', 'good');
       } else {
@@ -459,14 +508,15 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
       }
     }
   }
-  for (const ef of it.effects ?? []) applyEffect(ctx, c, 'me', ef);
-  c.defending = false;
+  for (const ef of intent.effects ?? []) applyEffect(ctx, c, 'me', ef);
+  removeEffect(c, 'me', 'defending');
+  removeEffect(c, 'me', 'moveUsed');
   if (vnum(ctx, 'hp') <= 0) {
     settleLose(ctx, c);
     return false;
   }
-  c.foeIntent = pickIntent(ctx, c);
-  return tick(ctx, c, 'roundEnd');
+  ensureIntentQueue(ctx, c);
+  return true;
 }
 
 function addMat(ctx: CmdCtx, id: string, count: number): void {
@@ -482,6 +532,10 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   setv(ctx, 'tally', tally);
   setv(ctx, 'combat', null);
   ctx.s.meta.phase = 'play';
+  if (resolveDungeonVictory(ctx, c)) {
+    log(ctx, `${foe.name}的气机散去，秘境让开前路。`, 'good');
+    return;
+  }
   const loot = Math.round((100 + foe.rank * 200) * fateMul(ctx, 'loot'));
   setv(ctx, 'stones', vnum(ctx, 'stones') + loot);
   setv(ctx, 'fame', vnum(ctx, 'fame') + 5);
@@ -559,7 +613,10 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   }
   advanceCultivationTime(ctx, 1);
 }
-export function settleLose(ctx: CmdCtx, _c: CombatState): void {
+export function settleLose(ctx: CmdCtx, c: CombatState): void {
+  const dungeonOrigin = rec(c.origin).kind === 'dungeon';
+  // 秘境战斗退出战斗态，但保留单局进度；死亡时随 existing dying 流程等待后续处置。
+  if (dungeonOrigin) setv(ctx, 'combat', null);
   if (ctx.rng.next() < 0.4) {
     ctx.s.meta.phase = 'dying';
     ctx.emit({ type: 'phase', from: 'combat', to: 'dying' });
@@ -570,7 +627,11 @@ export function settleLose(ctx: CmdCtx, _c: CombatState): void {
   setv(ctx, 'hp', 1);
   setv(ctx, 'stones', Math.floor(vnum(ctx, 'stones') * 0.5));
   setv(ctx, 'followers', Math.round(vnum(ctx, 'followers') * 0.6));
-  log(ctx, '重伤而仆。及醒，资财尽失。', 'danger');
+  log(
+    ctx,
+    dungeonOrigin ? '你重伤退出秘境战局，仍在原处调息。' : '重伤而仆。及醒，资财尽失。',
+    'danger',
+  );
   advanceCultivationTime(ctx, 1);
 }
 export { beastAttackBonus as beastBonus } from './companions.ts';

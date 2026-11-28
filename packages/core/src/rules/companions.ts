@@ -1,6 +1,8 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
+import { applyEffect, hasEffect } from './combat-effects.ts';
+import { nextIntent } from './combat-intent.ts';
 
 export function rec(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -33,7 +35,7 @@ function beastTier(ctx: CmdCtx, bond: number): Record<string, unknown> {
   for (const row of rows) if (bond >= num(row.min)) tier = row;
   return tier;
 }
-function beastPower(ctx: CmdCtx): number {
+export function beastPower(ctx: CmdCtx): number {
   return clamp(num(gameView(ctx.s).beastPower, 1), 0.5, num(rec(ctx.c.BEAST_CARE).powerCap, 1.8));
 }
 export function beastAttackBonus(ctx: CmdCtx): number {
@@ -99,7 +101,8 @@ export function deployCompanions(ctx: CmdCtx, combat: CombatState): void {
     log(ctx, `${String(beast.name ?? '灵兽')}绕到你身侧，压低了身子。`);
   }
   const benming = rec(view.benming);
-  if (benming.form === 'mirror') combat.observed = true;
+  if (benming.form === 'mirror')
+    applyEffect(ctx, combat, 'me', { type: 'observed', source: 'benming', value: 1 });
 }
 export interface CompanionResult {
   damage: number;
@@ -145,6 +148,16 @@ export function companionAction(
     }
     return { damage, note: `${String(field.name ?? '灵兽')}扑咬其面门` };
   }
+  if (action === 'bm_pre') {
+    const benming = rec(view.benming);
+    if (!benming.form || num(benming.tier) < 3 || combat.bmPreUsed) return null;
+    combat.bmPreUsed = true;
+    combat.bmVeil = 1;
+    return {
+      damage: 0,
+      note: `${String(benming.name ?? '本命法器')}出鞘悬于身前，挡下一击（器损 +18）`,
+    };
+  }
   if (action !== 'bm_skill') return null;
   const benming = rec(view.benming);
   const form = rec(
@@ -163,36 +176,35 @@ export function companionAction(
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.18) * (0.9 + ctx.rng.next() * 0.2),
     );
-    if (num(combat.foeMark) > 0) damage = Math.round(damage * 1.15);
+    if (hasEffect(combat, 'foe', 'mark')) damage = Math.round(damage * 1.15);
     note = '剑魄斩，光如匹练';
   } else if (benming.form === 'seal') {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.1) * (0.9 + ctx.rng.next() * 0.2),
     );
-    if (rec(combat.foeIntent).type === 'charge') {
-      combat.foeStun = Math.max(num(combat.foeStun), 1);
+    const intent = nextIntent(combat);
+    if (intent?.type === 'charge' && intent.interruptible) {
+      applyEffect(ctx, combat, 'foe', { type: 'interrupt', source: 'bm_skill' });
       note = '镇岳印打断其蓄力！';
     } else {
-      combat.foeWeaken = Math.max(num(combat.foeWeaken), 2);
+      applyEffect(ctx, combat, 'foe', { type: 'weaken', turns: 2 });
       note = '镇岳印压下其势（压制 2 回合）';
     }
   } else if (benming.form === 'mirror') {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.06) * (0.9 + ctx.rng.next() * 0.2),
     );
-    combat.observed = true;
-    combat.foeMark = Math.max(num(combat.foeMark), 2);
+    applyEffect(ctx, combat, 'me', { type: 'observed', source: 'bm_skill', value: 1 });
+    applyEffect(ctx, combat, 'foe', { type: 'mark', turns: 2, value: 2 });
     note = '照影——破绽毕现（下一击无视卸力）';
   } else if (benming.form === 'bell') {
-    combat.talShield = Math.max(num(combat.talShield), 0.3);
+    applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.3 });
     note = '钟鸣护体，罩住周身（下次受击减伤 30%）';
   } else {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.12) * (0.9 + ctx.rng.next() * 0.2),
     );
-    combat.foeBurn = Math.max(num(combat.foeBurn), 2);
-    combat.foeBurnMul = Math.max(num(combat.foeBurnMul), 1);
-    combat.burnFresh = true;
+    applyEffect(ctx, combat, 'foe', { type: 'burn', turns: 2, mul: 1, source: 'bm_skill' });
     note = '摄魂幡招来余焰（灼烧 2 回合）';
   }
   return { damage, note: `${note}（${String(benming.name ?? '本命')}）` };

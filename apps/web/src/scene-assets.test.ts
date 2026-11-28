@@ -3,15 +3,19 @@ import {
   CORE_ARTIFACT_IDS,
   SCENE_ASSETS,
   artifactSceneKey,
+  dungeonBossSceneKey,
+  dungeonSceneKey,
+  hasSceneSource,
   natalSceneKey,
   resolveSceneAsset,
   transmissionSceneKey,
+  wuxingSceneKey,
   type SceneAssetKey,
 } from './scene-assets';
 
 describe('scene asset registry', () => {
-  it('exposes the thirteen stable keys and their layout dimensions', () => {
-    expect(Object.keys(SCENE_ASSETS)).toEqual([
+  it('exposes stable legacy and frontend keys with layout dimensions', () => {
+    expect(Object.keys(SCENE_ASSETS).slice(0, 13)).toEqual([
       'natal_sword',
       'natal_seal',
       'natal_mirror',
@@ -26,6 +30,7 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(52);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -33,7 +38,41 @@ describe('scene asset registry', () => {
     }
     expect(SCENE_ASSETS.tx_di).toMatchObject({ width: 1320, height: 570, shape: 'banner' });
     expect(SCENE_ASSETS.natal_sword).toMatchObject({ width: 768, height: 768, shape: 'square' });
-    expect(SCENE_ASSETS.artifact_wanling).toMatchObject({ width: 640, height: 640, shape: 'square' });
+    expect(SCENE_ASSETS.artifact_wanling).toMatchObject({
+      width: 640,
+      height: 640,
+      shape: 'square',
+    });
+    expect(SCENE_ASSETS.front_character_protagonist).toMatchObject({
+      width: 512,
+      height: 768,
+      shape: 'portrait',
+    });
+    expect(SCENE_ASSETS.front_moment_combat).toMatchObject({
+      width: 1600,
+      height: 960,
+      shape: 'banner',
+    });
+  });
+
+  it('resolves every generated frontend asset and maps five elements', async () => {
+    for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
+      if (!key.startsWith('front_')) continue;
+      expect(hasSceneSource(key), key).toBe(true);
+      const asset = await resolveSceneAsset(key);
+      expect(asset.src, key).toEqual(expect.any(String));
+    }
+    expect(wuxingSceneKey('metal')).toBe('front_wuxing_jin');
+    expect(wuxingSceneKey('water')).toBe('front_wuxing_shui');
+    expect(wuxingSceneKey('wood')).toBe('front_wuxing_mu');
+    expect(wuxingSceneKey('fire')).toBe('front_wuxing_huo');
+    expect(wuxingSceneKey('earth')).toBe('front_wuxing_tu');
+    expect(wuxingSceneKey('unknown')).toBeNull();
+    expect(dungeonSceneKey('yaowang_gu')).toBe('front_dungeon_yaowang');
+    expect(dungeonSceneKey('jianzhong')).toBe('front_dungeon_jianzhong');
+    expect(dungeonSceneKey('guixu')).toBe('front_dungeon_guixu');
+    expect(dungeonBossSceneKey('guixu')).toBe('front_dungeon_guixu_boss');
+    expect(dungeonSceneKey('unknown')).toBeNull();
   });
 
   it('resolves a scene independently without requiring every image to exist', async () => {

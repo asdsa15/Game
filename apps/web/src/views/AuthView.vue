@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSession } from '../stores/session';
+import SceneImage from '../components/SceneImage.vue';
 
 const session = useSession();
 const router = useRouter();
@@ -28,25 +29,36 @@ async function submit(): Promise<void> {
 
 <template>
   <div class="auth">
-    <section class="scroll">
-      <h1>问道长生</h1>
-      <RouterLink class="btn" to="/play">直接开始 · 离线可玩</RouterLink>
-      <p class="verse">山中无历日，坐忘不知年。<br />炉火冷成雪，蒲团凹旧痕。</p>
-      <p class="note">
-        这是本地跑的服务：账号存在 <code>apps/api/data/pg</code>，不联网。<br />
-        没有账号就先「立册」——邮箱不必真实，本地自己能收到即可。
-      </p>
-      <ul class="facts">
-        <li>云存档四槽，带版本冲突检测</li>
-        <li>旧版 <code>wxcs3-save</code> 存档可直接导入</li>
-        <li>结局上报与三张榜（综合 / 境界 / 寿元）</li>
-      </ul>
+    <section class="scroll" aria-labelledby="auth-title">
+      <SceneImage class="scroll__art" asset-key="front_scene_dongfu" eager />
+      <div class="scroll__wash" aria-hidden="true"></div>
+      <div class="scroll__inner">
+        <div class="scroll__intro">
+          <p class="scroll__eyebrow"><span aria-hidden="true"></span>一纸牒文 · 再入仙途</p>
+          <h1 id="auth-title">问道长生</h1>
+          <RouterLink class="btn scroll__cta" to="/play">直接开始 · 离线可玩</RouterLink>
+          <p class="verse">山中无历日，坐忘不知年。<br />炉火冷成雪，蒲团凹旧痕。</p>
+        </div>
+        <div class="scroll__lore">
+          <p class="note">
+            这是本地跑的服务：账号存在 <code>apps/api/data/pg</code>，不联网。<br />
+            没有账号就先「立册」——邮箱不必真实，本地自己能收到即可。
+          </p>
+          <ul class="facts">
+            <li>云存档四槽，带版本冲突检测</li>
+            <li>旧版 <code>wxcs3-save</code> 存档可直接导入</li>
+            <li>结局上报与三张榜（综合 / 境界 / 寿元）</li>
+          </ul>
+        </div>
+      </div>
+      <span class="scroll__seal" aria-hidden="true">归</span>
     </section>
 
     <form class="panel card" @submit.prevent="submit">
       <div class="panel-head">
         <h2>{{ title }}</h2>
         <span class="hint">{{ mode === 'login' ? '已有牒文' : '初次入山' }}</span>
+        <span class="card__seal" aria-hidden="true">牒</span>
       </div>
       <div class="panel-body">
         <div v-if="mode === 'register'" class="field">
@@ -97,61 +109,348 @@ async function submit(): Promise<void> {
 <style scoped>
 .auth {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
+  gap: clamp(24px, 4vw, 48px);
   align-items: center;
-  padding: 40px 8px;
+  min-width: 0;
+  padding: 32px 0;
 }
+
+/* 洞府淡墨为卷，登录卡片是落笔的牒文。 */
+.scroll {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 560px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow-ink);
+}
+
+.scroll::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  border: 1px solid var(--gold-dim);
+  pointer-events: none;
+}
+
+.scroll__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.scroll__art :deep(img) {
+  object-position: center;
+}
+
+.scroll__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(17, 23, 19, 0.18),
+      rgba(17, 23, 19, 0.38) 30%,
+      color-mix(in srgb, var(--paper) 94%, transparent) 66%,
+      var(--paper)
+    ),
+    linear-gradient(90deg, rgba(17, 23, 19, 0.3), transparent 70%);
+}
+
+.scroll__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  padding: clamp(28px, 4vw, 42px);
+}
+
+.scroll__intro {
+  max-width: 520px;
+}
+
+.scroll__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: #e2c386;
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+.scroll__eyebrow span {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
 .scroll h1 {
   margin: 0 0 10px;
-  font-size: 34px;
-  letter-spacing: 10px;
-  color: var(--strong);
-  font-weight: 700;
+  color: #fff3d6;
+  font-family: var(--font-title);
+  font-size: clamp(44px, 6vw, 68px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.12em;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.48);
 }
-.verse {
-  margin: 0 0 18px;
-  font-size: 15px;
-  line-height: 2.1;
-  color: var(--jade-deep);
+
+.scroll__cta {
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 10px 20px;
+  border-color: var(--gold-bright);
+  background-color: var(--gold-bright);
+  color: var(--button-ink);
+  font-family: var(--font-title);
   letter-spacing: 2px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
 }
-.note {
+
+.scroll__cta:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.verse {
+  margin: 20px 0 0;
+  color: #f6ecd2;
+  font-size: 14px;
+  line-height: 2.1;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.62);
+}
+
+.scroll__lore {
+  margin-top: auto;
+  padding-top: 42px;
+}
+
+.scroll__lore::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-bottom: 18px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+
+.scroll .note {
+  margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
+
 .facts {
   margin: 16px 0 0;
   padding-left: 18px;
   color: var(--muted);
   font-size: 13px;
 }
+
 .facts li {
   margin: 4px 0;
 }
-.card {
-  align-self: center;
+
+.scroll__seal {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(229, 138, 127, 0.76);
+  background: rgba(160, 63, 52, 0.8);
+  color: #ffe4d7;
+  font-family: var(--font-title);
+  font-size: 25px;
+  line-height: 1;
+  transform: rotate(4deg);
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.22);
 }
+
+.card {
+  position: relative;
+  align-self: center;
+  min-width: 0;
+  border-color: var(--gold-dim);
+  background: color-mix(in srgb, var(--panel-surface) 95%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.card .panel-head {
+  position: relative;
+  padding: 20px 64px 20px 22px;
+}
+
+.card .panel-head h2 {
+  font-family: var(--font-title);
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: 5px;
+}
+
+.card__seal {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 66%, transparent);
+  color: var(--cinnabar);
+  font-family: var(--font-title);
+  font-size: 18px;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+
+.card .panel-body {
+  padding: 24px 22px;
+}
+
+.card input {
+  width: 100%;
+  max-width: 100%;
+}
+
 .actions {
   display: flex;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 22px;
 }
+
 .actions .btn {
   flex: 1;
+  min-width: 0;
 }
+
 @media (max-width: 860px) {
   .auth {
-    grid-template-columns: 1fr;
-    gap: 22px;
-    padding: 16px 0 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px 0 0;
   }
+
+  .scroll,
+  .scroll__inner {
+    min-height: 480px;
+  }
+
+  .scroll__inner {
+    padding: 28px;
+  }
+
   .scroll h1 {
-    font-size: 26px;
-    letter-spacing: 6px;
+    font-size: 48px;
+    letter-spacing: 8px;
   }
+
   .facts {
     display: none;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .scroll,
+  .scroll__inner {
+    min-height: 450px;
+  }
+
+  .scroll__inner {
+    padding: 24px 20px;
+  }
+
+  .scroll__eyebrow {
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+
+  .scroll h1 {
+    margin-bottom: 8px;
+    font-size: clamp(38px, 12vw, 50px);
+    letter-spacing: 6px;
+  }
+
+  .scroll__cta {
+    min-height: 42px;
+    margin-top: 12px;
+    padding: 9px 16px;
+    letter-spacing: 1px;
+  }
+
+  .verse {
+    margin-top: 17px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .scroll__lore {
+    padding-top: 28px;
+  }
+
+  .scroll__lore::before {
+    margin-bottom: 14px;
+  }
+
+  .scroll__seal {
+    top: 20px;
+    right: 20px;
+    width: 34px;
+    font-size: 20px;
+  }
+
+  .card .panel-head {
+    padding: 18px 56px 18px 18px;
+  }
+
+  .card .panel-head h2 {
+    font-size: 23px;
+  }
+
+  .card__seal {
+    top: 18px;
+    right: 18px;
+  }
+
+  .card .panel-body {
+    padding: 20px 18px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll__art :deep(img),
+  .scroll__cta,
+  .actions .btn {
+    transition: none;
   }
 }
 </style>

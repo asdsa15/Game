@@ -35,7 +35,9 @@ export type GameEvent =
   | { type: 'xun'; xun: number; turn: number }
   /** 过了一月（跨旬触发；寿元、家族、行情这些"按月"的事在 P2 挂这里） */
   | { type: 'month'; year: number; month: number; turn: number }
-  /** 战斗完成一次玩家行动与敌方行动 */
+  /** 战斗逻辑时钟推进到下一个事件 */
+  | { type: 'combat-clock'; clock: number; phase: 'player' | 'cast' | 'enemy' | 'settle' }
+  /** 战斗完成一次玩家行动或敌方行动，round 仅保留旧展示语义 */
   | { type: 'combat-round'; round: number }
   /** 阶段切换（create → play → combat …） */
   | { type: 'phase'; from: Phase; to: Phase }

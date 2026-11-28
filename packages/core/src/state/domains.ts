@@ -65,6 +65,12 @@ export const DOMAIN_KEYS = {
     'beastOfficer',
     'beastPower',
     'yaoshou',
+    'dungeon',
+    'dungeonKnown',
+    'dungeonCleared',
+    'dungeonBest',
+    'dungeonCooldown',
+    'dungeonWindow',
   ],
   event: [
     'lastEventId',

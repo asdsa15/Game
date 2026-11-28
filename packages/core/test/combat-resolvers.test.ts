@@ -42,20 +42,20 @@ const seqRow = { id: 'a', name: '甲', prev: '上一招', cur: '本招', cond: '
 const comboCases = [
   ['本招', 'normal', {}, 0.8, 0, undefined, 'a'],
   ['本招', 'normal', {}, 0.4, 0, undefined, 'c'],
-  ['本招', 'sword', { foeBurn: 1 }, 0.8, 0, undefined, 'b'],
-  ['本招', 'sword', { foeBurn: 0 }, 0.8, 0, undefined, null],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, undefined, 'b'],
+  ['本招', 'sword', { effects: { me: [], foe: [] } }, 0.8, 0, undefined, null],
   ['本招', 'normal', {}, 0.8, 1, undefined, 'a'],
   ['本招', 'normal', {}, 0.8, 2, undefined, null],
   ['本招', 'normal', {}, 0.8, 0, 0, null],
-  ['本招', 'normal', {}, 0.8, 0, -1, 'd'],
+  ['本招', 'normal', { effects: { me: [{ type: 'defending' }], foe: [] } }, 0.8, 0, -1, 'd'],
   ['本招', 'normal', {}, 0.8, 0, 1, null],
   ['别招', 'normal', {}, 0.8, 0, undefined, null],
-  ['本招', 'sword', { foeBurn: 1 }, 0.8, 3, undefined, null],
-  ['本招', 'normal', { foeBurn: 1 }, 0.8, 0, undefined, 'a'],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 3, undefined, null],
+  ['本招', 'normal', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, undefined, 'a'],
   ['本招', 'normal', {}, 0.7, 0, undefined, null],
   ['本招', 'normal', {}, 0.71, 0, undefined, null],
-  ['本招', 'sword', { foeBurn: 1 }, 0.8, 0, 0, 'b'],
-  ['本招', 'sword', { foeBurn: 1 }, 0.8, 0, 1, 'b'],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, 0, 'b'],
+  ['本招', 'sword', { effects: { me: [], foe: [{ type: 'burn' }] } }, 0.8, 0, 1, 'b'],
 ] as const;
 
 describe('resolveCombo 杀招链', () => {

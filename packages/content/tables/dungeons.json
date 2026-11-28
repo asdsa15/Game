@@ -1,0 +1,283 @@
+{
+  "DUNGEONS": [
+    {
+      "id": "yaowang_gu",
+      "name": "药王谷·百毒药圃",
+      "region": "qingyue",
+      "entry": "cave",
+      "minRealm": 0,
+      "entryCost": 30,
+      "cooldown": 6,
+      "desc": "药与毒同源。残庐深处丹炉未冷，采得越多，毒瘴越浓。",
+      "artKey": "front_dungeon_yaowang",
+      "bossName": "丹炉毒灵",
+      "bossPower": 42,
+      "bossHp": 180,
+      "rooms": ["yw_0", "yw_1", "yw_2", "yw_3", "yw_4"]
+    },
+    {
+      "id": "jianzhong",
+      "name": "北原剑冢·万剑归冢",
+      "region": "beiyuan",
+      "entry": "wild",
+      "minRealm": 1,
+      "entryCost": 60,
+      "cooldown": 6,
+      "desc": "剑冢不是墓地，而是历代剑修留给继承者的考卷。",
+      "artKey": "front_dungeon_jianzhong",
+      "bossName": "无鞘剑守",
+      "bossPower": 130,
+      "bossHp": 420,
+      "rooms": ["jz_0", "jz_1", "jz_2", "jz_3", "jz_4"]
+    },
+    {
+      "id": "guixu",
+      "name": "归墟水眼·倒天河窟",
+      "region": "xisha",
+      "entry": "cave",
+      "minRealm": 2,
+      "minPos": 0,
+      "entryCost": 120,
+      "cooldown": 6,
+      "desc": "井水倒悬，天河倒流。越深入收益越高，潮位也越发逼人。",
+      "artKey": "front_dungeon_guixu",
+      "bossName": "倒悬水灵",
+      "bossPower": 390,
+      "bossHp": 960,
+      "rooms": ["gx_0", "gx_1", "gx_2", "gx_3", "gx_4", "gx_5"]
+    }
+  ],
+  "DUNGEON_ROOMS": [
+    {
+      "id": "yw_0",
+      "dungeonId": "yaowang_gu",
+      "index": 0,
+      "type": "threshold",
+      "title": "药庐残垣",
+      "text": "藤索垂过断墙，门内药香与腐气缠在一起。炉火在深处明灭，像有人仍在候客。",
+      "options": [
+        { "key": "enter", "label": "缴纳灵石入谷", "note": "按谷规租索，沿安全药径前进。", "effect": "none", "next": "yw_1" },
+        { "key": "leave", "label": "止步谷外", "note": "今日不作此行。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "yw_1",
+      "dungeonId": "yaowang_gu",
+      "index": 1,
+      "type": "explore",
+      "title": "毒雾回廊",
+      "text": "青黑毒雾贴着地面流动。左侧药草鲜亮，右侧石径干燥，却都通向同一座丹炉。",
+      "options": [
+        { "key": "burn", "label": "焚草开径", "note": "耗费十枚灵石购置火符，安全通过。", "effect": "stones", "cost": 10, "next": "yw_2", "flag": "safe_path" },
+        { "key": "collect", "label": "采走毒草", "note": "保留一份药材，但会被毒瘴侵蚀。", "effect": "material", "rate": 0.8, "next": "yw_2", "loot": "yw_guling" },
+        { "key": "beast", "label": "请灵兽先行", "note": "以羁绊换取稳妥探路。", "effect": "beastBond", "rate": 0.9, "next": "yw_2", "flag": "beast_scout" }
+      ]
+    },
+    {
+      "id": "yw_2",
+      "dungeonId": "yaowang_gu",
+      "index": 2,
+      "type": "combat",
+      "title": "守药枯骨",
+      "text": "枯骨抱着药箱挡在圃前，箱中仍有未干的丹丸。它不言语，只缓缓举起了锈蚀的药杵。",
+      "options": [
+        { "key": "fight", "label": "击败守药人", "note": "以战力破开药圃。", "effect": "combat", "next": "yw_3" },
+        { "key": "understand", "label": "辨认丹方劝其放下", "note": "以丹道见识化解执念，成功率取决于悟性。", "effect": "insight", "rate": 0.65, "next": "yw_3", "flag": "spared_keeper" },
+        { "key": "retreat", "label": "退出秘境", "note": "保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "yw_3",
+      "dungeonId": "yaowang_gu",
+      "index": 3,
+      "type": "boss",
+      "title": "丹炉毒灵",
+      "text": "丹炉炸开，三条缠绕药渣的触须探出。炉腹中传来婴孩般的啼哭，毒雾随每次呼吸涨落。",
+      "rewardPool": "yaowang_gu_rewards",
+      "options": [
+        { "key": "boss", "label": "击碎丹炉", "note": "正面击败丹炉毒灵。", "effect": "boss", "next": "yw_4" },
+        { "key": "formula", "label": "逆辨丹方止毒", "note": "以丹道见识拆解炉阵，成功后首领 weakened。", "effect": "insight", "rate": 0.55, "next": "yw_4", "flag": "boss_weakened" },
+        { "key": "retreat", "label": "破炉而退", "note": "放弃核心奖励，保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "yw_4",
+      "dungeonId": "yaowang_gu",
+      "index": 4,
+      "type": "reward",
+      "title": "炉冷余香",
+      "text": "毒雾渐渐沉降，炉底只剩温热的余烬。你只能带走一份造化，其余都将随丹炉沉寂。",
+      "rewardPool": "yaowang_gu_rewards",
+      "options": [
+        { "key": "herbs", "label": "收取骨灵花", "note": "稳定药材，适合重复培育。", "effect": "material", "loot": "yw_guling" },
+        { "key": "pill", "label": "取走解毒丹", "note": "以炉余火候炼成两枚解毒丹。", "effect": "pill", "loot": "yw_jiedu" },
+        { "key": "relic", "label": "叩请药王残炉", "note": "唯一遗物，已拥有时不会重复发放。", "effect": "relic", "loot": "yw_relic" },
+        { "key": "leave", "label": "不取造化", "note": "合上炉盖，安然离去。", "effect": "none" }
+      ]
+    },
+    {
+      "id": "jz_0",
+      "dungeonId": "jianzhong",
+      "index": 0,
+      "type": "threshold",
+      "title": "万剑迎新",
+      "text": "封石上插满断剑，雪粒敲击剑脊，发出清越鸣声。石缝里一行新刻的小字：来者留名，或留剑。",
+      "options": [
+        { "key": "enter", "label": "缴纳灵石叩封", "note": "循规进入剑冢。", "effect": "none", "next": "jz_1" },
+        { "key": "leave", "label": "冒雪返回", "note": "剑鸣渐远，此行作罢。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "jz_1",
+      "dungeonId": "jianzhong",
+      "index": 1,
+      "type": "explore",
+      "title": "铁锈长廊",
+      "text": "两侧名剑皆被铁锈封住剑锋。尽头有两道剑意：一道温润守正，一道孤直凌厉。",
+      "options": [
+        { "key": "follow", "label": "循温润剑意前行", "note": "观摩剑痕，稳妥领悟。", "effect": "insight", "next": "jz_2", "flag": "calm_path" },
+        { "key": "reverse", "label": "逆剑意走捷径", "note": "以本命承受反噬，换取更深剑意。", "effect": "natalXp", "rate": 0.7, "next": "jz_2", "flag": "sword_scar" },
+        { "key": "meditate", "label": "坐听万剑", "note": "耗时恢复灵力，再继续深入。", "effect": "mpHeal", "next": "jz_2" }
+      ]
+    },
+    {
+      "id": "jz_2",
+      "dungeonId": "jianzhong",
+      "index": 2,
+      "type": "combat",
+      "title": "碑前剑影",
+      "text": "剑意碑自行出鞘，一道模糊人影使出你方才见过的招式。它没有杀意，只有不肯让人通过的执拗。",
+      "options": [
+        { "key": "fight", "label": "以剑破剑", "note": "击败碑前剑影。", "effect": "combat", "next": "jz_3" },
+        { "key": "copy", "label": "照痕还招", "note": "以悟性复现剑痕，可能直接通过。", "effect": "insight", "rate": 0.7, "next": "jz_3", "flag": "read_stele" },
+        { "key": "retreat", "label": "远离碑林", "note": "保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "jz_3",
+      "dungeonId": "jianzhong",
+      "index": 3,
+      "type": "boss",
+      "title": "无鞘剑守",
+      "text": "最后一把剑没有鞘。黑衣剑守空手向你行礼，随后万剑朝宗，雪原骤亮。",
+      "rewardPool": "jianzhong_rewards",
+      "options": [
+        { "key": "boss", "label": "接下无声一斩", "note": "正面击败无鞘剑守。", "effect": "boss", "next": "jz_4" },
+        { "key": "will", "label": "以本命承接剑意", "note": "借助本命共命抵挡一击，随后再战。", "effect": "boss", "next": "jz_4", "flag": "natal_guard" },
+        { "key": "retreat", "label": "弃剑退出", "note": "放弃核心奖励，保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "jz_4",
+      "dungeonId": "jianzhong",
+      "index": 4,
+      "type": "reward",
+      "title": "归冢一念",
+      "text": "剑守化作铁屑，碑上多出一道空白剑痕。你从留下的剑意中选取一缕，余者散入风雪。",
+      "rewardPool": "jianzhong_rewards",
+      "options": [
+        { "key": "fruit", "label": "摘下剑道果", "note": "稳定收获剑道材料。", "effect": "material", "loot": "jz_jidao" },
+        { "key": "art", "label": "参悟玄元剑经", "note": "已习得功法不会重复入包。", "effect": "gongfa", "loot": "jz_xuanyuan" },
+        { "key": "relic", "label": "拾取剑冢残锋", "note": "唯一遗物，已拥有时不会重复发放。", "effect": "relic", "loot": "jz_relic" },
+        { "key": "leave", "label": "留下剑意", "note": "不取造化，让名剑归冢。", "effect": "none" }
+      ]
+    },
+    {
+      "id": "gx_0",
+      "dungeonId": "guixu",
+      "index": 0,
+      "type": "threshold",
+      "title": "井口倒流",
+      "text": "水眼向上涌起一条星河。井壁刻满历代探水者的刻痕，最新一道指向没有水的河床。",
+      "options": [
+        { "key": "enter", "label": "缴纳灵石系绳", "note": "准备妥当，进入倒天河窟。", "effect": "none", "next": "gx_1" },
+        { "key": "leave", "label": "封井而归", "note": "潮声止息，今日不探。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "gx_1",
+      "dungeonId": "guixu",
+      "index": 1,
+      "type": "explore",
+      "title": "无水河",
+      "text": "河床里流动着星光，却没有一滴水。水声从头顶传来，暗门在河底一闪而过。",
+      "options": [
+        { "key": "sound", "label": "顺水声走主路", "note": "循声辨位，稳妥前行。", "effect": "none", "next": "gx_2", "flag": "main_channel" },
+        { "key": "sense", "label": "耗神识寻暗门", "note": "以灵力换取隐秘路径。", "effect": "mpLoss", "next": "gx_2", "flag": "secret_channel" },
+        { "key": "wade", "label": "涉水硬闯", "note": "以气血换取速度，可能惊动伏击。", "effect": "hpLoss", "next": "gx_2", "flag": "ambushed" }
+      ]
+    },
+    {
+      "id": "gx_2",
+      "dungeonId": "guixu",
+      "index": 2,
+      "type": "combat",
+      "title": "水镜分身",
+      "text": "河面立起一面水镜，镜中人的动作总比你慢半拍。它抬手的瞬间，你看见了自己下一式。",
+      "options": [
+        { "key": "fight", "label": "击碎水镜", "note": "击败水镜分身。", "effect": "combat", "next": "gx_3" },
+        { "key": "mimic", "label": "反借镜像意图", "note": "以悟性找出重复动作的破绽。", "effect": "insight", "rate": 0.65, "next": "gx_3", "flag": "mirror_broken" },
+        { "key": "retreat", "label": "斩断绳索引退", "note": "保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "gx_3",
+      "dungeonId": "guixu",
+      "index": 3,
+      "type": "encounter",
+      "title": "沉船集市",
+      "text": "无水河底泊着一艘旧船，船头挂满避水符。摊主不问来路，只问你要用什么东西换。",
+      "options": [
+        { "key": "trade", "label": "以灵石换符", "note": "耗费一枚灵石，换一枚遁符。", "effect": "talisman", "cost": 1, "next": "gx_4", "loot": "gx_fudun" },
+        { "key": "talk", "label": "以潮汐情报换路", "note": "记住闸门开启的节奏。", "effect": "clue", "next": "gx_4", "flag": "tide_known" },
+        { "key": "rest", "label": "在船尾调息", "note": "恢复灵力，再赴潮汐闸门。", "effect": "mpHeal", "next": "gx_4" }
+      ]
+    },
+    {
+      "id": "gx_4",
+      "dungeonId": "guixu",
+      "index": 4,
+      "type": "boss",
+      "title": "倒悬水灵",
+      "text": "整条倒天河从穹顶压下。水灵在巨浪中央吸气，四周灵力随之枯竭；它身后，归墟镜正映着你的来路。",
+      "rewardPool": "guixu_rewards",
+      "options": [
+        { "key": "boss", "label": "逆浪而上", "note": "正面击败倒悬水灵。", "effect": "boss", "next": "gx_5" },
+        { "key": "seal", "label": "借潮痕封印水眼", "note": "以悟性切断吸灵，成功后首领 weakened。", "effect": "insight", "rate": 0.55, "next": "gx_5", "flag": "boss_weakened" },
+        { "key": "retreat", "label": "趁潮撤退", "note": "放弃核心奖励，保留半数暂存战利品。", "effect": "retreat" }
+      ]
+    },
+    {
+      "id": "gx_5",
+      "dungeonId": "guixu",
+      "index": 5,
+      "type": "reward",
+      "title": "潮落见月",
+      "text": "水灵散作细雨，倒天河重新升起。潮痕只够你带走一件东西，其余都将沉回水眼。",
+      "rewardPool": "guixu_rewards",
+      "options": [
+        { "key": "crystal", "label": "收取流沙晶", "note": "稳定收获水属材料。", "effect": "material", "loot": "gx_liusha" },
+        { "key": "talisman", "label": "取走避水遁符", "note": "保留一份脱身之策。", "effect": "talisman", "loot": "gx_fudun" },
+        { "key": "art", "label": "参悟吞海功", "note": "已习得功法不会重复入包。", "effect": "gongfa", "loot": "gx_tunhai" },
+        { "key": "relic", "label": "取得归墟水镜", "note": "唯一遗物，已拥有时不会重复发放。", "effect": "relic", "loot": "gx_relic" }
+      ]
+    }
+  ],
+  "DUNGEON_REWARDS": [
+    { "id": "yw_guling", "dungeonId": "yaowang_gu", "rank": "A", "kind": "material", "refId": "gulingHua", "count": 2, "weight": 40, "unique": false },
+    { "id": "yw_fragrance", "dungeonId": "yaowang_gu", "rank": "A", "kind": "material", "refId": "qunfangSui", "count": 1, "weight": 20, "unique": false },
+    { "id": "yw_jiedu", "dungeonId": "yaowang_gu", "rank": "B", "kind": "pill", "refId": "jieDu", "count": 2, "weight": 25, "unique": false },
+    { "id": "yw_zaohua", "dungeonId": "yaowang_gu", "rank": "S", "kind": "gongfa", "refId": "zaohua", "count": 1, "weight": 10, "unique": true },
+    { "id": "yw_relic", "dungeonId": "yaowang_gu", "rank": "S", "kind": "relic", "refId": "yaowang_lu", "count": 1, "weight": 5, "unique": true },
+    { "id": "jz_jidao", "dungeonId": "jianzhong", "rank": "A", "kind": "material", "refId": "jidaoGuo", "count": 2, "weight": 40, "unique": false },
+    { "id": "jz_gold", "dungeonId": "jianzhong", "rank": "A", "kind": "material", "refId": "jinLing", "count": 2, "weight": 20, "unique": false },
+    { "id": "jz_xuanyuan", "dungeonId": "jianzhong", "rank": "S", "kind": "gongfa", "refId": "xuanyuan", "count": 1, "weight": 10, "unique": true },
+    { "id": "jz_tianhe", "dungeonId": "jianzhong", "rank": "S", "kind": "gongfa", "refId": "tianhe", "count": 1, "weight": 5, "unique": true },
+    { "id": "jz_relic", "dungeonId": "jianzhong", "rank": "S", "kind": "relic", "refId": "jianzhong_feng", "count": 1, "weight": 5, "unique": true },
+    { "id": "gx_liusha", "dungeonId": "guixu", "rank": "A", "kind": "material", "refId": "liuShaJing", "count": 2, "weight": 40, "unique": false },
+    { "id": "gx_hanyuan", "dungeonId": "guixu", "rank": "A", "kind": "material", "refId": "hanYuanYu", "count": 1, "weight": 15, "unique": false },
+    { "id": "gx_fudun", "dungeonId": "guixu", "rank": "B", "kind": "talisman", "refId": "fuDun", "count": 1, "weight": 25, "unique": false },
+    { "id": "gx_tunhai", "dungeonId": "guixu", "rank": "S", "kind": "gongfa", "refId": "tunhai", "count": 1, "weight": 10, "unique": true },
+    { "id": "gx_relic", "dungeonId": "guixu", "rank": "S", "kind": "relic", "refId": "guixu_jing", "count": 1, "weight": 5, "unique": true }
+  ]
+}

@@ -25,7 +25,7 @@ export function replaceRuntimeContent(tables: Record<string, unknown>, version: 
     keys.length !== CONTENT_TABLE_NAMES.length ||
     CONTENT_TABLE_NAMES.some((name) => !(name in tables))
   ) {
-    throw new Error('运行时内容必须包含完整的 116 张表');
+    throw new Error(`运行时内容必须包含完整的 ${CONTENT_TABLE_NAMES.length} 张表`);
   }
   for (const key of Object.keys(runtimeContent)) delete runtimeContent[key];
   for (const [key, value] of Object.entries(tables)) runtimeContent[key] = freezeDeep(clone(value));

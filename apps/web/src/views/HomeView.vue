@@ -12,6 +12,7 @@ import {
 import { useSession } from '../stores/session';
 import { CLOUD_SLOT, useGame } from '../stores/game';
 import { BOARD_LABEL, endingName } from '../endings';
+import SceneImage from '../components/SceneImage.vue';
 
 const session = useSession();
 const game = useGame();
@@ -179,160 +180,224 @@ const metaText = (m: Record<string, unknown>): string => {
 
 <template>
   <div class="home">
-    <div class="who">
-      <div>
-        <b>{{ session.user?.nickname }}</b>
-        <span class="note">　{{ session.user?.email }}</span>
+    <section class="hero" aria-labelledby="home-title">
+      <SceneImage class="hero__art" asset-key="front_cover_main" eager />
+      <div class="hero__wash" aria-hidden="true"></div>
+
+      <div class="hero__top">
+        <div class="identity">
+          <span class="identity__label">道友</span>
+          <div class="identity__text">
+            <b>{{ session.user?.nickname }}</b>
+            <span class="note">　{{ session.user?.email }}</span>
+          </div>
+        </div>
+        <div class="hero__tools">
+          <button class="btn ghost sm" @click="logout">登出</button>
+          <RouterLink v-if="session.user?.role === 'admin'" class="btn ghost sm" to="/admin">
+            内容管理
+          </RouterLink>
+        </div>
       </div>
-      <button class="btn ghost sm" @click="logout">登出</button>
-      <button class="btn ghost sm" :disabled="busy" @click="continueCloud">
-        从云端继续（槽 {{ CLOUD_SLOT }}）
-      </button>
-      <RouterLink class="btn sm" to="/play">开始游戏</RouterLink>
-      <RouterLink v-if="session.user?.role === 'admin'" class="btn ghost sm" to="/admin">
-        内容管理
-      </RouterLink>
+
+      <div class="hero__content">
+        <p class="hero__eyebrow"><span aria-hidden="true"></span>山河入卷 · 一念问道</p>
+        <h1 id="home-title">问道长生</h1>
+        <p class="hero__tagline">一念入山河，回首已千年；此去蓬莱路，问道即长生。</p>
+        <div class="hero__actions">
+          <RouterLink class="btn hero__cta" to="/play">开始游戏</RouterLink>
+          <button class="btn hero__continue" :disabled="busy" @click="continueCloud">
+            从云端继续（槽 {{ CLOUD_SLOT }}）
+          </button>
+        </div>
+      </div>
+      <span class="hero__seal" aria-hidden="true">长<br />生</span>
+    </section>
+
+    <p v-if="err" class="err notice" role="alert">{{ err }}</p>
+    <p v-else-if="msg" class="ok notice" role="status">{{ msg }}</p>
+
+    <div class="chapters" aria-label="仙途卷宗">
+      <!-- 第一回 · 云存档 -->
+      <section class="panel chapter" aria-labelledby="saves-title">
+        <div class="chapter__mast">
+          <SceneImage class="chapter__art" asset-key="front_scene_dongfu" />
+          <div class="chapter__wash" aria-hidden="true"></div>
+          <div class="chapter__heading">
+            <span class="chapter__seal" aria-hidden="true">壹</span>
+            <div>
+              <p class="chapter__eyebrow">洞天藏机 · 四槽续道</p>
+              <h2 id="saves-title">存档洞天</h2>
+              <p class="hint">云存档 · 共 {{ saves.length }} 槽　·　导入支持旧版 wxcs3-save</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div v-if="saves.length" class="table-scroll">
+            <table>
+              <caption class="sr-only">
+                云存档槽位
+              </caption>
+              <thead>
+                <tr>
+                  <th>槽</th>
+                  <th>道号 / 境界 / 年岁</th>
+                  <th>版本</th>
+                  <th>种子</th>
+                  <th>更新</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="s in saves" :key="s.slot">
+                  <td class="num" data-label="槽">{{ s.slot }}</td>
+                  <td data-label="道号 / 境界 / 年岁">{{ metaText(s.meta) }}</td>
+                  <td class="num" data-label="版本">v{{ s.version }}</td>
+                  <td class="num note" data-label="种子">{{ s.seed }}</td>
+                  <td class="num note" data-label="更新">{{ fmtTime(s.updatedAt) }}</td>
+                  <td class="ops" data-label="操作">
+                    <button class="btn ghost sm" @click="download(s.slot)">导出</button>
+                    <button class="btn danger sm" @click="remove(s.slot)">删除</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="empty" data-mark="府">
+            还没有存档。游戏端存档后可同步上来，或导入旧档。
+          </div>
+
+          <div class="import">
+            <div class="field">
+              <label for="slot">导入到槽位</label>
+              <select id="slot" v-model.number="importSlot">
+                <option v-for="n in 4" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label for="file">选择存档文件（.json）</label>
+              <input
+                id="file"
+                ref="fileInput"
+                type="file"
+                accept=".json,application/json"
+                @change="onPickFile"
+              />
+            </div>
+          </div>
+          <p class="note">导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。</p>
+        </div>
+      </section>
+
+      <!-- 第二回 · 结局上报 -->
+      <section class="panel chapter" aria-labelledby="lives-title">
+        <div class="chapter__mast">
+          <SceneImage class="chapter__art" asset-key="front_scene_fangshi" />
+          <div class="chapter__wash" aria-hidden="true"></div>
+          <div class="chapter__heading">
+            <span class="chapter__seal" aria-hidden="true">贰</span>
+            <div>
+              <p class="chapter__eyebrow">红尘回望 · 一世一证</p>
+              <h2 id="lives-title">前世今生</h2>
+              <p class="hint">结局记录 · 仅展示服务端重放验证通过的人生</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <p class="note">
+            结局需在游戏结束页自动上报；服务端会重放完整命令链，篡改结局、境界或寿元将被拒绝。
+          </p>
+
+          <div v-if="runs.length" class="mine">
+            <div class="note">共 {{ runTotal }} 次人生，最近 {{ runs.length }} 条：</div>
+            <div class="table-scroll">
+              <table>
+                <caption class="sr-only">
+                  已验证的人生结局
+                </caption>
+                <thead>
+                  <tr>
+                    <th>结局</th>
+                    <th>境界</th>
+                    <th>寿元</th>
+                    <th>得分</th>
+                    <th>时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in runs" :key="r.id">
+                    <td data-label="结局">{{ endingName(r.ending) }}</td>
+                    <td class="num" data-label="境界">{{ r.realm }}</td>
+                    <td class="num" data-label="寿元">{{ r.age }}</td>
+                    <td class="num" data-label="得分">{{ r.score }}</td>
+                    <td class="num note" data-label="时间">{{ fmtTime(r.endedAt) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p v-else class="empty" data-mark="世">
+            尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。
+          </p>
+        </div>
+      </section>
+
+      <!-- 第三回 · 榜单 -->
+      <section class="panel chapter" aria-labelledby="board-title">
+        <div class="chapter__mast">
+          <SceneImage class="chapter__art" asset-key="front_scene_xianmeng_hunyuan" />
+          <div class="chapter__wash" aria-hidden="true"></div>
+          <div class="chapter__heading">
+            <span class="chapter__seal" aria-hidden="true">叁</span>
+            <div>
+              <p class="chapter__eyebrow">仙盟列位 · 众生留名</p>
+              <h2 id="board-title">群仙谱</h2>
+              <p class="hint">榜单 · 每人只取最好的一条</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="tabs">
+            <span
+              v-for="b in ['score', 'realm', 'age'] as Board[]"
+              :key="b"
+              class="tab"
+              :class="{ on: board === b }"
+              @click="board = b"
+              >{{ BOARD_LABEL[b] }}</span
+            >
+          </div>
+          <div v-if="entries.length" class="table-scroll board-table">
+            <table>
+              <caption class="sr-only">
+                群仙谱排行榜
+              </caption>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>道号</th>
+                  <th>结局</th>
+                  <th>境界</th>
+                  <th>寿元</th>
+                  <th>得分</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="e in entries" :key="e.rank">
+                  <td class="num" data-label="名次">{{ e.rank }}</td>
+                  <td data-label="道号">{{ e.nickname }}</td>
+                  <td data-label="结局">{{ endingName(e.ending) }}</td>
+                  <td class="num" data-label="境界">{{ e.realm }}</td>
+                  <td class="num" data-label="寿元">{{ e.age }}</td>
+                  <td class="num" data-label="得分">{{ e.score }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-else class="empty" data-mark="谱">榜上还没有人。先上报一次结局。</div>
+        </div>
+      </section>
     </div>
-
-    <p v-if="err" class="err">{{ err }}</p>
-    <p v-else-if="msg" class="ok">{{ msg }}</p>
-
-    <!-- 云存档 -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2>云存档</h2>
-        <span class="hint">共 {{ saves.length }} 槽　·　导入支持旧版 wxcs3-save</span>
-      </div>
-      <div class="panel-body">
-        <table v-if="saves.length">
-          <thead>
-            <tr>
-              <th>槽</th>
-              <th>道号 / 境界 / 年岁</th>
-              <th>版本</th>
-              <th>种子</th>
-              <th>更新</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="s in saves" :key="s.slot">
-              <td class="num">{{ s.slot }}</td>
-              <td>{{ metaText(s.meta) }}</td>
-              <td class="num">v{{ s.version }}</td>
-              <td class="num note">{{ s.seed }}</td>
-              <td class="num note">{{ fmtTime(s.updatedAt) }}</td>
-              <td class="ops">
-                <button class="btn ghost sm" @click="download(s.slot)">导出</button>
-                <button class="btn danger sm" @click="remove(s.slot)">删除</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-else class="empty">还没有存档。游戏端存档后可同步上来，或导入旧档。</div>
-
-        <div class="import">
-          <div class="field">
-            <label for="slot">导入到槽位</label>
-            <select id="slot" v-model.number="importSlot">
-              <option v-for="n in 4" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-            </select>
-          </div>
-          <div class="field grow">
-            <label for="file">选择存档文件（.json）</label>
-            <input
-              id="file"
-              ref="fileInput"
-              type="file"
-              accept=".json,application/json"
-              @change="onPickFile"
-            />
-          </div>
-        </div>
-        <p class="note">导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。</p>
-      </div>
-    </section>
-
-    <!-- 结局上报 -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2>结局记录</h2>
-        <span class="hint">仅展示服务端重放验证通过的人生</span>
-      </div>
-      <div class="panel-body">
-        <p class="note">
-          结局需在游戏结束页自动上报；服务端会重放完整命令链，篡改结局、境界或寿元将被拒绝。
-        </p>
-
-        <div v-if="runs.length" class="mine">
-          <div class="note">共 {{ runTotal }} 次人生，最近 {{ runs.length }} 条：</div>
-          <table>
-            <thead>
-              <tr>
-                <th>结局</th>
-                <th>境界</th>
-                <th>寿元</th>
-                <th>得分</th>
-                <th>时间</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in runs" :key="r.id">
-                <td>{{ endingName(r.ending) }}</td>
-                <td class="num">{{ r.realm }}</td>
-                <td class="num">{{ r.age }}</td>
-                <td class="num">{{ r.score }}</td>
-                <td class="num note">{{ fmtTime(r.endedAt) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-else class="empty">尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。</p>
-      </div>
-    </section>
-
-    <!-- 榜单 -->
-    <section class="panel">
-      <div class="panel-head">
-        <h2>榜单</h2>
-        <span class="hint">每人只取最好的一条</span>
-      </div>
-      <div class="panel-body">
-        <div class="tabs">
-          <span
-            v-for="b in ['score', 'realm', 'age'] as Board[]"
-            :key="b"
-            class="tab"
-            :class="{ on: board === b }"
-            @click="board = b"
-            >{{ BOARD_LABEL[b] }}</span
-          >
-        </div>
-        <table v-if="entries.length">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>道号</th>
-              <th>结局</th>
-              <th>境界</th>
-              <th>寿元</th>
-              <th>得分</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="e in entries" :key="e.rank">
-              <td class="num">{{ e.rank }}</td>
-              <td>{{ e.nickname }}</td>
-              <td>{{ endingName(e.ending) }}</td>
-              <td class="num">{{ e.realm }}</td>
-              <td class="num">{{ e.age }}</td>
-              <td class="num">{{ e.score }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-else class="empty">榜上还没有人。先上报一次结局。</div>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -340,50 +405,606 @@ const metaText = (m: Record<string, unknown>): string => {
 .home {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+/* 封面不是横幅装饰，而是首页的第一幕。 */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(430px, 48vw, 510px);
+  padding: 22px clamp(22px, 4vw, 44px) 38px;
+  overflow: hidden;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: #1c241f;
+  color: #f6ecd2;
+  box-shadow: var(--shadow-ink);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  z-index: 2;
+  border: 1px solid rgba(216, 180, 106, 0.26);
+  pointer-events: none;
+}
+
+.hero__art,
+.chapter__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.hero__art {
+  z-index: -3;
+}
+
+.hero__art :deep(img) {
+  object-position: center;
+}
+
+.hero__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(17, 23, 19, 0.9),
+      rgba(17, 23, 19, 0.54) 48%,
+      rgba(17, 23, 19, 0.12)
+    ),
+    linear-gradient(0deg, rgba(17, 23, 19, 0.9), transparent 66%),
+    linear-gradient(180deg, rgba(17, 23, 19, 0.48), transparent 42%);
+}
+
+.hero__top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 16px;
 }
-.who {
+
+.identity {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
-.who b {
-  font-size: 16px;
+
+.identity__label {
+  flex: none;
+  padding: 3px 5px;
+  border: 1px solid rgba(229, 138, 127, 0.72);
+  color: #f2c5b9;
+  font-size: 10px;
+  line-height: 1.45;
   letter-spacing: 2px;
-  color: var(--strong);
+  writing-mode: vertical-rl;
 }
-.ops {
+
+.identity__text {
   display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-.import {
-  display: flex;
-  gap: 12px;
-  margin-top: 14px;
-  align-items: flex-end;
   flex-wrap: wrap;
+  min-width: 0;
 }
-.import .grow {
-  flex: 1 1 260px;
-  margin-bottom: 0;
+
+.identity__text b {
+  color: #fff4dc;
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 2px;
 }
-.import .field {
-  margin-bottom: 0;
+
+.identity__text .note {
+  color: rgba(246, 236, 210, 0.7);
+  overflow-wrap: anywhere;
 }
+
+.hero__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hero__tools :deep(.btn.ghost) {
+  border-color: rgba(246, 236, 210, 0.3);
+  background: rgba(20, 27, 22, 0.42);
+  color: #f6ecd2;
+  backdrop-filter: blur(8px);
+}
+
+.hero__tools :deep(.btn.ghost:hover) {
+  border-color: rgba(216, 180, 106, 0.7);
+  background: rgba(20, 27, 22, 0.72);
+}
+
+.hero__content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  padding-top: 58px;
+}
+
+.hero__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: #e2c386;
+  font-size: 11px;
+  letter-spacing: 4px;
+}
+
+.hero__eyebrow span {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+.hero h1 {
+  margin: 0;
+  color: #fff3d6;
+  font-family: var(--font-title);
+  font-size: clamp(58px, 8vw, 92px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: 0.12em;
+  text-shadow: 0 4px 26px rgba(0, 0, 0, 0.42);
+}
+
+.hero__tagline {
+  margin: 16px 0 0;
+  color: rgba(246, 236, 210, 0.82);
+  font-size: 14px;
+  line-height: 2;
+  letter-spacing: 2px;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.hero__cta,
+.hero__continue {
+  min-height: 48px;
+  padding: 11px 25px;
+  letter-spacing: 2px;
+}
+
+.hero__cta {
+  border-color: var(--gold-bright);
+  background-color: var(--gold-bright);
+  color: var(--button-ink);
+  font-family: var(--font-title);
+  font-size: 16px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24);
+}
+
+.hero__continue {
+  border-color: rgba(246, 236, 210, 0.42);
+  background: rgba(20, 27, 22, 0.48);
+  color: #f6ecd2;
+  backdrop-filter: blur(8px);
+}
+
+.hero__continue:hover:not(:disabled) {
+  border-color: var(--gold-bright);
+  background: rgba(20, 27, 22, 0.76);
+}
+
+.hero__continue:focus-visible,
+.hero__cta:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+.hero__seal {
+  position: absolute;
+  right: clamp(24px, 4vw, 46px);
+  bottom: 34px;
+  z-index: 1;
+  padding: 8px 5px;
+  border: 1px solid rgba(229, 138, 127, 0.76);
+  background: rgba(160, 63, 52, 0.76);
+  color: #ffe4d7;
+  font-family: var(--font-title);
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.22);
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 2px solid currentColor;
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+
+/* 三回卷宗：图像只做章回封面，数据始终落在可读的纸面上。 */
+.chapters {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.chapter {
+  min-width: 0;
+  margin: 0;
+}
+
+.chapter + .chapter {
+  margin-top: 0;
+}
+
+.chapter__mast {
+  position: relative;
+  isolation: isolate;
+  min-height: 154px;
+  overflow: hidden;
+  background: #202820;
+}
+
+.chapter__art {
+  z-index: -2;
+}
+
+.chapter__art :deep(img) {
+  object-position: center 48%;
+}
+
+.chapter__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 27, 22, 0.92),
+    rgba(20, 27, 22, 0.58) 62%,
+    rgba(20, 27, 22, 0.24)
+  );
+}
+
+.chapter__heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px clamp(18px, 3vw, 28px);
+}
+
+.chapter__seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(226, 195, 134, 0.76);
+  background: rgba(160, 63, 52, 0.82);
+  color: #ffe5cf;
+  font-family: var(--font-title);
+  font-size: 23px;
+  line-height: 1;
+  transform: rotate(-3deg);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.2);
+}
+
+.chapter__heading > div {
+  min-width: 0;
+}
+
+.chapter__eyebrow {
+  margin: 0 0 2px;
+  color: #dfc48e;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.chapter h2 {
+  margin: 0 0 3px;
+  color: #fff3da;
+  font-family: var(--font-title);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 6px;
+}
+
+.chapter .hint {
+  margin: 0;
+  color: rgba(246, 236, 210, 0.72);
+}
+
+.chapter .panel-body {
+  padding: 18px clamp(14px, 2.5vw, 22px) 20px;
+}
+
+.table-scroll {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .mine {
   margin-top: 18px;
 }
-.field.narrow {
-  flex: 0 0 92px;
+
+.board-table {
+  margin-top: 16px;
 }
+
+.ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.import {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.import .field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.import .field:not(.grow) {
+  flex: 0 0 108px;
+}
+
+.import .grow {
+  flex: 1 1 260px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  max-width: 100%;
+}
+
+.chapter .empty {
+  padding: 28px 16px;
+  background: var(--ink-wash);
+}
+
+.chapter .empty::before {
+  content: attr(data-mark);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 9px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 50%;
+  color: var(--gold);
+  font-family: var(--font-title);
+  font-size: 18px;
+  line-height: 1;
+}
+
 @media (max-width: 720px) {
-  .who {
-    flex-direction: column;
-    gap: 6px;
+  .hero {
+    min-height: 500px;
+    padding: 20px;
   }
+
+  .hero__top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .hero__tools {
+    justify-content: flex-start;
+  }
+
+  .hero__content {
+    padding-top: 54px;
+  }
+
+  .chapter__heading {
+    padding: 21px 18px;
+  }
+
+  .chapter h2 {
+    font-size: 27px;
+    letter-spacing: 4px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero {
+    min-height: 520px;
+    padding: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(50px, 15vw, 64px);
+    letter-spacing: 0.08em;
+  }
+
+  .hero__eyebrow {
+    letter-spacing: 2px;
+  }
+
+  .hero__tagline {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .identity__text {
+    display: block;
+  }
+
+  .identity__text .note {
+    display: block;
+    margin-top: 2px;
+  }
+
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero__cta,
+  .hero__continue {
+    width: 100%;
+  }
+
+  .hero__seal {
+    display: none;
+  }
+
+  .chapter__mast {
+    min-height: 146px;
+  }
+
+  .chapter__heading {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 14px;
+  }
+
+  .chapter__seal {
+    width: 36px;
+    margin-top: 4px;
+    font-size: 19px;
+  }
+
+  .chapter h2 {
+    font-size: 25px;
+    letter-spacing: 3px;
+  }
+
+  .chapter__eyebrow {
+    letter-spacing: 2px;
+  }
+
+  .chapter .panel-body {
+    padding: 14px;
+  }
+
+  /* 小屏保留 table 语义，把每一行展开为带字段名的记录。 */
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .table-scroll table,
+  .table-scroll tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .table-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .table-scroll tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--edge);
+  }
+
+  .table-scroll tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-scroll td {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    gap: 10px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .table-scroll td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+
+  .table-scroll tbody td:first-child {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .table-scroll td.ops {
+    display: flex;
+    padding-top: 8px;
+  }
+
+  .table-scroll td.ops::before {
+    display: none;
+  }
+
   .ops {
     justify-content: flex-start;
+  }
+
+  .import .field:not(.grow),
+  .import .grow {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__art :deep(img),
+  .chapter__art :deep(img),
+  .hero__cta,
+  .hero__continue,
+  .hero__tools :deep(.btn) {
+    transition: none;
   }
 }
 </style>

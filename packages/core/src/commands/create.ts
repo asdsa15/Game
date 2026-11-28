@@ -1,6 +1,7 @@
 import type { CmdCtx, Command } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
 import { CULTIVATE_DEFAULTS, type CultivateState } from '../state/cultivate.ts';
+import { DUNGEON_DEFAULTS } from '../state/dungeon.ts';
 import { domainOf, isDomainRecord } from '../state/domains.ts';
 import { gameView } from '../state/view.ts';
 import { applyFruit } from '../rules/fruit.ts';
@@ -208,6 +209,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     beastOfficer: false,
     beastPower: 1,
     yaoshou: false,
+    ...structuredClone(DUNGEON_DEFAULTS),
     lastEventId: null,
     lastEventText: null,
     lastEventAfter: null,

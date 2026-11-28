@@ -2,6 +2,7 @@ import type { Command, CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 import { cmdCompleteAfterBreak } from '../cultivate/break.ts';
+import { doCbt } from '../combat/index.ts';
 import { requireCombat } from '../../state/combat.ts';
 import { arr, num, rec, warBeast } from '../../rules/companions.ts';
 import { advance, log, set, spend, v, vn } from '../../rules/world.ts';
@@ -168,6 +169,10 @@ export const cmdBenmingName: Command<{ name: string }> = (ctx, args) => {
 };
 
 export const cmdBenmingPre: Command = (ctx) => {
+  if (ctx.s.meta.phase === 'combat') {
+    doCbt(ctx, { sub: 'ext', arg: 'bm_pre' });
+    return;
+  }
   const combat = requireCombat(ctx.s);
   const benming = rec(v(ctx).benming);
   if (!benming.form || num(benming.tier) < 3 || combat.bmPreUsed)

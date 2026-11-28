@@ -37,12 +37,30 @@ import {
   resolveSkill,
   resolveTalisman,
 } from './combat-resolvers.ts';
-import { applyEffect, beastBonus, consumeEffect, foeTurn, settleWin } from './combat-effects.ts';
+import {
+  applyEffect,
+  beastBonus,
+  consumeEffect,
+  effectTicks,
+  effectValue,
+  hasEffect,
+  removeEffect,
+  reduceEffectTicks,
+  settleLose,
+  settleWin,
+} from './combat-effects.ts';
 import { companionAction } from './companions.ts';
+import {
+  combatRangeBlockReason,
+  nextCombatPosition,
+  setCombatPosition,
+  type CombatPosition,
+} from './combat-position.ts';
 
 export interface CombatActionResult {
   damage: number;
   note: string;
+  accepted?: boolean;
   ended?: boolean;
   skillName?: string;
   combo?: boolean;
@@ -95,7 +113,7 @@ function finishWinCheck(
   if (skillName) {
     if (!combo) c.prevSkillName = skillName;
     c.prevSkillRound = c.round;
-  } else if (c.defending) c.lastGuardRound = c.round;
+  } else if (hasEffect(c, 'me', 'defending')) c.lastGuardRound = c.round;
   if (foe.hp <= 0) {
     settleWin(ctx, c);
     return { damage, note, ended: true, skillName, combo };
@@ -109,6 +127,11 @@ export function executeCombatAction(
   sub: string,
   arg: unknown,
 ): CombatActionResult {
+  const rangeBlocked = combatRangeBlockReason(c, sub, arg);
+  if (rangeBlocked) {
+    notice(ctx, rangeBlocked);
+    return { damage: 0, note: '', accepted: false };
+  }
   const foe = rec(c.foe) as unknown as FoeState;
   const gapRaw = combatGap(ctx, c);
   const cut = Math.max(n(gongfaEffect(ctx).gapUp), c.temperPierce ? 1 : 0);
@@ -120,7 +143,7 @@ export function executeCombatAction(
     n(body.keFloor, 0) || 0,
   );
   const hitBonus = artBonus(ctx, 'hit') - (foe.trait === 'veteran' ? 0.12 : 0);
-  const markBefore = n(c.foeMark) > 0;
+  const markBefore = hasEffect(c, 'foe', 'mark');
   const common = {
     ctx,
     combat: c,
@@ -132,18 +155,25 @@ export function executeCombatAction(
     ke,
     hitBonus,
     beast: beastBonus(ctx),
-    observed: !!c.observed,
+    observed: hasEffect(c, 'me', 'observed'),
   };
-  c.comboNote = false;
-  let result: CombatActionResult = { damage: 0, note: '' };
+  let result: CombatActionResult = { damage: 0, note: '', accepted: false };
 
-  if (sub === 'ext') {
+  if (sub === 'move') {
+    const target = String(arg ?? nextCombatPosition(c)) as CombatPosition;
+    if (!['near', 'mid', 'far'].includes(target) || !setCombatPosition(c, 'me', target)) {
+      notice(ctx, '请选择不同的距离');
+      return result;
+    }
+    applyEffect(ctx, c, 'me', { type: 'moveUsed', source: 'move', value: 1 });
+    result = { damage: 0, note: `你移至${target}距离。`, accepted: true };
+  } else if (sub === 'ext') {
     const companion = companionAction(ctx, c, String(arg ?? ''));
     if (!companion) {
       notice(ctx, '此伴生之法此刻不可用');
       return result;
     }
-    result = { damage: companion.damage, note: companion.note };
+    result = { damage: companion.damage, note: companion.note, accepted: true };
   } else if (sub === 'attack') {
     const pre = preBoost(ctx);
     const sure = !!rec(view(ctx).preBuff).sureHit;
@@ -152,7 +182,7 @@ export function executeCombatAction(
       p.sureHit = false;
       setv(ctx, 'preBuff', p);
     }
-    const observed = !!c.observed || sure;
+    const observed = hasEffect(c, 'me', 'observed') || sure;
     const damage = resolveDamage({
       ratio,
       foeMax: foe.hpMax,
@@ -174,12 +204,12 @@ export function executeCombatAction(
             0.55,
           ),
       observed,
-      shred: n(c.foeShred),
-      shredV: n(c.foeShredV, 0.2),
-      guard: n(c.foeGuard),
+      shred: effectTicks(c, 'foe', 'shred'),
+      shredV: effectValue(c, 'foe', 'shred', 0.2),
+      guard: effectValue(c, 'foe', 'guard'),
       variance: 0.94 + ctx.rng.next() * 0.12,
     });
-    const counter = consumeEffect(c, 'foe', 'foeCounter');
+    const counter = consumeEffect(c, 'foe', 'counter');
     if (counter > 0) {
       setv(
         ctx,
@@ -188,29 +218,32 @@ export function executeCombatAction(
       );
       log(ctx, '他反击架势未散，你普攻遭反噬。', 'danger');
       if (vnum(ctx, 'hp') <= 0) {
-        foeTurn(ctx, c);
-        return { damage: 0, note: '', ended: true };
+        settleLose(ctx, c);
+        return { damage: 0, note: '', accepted: true, ended: true };
       }
     }
-    if (n(c.foeGuard) > 0) c.foeGuard = 0;
-    c.observed = false;
+    removeEffect(c, 'foe', 'guard');
+    removeEffect(c, 'me', 'observed');
     result = {
       damage,
       note: observed
         ? '看破了破绽，' + randomCombatLine(ctx, 'pHit')
         : randomCombatLine(ctx, 'pHit'),
+      accepted: true,
     };
   } else if (sub === 'skill') {
     const name = decodeURIComponent(String(arg ?? ''));
     const skill = skillSpec(ctx, name);
     if (!skill) return result;
     let cost = skill.cost;
-    if (consumeEffect(c, 'me', 'meMpSave')) cost = Math.max(0, Math.round(cost * 0.5));
-    if (n(c.meLock) > 0) cost = Math.round(cost * 1.3);
+    const saved = hasEffect(c, 'me', 'mpSave');
+    if (saved) cost = Math.max(0, Math.round(cost * 0.5));
+    if (hasEffect(c, 'me', 'lock')) cost = Math.round(cost * 1.3);
     if (vnum(ctx, 'mp') < cost) {
       notice(ctx, `灵力不足（需 ${cost}）`);
       return result;
     }
+    if (saved) consumeEffect(c, 'me', 'mpSave');
     setv(ctx, 'mp', vnum(ctx, 'mp') - cost);
     if (skill.kind === 'blood')
       setv(ctx, 'hp', Math.max(1, vnum(ctx, 'hp') - Math.round(vnum(ctx, 'hpMax') * 0.1)));
@@ -232,27 +265,24 @@ export function executeCombatAction(
     if (fx.slowTurns) applyEffect(ctx, c, 'foe', { type: 'slow', turns: n(fx.slowTurns) });
     if (fx.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt' });
     if (fx.dodge) applyEffect(ctx, c, 'me', { type: 'dodge' });
-    if (fx.burnBurst && n(c.foeBurn) > 0) {
-      c.foeBurn = 0;
-      c.foeBurnMul = 0;
-      c.burnFresh = false;
-    } else if (skill.kind === 'thunder' && n(c.foeBurn) > 0) {
-      c.foeBurn = Math.max(0, n(c.foeBurn) - 1);
-    }
-    if (n(c.foeGuard) > 0) c.foeGuard = 0;
+    if (fx.burnBurst && hasEffect(c, 'foe', 'burn')) removeEffect(c, 'foe', 'burn');
+    else if (skill.kind === 'thunder' && hasEffect(c, 'foe', 'burn'))
+      reduceEffectTicks(c, 'foe', 'burn');
+    removeEffect(c, 'foe', 'guard');
     for (const ef of skill.effects ?? []) {
       if (ef.type === 'guard') {
-        c.defending = true;
+        applyEffect(ctx, c, 'me', { type: 'defending', source: skill.name });
         continue;
       }
       applyEffect(ctx, c, 'foe', ef as unknown as Record<string, unknown> & { type: string });
     }
-    c.observed = false;
+    removeEffect(c, 'me', 'observed');
     result = {
       damage: resolved.damage,
       note: resolved.note,
       skillName: skill.name,
       combo: !!resolved.combo,
+      accepted: true,
     };
   } else if (sub === 'shentong') {
     const name = decodeURIComponent(String(arg ?? ''));
@@ -282,21 +312,35 @@ export function executeCombatAction(
         let heal = Math.round(vnum(ctx, 'hpMax') * 0.12 * (1 + n(gongfaEffect(ctx).heal)));
         if (sp.variant === 'fanzhuan') heal *= 2;
         setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + heal));
-        c.defending = true;
+        applyEffect(ctx, c, 'me', { type: 'defending', source: name });
       } else if (part === '目')
-        c.foeMark = Math.max(n(c.foeMark), n(gongfaEffect(ctx).fate) > 0 ? 3 : 2);
+        applyEffect(ctx, c, 'foe', {
+          type: 'mark',
+          turns: n(gongfaEffect(ctx).fate) > 0 ? 3 : 2,
+          value: n(gongfaEffect(ctx).fate) > 0 ? 3 : 2,
+        });
     }
     if (sp.variant === 'chuanto') {
-      c.foeGuard = 0;
+      removeEffect(c, 'foe', 'guard');
       c.temperPierce = 1;
     }
     if (sp.variant === 'chixu') {
       applyEffect(ctx, c, 'foe', { type: 'burn', turns: 3, mul: 0.4 });
       applyEffect(ctx, c, 'foe', { type: 'weaken', turns: 3 });
     }
-    if (sp.variant === 'fanzhuan') c.meFrail = 2;
+    if (sp.variant === 'fanzhuan') applyEffect(ctx, c, 'me', { type: 'frail', turns: 2 });
     if (sp.variant === 'kongzhi') applyEffect(ctx, c, 'foe', { type: 'stun', turns: 1 });
-    if (sp.temper === '幽微') c.foeMark = n(c.foeMark) + 1;
+    if (sp.temper === '幽微') {
+      const mark = arr(c.effects?.foe)
+        .map(rec)
+        .find((effect) => effect.type === 'mark');
+      const left = mark ? Math.max(1, Math.ceil((n(mark.endAt) - n(c.clock)) / 10)) : 0;
+      applyEffect(ctx, c, 'foe', {
+        type: 'mark',
+        turns: left + 1,
+        value: Math.max(1, n(mark?.value)),
+      });
+    }
     if (sp.temper === '转换')
       setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), vnum(ctx, 'mp') + Math.round(sp.cost * 0.18)));
     if (sp.temper === '生养')
@@ -306,19 +350,15 @@ export function executeCombatAction(
         Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + Math.round(vnum(ctx, 'hpMax') * 0.04)),
       );
     if (sp.temper === '润下') c.momentum = Math.max(0, n(c.momentum) - 1);
-    if (sp.temper === '炎上') {
-      c.foeBurn = Math.max(n(c.foeBurn), 2);
-      c.foeBurnMul = Math.max(n(c.foeBurnMul), 0.5);
-      c.burnFresh = true;
-    }
+    if (sp.temper === '炎上') applyEffect(ctx, c, 'foe', { type: 'burn', turns: 2, mul: 0.5 });
     if (sp.temper === '虚空') c.temperPierce = 1;
     if (c.stance === 'xiansheng' && !rec(c.stanceUsed).stMark) {
-      c.foeMark = Math.max(n(c.foeMark), 3);
+      applyEffect(ctx, c, 'foe', { type: 'mark', turns: 3, value: 3 });
       c.stanceUsed = { ...rec(c.stanceUsed), stMark: true };
     }
     const resolved = resolveShentong(common, name);
-    c.observed = false;
-    result = { damage: resolved.damage, note: resolved.note };
+    removeEffect(c, 'me', 'observed');
+    result = { damage: resolved.damage, note: resolved.note, accepted: true };
   } else if (sub === 'cast') {
     if (vnum(ctx, 'mp') < 30) {
       notice(ctx, '灵力不足（需 30）');
@@ -337,12 +377,12 @@ export function executeCombatAction(
       pre: 1,
       deflect: 0,
       observed: false,
-      shred: n(c.foeShred),
-      shredV: n(c.foeShredV, 0.2),
+      shred: effectTicks(c, 'foe', 'shred'),
+      shredV: effectValue(c, 'foe', 'shred', 0.2),
       guard: 0,
       variance: 1,
     });
-    result = { damage, note: '施展道基功法' };
+    result = { damage, note: '施展道基功法', accepted: true };
   } else if (sub === 'quanbing') {
     if (!isShen(ctx) || vnum(ctx, 'xianghuo') < 50) {
       notice(ctx, '香火不足');
@@ -352,6 +392,7 @@ export function executeCombatAction(
     result = {
       damage: Math.round(foe.hpMax * Math.max(0.1, 0.3 * ratio) * gap.mult * 1.2),
       note: '动用权柄',
+      accepted: true,
     };
   } else if (sub === 'tal') {
     const id = String(arg ?? '');
@@ -360,21 +401,19 @@ export function executeCombatAction(
       notice(ctx, '没有这张符');
       return result;
     }
-    const cd = rec(c.talCd);
-    if (n(cd[id]) > 0) {
+    const cd = rec(c.cooldowns);
+    if (n(cd[`tal:${id}`]) > n(c.clock)) {
       notice(ctx, '此符冷却中');
       return result;
     }
     if (
       row.kind === 'cleanse' &&
-      !['mePoison', 'meBurn', 'meSlow', 'meLock'].some((k) => n(c[k]) > 0)
+      !['poison', 'burn', 'slow', 'lock'].some((key) => hasEffect(c, 'me', key))
     ) {
       notice(ctx, '身上无可净化之负面');
       return result;
     }
     useTalisman(ctx, id);
-    cd[id] = 2;
-    c.talCd = cd;
     const resolved = resolveTalisman(row, {
       id,
       ratio,
@@ -383,10 +422,10 @@ export function executeCombatAction(
       fate: fateMul(ctx, 'tal'),
       buff: talBuffMul(c),
       realmMul: realmTalMul(ctx, row),
-      shred: n(c.foeShred),
-      shredV: n(c.foeShredV, 0.2),
-      guard: n(c.foeGuard),
-      burn: n(c.foeBurn),
+      shred: effectTicks(c, 'foe', 'shred'),
+      shredV: effectValue(c, 'foe', 'shred', 0.2),
+      guard: effectValue(c, 'foe', 'guard'),
+      burn: effectTicks(c, 'foe', 'burn'),
     });
     const effect = resolved.effect;
     if (resolved.kind === 'escape') {
@@ -394,18 +433,21 @@ export function executeCombatAction(
       ctx.s.meta.phase = 'play';
       log(ctx, `贴上「${row.name}」，身形一晃便不见了。`, 'good');
       advanceCultivationTime(ctx, 1);
-      return { damage: 0, note: '', ended: true };
+      return { damage: 0, note: '', accepted: true, ended: true };
     }
     if (resolved.kind === 'def') applyEffect(ctx, c, 'me', effect ?? { type: 'shield' });
     else if (resolved.kind === 'buff') {
       if (effect?.type === 'mpSave') applyEffect(ctx, c, 'me', effect);
       else {
-        c.talBuff = Math.max(n(c.talBuff), n(row.v, 0.3));
-        c.talBuffTurns = 4;
+        applyEffect(ctx, c, 'me', {
+          type: 'talBuff',
+          turns: 4,
+          value: Math.max(effectValue(c, 'me', 'talBuff'), n(row.v, 0.3)),
+          source: id,
+        });
       }
     } else if (resolved.kind === 'ctrl' || resolved.kind === 'cleanse') {
-      if (effect?.interrupt && rec(c.foeIntent).type === 'charge')
-        applyEffect(ctx, c, 'foe', { type: 'interrupt' });
+      if (effect?.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt', source: id });
       else
         applyEffect(
           ctx,
@@ -416,15 +458,9 @@ export function executeCombatAction(
     } else if (resolved.kind === 'atk') {
       if (resolved.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt' });
       if (effect && ['burn', 'slow'].includes(effect.type)) applyEffect(ctx, c, 'foe', effect);
-      if (resolved.burnConsumed) {
-        c.foeBurn = Math.max(0, n(c.foeBurn) - 1);
-        if (!n(c.foeBurn)) {
-          c.foeBurnMul = 0;
-          c.burnFresh = false;
-        }
-      }
+      if (resolved.burnConsumed) reduceEffectTicks(c, 'foe', 'burn');
     }
-    if (n(c.foeGuard) > 0 && resolved.damage > 0) c.foeGuard = 0;
+    if (hasEffect(c, 'foe', 'guard') && resolved.damage > 0) removeEffect(c, 'foe', 'guard');
     result = {
       damage: resolved.damage,
       note:
@@ -432,6 +468,7 @@ export function executeCombatAction(
         (row.el
           ? `（${table<Record<string, { name: string }>>(ctx, 'ELEMENTS')[String(row.el)]?.name ?? row.el}）`
           : ''),
+      accepted: true,
     };
   } else if (sub === 'bluff') {
     const odds = clamp(
@@ -448,12 +485,12 @@ export function executeCombatAction(
       setv(ctx, 'fame', vnum(ctx, 'fame') + 3);
       log(ctx, '数言甫毕，彼却半步，回身而去。', 'good');
       advanceCultivationTime(ctx, 1);
-      return { damage: 0, note: '', ended: true };
+      return { damage: 0, note: '', accepted: true, ended: true };
     }
-    result = { damage: 0, note: '他不信你' };
+    result = { damage: 0, note: '他不信你', accepted: true };
   } else if (sub === 'defend') {
-    c.defending = true;
-    result = { damage: 0, note: randomCombatLine(ctx, 'guard') + '（守势）' };
+    applyEffect(ctx, c, 'me', { type: 'defending', source: 'defend', value: 0.5 });
+    result = { damage: 0, note: randomCombatLine(ctx, 'guard') + '（守势）', accepted: true };
   } else if (sub === 'shi') {
     if (n(c.shiLayers) < 1) {
       notice(ctx, '还没有势');
@@ -464,9 +501,9 @@ export function executeCombatAction(
       layers,
       foeMax: foe.hpMax,
       mult: gap.mult,
-      shred: n(c.foeShred),
-      shredV: n(c.foeShredV, 0.2),
-      guard: n(c.foeGuard),
+      shred: effectTicks(c, 'foe', 'shred'),
+      shredV: effectValue(c, 'foe', 'shred', 0.2),
+      guard: effectValue(c, 'foe', 'guard'),
       buff: talBuffMul(c),
     });
     const heal = Math.min(
@@ -475,18 +512,23 @@ export function executeCombatAction(
     );
     setv(ctx, 'hp', vnum(ctx, 'hp') + heal);
     c.shiLayers = 0;
-    c.defending = true;
-    c.foeGuard = 0;
+    applyEffect(ctx, c, 'me', { type: 'defending', source: 'shi', value: 0.5 });
+    removeEffect(c, 'foe', 'guard');
     result = {
       damage: resolved.damage,
       note: `借势反震（${layers} 层），守势未撤${heal ? `，气血 +${heal}` : ''}`,
+      accepted: true,
     };
   } else if (sub === 'rest') {
     const gain = Math.max(20, Math.round(vnum(ctx, 'mpMax') * 0.12));
     const before = vnum(ctx, 'mp');
     setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), before + gain));
-    if (n(c.meSlow) > 0) c.meSlow = n(c.meSlow) - 1;
-    result = { damage: 0, note: `调息行功，灵力 +${vnum(ctx, 'mp') - before}（敌方仍行动）` };
+    if (hasEffect(c, 'me', 'slow')) reduceEffectTicks(c, 'me', 'slow');
+    result = {
+      damage: 0,
+      note: `调息行功，灵力 +${vnum(ctx, 'mp') - before}（等待后敌方才会行动）`,
+      accepted: true,
+    };
   } else if (sub === 'flee') {
     const pre = rec(view(ctx).preBuff);
     if (pre.escape) {
@@ -496,7 +538,7 @@ export function executeCombatAction(
       ctx.s.meta.phase = 'play';
       log(ctx, '破宝锥开路，你从容遁走。', 'good');
       advanceCultivationTime(ctx, 1);
-      return { damage: 0, note: '', ended: true };
+      return { damage: 0, note: '', accepted: true, ended: true };
     }
     const odds = clamp(
       0.4 +
@@ -514,12 +556,16 @@ export function executeCombatAction(
       ctx.s.meta.phase = 'play';
       log(ctx, '遁去得脱。');
       advanceCultivationTime(ctx, 1);
-      return { damage: 0, note: '', ended: true };
+      return { damage: 0, note: '', accepted: true, ended: true };
     }
-    result = { damage: 0, note: '走不脱' };
+    result = { damage: 0, note: '走不脱', accepted: true };
   } else if (sub === 'observe') {
-    c.observed = true;
-    result = { damage: 0, note: randomCombatLine(ctx, 'observe') + '（看破了破绽）' };
+    applyEffect(ctx, c, 'me', { type: 'observed', source: 'observe', value: 1 });
+    result = {
+      damage: 0,
+      note: randomCombatLine(ctx, 'observe') + '（看破了破绽）',
+      accepted: true,
+    };
   } else if (sub === 'favor') {
     const hook = arr(view(ctx).hooksGiven)
       .map(rec)
@@ -539,7 +585,7 @@ export function executeCombatAction(
     npc.fav = clamp(n(npc.fav) + 4, -100, 120);
     npcs[String(hook.to)] = npc;
     setv(ctx, 'npcs', npcs);
-    result = { damage, note: `${hook.to}来了，一击即退：造成 ${damage}` };
+    result = { damage, note: `${hook.to}来了，一击即退：造成 ${damage}`, accepted: true };
     if (foe.hp <= 0) {
       settleWin(ctx, c);
       return { ...result, ended: true };
@@ -650,7 +696,7 @@ export function executeCombatAction(
                 : n(row.v)),
         ),
       );
-    result = { damage: 0, note: `服 ${row.name}${note ? `：${note}` : ''}` };
+    result = { damage: 0, note: `服 ${row.name}${note ? `：${note}` : ''}`, accepted: true };
   } else if (sub === 'talk') {
     const odds = clamp(
       0.2 +
@@ -665,11 +711,12 @@ export function executeCombatAction(
       ctx.s.meta.phase = 'play';
       log(ctx, `以言周旋，${foe.name}杀意遂敛。`, 'good');
       advanceCultivationTime(ctx, 1);
-      return { damage: 0, note: '', ended: true };
+      return { damage: 0, note: '', accepted: true, ended: true };
     }
-    result = { damage: 0, note: '不为所动' };
+    result = { damage: 0, note: '不为所动', accepted: true };
   }
 
+  if (!result.accepted) return result;
   if (
     !result.skillName &&
     [
@@ -690,7 +737,7 @@ export function executeCombatAction(
     applyAttackCost(ctx);
   if (gap.gap >= 2 && result.damage > 0 && ['attack', 'skill', 'shi'].includes(sub))
     result.note += '；位格差得太远，这一下几乎打不动他';
-  if (result.damage > 0 && (sub === 'shentong' ? markBefore : n(c.foeMark) > 0))
+  if (result.damage > 0 && (sub === 'shentong' ? markBefore : hasEffect(c, 'foe', 'mark')))
     result.damage = Math.round(result.damage * 1.25);
   const finished = finishWinCheck(
     ctx,
@@ -702,6 +749,5 @@ export function executeCombatAction(
     result.combo,
   );
   if (finished) return finished;
-  if (!foeTurn(ctx, c)) return { ...result, ended: true };
   return result;
 }

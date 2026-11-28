@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import spec from '../tables.schema.json' with { type: 'json' };
+import legacySpec from '../tables.schema.json' with { type: 'json' };
+import { DUNGEON_TABLE_SHAPES } from './tables.dungeon.generated.ts';
 
 /**
  * 由**签入仓库的类型快照**构建 zod schema。
@@ -17,7 +18,7 @@ export type Shape =
   | { t: 'array'; of: Shape; nullable?: boolean }
   | { t: 'object'; fields: Record<string, Shape>; optional?: string[]; nullable?: boolean };
 
-const SPEC = spec as unknown as Record<string, Shape>;
+const SPEC = { ...legacySpec, ...DUNGEON_TABLE_SHAPES } as unknown as Record<string, Shape>;
 
 function build(shape: Shape): z.ZodTypeAny {
   let node: z.ZodTypeAny;
@@ -54,7 +55,7 @@ function build(shape: Shape): z.ZodTypeAny {
   return shape.nullable ? node.nullable() : node;
 }
 
-/** 每张表一个 schema；键就是旧 `WXCS3_DATA` 的表名。 */
+/** 每张表一个 schema；旧版与秘境扩展共用同一份严格对象校验。 */
 export const TABLE_SCHEMAS: Record<string, z.ZodTypeAny> = Object.fromEntries(
   Object.entries(SPEC).map(([table, shape]) => [table, build(shape)]),
 );

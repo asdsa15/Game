@@ -39,6 +39,12 @@ import {
 import { requirePlay } from '../cultivate/shared.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { cmdFateAdvance, cmdFatePick, cmdFateReroll } from './fate.ts';
+import {
+  cmdDungeonClaim,
+  cmdDungeonChoose,
+  cmdDungeonEnter,
+  cmdDungeonRetreat,
+} from './dungeon.ts';
 import { cmdExplore, cmdIndustry, cmdTrustee, cmdUseArt } from './misc.ts';
 import {
   addAuctionItem,
@@ -1181,6 +1187,10 @@ export const WORLD_ACTIONS = [
   'do_ruinopt',
   'do_ruintake',
   'do_ruinleave',
+  'do_dungeonenter',
+  'do_dungeonchoose',
+  'do_dungeonretreat',
+  'do_dungeonclaim',
   'do_trustee',
   'do_useart',
   'do_xing',
@@ -1309,6 +1319,21 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       return;
     case 'do_ruinleave':
       leaveRuin(ctx);
+      return;
+    case 'do_dungeonenter':
+      cmdDungeonEnter(ctx, {
+        id: arg(values),
+        difficulty: arg(values, 1) === 'hard' ? 'hard' : 'normal',
+      });
+      return;
+    case 'do_dungeonchoose':
+      cmdDungeonChoose(ctx, { key: arg(values) });
+      return;
+    case 'do_dungeonretreat':
+      cmdDungeonRetreat(ctx);
+      return;
+    case 'do_dungeonclaim':
+      cmdDungeonClaim(ctx, { choice: values[0] ?? '' });
       return;
     case 'do_trustee':
       cmdTrustee(ctx);

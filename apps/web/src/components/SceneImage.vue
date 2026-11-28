@@ -78,11 +78,11 @@ function onImageError(): void {
   max-width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
   background:
-    radial-gradient(circle at 50% 38%, rgba(176, 138, 75, 0.2), transparent 46%),
-    linear-gradient(145deg, #f8f2e6, #ece4d2);
+    radial-gradient(circle at 50% 38%, var(--gold-dim), transparent 46%),
+    linear-gradient(145deg, var(--panel-surface), var(--paper2));
   isolation: isolate;
 }
 
@@ -92,7 +92,7 @@ function onImageError(): void {
   inset: 7px;
   z-index: 2;
   border: 1px solid rgba(176, 138, 75, 0.24);
-  border-radius: 4px;
+  border-radius: 2px;
   pointer-events: none;
 }
 

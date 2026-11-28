@@ -82,6 +82,40 @@ export {
 } from './rules/cultivate.ts';
 export { cmdWorldAction, WORLD_ACTIONS, type WorldActionArgs } from './commands/world/index.ts';
 export {
+  cmdDungeonClaim,
+  cmdDungeonChoose,
+  cmdDungeonEnter,
+  cmdDungeonRetreat,
+  type DungeonEnterArgs,
+} from './commands/world/dungeon.ts';
+export {
+  claimDungeon,
+  chooseDungeon,
+  enterDungeon,
+  grantDungeonReward,
+  resolveDungeonVictory,
+  retreatDungeon,
+  type DungeonCombatRequest,
+} from './rules/dungeon.ts';
+export {
+  DUNGEON_DEFAULTS,
+  DUNGEON_DIFFICULTIES,
+  DungeonClearSchema,
+  DungeonDifficultySchema,
+  DungeonRewardSchema,
+  DungeonRunSchema,
+  DungeonStateSchema,
+  dungeonOf,
+  getDungeonInfo,
+  requireDungeon,
+  type DungeonClear,
+  type DungeonDifficulty,
+  type DungeonInfo,
+  type DungeonReward,
+  type DungeonRun,
+  type DungeonState,
+} from './state/dungeon.ts';
+export {
   cmdFateAdvance,
   cmdFatePick,
   cmdFateReroll,
@@ -130,14 +164,59 @@ export {
   cmdCombatAction,
   cmdCombatPill,
   cmdCombatPrepare,
+  cmdCombatWait,
   cmdEquipShentong,
   cmdEquipSkill,
   cmdStartCombat,
   cmdUseTalisman,
   doCbt,
   type CombatActionArgs,
+  type StartCombatArgs,
 } from './commands/combat/index.ts';
 export { computePower as combatPower, combatGap, positionRank } from './rules/combat-model.ts';
+export {
+  generateCombatActions,
+  refreshCombatActions,
+  type CombatActionInstance,
+  type CombatActionSource,
+} from './rules/combat-actions.ts';
+export {
+  COMBAT_CLOCK_VERSION,
+  INITIAL_FOE_DELAY,
+  FOE_INTENT_INTERVAL,
+  combatActionBlockReason,
+  combatActionKey,
+  combatTiming,
+  completeCombatAction,
+  ensureCombatClock,
+} from './rules/combat-clock.ts';
+export {
+  effectTicks,
+  effectValue,
+  hasEffect,
+  consumeEffect,
+  removeEffect,
+  reduceEffectTicks,
+  migrateCombatEffects,
+  tickCombatEffects,
+} from './rules/combat-effects.ts';
+export {
+  ensureIntentQueue,
+  interruptCurrentIntent,
+  nextIntent,
+  scheduleIntentCycle,
+  syncFoeNextAt,
+  takeIntent,
+} from './rules/combat-intent.ts';
+export {
+  combatRangeOk,
+  currentCombatRange,
+  inferCombatRange,
+  nextCombatPosition,
+  setCombatPosition,
+  type CombatPosition,
+  type CombatRange,
+} from './rules/combat-position.ts';
 export {
   calcGap,
   resolveCombo,
@@ -146,8 +225,10 @@ export {
   resolveTalisman,
 } from './rules/combat-resolvers.ts';
 export {
+  CombatOriginSchema,
   CombatStateSchema,
   requireCombat,
+  type CombatOrigin,
   type CombatState,
   type EffectState,
   type FoeState,

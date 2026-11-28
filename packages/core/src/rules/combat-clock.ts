@@ -1,0 +1,207 @@
+import type { CmdCtx } from '../engine/ctx.ts';
+import type { CombatState, IntentState } from '../state/combat.ts';
+import {
+  foeTurn,
+  hasEffect,
+  migrateCombatEffects,
+  nextEffectAt,
+  tickCombatEffects,
+} from './combat-effects.ts';
+import { burstOf, intentFromRow, nextIntent, syncFoeNextAt } from './combat-intent.ts';
+import { combatPosition } from './combat-position.ts';
+import { n, rec } from './combat-model.ts';
+
+export const COMBAT_CLOCK_VERSION = 2;
+export const INITIAL_FOE_DELAY = 10;
+export const FOE_INTENT_INTERVAL = 10;
+
+export interface CombatTiming {
+  ticks: number;
+  recovery: number;
+  cooldown: number;
+}
+
+const TIMINGS: Record<string, CombatTiming> = {
+  attack: { ticks: 3, recovery: 1, cooldown: 0 },
+  move: { ticks: 2, recovery: 0, cooldown: 0 },
+  skill: { ticks: 4, recovery: 2, cooldown: 2 },
+  shentong: { ticks: 8, recovery: 4, cooldown: 0 },
+  cast: { ticks: 5, recovery: 3, cooldown: 0 },
+  tal: { ticks: 4, recovery: 2, cooldown: 2 },
+  pill: { ticks: 5, recovery: 3, cooldown: 0 },
+  defend: { ticks: 2, recovery: 0, cooldown: 0 },
+  rest: { ticks: 5, recovery: 0, cooldown: 0 },
+  observe: { ticks: 2, recovery: 0, cooldown: 8 },
+  talk: { ticks: 4, recovery: 0, cooldown: 8 },
+  bluff: { ticks: 4, recovery: 0, cooldown: 8 },
+  flee: { ticks: 6, recovery: 0, cooldown: 8 },
+  ext: { ticks: 4, recovery: 2, cooldown: 0 },
+  quanbing: { ticks: 6, recovery: 3, cooldown: 0 },
+  shi: { ticks: 5, recovery: 2, cooldown: 0 },
+  favor: { ticks: 4, recovery: 2, cooldown: 0 },
+};
+
+export function combatActionKey(sub: string, arg?: unknown): string {
+  return sub === 'skill' || sub === 'tal' || sub === 'pill' || sub === 'ext'
+    ? `${sub}:${String(arg ?? '')}`
+    : sub;
+}
+
+export function combatTiming(sub: string): CombatTiming {
+  return TIMINGS[sub] ?? { ticks: 4, recovery: 2, cooldown: 0 };
+}
+
+function cooldownsOf(c: CombatState): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(rec(c.cooldowns)).map(([key, value]) => [key, Math.max(0, n(value))]),
+  );
+}
+
+function migrateLegacyScheduling(c: CombatState): void {
+  const at = n(c.clock);
+  const cooldowns = cooldownsOf(c);
+  for (const key of ['talCd', 'foeCd']) {
+    const values = rec(c[key]);
+    for (const [id, turns] of Object.entries(values))
+      if (n(turns) > 0) cooldowns[key === 'talCd' ? `tal:${id}` : `foe:${id}`] = at + n(turns) * 10;
+    delete c[key];
+  }
+  c.cooldowns = cooldowns;
+  const hasLegacyIntent = 'foeIntent' in c || 'foeCharging' in c;
+  if (!hasLegacyIntent) return;
+  const at0 = typeof c.foeNextAt === 'number' ? c.foeNextAt : at + INITIAL_FOE_DELAY;
+  const oldIntent = rec(c.foeIntent);
+  const charging = rec(c.foeCharging);
+  const queue: IntentState[] = [];
+  if (oldIntent.type || charging.id) {
+    const charge = intentFromRow(
+      Object.keys(oldIntent).length ? oldIntent : { ...charging, type: 'charge' },
+      at0,
+    );
+    if (!charge.srcId) charge.srcId = String(charging.id ?? charge.id ?? 'charge');
+    queue.push(charge);
+    if (charge.type === 'charge') queue.push(burstOf(charge));
+  }
+  c.intentQueue = queue;
+  delete c.foeIntent;
+  delete c.foeCharging;
+}
+
+export function ensureCombatClock(c: CombatState): void {
+  migrateCombatEffects(c);
+  migrateLegacyScheduling(c);
+  const clock = Math.max(0, n(c.clock));
+  c.ver = COMBAT_CLOCK_VERSION;
+  c.clock = clock;
+  c.playerNextAt = Math.max(clock, n(c.playerNextAt));
+  c.phase ??= 'player';
+  c.actions ??= [];
+  c.cooldowns = cooldownsOf(c);
+  c.cast ??= null;
+  c.queue ??= null;
+  c.position = combatPosition(c);
+  const effects = rec(c.effects);
+  c.effects = {
+    me: Array.isArray(effects.me) ? effects.me : [],
+    foe: Array.isArray(effects.foe) ? effects.foe : [],
+  };
+  c.intentQueue = Array.isArray(c.intentQueue) ? c.intentQueue : [];
+  c.foeNextAt = nextIntent(c)?.at ?? null;
+}
+
+export function combatActionBlockReason(c: CombatState, sub: string, arg?: unknown): string | null {
+  ensureCombatClock(c);
+  if (c.phase !== 'player')
+    return c.phase === 'enemy' ? '敌方意图将至，请先等待' : '正在恢复，请先等待';
+  if (n(c.clock) < n(c.playerNextAt)) return '正在恢复，请先等待';
+  const key = combatActionKey(sub, arg);
+  const readyAt = n(rec(c.cooldowns)[key]);
+  if (readyAt > n(c.clock)) return `尚需 ${readyAt - n(c.clock)} 拍恢复`;
+  if (sub === 'move' && hasEffect(c, 'me', 'moveUsed')) return '本轮意图已移动过';
+  const timing = combatTiming(sub);
+  if (typeof c.foeNextAt === 'number' && n(c.clock) + timing.ticks > c.foeNextAt)
+    return `此行动需 ${timing.ticks} 拍，赶不及敌方意图`;
+  return null;
+}
+
+export function completeCombatAction(
+  ctx: CmdCtx,
+  c: CombatState,
+  sub: string,
+  arg?: unknown,
+): void {
+  ensureCombatClock(c);
+  const timing = combatTiming(sub);
+  const startedAt = n(c.clock);
+  const completedAt = startedAt + timing.ticks;
+  c.playerNextAt = completedAt + timing.recovery;
+  if (timing.cooldown > 0) {
+    const cooldowns = cooldownsOf(c);
+    cooldowns[combatActionKey(sub, arg)] = c.playerNextAt + timing.cooldown;
+    c.cooldowns = cooldowns;
+  }
+  c.cast =
+    timing.recovery > 0
+      ? {
+          actionId: combatActionKey(sub, arg),
+          kind: 'recovery',
+          startAt: completedAt,
+          endAt: c.playerNextAt,
+          target: 'foe',
+        }
+      : null;
+  c.phase =
+    typeof c.foeNextAt === 'number' && c.foeNextAt <= completedAt
+      ? 'enemy'
+      : timing.recovery > 0
+        ? 'cast'
+        : 'player';
+  tickCombatEffects(ctx, c, completedAt);
+}
+
+function resolveFoeEvent(ctx: CmdCtx, c: CombatState, at: number): boolean {
+  c.clock = at;
+  c.phase = 'enemy';
+  if (!foeTurn(ctx, c)) {
+    c.phase = 'settle';
+    return false;
+  }
+  syncFoeNextAt(c);
+  return true;
+}
+
+export function advanceCombatClock(ctx: CmdCtx, c: CombatState): boolean {
+  ensureCombatClock(c);
+  if (c.phase === 'settle' || ctx.s.meta.phase !== 'combat') return false;
+  if (!tickCombatEffects(ctx, c, n(c.clock))) return false;
+  const waitingAtPlayer = c.phase === 'player';
+  let crossedEvent = false;
+  let guard = 0;
+  while (ctx.s.meta.phase === 'combat' && guard++ < 1000) {
+    const foeAt = typeof c.foeNextAt === 'number' ? c.foeNextAt : Number.POSITIVE_INFINITY;
+    const playerAt = n(c.playerNextAt);
+    if (foeAt <= n(c.clock)) {
+      if (!resolveFoeEvent(ctx, c, foeAt)) return false;
+      crossedEvent = true;
+    }
+    if (playerAt <= n(c.clock)) {
+      c.phase = 'player';
+      c.cast = null;
+    }
+    const currentFoeAt = typeof c.foeNextAt === 'number' ? c.foeNextAt : Number.POSITIVE_INFINITY;
+    if (c.phase === 'player' && (!waitingAtPlayer || crossedEvent)) return true;
+    const effectAt = nextEffectAt(c, n(c.clock));
+    const nextAt = Math.min(
+      currentFoeAt,
+      waitingAtPlayer ? Number.POSITIVE_INFINITY : playerAt,
+      effectAt,
+    );
+    if (!Number.isFinite(nextAt)) return true;
+    if (!tickCombatEffects(ctx, c, nextAt)) return false;
+    if (currentFoeAt === nextAt) {
+      if (!resolveFoeEvent(ctx, c, currentFoeAt)) return false;
+      crossedEvent = true;
+    }
+  }
+  return false;
+}

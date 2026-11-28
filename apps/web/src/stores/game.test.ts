@@ -108,9 +108,11 @@ describe('game store', () => {
     expect(game.dispatch('start-combat')).toBe(true);
     expect(game.state?.meta.phase).toBe('combat');
     expect(game.dispatch('combat-action', { sub: 'attack' })).toBe(true);
-    expect(game.commands.slice(-2)).toEqual([
+    expect(game.dispatch('combat-wait')).toBe(true);
+    expect(game.commands.slice(-3)).toEqual([
       { name: 'start-combat' },
       { name: 'combat-action', args: { sub: 'attack' } },
+      { name: 'combat-wait' },
     ]);
   });
 

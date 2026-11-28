@@ -68,8 +68,14 @@ describe('P3b 本命与灵兽域', () => {
       unknown
     >;
     expect(combat.beast).toMatchObject({ name: '狐妖' });
-    const acted = apply(
+    const moved = apply(
       started.state,
+      cmdCombatAction,
+      { sub: 'move', arg: 'near' },
+      { content: CONTENT, now: () => 0 },
+    );
+    const acted = apply(
+      moved.state,
       cmdCombatAction,
       { sub: 'ext', arg: 'beast_atk' },
       { content: CONTENT, now: () => 0 },
@@ -79,7 +85,7 @@ describe('P3b 本命与灵兽域', () => {
     );
   });
 
-  it('共命本命可出战挡击，温养与兽官进入月账', () => {
+  it('共命本命出鞘转为耗时行动，温养与兽官仍进入月账', () => {
     const started = apply(
       fresh({ benming: { form: 'bell', name: '守命钟', tier: 3, dmg: 0 } }),
       cmdStartCombat,
@@ -87,10 +93,13 @@ describe('P3b 本命与灵兽域', () => {
       { content: CONTENT, now: () => 0 },
     );
     const pre = run(started.state, 'do_bmpre');
-    expect(
-      ((pre.state.domains.combat as Record<string, unknown>).combat as Record<string, unknown>)
-        .bmVeil,
-    ).toBe(1);
+    const combat = (pre.state.domains.combat as Record<string, unknown>).combat as Record<
+      string,
+      unknown
+    >;
+    expect(combat.bmVeil).toBe(1);
+    expect(combat.bmPreUsed).toBe(true);
+    expect(combat.clock).toBe(4);
     expect(
       companionMaintenanceCosts({ benming: { name: '守命钟', tier: 3 }, beastOfficer: true }),
     ).toEqual([

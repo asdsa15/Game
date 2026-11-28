@@ -17,7 +17,7 @@ test('390×844 移动端创角、面板与弹窗无横向溢出', async ({ page 
   await createCharacter(page, { beforeSubmit: () => expectNoHorizontalOverflow(page) });
   await expectNoHorizontalOverflow(page);
 
-  for (const label of ['行事', '百工', '仙途', '纪事', '账目', '道基']) {
+  for (const label of ['行事', '百工', '仙途', '纪事', '账目', '道基', '秘境']) {
     await gameNav(page, label).click();
     await expectNoHorizontalOverflow(page);
   }

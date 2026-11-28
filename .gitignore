@@ -19,6 +19,8 @@ node_modules/
 apps/api/data/
 
 # ===== 会话临时文件 =====
+.qoder/
+test-results/
 .tmp/
 .dumate/
 .loomy-attachments/

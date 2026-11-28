@@ -2,15 +2,47 @@ import { z } from 'zod';
 import { CoreError } from '../errors.ts';
 import type { GameState } from './types.ts';
 
+export const CombatOriginSchema = z
+  .object({
+    kind: z.literal('dungeon'),
+    roomId: z.string().min(1),
+  })
+  .strict();
+
+export type CombatOrigin = z.infer<typeof CombatOriginSchema>;
+
 /** 战斗态保留旧字段名，额外字段由 catchall 容纳，避免迁移丢扩展状态。 */
 export const CombatStateSchema = z
   .object({
+    origin: CombatOriginSchema.optional(),
     foe: z.record(z.string(), z.unknown()).nullable().optional(),
     round: z.number().int().nonnegative().optional(),
     foeIntent: z.record(z.string(), z.unknown()).nullable().optional(),
     stance: z.string().nullable().optional(),
     stanceUsed: z.record(z.string(), z.unknown()).optional(),
     shiLayers: z.number().int().nonnegative().optional(),
+    ver: z.literal(2).optional(),
+    clock: z.number().int().nonnegative().optional(),
+    phase: z.enum(['player', 'cast', 'enemy', 'settle']).optional(),
+    playerNextAt: z.number().int().nonnegative().optional(),
+    foeNextAt: z.number().int().nonnegative().nullable().optional(),
+    actions: z.array(z.record(z.string(), z.unknown())).optional(),
+    cooldowns: z.record(z.string(), z.number().int().nonnegative()).optional(),
+    cast: z.record(z.string(), z.unknown()).nullable().optional(),
+    queue: z.record(z.string(), z.unknown()).nullable().optional(),
+    position: z
+      .object({
+        me: z.enum(['near', 'mid', 'far']),
+        foe: z.enum(['near', 'mid', 'far']),
+      })
+      .optional(),
+    intentQueue: z.array(z.record(z.string(), z.unknown())).optional(),
+    effects: z
+      .object({
+        me: z.array(z.record(z.string(), z.unknown())),
+        foe: z.array(z.record(z.string(), z.unknown())),
+      })
+      .optional(),
   })
   .catchall(z.unknown());
 
@@ -30,23 +62,34 @@ export interface FoeState {
 
 export interface IntentState {
   id?: string;
-  name: string;
+  at: number;
   type: string;
+  name: string;
+  tell: string;
+  interruptible: boolean;
   mul?: number;
   hits?: number;
   v?: number;
   effects?: EffectState[];
-  intent?: string;
+  targetPosition?: 'near' | 'mid' | 'far';
   srcId?: string;
   [key: string]: unknown;
 }
 
 export interface EffectState {
+  id?: string;
   type: string;
-  turns?: number;
-  mul?: number;
+  source?: string;
+  startAt?: number;
+  tickAt?: number;
+  endAt?: number;
+  ticksLeft?: number;
+  value?: number;
   pct?: number;
+  mul?: number;
   v?: number;
+  turns?: number;
+  dispel?: boolean;
   interrupt?: boolean;
   [key: string]: unknown;
 }

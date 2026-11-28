@@ -5,6 +5,10 @@ import router from './router';
 import './styles.css';
 import { replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
+import { getThemeController } from './theme';
+
+// 在异步内容请求前定下主题，避免系统暗色下首屏闪白。
+getThemeController(window);
 
 async function bootstrap(): Promise<void> {
   try {

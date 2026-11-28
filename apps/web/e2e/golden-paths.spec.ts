@@ -17,17 +17,78 @@ test.beforeEach(async ({ page }) => {
 test('游客从登录页直接创角并进入主界面', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+  await expect(page.locator('.scroll__art img')).toBeVisible();
   await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
 
   await expect(page).toHaveURL(/\/play$/);
   await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+  await expect(page.locator('.create-scene img')).toBeVisible();
+  await expect(page.locator('.element-card')).toHaveCount(5);
   await page.getByLabel('道号', { exact: true }).fill('游客青玄');
   await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
 
   await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
+  await expect(page.locator('.nav-group')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expect(statusValue(page, '灵石')).toHaveText('200');
+});
+
+test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async ({ page }) => {
+  await page.unroute('**/auth/**');
+  await page.route('**/auth/refresh', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"accessToken":"e2e"}' }),
+  );
+  await page.route('**/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e',
+          email: 'e2e@local',
+          nickname: '青玄',
+          role: 'player',
+          createdAt: '2026-01-01',
+        },
+      }),
+    }),
+  );
+  await page.route('**/saves', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"saves":[]}' }),
+  );
+  await page.route('**/runs/mine', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"runs":[]}' }),
+  );
+  await page.route('**/leaderboard?*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"board":"score","entries":[]}',
+    }),
+  );
+  await page.route('**/healthz', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"ok":true,"version":"e2e","env":"test"}',
+    }),
+  );
+
+  await page.goto('/home');
+  await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+  await expect(page.locator('.hero__art img')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.locator('.hero__art img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { name: '存档洞天', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '前世今生', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '群仙谱', exact: true })).toBeVisible();
+  await expect(
+    page.getByText('尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。'),
+  ).toBeVisible();
 });
 
 test('打坐后修为增加且纪事记录收益', async ({ page }) => {
@@ -78,23 +139,58 @@ test('坐满后破境成功并回到可操作状态', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
 });
 
-test('主动斗法完成回合并在战后返回主界面', async ({ page }) => {
+test('主动斗法按战术时钟行动并在战后返回主界面', async ({ page }) => {
   await createCharacter(page, { body: 'sword', root: 'heaven' });
   await actionCard(page, '主动斗法').click();
 
   await expect(page.getByRole('heading', { name: '战况', exact: true })).toBeVisible();
+  await expect(page.locator('.battlefield__art img')).toBeVisible();
+  await expect(page.locator('.combatant--me img')).toBeVisible();
+  await expect(page.locator('.combatant--foe img')).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator('.battlefield__art img')
+        .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(page.locator('[data-test="action-base:attack"]')).toBeVisible();
+  await expect(page.getByText('此刻可用', { exact: true })).toBeVisible();
+  await expect(page.locator('.intent-timeline li').first()).toBeVisible();
+  await expect(page.locator('.distance-strip')).toContainText('我方中');
   await page.getByRole('button', { name: /^2\s+防御\s/ }).click();
-  await expect(page.locator('.combat-header .eyebrow')).toHaveText(/^斗法 · 第 1 回合$/);
+  await expect(page.locator('.combat-header .eyebrow')).toHaveText(
+    /^斗法 · 战术时钟 2 · 玩家可行动$/,
+  );
   await expect(page.locator('.combat-log li').first()).toBeVisible();
 
-  for (let turn = 0; turn < 12; turn += 1) {
+  for (let step = 0; step < 40; step += 1) {
     if (await page.getByRole('heading', { name: '行事', exact: true }).isVisible()) break;
-    await page.getByRole('button', { name: /^1\s+普攻\s/ }).click();
+    const attack = page.getByRole('button', { name: /^1\s+普攻\s/ });
+    if ((await attack.count()) > 0 && (await attack.isEnabled())) await attack.click();
+    const wait = page.getByRole('button', { name: /^等待至下一事件/ });
+    if ((await wait.count()) > 0 && (await wait.isEnabled())) await wait.click();
   }
 
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
   await expect(page.locator('.combat-shell')).toHaveCount(0);
+});
+
+test('秘境可从卷宗进入并推进首个房间', async ({ page }) => {
+  await seedGame(page, { place: 'qingyue', xRealm: 0, stones: 1000 });
+  await page.goto('/play');
+  await gameNav(page, '秘境').click();
+  await expect(page.getByRole('heading', { name: '秘境副本', exact: true })).toBeVisible();
+  const card = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: '药王谷·百毒药圃', exact: true }),
+  });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: '进入常境', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '药庐残垣', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /缴纳灵石入谷/ }).click();
+  await expect(page.getByRole('heading', { name: '毒雾回廊', exact: true })).toBeVisible();
+  await expect(page.locator('.route-track i.active')).toHaveCount(1);
 });
 
 test('百工坊市购买回春丹后灵石减少', async ({ page }) => {
@@ -190,9 +286,7 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
   await expect(artifacts).toHaveCount(3);
   for (let index = 0; index < 3; index += 1) {
     await expect
-      .poll(() =>
-        artifacts.nth(index).evaluate((img) => (img as HTMLImageElement).naturalWidth),
-      )
+      .poll(() => artifacts.nth(index).evaluate((img) => (img as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
   }
   await bag.getByRole('button', { name: '关闭弹窗', exact: true }).click();

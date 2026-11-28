@@ -4,13 +4,115 @@
   --paper2: #f3ecdc;
   --ink: #3a342b;
   --strong: #241f18;
-  --muted: #8a8172;
+  --muted: #746b5e;
   --jade: #5e9689;
   --jade-deep: #326b60;
   --cinnabar: #c05046;
   --gold: #b08a4b;
   --edge: #e2dac5;
   --shadow: 0 1px 3px rgba(80, 70, 50, 0.07);
+
+  /* P0 设计令牌：旧令牌保持原名、原值，新增层级只做增量。 */
+  --paper-grain:
+    radial-gradient(rgba(58, 52, 43, 0.035) 0.6px, transparent 0.8px),
+    radial-gradient(rgba(255, 255, 255, 0.32) 0.5px, transparent 0.8px);
+  --paper-grain-size: 5px 5px, 7px 7px;
+  --ink-wash:
+    radial-gradient(ellipse at 12% 0%, rgba(94, 150, 137, 0.08), transparent 42%),
+    radial-gradient(ellipse at 92% 8%, rgba(176, 138, 75, 0.09), transparent 38%),
+    radial-gradient(ellipse at 50% 110%, rgba(58, 52, 43, 0.05), transparent 55%);
+  --gold-bright: #d8b46a;
+  --gold-dim: rgba(176, 138, 75, 0.35);
+  --spirit: #7fb0c9;
+  --poison: #7a9a5a;
+  --thunder: #c9a23f;
+  --radius-soft: 4px;
+  --edge-faint: rgba(226, 218, 197, 0.6);
+  --shadow-ink: 0 6px 24px rgba(35, 31, 26, 0.08), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  /* 仓库没有合法可自托管的 woff2；只用本机字体栈，不伪造字体、不联网加载。 */
+  --font-title: 'KaiTi', 'STKaiti', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --font-body: 'Noto Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
+  --panel-surface: #fffdf8;
+  --panel-head-to: #f8f2e6;
+  --field-surface: #fff;
+  --button-ink: #241f18;
+  --row-hover: rgba(94, 150, 137, 0.075);
+  --focus-ring: rgba(50, 107, 96, 0.18);
+  color-scheme: light;
+}
+
+/* 夜观星象：同时覆盖旧令牌与新增令牌，保证全站文字/控件可读。 */
+:root[data-theme='dark'] {
+  --paper: #181712;
+  --paper2: #242018;
+  --ink: #e8dfc8;
+  --strong: #f6ecd2;
+  --muted: #b6aa91;
+  --jade: #8bc0b2;
+  --jade-deep: #a8d4c7;
+  --cinnabar: #e58a7f;
+  --gold: #d8b46a;
+  --edge: #463d2e;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  --paper-grain:
+    radial-gradient(rgba(232, 223, 200, 0.035) 0.6px, transparent 0.8px),
+    radial-gradient(rgba(0, 0, 0, 0.12) 0.5px, transparent 0.8px);
+  --ink-wash:
+    radial-gradient(ellipse at 12% 0%, rgba(139, 192, 178, 0.08), transparent 42%),
+    radial-gradient(ellipse at 92% 8%, rgba(216, 180, 106, 0.07), transparent 38%),
+    radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.18), transparent 55%);
+  --gold-bright: #e5c67e;
+  --gold-dim: rgba(216, 180, 106, 0.38);
+  --spirit: #8dc5e3;
+  --poison: #a2bf78;
+  --thunder: #e2c266;
+  --edge-faint: rgba(120, 106, 82, 0.42);
+  --shadow-ink: 0 8px 28px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.035) inset;
+  --panel-surface: #201c16;
+  --panel-head-to: #282218;
+  --field-surface: #17150f;
+  --button-ink: #201b12;
+  --row-hover: rgba(139, 192, 178, 0.09);
+  --focus-ring: rgba(141, 197, 227, 0.24);
+  color-scheme: dark;
+}
+
+/* 没有 JS 或主题尚未初始化时，CSS 仍默认跟随系统。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #181712;
+    --paper2: #242018;
+    --ink: #e8dfc8;
+    --strong: #f6ecd2;
+    --muted: #b6aa91;
+    --jade: #8bc0b2;
+    --jade-deep: #a8d4c7;
+    --cinnabar: #e58a7f;
+    --gold: #d8b46a;
+    --edge: #463d2e;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    --paper-grain:
+      radial-gradient(rgba(232, 223, 200, 0.035) 0.6px, transparent 0.8px),
+      radial-gradient(rgba(0, 0, 0, 0.12) 0.5px, transparent 0.8px);
+    --ink-wash:
+      radial-gradient(ellipse at 12% 0%, rgba(139, 192, 178, 0.08), transparent 42%),
+      radial-gradient(ellipse at 92% 8%, rgba(216, 180, 106, 0.07), transparent 38%),
+      radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.18), transparent 55%);
+    --gold-bright: #e5c67e;
+    --gold-dim: rgba(216, 180, 106, 0.38);
+    --spirit: #8dc5e3;
+    --poison: #a2bf78;
+    --thunder: #e2c266;
+    --edge-faint: rgba(120, 106, 82, 0.42);
+    --shadow-ink: 0 8px 28px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.035) inset;
+    --panel-surface: #201c16;
+    --panel-head-to: #282218;
+    --field-surface: #17150f;
+    --button-ink: #201b12;
+    --row-hover: rgba(139, 192, 178, 0.09);
+    --focus-ring: rgba(141, 197, 227, 0.24);
+    color-scheme: dark;
+  }
 }
 
 * {
@@ -23,13 +125,30 @@ body,
   height: 100%;
 }
 
+html {
+  background: var(--paper);
+}
+
 body {
   margin: 0;
-  background: radial-gradient(1200px 600px at 50% -10%, #fffdf7, transparent 60%), var(--paper);
+  background-color: var(--paper);
+  background-image: var(--ink-wash), var(--paper-grain);
+  background-size: auto, var(--paper-grain-size);
   color: var(--ink);
-  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  color: var(--strong);
+  background: var(--gold-dim);
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--jade-deep);
+  outline-offset: 3px;
 }
 
 code {
@@ -45,18 +164,48 @@ code {
 
 .topbar {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 14px 26px;
-  border-bottom: 1px solid var(--edge);
-  background: rgba(250, 246, 238, 0.92);
-  backdrop-filter: blur(6px);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 26px;
+  border-bottom: 1px solid var(--edge-faint);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 10;
 }
+.theme-toggle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--gold-dim);
+  border-radius: 50%;
+  color: var(--gold);
+  background: var(--panel-surface);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.theme-toggle:hover {
+  border-color: var(--gold);
+  background: var(--paper2);
+}
+.theme-toggle:active {
+  transform: scale(0.94);
+}
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 19px;
+  font-family: var(--font-title);
   font-weight: 700;
   letter-spacing: 4px;
   color: var(--strong);
@@ -105,11 +254,31 @@ code {
 
 /* —— 卡片 —— */
 .panel {
-  background: #fffdf8;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
+  position: relative;
+  background-color: var(--panel-surface);
+  background-image: var(--paper-grain);
+  background-size: var(--paper-grain-size);
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  box-shadow: var(--shadow-ink);
   overflow: hidden;
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold-dim) 18%,
+    var(--gold) 50%,
+    var(--gold-dim) 82%,
+    transparent
+  );
+  opacity: 0.7;
 }
 .panel + .panel {
   margin-top: 16px;
@@ -119,8 +288,8 @@ code {
   align-items: baseline;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--edge);
-  background: linear-gradient(#fffdf8, #f8f2e6);
+  border-bottom: 1px solid var(--edge-faint);
+  background: linear-gradient(var(--panel-surface), var(--panel-head-to));
 }
 .panel-head h2 {
   margin: 0;
@@ -153,47 +322,71 @@ select {
   font-family: inherit;
   font-size: 14px;
   color: var(--ink);
+  min-width: 0;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-soft);
   border: 1px solid var(--edge);
-  background: #fff;
+  background: var(--field-surface);
   outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 input:focus,
 select:focus {
   border-color: var(--jade);
-  box-shadow: 0 0 0 2px rgba(50, 107, 96, 0.12);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
   font-family: inherit;
   font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
   letter-spacing: 1px;
   padding: 8px 18px;
-  border-radius: 6px;
+  border-radius: var(--radius-soft);
   cursor: pointer;
-  border: 1px solid var(--jade-deep);
-  background: var(--jade-deep);
-  color: #fff;
+  border: 1px solid var(--gold);
+  background-color: var(--gold);
+  background-image: radial-gradient(circle at 50% 120%, var(--gold-bright), transparent 72%);
+  color: var(--button-ink);
+  box-shadow: 0 1px 0 var(--gold-dim);
   transition:
-    filter 0.12s,
-    background 0.12s;
+    transform 120ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 .btn:hover:not(:disabled) {
-  filter: brightness(1.08);
+  border-color: var(--gold-bright);
+  background-color: var(--gold-bright);
+  box-shadow: 0 3px 12px var(--gold-dim);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: inset 0 2px 5px rgba(35, 31, 26, 0.18);
 }
 .btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 .btn.ghost {
-  background: #fff;
+  background: var(--panel-surface);
   color: var(--jade-deep);
+  border-color: var(--edge);
+  box-shadow: none;
 }
 .btn.danger {
   border-color: var(--cinnabar);
   color: var(--cinnabar);
-  background: #fff;
+  background: var(--panel-surface);
+  box-shadow: none;
 }
 .btn.sm {
   padding: 4px 10px;
@@ -218,19 +411,36 @@ select:focus {
   flex-wrap: wrap;
 }
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
   padding: 5px 14px;
-  border-radius: 5px;
+  border-radius: var(--radius-soft);
   cursor: pointer;
-  border: 1px solid var(--edge);
-  background: #fff;
+  border: 1px solid var(--edge-faint);
+  background: var(--panel-surface);
   color: var(--muted);
   font-size: 13px;
   letter-spacing: 1px;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+.tab:hover {
+  color: var(--strong);
+  border-color: var(--gold-dim);
+}
+.tab:active {
+  transform: translateY(1px);
 }
 .tab.on {
-  background: var(--jade-deep);
-  border-color: var(--jade-deep);
-  color: #fff;
+  color: var(--strong);
+  border-color: var(--gold-dim);
+  background: linear-gradient(180deg, var(--panel-surface), var(--paper2));
+  box-shadow: inset 0 -2px 0 var(--cinnabar);
 }
 
 .note {
@@ -255,14 +465,23 @@ table {
 th,
 td {
   text-align: left;
-  padding: 7px 8px;
-  border-bottom: 1px dotted #ece4d4;
+  padding: 9px 8px;
+  border-bottom: 1px dotted var(--edge-faint);
+  overflow-wrap: anywhere;
+  transition: background-color 160ms ease;
 }
 th {
   color: var(--muted);
   font-weight: 400;
   font-size: 12px;
   letter-spacing: 1px;
+}
+tbody tr:hover td {
+  background: var(--row-hover);
+}
+tbody td:first-child {
+  color: var(--strong);
+  font-weight: 500;
 }
 tbody tr:last-child td {
   border-bottom: none;
@@ -272,9 +491,179 @@ td.num {
 }
 
 .empty {
-  padding: 18px 4px;
+  margin: 8px 0 2px;
+  padding: 24px 16px;
+  border: 1px dashed var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: var(--ink-wash);
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
+}
+.empty::before {
+  content: '◇';
+  display: block;
+  margin-bottom: 4px;
+  color: var(--gold);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* P1 元件收口：stage 前缀仅提升选择器优先级，覆盖视图 scoped 视觉样式，不改布局。 */
+.shell .stage .panel {
+  background-color: var(--panel-surface);
+  background-image: var(--paper-grain);
+  background-size: var(--paper-grain-size);
+  border-color: var(--edge-faint);
+  border-radius: var(--radius-soft);
+  box-shadow: var(--shadow-ink);
+}
+.shell .stage .panel-head {
+  border-bottom-color: var(--edge-faint);
+  background: linear-gradient(var(--panel-surface), var(--panel-head-to));
+}
+.shell .stage .btn {
+  min-height: 40px;
+  border-radius: var(--radius-soft);
+}
+.shell .stage .tab {
+  border-radius: var(--radius-soft);
+  color: var(--muted);
+  border-color: var(--edge-faint);
+  background: var(--panel-surface);
+}
+.shell .stage .tab.on {
+  color: var(--strong);
+  border-color: var(--gold-dim);
+  background: linear-gradient(180deg, var(--panel-surface), var(--paper2));
+  box-shadow: inset 0 -2px 0 var(--cinnabar);
+}
+.shell .stage .game-nav button {
+  color: var(--muted);
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  box-shadow: none;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+.shell .stage .game-nav button:hover {
+  color: var(--strong);
+  border-color: var(--gold-dim);
+}
+.shell .stage .game-nav button:active {
+  transform: translateY(1px);
+}
+.shell .stage .game-nav button.on {
+  color: var(--button-ink);
+  border-color: var(--gold);
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+  box-shadow: inset 0 -2px 0 rgba(120, 67, 38, 0.35);
+}
+.shell .stage .meter {
+  font-variant-numeric: tabular-nums;
+}
+.shell .stage .meter i {
+  background: var(--paper2);
+  box-shadow: inset 0 1px 2px rgba(35, 31, 26, 0.1);
+}
+.shell .stage .meter em {
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 72%, var(--gold))
+  );
+  transition: width 240ms ease;
+}
+.shell .stage .meter em.mana {
+  background: linear-gradient(
+    90deg,
+    var(--spirit),
+    color-mix(in srgb, var(--spirit) 68%, var(--jade-deep))
+  );
+}
+.shell .stage .action-card {
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+.shell .stage .action-card:hover {
+  border-color: var(--gold-dim);
+  background: var(--paper2);
+  transform: translateY(-1px);
+}
+
+/* 全局动效仅作用于透明度与位移；reduced-motion 下完全关闭。 */
+.stage > * {
+  animation: ink-page-arrive 360ms ease-out both;
+}
+.panel {
+  animation: ink-card-arrive 320ms ease-out both;
+}
+@keyframes ink-page-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ink-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Teleport 弹窗不位于 .stage 内，也需要完整的暗色纸墨层次。 */
+:root[data-theme='dark'] .game-modal-header,
+:root[data-theme='dark'] .game-modal-close,
+:root[data-theme='dark'] .modal-filters button,
+:root[data-theme='dark'] .modal-tabs button,
+:root[data-theme='dark'] .modal-card,
+:root[data-theme='dark'] .modal-action-row,
+:root[data-theme='dark'] .modal-option,
+:root[data-theme='dark'] .quench-box,
+:root[data-theme='dark'] .vengeance-box,
+:root[data-theme='dark'] .modal-choice {
+  background-color: var(--panel-surface);
+  border-color: var(--edge-faint);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .game-modal-header {
+  background-image: linear-gradient(var(--panel-surface), var(--panel-head-to));
+}
+:root[data-theme='dark'] .modal-tag.tag-active,
+:root[data-theme='dark'] .modal-option.on,
+:root[data-theme='dark'] .modal-choice:hover:not(:disabled) {
+  background-color: var(--paper2);
+}
+:root[data-theme='dark'] .scene-image {
+  background-image: var(--ink-wash);
+}
+:root[data-theme='dark'] .scene-image.is-loaded img {
+  filter: brightness(0.82) saturate(0.9);
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .shell .stage .btn,
+  .shell .stage .game-nav button,
+  .theme-toggle {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -282,10 +671,50 @@ td.num {
     padding: 16px 14px 40px;
   }
   .topbar {
-    padding: 12px 14px;
+    padding: 8px 14px;
+    gap: 6px 10px;
   }
   .brand {
     font-size: 17px;
     letter-spacing: 2px;
+  }
+  .topbar .sub {
+    letter-spacing: 1px;
+  }
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .panel-body {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar .sub {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage > *,
+  .panel {
+    animation: none;
+  }
+  .btn,
+  .tab,
+  .theme-toggle,
+  .shell .stage .game-nav button,
+  .shell .stage .action-card,
+  .shell .stage .meter em,
+  tbody td {
+    transition: none;
+  }
+  .btn:active:not(:disabled),
+  .tab:active,
+  .theme-toggle:active,
+  .shell .stage .game-nav button:active,
+  .shell .stage .action-card:hover {
+    transform: none;
   }
 }
