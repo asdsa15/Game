@@ -11,15 +11,15 @@ function ok(cond, name) {
 
 const full = legacyFiles('full');
 ok(full.length === 19, 'full profile 包含 5 个核心脚本与 14 个功能扩展');
-ok(full[0] === 'wxcs3-data.js' && full[4] === 'wxcs3-game.js', '核心脚本顺序保持 data→art→icons→rules→game');
-ok(full[full.length - 1] === 'wxcs3-ext-95-fruit.js', '扩展按 manifest 显式顺序加载');
+ok(full[0] === 'legacy/data/wxcs3-data.js' && full[4] === 'legacy/engine/wxcs3-game.js', '核心脚本顺序保持 data→art→icons→rules→game');
+ok(full[full.length - 1] === 'legacy/engine/wxcs3-ext-95-fruit.js', '扩展按 manifest 显式顺序加载');
 ok(full.indexOf('wxcs3-ext-demo.js') < 0, 'demo 模板不进入 full profile');
 ok(legacyFiles('engine').length === 3, 'engine profile 只加载 data/rules/game');
 ok(legacyFiles('world').length === 17, 'world profile 加载全部生产扩展');
-ok(legacyFiles('sim').length === 16 && legacyFiles('sim').indexOf('wxcs3-ext-93-timed.js') < 0,
+ok(legacyFiles('sim').length === 16 && legacyFiles('sim').indexOf('legacy/engine/wxcs3-ext-93-timed.js') < 0,
   'sim profile 保留除时限事件外的扩展语义');
-ok(legacyFiles('iconsWorld').indexOf('wxcs3-icons.js') >= 0, 'iconsWorld profile 保留图标层');
-ok(legacyFiles('ritual').join(',') === 'wxcs3-data.js,wxcs3-rules.js,wxcs3-art.js,wxcs3-game.js',
+ok(legacyFiles('iconsWorld').indexOf('legacy/web/wxcs3-icons.js') >= 0, 'iconsWorld profile 保留图标层');
+ok(legacyFiles('ritual').join(',') === 'legacy/data/wxcs3-data.js,legacy/engine/wxcs3-rules.js,legacy/web/wxcs3-art.js,legacy/engine/wxcs3-game.js',
   'ritual profile 保留原专项测试顺序');
 
 let unknown = false;

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { legacyFiles } = require('./legacy-loader');
+const { legacyFiles, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -370,7 +370,8 @@ function xianghuo(id) {
   return S.xianghuo - before;
 }
 setup({ gongfa: ['xianghuo'], ownedGongfa: ['xianghuo'], cultivation: 'shen' });
-const srcGame = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const srcGame = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 ok(/gongfaXianghuo\(\) \? _XH2\.gongfaXianghuo\(\) : 0/.test(srcGame) || /_xhv > 0\) v \*= \(1 \+ clamp/.test(srcGame),
    '香火成神法已进入 monthXianghuo（含裸沙箱兜底）');
 

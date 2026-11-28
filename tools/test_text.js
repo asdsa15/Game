@@ -4,12 +4,14 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { legacyFiles, manifest } = require('./legacy-loader');
 
 const w = {};
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'),
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, legacyFiles('data')[0]), 'utf8'),
   { window: w, G: w, Math, Object, Array, JSON, String, Number });
 const D = w.WXCS3_DATA;
-const gcode = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const gcode = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 
 let pass = 0, fail = 0;
 function ok(cond, name, extra) {

@@ -44,7 +44,7 @@
 
   function src(key) {
     if (window.ART_DATA && window.ART_DATA[key]) return window.ART_DATA[key];
-    return 'art/scenes/' + key + '.jpg';
+    return '../../art/scenes/' + key + '.jpg';
   }
 
   /* ---------- 图标层 ---------- */
@@ -55,7 +55,7 @@
   function iconSrc(key) {
     if (!key) return null;
     if (window.ART_ICONS && window.ART_ICONS[key]) return window.ART_ICONS[key];
-    return 'art/icons/' + key + '.jpg';
+    return '../../art/icons/' + key + '.jpg';
   }
 
   function iconHas(key) {

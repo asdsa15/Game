@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { loadLegacy } = require('./legacy-loader');
+const { loadLegacy, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -63,7 +63,7 @@ const G = window.WXCS3;
 const D = G.D;
 let S = G.S;                       // applyState 会重建整个状态对象，读档后必须重新取
 function rebind() { S = G.S; }
-const HTML = fs.readFileSync(path.join(ROOT, '问道长生v6.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, manifest.html), 'utf8');
 
 let pass = 0, fail = 0;
 function ok(cond, name, extra) {

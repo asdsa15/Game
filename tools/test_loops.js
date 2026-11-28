@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { loadLegacy } = require('./legacy-loader');
+const { loadLegacy, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -404,7 +404,8 @@ ok(S.xun === 0, '闭关后旬归零', S.xun);
 
 /* ==================== 8. 源码守卫 ==================== */
 console.log('=== 8. 接线守卫 ===');
-const gcode = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const gcode = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 ok(/S\.enemySect/.test(gcode) && (gcode.match(/S\.enemySect/g) || []).length >= 3,
   'enemySect 有写入也有读取（不再是一句死话）', (gcode.match(/S\.enemySect/g) || []).length);
 ok(/function openHeartDemon/.test(gcode), '心魔劫有面板');

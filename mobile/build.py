@@ -21,6 +21,7 @@ import sys
 import hashlib
 import base64
 import json
+import os
 import re
 from pathlib import Path
 
@@ -28,11 +29,8 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT.parent
 DIST = ROOT / 'dist'
 
-HTML_SRC = SRC / '问道长生v6.html'
 MANIFEST_SRC = SRC / 'tools' / 'legacy-manifest.json'
 CSS_SRC = ROOT / 'mobile.css'
-ART_TAG = '<script src="wxcs3-art.js"></script>'
-ICONS_TAG = '<script src="wxcs3-icons.js"></script>'
 
 
 def read(p: Path) -> str:
@@ -49,7 +47,7 @@ def read_manifest():
     return data, roles
 
 
-def art_data_script() -> str:
+def art_data_script(art_tag: str) -> str:
     """art/scenes/*.jpg → base64 → window.ART_DATA（dist 单文件用）。
     art/icons/*.jpg  → base64 → window.ART_ICONS（图标层，独立通道）。
     目录为空或缺图不报错：wxcs3-art.js 兜底独立文件路径，渲染层再兜底纯文字。"""
@@ -66,36 +64,44 @@ def art_data_script() -> str:
             json.dumps(data['ART_DATA'], separators=(',', ':'), ensure_ascii=False) +
             ';window.ART_ICONS=' +
             json.dumps(data['ART_ICONS'], separators=(',', ':'), ensure_ascii=False) +
-            '</script>\n' + ART_TAG)
+            '</script>\n' + art_tag)
 
 
 def main() -> None:
-    html = read(HTML_SRC)
     css = read(CSS_SRC)
     legacy_manifest, core = read_manifest()
+    html_path = SRC / legacy_manifest['html']
+    html_dir = html_path.parent
+    html = read(html_path)
+
+    def tag(file):
+        return '<script src="' + Path(os.path.relpath(SRC / file, html_dir)).as_posix() + '"></script>'
+
+    art_tag = tag(core['art'])
+    icons_tag = tag(core['icons'])
 
     # ---- 0. 插画 base64 注入（在 ART_TAG 还未被内联替换之前插入） ----
     art_inline = read(SRC / core['art'])
-    if ART_TAG not in html:
-        sys.exit(f'找不到脚本标签：{ART_TAG}（HTML 结构变了？）')
-    html = html.replace(ART_TAG, art_data_script(), 1)
+    if art_tag not in html:
+        sys.exit(f'找不到脚本标签：{art_tag}（HTML 结构变了？）')
+    html = html.replace(art_tag, art_data_script(art_tag), 1)
 
     # ---- 0.2 图标映射表：由 manifest 登记，生成文件勿手改 ----
     icons_inline = read(SRC / core['icons'])
-    if ICONS_TAG not in html:
-        sys.exit(f'找不到脚本标签：{ICONS_TAG}（HTML 结构变了？）')
+    if icons_tag not in html:
+        sys.exit(f'找不到脚本标签：{icons_tag}（HTML 结构变了？）')
 
     # 核心脚本严格按 manifest 顺序内联；art/icons 使用上面的已处理内容。
     scripts = []
     for item in legacy_manifest['core']:
         role = item['role']
         code = art_inline if role == 'art' else icons_inline if role == 'icons' else read(SRC / item['file'])
-        scripts.append((item['file'], code))
+        scripts.append((tag(item['file']), code))
 
     # ---- 0.5 功能扩展：只认 manifest，禁止 glob 把 demo 模板带进生产包 ----
     ext_scripts = [(item['file'], read(SRC / item['file'])) for item in legacy_manifest['extensions']]
     ext_skipped = [item['file'] for item in legacy_manifest['excluded'] if (SRC / item['file']).exists()]
-    actual_ext = sorted(p.name for p in SRC.glob('wxcs3-ext-*.js'))
+    actual_ext = sorted(p.relative_to(SRC).as_posix() for p in (SRC / Path(legacy_manifest['extensions'][0]['file']).parent).glob('wxcs3-ext-*.js'))
     expected_ext = sorted([item['file'] for item in legacy_manifest['extensions']] +
                           [item['file'] for item in legacy_manifest['excluded']])
     if actual_ext != expected_ext:
@@ -103,16 +109,16 @@ def main() -> None:
     for name, code in ext_scripts:
         if '</script' in code.lower():
             sys.exit(f'{name} 里含 </script 字样，无法安全内联')
-    html = re.sub(r'<script src="wxcs3-ext-[^"]+\.js"></script>\s*', '', html)
+    for item in legacy_manifest['extensions']:
+        html = re.sub(re.escape(tag(item['file'])) + r'\s*', '', html, count=1)
 
     # ---- 1. 内联脚本 ----
     for name, code in scripts:
-        tag = f'<script src="{name}"></script>'
-        if tag not in html:
-            sys.exit(f'找不到脚本标签：{tag}（HTML 结构变了？）')
+        if name not in html:
+            sys.exit(f'找不到脚本标签：{name}（HTML 结构变了？）')
         if '</script' in code.lower():
             sys.exit(f'{name} 里含 </script 字样，无法安全内联')
-        html = html.replace(tag, '<script>\n' + code + '\n</script>', 1)
+        html = html.replace(name, '<script>\n' + code + '\n</script>', 1)
 
     # 扩展紧跟 game.js 之后一次性插入
     if ext_scripts:

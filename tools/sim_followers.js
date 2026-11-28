@@ -12,9 +12,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { legacyFiles } = require('./legacy-loader');
 
 const w = {};
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'),
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, legacyFiles('data')[0]), 'utf8'),
   { window: w, G: w, Math, Object, Array, JSON, String, Number });
 const D = w.WXCS3_DATA;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

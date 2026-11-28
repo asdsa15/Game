@@ -20,14 +20,17 @@ v8.0 扩展：原来只扫 data.js，游戏层（game.js 里拼出来的 data-ac
 返回码：0 全部匹配 / 1 发现不匹配
 """
 import io
+import json
 import re
 import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent   # 脚本在 tools/，源码在上一级
-DATA = ROOT / 'wxcs3-data.js'
-GAME = ROOT / 'wxcs3-game.js'
+ROOT = Path(__file__).resolve().parent.parent   # 脚本在 tools/、源码在上一级
+MANIFEST = json.loads((ROOT / 'tools' / 'legacy-manifest.json').read_text(encoding='utf-8'))
+ROLES = {item['role']: item['file'] for item in MANIFEST['core']}
+DATA = ROOT / ROLES['data']
+GAME = ROOT / ROLES['engine']
 
 
 def act_names(game: str):

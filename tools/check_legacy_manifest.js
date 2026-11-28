@@ -17,7 +17,9 @@ check(new Set(listed).size === listed.length, 'core/extensions 中存在重复�
 for (const file of listed) check(fs.existsSync(path.join(ROOT, file)), '清单文件不存在：' + file);
 
 const excluded = manifest.excluded.map(function (x) { return x.file; });
-const actualExt = fs.readdirSync(ROOT).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); }).sort();
+const extDir = path.dirname(manifest.extensions[0].file);
+const actualExt = fs.readdirSync(path.join(ROOT, extDir)).filter(function (f) { return /^wxcs3-ext-.*\.js$/.test(f); }).sort()
+  .map(function (f) { return extDir + '/' + f; });
 const expectedExt = manifest.extensions.map(function (x) { return x.file; }).concat(excluded).sort();
 check(JSON.stringify(actualExt) === JSON.stringify(expectedExt),
   'wxcs3-ext-* 文件与 manifest 不一致；actual=' + actualExt.join(',') +
@@ -42,13 +44,19 @@ const htmlFiles = [];
 const re = /<script\s+src="([^"]+)"><\/script>/g;
 let m;
 while ((m = re.exec(html))) {
-  if (/^wxcs3-.*\.js$/.test(m[1])) htmlFiles.push(m[1]);
+  if (/wxcs3-[^/]+\.js$/.test(m[1])) htmlFiles.push(m[1]);
 }
 const full = legacyFiles('full');
-check(JSON.stringify(htmlFiles) === JSON.stringify(full),
+const htmlDir = path.dirname(manifest.html);
+const expectedHtml = full.map(function (file) {
+  return path.relative(htmlDir, file).split(path.sep).join('/');
+});
+check(JSON.stringify(htmlFiles) === JSON.stringify(expectedHtml),
   'HTML 脚本顺序与 manifest 不一致；actual=' + htmlFiles.join(',') +
-  ' expected=' + full.join(','));
-check(htmlFiles.indexOf('wxcs3-ext-demo.js') < 0, 'HTML 不能引用扩展模板 demo');
+  ' expected=' + expectedHtml.join(','));
+check(htmlFiles.indexOf('wxcs3-ext-demo.js') < 0 &&
+  htmlFiles.every(function (file) { return file.indexOf('wxcs3-ext-demo.js') < 0; }),
+  'HTML 不能引用扩展模板 demo');
 
 if (problems.length) {
   console.log('✗ 旧脚本 manifest 检查失败：');

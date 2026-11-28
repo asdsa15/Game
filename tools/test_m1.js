@@ -52,9 +52,9 @@ ctx.globalThis = ctx;
 vm.createContext(ctx);
 loadLegacy(ctx, 'engine');
 /* 依赖顺序：fate 提供效果注册表 → trib 注册折骨余伤 → build 只读聚合 */
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-ext-10-fate.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-ext-20-trib.js'), 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-ext-30-build.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'legacy/engine/wxcs3-ext-10-fate.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'legacy/engine/wxcs3-ext-20-trib.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'legacy/engine/wxcs3-ext-30-build.js'), 'utf8'), ctx);
 const G = window.WXCS3;
 let S = G.S;
 const EXT = window.WXCS3_EXT;

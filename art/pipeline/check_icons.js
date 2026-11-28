@@ -12,11 +12,14 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { manifest } = require('../../tools/legacy-loader');
+const dataFile = manifest.core.find(function (item) { return item.role === 'data'; }).file;
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
 
 const errors = [];
 
 /* ---- 1. 载入真实数据 ---- */
-const dataSrc = fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8');
+const dataSrc = fs.readFileSync(path.join(ROOT, dataFile), 'utf8');
 global.window = global;
 eval(dataSrc);
 const D = global.WXCS3_DATA;
@@ -39,7 +42,7 @@ for (const e of M.entries) {
 }
 
 /* ---- 4. 校验 game.js 里用到的表名 ---- */
-const gameSrc = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const gameSrc = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 const usedTables = new Set();
 for (const m of gameSrc.matchAll(/iconRow\(\s*'([A-Z_]+)'/g)) usedTables.add(m[1]);
 for (const m of gameSrc.matchAll(/iconTag\(\s*'([A-Z_]+)'/g)) usedTables.add(m[1]);

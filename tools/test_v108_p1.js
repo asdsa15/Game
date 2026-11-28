@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { loadLegacy } = require('./legacy-loader');
+const { loadLegacy, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -320,7 +320,7 @@ ok(modalHtml().indexOf('modal--side') > 0, '器/谋类面板在战斗中同样�
 closeAll();
 
 /* CSS 口径 */
-const css = fs.readFileSync(path.join(ROOT, '问道长生v6.html'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, manifest.html), 'utf8');
 ok(/\.modal--side \.box\{[^}]*width:368px/.test(css), '侧滑宽 368（不遮敌我状态）');
 ok(/\.tabbar\{[^}]*position:sticky/.test(css), 'Tab 条吸顶');
 ok(css.indexOf('100vh - 300px') < 0, '.logbox 不再用「视口高度 - 300px」');

@@ -51,10 +51,10 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 loadLegacy(ctx, 'engine');
-['wxcs3-ext-10-fate.js', 'wxcs3-ext-20-trib.js', 'wxcs3-ext-30-build.js',
- 'wxcs3-ext-40-benming.js', 'wxcs3-ext-50-beast.js', 'wxcs3-ext-60-gongfa.js',
- 'wxcs3-ext-70-root.js', 'wxcs3-ext-80-gate.js', 'wxcs3-ext-90-revive.js',
- 'wxcs3-ext-91-disciple.js', 'wxcs3-ext-92-school.js', 'wxcs3-ext-93-timed.js'].forEach(function (f) {
+['legacy/engine/wxcs3-ext-10-fate.js', 'legacy/engine/wxcs3-ext-20-trib.js', 'legacy/engine/wxcs3-ext-30-build.js',
+ 'legacy/engine/wxcs3-ext-40-benming.js', 'legacy/engine/wxcs3-ext-50-beast.js', 'legacy/engine/wxcs3-ext-60-gongfa.js',
+ 'legacy/engine/wxcs3-ext-70-root.js', 'legacy/engine/wxcs3-ext-80-gate.js', 'legacy/engine/wxcs3-ext-90-revive.js',
+ 'legacy/engine/wxcs3-ext-91-disciple.js', 'legacy/engine/wxcs3-ext-92-school.js', 'legacy/engine/wxcs3-ext-93-timed.js'].forEach(function (f) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
 });
 const G = window.WXCS3;

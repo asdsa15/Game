@@ -1,45 +1,28 @@
 # 目录结构（2026-11-28 · 全栈重构进度更新）
 
-一句话：**根目录只留入口、运行源码与总入口文档；素材、文档、工具、构建壳、归档各有各的家。**
+一句话：**根目录只留兼容入口、新架构源码与总入口文档；旧运行时在 legacy/，素材、文档、工具、构建壳各有各的家。**
 
 ```
 03_v6.2_仙道为主/
-├─ 问道长生v6.html          入口页（只含 CSS 与骨架，脚本外链）
+├─ 问道长生v6.html          兼容入口：跳转 legacy/web/问道长生v6.html
 │
-├─ ── 运行源码（加载顺序即下方顺序）──
-├─ wxcs3-data.js            数据层：全部表 116 张（境界/功法/事件/NPC/杀招/插画键…）
-├─ wxcs3-art.js             插画层：ART_DATA 优先，缺图回落 art/scenes/*.jpg
-├─ wxcs3-rules.js           纯规则层：随机源工厂、数值/文本工具、纪事分类、RULES.save 与 SAVE_VER 常量
-├─ wxcs3-game.js            规则与 UI：状态机 + 渲染 + 196 个 ACT；随机工具、纯函数、纪事分类与存档迁移已委派给 rules（15,373 行）
-├─ wxcs3-icons.js           图标层：内联 SVG（48 行 / 12KB）
-├─ wxcs3-ext-10-fate.js        扩展：道痕命格（v9.0 M1）——六系命格、进阶、重悟
-├─ wxcs3-ext-20-trib.js        扩展：五类天劫增强（v9.0 M1）——行为权重、劫类失败余波、破境预览
-├─ wxcs3-ext-30-build.js       扩展：构筑面板（v9.0 M1）——命格/天劫/功法/开销一页汇总
-├─ wxcs3-ext-40-benming.js     扩展：本命法器四阶（v9.0 M2）——认主/通灵/共命/合道、法技、器损反噬
-├─ wxcs3-ext-50-beast.js       扩展：灵兽第四位（v9.0 M2）——亲密/妖力两轴、听令/护主/叛逃、封兽官
-├─ wxcs3-ext-60-gongfa.js      扩展：功法个体差异（v10.1 第二梯队）——eff 结构化、施法乘区、常驻修正
-├─ wxcs3-ext-70-root.js        扩展：灵根差异（v10.1 第二梯队）——战力出口、多系副属、香火五档
-├─ wxcs3-ext-80-gate.js        扩展：破境瓶颈（v10.1 第三梯队）——表驱动条件门槛 + 解法说明
-├─ wxcs3-ext-90-revive.js      扩展：死表盘活（v10.1 第三梯队）——PIETY 档位/QIHE 三态/法相五行/悟道点
-├─ wxcs3-ext-91-disciple.js    扩展：师徒四出路（v9.0 M3）——留山执事/遣出历练/先亡葬礼/结构式叛师
-├─ wxcs3-ext-92-school.js      扩展：轻量道统（v9.0 M3）——道号/三门规/讲道/迁山门/声望与维护费
-├─ wxcs3-ext-93-timed.js       扩展：时限事件与属性分档（v9.0 M3）——五类约期、神识/道心/仙缘/遁速出口
-├─ wxcs3-ext-94-ruin.js        扩展：上古遗迹（v9.0 M4）——7 处遗址、5~7 节点、机关守关、三选一、遗物乘区
-├─ wxcs3-ext-95-fruit.js       扩展：百世道果（v9.0 M4）——六类来世信息、旧庙月账、血债命格候选
-├─ wxcs3-ext-demo.js        扩展模板：新玩法照抄改名（v9.0 第1步新增）
+├─ legacy/                   旧版只读运行归档
+│  ├─ data/wxcs3-data.js     数据层：116 张表
+│  ├─ web/                   问道长生v6.html + wxcs3-art.js + wxcs3-icons.js
+│  └─ engine/                wxcs3-rules.js + wxcs3-game.js + 14 个功能扩展 + demo 模板
 │
 ├─ README.md                项目总说明（玩法、版本、构建）
 ├─ STRUCTURE.md             本文件
 │
 ├─ art/                     插画素材与管线（原始大图不入库）
-│  ├─ scenes/               交付用 JPEG 33 张 5.6MB（构建时转 base64 内嵌 dist）
+│  ├─ scenes/               交付用 JPEG 65 张（构建时转 base64 内嵌 dist）
 │  ├─ generated/            生成原图 36 张（含样张与 art/ 子目录）
 │  ├─ vibe/                 风格探索图
 │  └─ pipeline/             art_batch1~4.json、compress_art.py
 │
 ├─ docs/                    文档，按主题分号
 │  ├─ 00_项目地图.md         文件体量与函数定位（改代码前先读）
-│  ├─ 源码地图.md           20 个源码的虚拟归类 + 新增文件决策表
+│  ├─ 源码地图.md           legacy 归档结构 + 新增文件决策表
 │  ├─ 01_审查与诊断/         当前版本：v11 方案 + 2 份落地记录 + 整体审查报告（2026-11-26）
 │  ├─ 02_平台部署/           部署总纲（三端唯一入口）+ 手机端 / APK / Electron 指南
 │  ├─ 03_玩法设计/           常青设计：四艺总纲、双轨经济、成就、恩义、行动预算分档表
@@ -49,9 +32,9 @@
 │  └─ 99_归档/              过期文档，10 个子库各带 README，总表见 99_归档/README.md
 │
 ├─ apps/                    新架构应用层（2026-11-26 起）
-│  ├─ api/                  服务端：Fastify + PGlite（账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容发布，75 项测试）
+│  ├─ api/                  服务端：Fastify + PGlite（账号 / 云存档 / 结局重放 / verified-only 榜单 / 内容发布，82 项测试）
 │  │  └─ src/lib/replay.ts   core 命令白名单 + 固定时钟重放 + 摘要核对（最多 5000 条）
-│  └─ web/                  Vue 3 玩家端（创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA / 内容管理，47 项测试）
+│  └─ web/                  Vue 3 玩家端（创角 / 修炼 / 战斗 / 百工 / 弹窗 / 仙途 / 云存档 / 结局榜 / PWA / 内容管理，55 项测试）
 │     ├─ src/views/         AuthView / HomeView / PlayView / CombatView / AdminView
 │     ├─ src/components/    GamePanels / AdvancedPanels / modals / admin + 对应纯函数模型
 │     ├─ src/stores/        game.ts（状态/命令史/本地与云同步）+ session.ts（令牌）+ modals.ts

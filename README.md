@@ -24,8 +24,9 @@
 >   第二批继续把 `rnd/rnd100/pick/pickN`、`esc/clampNum/stripTags` 与纪事分类 `guessCat/catName` 归入规则层，`game.js` 只保留兼容别名。
 >   第三批把存档预检、本命/符箓迁移和批量默认值归入 `RULES.save`；修复未开局单档误报成功与坏备份包部分写入，旧入口和 `SAVE_VER=10.2` 不变。
 >   第四批建立 `tools/legacy-manifest.json`，统一 HTML 校验、移动构建、sim、桌面/APK 新鲜度检查和旧测试加载；demo 模板明确排除，黄金样本未漂移。
+>   第五批把旧运行时物理归档到 `legacy/{data,engine,web}`；根目录 `问道长生v6.html` 保留兼容跳转，归档页直开、图片相对路径和三端构建均通过。
 >   源码分层：`data`（116 张表）→ `rules`（纯规则/工厂，含 `createRng`、纪事分类、`RULES.save` 与 `SAVE_VER`）→ `game`（薄缝）→ 14 个功能扩展 + 1 个模板。
->   新玩法写在 `wxcs3-ext-*.js`，并在 `tools/legacy-manifest.json` 登记；HTML 增加对应脚本标签，构建与测试从 manifest 加载，不再往 `game.js` 里堆。
+>   新玩法写在 `legacy/engine/wxcs3-ext-*.js`，并在 `tools/legacy-manifest.json` 登记；`legacy/web/问道长生v6.html` 增加对应脚本标签，构建与测试从 manifest 加载，不再往 `game.js` 里堆。
 >
 > ✅ **发布产物已重建（2026-11-28）**：`mobile/dist` 与 `desktop/app` 已由最新源码重建；Electron 安装包仍为 2026-11-26 的 11.0.0 快照；
 > `sync-app.js` 新增版本一致性闸门（包版本 / README 功能版本 / `SAVE_VER` 三处对齐）。命令见 `docs/02_平台部署/部署总纲_移动与桌面_20261126.md`。
@@ -36,27 +37,12 @@
 
 ```
 03_v6.2_仙道为主/
-├── 问道长生v6.html          主页面（样式 + 骨架）
+├── 问道长生v6.html          兼容入口（跳转到 legacy/web/问道长生v6.html）
 │
-├── wxcs3-data.js            数据表（116 张：境界/功法/宗门/家族/事件/NPC/杀招/插画键…）
-├── wxcs3-art.js             插画层（ART_DATA，缺图回落 art/scenes）
-├── wxcs3-rules.js           纯规则/工厂层（含 createRng、纪事分类、RULES.save 与存档版本常量）
-├── wxcs3-game.js            游戏逻辑（状态机 + 渲染 + 196 个 ACT；随机源委派给 rules）
-├── wxcs3-ext-10-fate.js        扩展：道痕命格（v9.0 M1）
-├── wxcs3-ext-20-trib.js        扩展：五类天劫增强（v9.0 M1）
-├── wxcs3-ext-30-build.js       扩展：构筑面板（v9.0 M1）
-├── wxcs3-ext-40-benming.js     扩展：本命法器四阶（v9.0 M2）
-├── wxcs3-ext-50-beast.js       扩展：灵兽第四战斗位（v9.0 M2）
-├── wxcs3-ext-60-gongfa.js      扩展：功法个体差异（v10.1 第二梯队）——eff 数据化、施法接功法
-├── wxcs3-ext-70-root.js        扩展：灵根差异（v10.1 第二梯队）——战斗出口、多系副属、香火五档
-├── wxcs3-ext-80-gate.js        扩展：破境瓶颈（v10.1 第三梯队）——表驱动门槛校验器
-├── wxcs3-ext-90-revive.js      扩展：死表盘活（v10.1 第三梯队）——PIETY/QIHE/法相/悟道点
-├── wxcs3-ext-91-disciple.js    扩展：师徒四出路（v9.0 M3）——留山/遣出历练/先亡/结构式叛师
-├── wxcs3-ext-92-school.js      扩展：轻量道统（v9.0 M3）——道号/门规/山门/声望/维护费
-├── wxcs3-ext-93-timed.js       扩展：时限事件与属性分档（v9.0 M3）——五类约期/六属性出口
-├── wxcs3-ext-94-ruin.js        扩展：上古遗迹（v9.0 M4）——7 处遗址/5~7 节点/三选一/遗物乘区
-├── wxcs3-ext-95-fruit.js       扩展：百世道果（v9.0 M4）——六类来世信息/旧庙月账/命格候选
-├── wxcs3-ext-demo.js        扩展模板（新玩法照抄改名）
+├── legacy/                  旧版只读运行归档
+│   ├── data/wxcs3-data.js   116 张数据表
+│   ├── web/                 问道长生v6.html、wxcs3-art.js、wxcs3-icons.js
+│   └── engine/              wxcs3-rules.js、wxcs3-game.js、14 个功能扩展 + demo 模板
 │
 ├── art/                     ← 插画素材（原始大图不入库）
 │   ├── scenes/              交付 JPEG 65 张（构建时 base64 内嵌）
@@ -64,7 +50,7 @@
 │   └── pipeline/            art_batch*.json、compress_art.py
 │
 ├── mobile/                  ← 构建与打包
-│   ├── build.py             合并单文件 + 注入移动补丁 + PWA + 自动收 ext
+│   ├── build.py             按 manifest 合并单文件 + 移动补丁 + PWA
 │   ├── mobile.css           移动端补丁
 │   ├── sync_apk.py          同步到 APK 工程并递增 versionCode
 │   ├── manifest.webmanifest / sw.js / icons/
@@ -77,7 +63,7 @@
 │
 ├── docs/                    ← 所有说明文档（按主题号）
 │   ├── 00_项目地图.md        行数与函数索引（改代码前先读）
-│   ├── 源码地图.md           20 个源码的虚拟归类与"新文件放哪"
+│   ├── 源码地图.md           legacy 归档结构与新文件落点
 │   ├── 01_审查与诊断/        当前版本：v11 方案 + 两份落地记录 + 整体审查报告
 │   ├── 02_平台部署/          部署总纲 + 手机端 / APK / Electron 三篇指南
 │   ├── 03_玩法设计/          四艺、双轨经济、成就、恩义、行动预算分档表

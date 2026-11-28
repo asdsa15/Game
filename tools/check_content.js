@@ -8,15 +8,17 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { manifest, loadLegacy } = require('./legacy-loader');
 
 const sandbox = { window: {}, console };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8'), sandbox, { filename: 'wxcs3-data.js' });
+loadLegacy(sandbox, 'data');
 const D = sandbox.WXCS3_DATA || sandbox.window.WXCS3_DATA;
 if (!D) { console.log('✗ check_content：装不上 wxcs3-data.js'); process.exit(1); }
 
-const gameSrc = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const gameSrc = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 /* encOp 白名单：扫 case 'xxx': */
 const opSet = new Set();
 const opRe = /case '([a-zA-Z]+)':/g;

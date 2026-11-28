@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>问道长生 v10.2 · 道途目标</title>
+<style>
+  :root{
+    --paper:#FAF6EE; --panel:#FFFEFB; --ink:#2F2B25; --muted:#756D60; --strong:#1F1B16;
+    /* 白字底色一律用 *-deep：原 --jade 3.39:1 / --gold 2.95:1 不达 WCAG AA。
+       浅色 --jade/--gold 只做描边、图标与装饰。 */
+    --jade:#5E9689; --jade-deep:#46786C; --gold:#B8912F; --gold-deep:#8C6B18;
+    --cinnabar:#A33A2E; --purple:#6A4F8A;
+    --peach:#B05F78; --sky:#47789E; --bamboo:#5E9871; --mystic:#7E62B3;
+    --bar:#E6E1D6; --line:#D5CDFA; --edge:#D9D1C1;
+    /* 气血/危险、修为/灵石原来是同两个色值，玩家分不出语义，这里拆开。 */
+    --hp:#B04A40; --mp:#3F7292; --cul:#6C5A2A; --life:#3F6B52;
+    --stone:#8A6116; --merit:#3E7263; --karma:#6F675C;
+    --warn:#FBEDE9; --warnink:#8A5A14;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%}
+  html{scrollbar-gutter:stable}      /* 弹窗锁滚时不因滚动条消失而横向抖一下 */
+  body.modal-open{overflow:hidden}   /* 弹窗开着时别让底页跟着滚 */
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, #ffffff 0%, transparent 38%),
+      radial-gradient(circle at 88% 92%, #f0e9dc 0%, transparent 42%),
+      var(--paper);
+    color:var(--ink);
+    font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;
+    font-size:15px; line-height:1.75;
+  }
+  /* 纸纹：两层内联 SVG 噪声，零额外请求。颗粒压色调、纤维压方向，
+     只在视觉最上层铺 4.5% 不透明度，不拦任何点击。 */
+  body::after{
+    content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+    opacity:.045;mix-blend-mode:overlay;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.012 .35' numOctaves='1' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+    background-size:160px 160px,240px 240px;
+  }
+
+  /* ============ 变化看得见（2026-11-18 前端第二批） ============ */
+  @keyframes stat-gain{0%{color:#1F7A55;text-shadow:0 0 7px rgba(46,140,98,.45)}100%{color:inherit;text-shadow:none}}
+  @keyframes stat-loss{0%{color:#C0392B;text-shadow:0 0 7px rgba(180,60,50,.45)}100%{color:inherit;text-shadow:none}}
+  .numgain{animation:stat-gain .6s ease-out}
+  .numloss{animation:stat-loss .6s ease-out}
+  /* 进度条不能在整块重绘里靠 transition：新节点没有旧值。
+     把上一帧比例写进 --from，用 keyframes 从旧宽度长到新宽度。 */
+  @keyframes bar-shift{from{width:var(--from)}}
+  .bar .fill.fill--shift{animation:bar-shift .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pulse-cinnabar{
+    0%,100%{box-shadow:0 0 0 0 rgba(163,58,46,0)}
+    50%{box-shadow:0 0 0 3px rgba(163,58,46,.22)}
+  }
+  .row.critical-life .bar,.bar.low{animation:pulse-cinnabar 1.6s ease-in-out infinite}
+  .panel.critical{border-color:rgba(163,58,46,.5)}
+  .panel.critical .ph,.panel.critical .phead{background:var(--cinnabar)}
+  @keyframes ink-creep{0%,100%{box-shadow:inset 0 0 0 0 rgba(47,43,37,0)}50%{box-shadow:inset 0 0 18px rgba(47,43,37,.22)}}
+  .panel.karma-creep{animation:ink-creep 2.4s ease-in-out infinite}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+      transition-duration:.001ms!important;scroll-behavior:auto!important}
+    .opt:hover,.dockbtn:hover{transform:none}
+    .fx{display:none!important}
+  }
+
+  /* ============ 顶栏 ============ */
+  .topbar{
+    display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    padding:12px 26px;border-bottom:1px solid var(--edge);
+    background:rgba(250,246,238,.9);backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:20;
+  }
+  .topbar h1{font-size:19px;margin:0;letter-spacing:4px;color:var(--strong);font-weight:700}
+  .topbar .author{font-size:11.5px;color:var(--muted);letter-spacing:1px}
+  .topbar .clock{margin-left:auto;font-size:13px;color:var(--jade);letter-spacing:1.5px;white-space:nowrap;font-weight:700}
+  .topbar .sysbtn-top{margin-left:16px;flex:0 0 auto}
+
+  /* ============ 三栏布局（左导航 / 中行事 / 右状态） ============ */
+  .stage{
+    display:grid;
+    grid-template-columns: 240px minmax(0,1fr) 300px;
+    gap:18px;
+    max-width:1560px;margin:0 auto;
+    padding:20px 26px 40px;
+    align-items:start;
+  }
+  @media(max-width:1199px){
+    .stage{grid-template-columns: 220px minmax(0,1fr) 276px; gap:13px; padding:16px 14px 34px}
+  }
+  @media(max-width:880px){
+    .stage{grid-template-columns:1fr; padding:14px 16px 96px}
+  }
+
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0;align-self:start}
+  /* v10.7 P1：左右两栏吸顶的规则放在文件后段（.stage>* 那条之后），
+     原因见那里的注释——那条规则的权重更高，会把 sticky 压成 relative。 */
+
+  /* ============ 左侧常驻导航 ============ */
+  .navbox{margin-top:2px}
+  .navgrp{margin-bottom:11px}
+  .ngrpt{
+    display:flex;align-items:baseline;gap:8px;
+    padding:2px 6px 5px;margin-bottom:3px;
+    border-bottom:1px solid var(--edge);
+  }
+  .ngrpt .ngtn{font-size:12px;color:var(--muted);letter-spacing:2.5px}
+  .ngrpt .ngrpn{margin-left:auto;font-size:10.5px;color:var(--muted);letter-spacing:0;opacity:.8}
+  .navlist{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+  .navitem{
+    display:flex;align-items:center;gap:8px;
+    padding:6px 7px;border-radius:6px;cursor:pointer;
+    border:1px solid transparent;
+    transition:background .12s,border-color .12s;
+  }
+  .navitem:hover{background:#F4FAF7;border-color:var(--edge)}
+  .navitem:focus-visible{outline:2px solid var(--jade-deep);outline-offset:1px}
+  .navitem .nk{
+    flex:0 0 auto;width:23px;height:23px;line-height:23px;text-align:center;border-radius:50%;
+    background:var(--jade-deep);color:#fff;font-size:11.5px;font-weight:700;
+  }
+  .navitem .nt{flex:0 0 auto;font-size:13px;color:var(--strong);font-weight:700;letter-spacing:.5px}
+  .navitem .ns{
+    margin-left:auto;min-width:0;max-width:52%;
+    font-size:11px;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  /* 要务：出现即急，颜色与普通入口分开，免得混在导航里被扫过去 */
+  .navgrp--urgent .ngrpt .ngtn{color:var(--cinnabar)}
+  .navitem--urgent{background:rgba(192,80,70,.06);border-color:#E6C8C2}
+  .navitem--urgent .nk{background:var(--cinnabar)}
+  .navitem--urgent:hover{background:rgba(192,80,70,.12);border-color:var(--cinnabar)}
+
+  /* ============ 中栏：近期纪事 ============ */
+  .chhead{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .chhead .chn{font-size:12.5px;color:var(--muted);letter-spacing:2px}
+  .chhead .chs{margin-left:auto;font-size:12px;color:var(--jade-deep);cursor:pointer}
+  .chhead .chs:hover{text-decoration:underline}
+  .logbox--mid{max-height:300px}
+
+
+  /* ============ 面板 ============ */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--edge);
+    border-radius:7px;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(80,70,50,.07);
+  }
+  /* 头尾两种写法都兼容：ph/pb 与 phead/pbody */
+  .panel .ph,.panel .phead{
+    display:flex;align-items:center;gap:8px;margin:0;
+    padding:9px 16px;color:#fff;font-size:13.5px;font-weight:700;letter-spacing:1.5px;
+    background:var(--jade-deep);
+  }
+  .panel .ph .sub,.panel .phead .sub{margin-left:auto;font-size:11px;font-weight:400;opacity:.92;letter-spacing:0}
+  .panel .pb,.panel .pbody{padding:15px 17px 17px;font-size:13px}
+
+  .panel.warn{border-color:#E0C0B9}
+  .panel.warn .ph,.panel.warn .phead{background:var(--warnink)}
+  .panel.mystic .ph,.panel.mystic .phead{background:var(--mystic)}
+  .panel.love .ph,.panel.love .phead{background:var(--peach)}
+  .panel.gold .ph,.panel.gold .phead{background:var(--gold-deep)}
+  .panel.sky .ph,.panel.sky .phead{background:var(--sky)}
+  .panel.bamboo .ph,.panel.bamboo .phead{background:var(--bamboo)}
+  .panel.cinnabar{border-color:#E0C0B9}
+  .panel.cinnabar .ph,.panel.cinnabar .phead{background:var(--cinnabar)}
+
+  /* ============ 通用行 ============ */
+  .sl{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted #EBE5D8;font-size:13px}
+  .sl:last-child{border-bottom:none}
+  .sl .k{color:var(--muted);flex:0 0 auto}
+  .sl .v{color:var(--ink);font-weight:700;text-align:right;word-break:break-word}
+  .sl .v.good{color:var(--merit)}
+  .sl .v.danger{color:var(--cinnabar)}
+
+  .statline{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}
+
+  .divider{height:1px;background:linear-gradient(90deg,transparent,var(--gold) 10%,var(--gold) 90%,transparent);margin:11px 0;opacity:.72}
+
+  .row{display:flex;align-items:center;gap:7px;margin:7px 0;flex-wrap:wrap;font-size:13px}
+  .row .lab{color:var(--muted);flex:0 0 auto;min-width:2.8em}
+  .muted{color:var(--muted);font-size:12.5px}
+  .small{font-size:12.5px}
+  .good{color:var(--merit);font-weight:700}
+  .danger{color:var(--cinnabar);font-weight:700}
+  .numbad{color:var(--cinnabar)} .numgood{color:var(--merit)}
+
+  /* ============ 进度条 ============ */
+  .barwrap{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;flex:1 1 auto;min-width:0}
+  .bar{display:inline-block;height:8px;border-radius:3px;background:var(--bar);overflow:hidden;vertical-align:middle;position:relative;flex:1 1 auto;min-width:44px}
+  .bar .fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;transition:width .25s}
+  .barnum{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+  .elem{display:inline-block;padding:1px 8px;border-radius:3px;color:#fff;font-size:11.5px;line-height:1.55}
+
+  /* ============ 选项（中间栏） ============ */
+  .opts{margin:0;padding:0;list-style:none}
+  .opt{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 14px;margin:7px 0;border-radius:6px;
+    background:#fff;border:1px solid #E5DFCF;
+    cursor:pointer;transition:background .12s,border-color .12s,transform .1s;
+  }
+  .opt:hover{background:#F4FAF7;border-color:var(--jade);transform:translateX(2px)}
+  .opt:active{transform:scale(.99)}
+  .opt:focus-visible{outline:2px solid var(--jade-deep);outline-offset:2px;background:#F4FAF7}
+  .opt .key{
+    flex:0 0 auto;width:27px;height:27px;line-height:27px;text-align:center;
+    color:#fff;background:var(--jade-deep);border-radius:50%;font-size:12.5px;font-weight:700;
+  }
+  .opt .tag{flex:0 0 auto;font-size:11px;color:#fff;border-radius:3px;padding:1px 7px}
+  .opt .txt{flex:1 1 auto;color:var(--strong);font-size:14px;line-height:1.5}
+  .opt .note{flex:0 0 auto;font-size:12px;color:var(--muted)}
+  .opt[disabled]{opacity:.42;cursor:not-allowed}
+  .opt[disabled]:hover{background:#fff;border-color:#E5DFCF;transform:none}
+
+  .tag.peace{background:var(--jade-deep)} .tag.chance{background:var(--mystic)}
+  .tag.risk{background:var(--cinnabar)} .tag.love{background:var(--peach)}
+  .tag.warn{background:var(--warnink)}
+  .tag.combo{background:#B8410F;box-shadow:0 0 0 1px rgba(184,65,15,.35)}
+
+  /* ============ 事件流（左栏） ============ */
+  .logbox{font-size:13px;line-height:1.75;padding-right:2px}
+  .logbox .ev{padding:6px 0;border-bottom:1px dotted #EFE9DC}
+  .logbox .ev:last-child{border-bottom:none}
+  .logbox .ev .t{display:block;color:var(--muted);font-size:11px;letter-spacing:.5px;margin-bottom:2px}
+  .logbox .ev .x{color:#3A342C;font-size:13px}
+  .logbox .ev.good .x{color:var(--merit)}
+  .logbox .ev.danger .x{color:var(--cinnabar)}
+
+  /* ============ 功法/状态（右栏） ============ */
+  .gongfa-card{
+    background:linear-gradient(135deg,#FFFEFB,#F6F1E5);
+    border:1px solid #E2DAC5;border-radius:6px;padding:12px 14px;
+  }
+  .gongfa-card .name{font-size:15.5px;color:var(--strong);letter-spacing:1px;font-weight:700}
+  .gongfa-card .tier{display:inline-block;font-size:11px;color:#fff;border-radius:3px;padding:0 7px;margin-left:7px;vertical-align:1px}
+  .gongfa-card .eff{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.55}
+
+  .attr-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px}
+  .attr-grid .a{display:flex;justify-content:space-between;border-bottom:1px dotted #EBE5D8;padding:3px 0}
+  .attr-grid .a .n{color:var(--muted)}
+  .attr-grid .a .v{font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* ============ 底部环形指令盘 ============ */
+  .dial-wrap{
+    position:fixed;left:24px;bottom:24px;z-index:40;
+    width:180px;height:180px;
+  }
+  .dial-core{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:76px;height:76px;border-radius:50%;
+    background:linear-gradient(145deg,#6FA698,#4E8579);
+    color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 4px 16px rgba(50,100,92,.34),inset 0 1px 0 rgba(255,255,255,.25);
+    font-size:12px;letter-spacing:1px;font-weight:700;line-height:1.25;
+    user-select:none;transition:transform .14s,box-shadow .14s;
+  }
+  .dial-core:hover{transform:translate(-50%,-50%) scale(1.07)}
+  .dial-core .ic{font-size:16px;letter-spacing:0;margin-bottom:1px}
+  .dial-core.spin{animation:spin .5s ease}
+  @keyframes spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+  .dial-node{
+    position:absolute;left:50%;top:50%;
+    width:52px;height:52px;margin:-26px 0 0 -26px;
+    border-radius:50%;
+    background:#FFFEFB;border:1.5px solid var(--edge);
+    color:var(--ink);font-size:11.5px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;
+    box-shadow:0 2px 7px rgba(80,70,50,.12);
+    transition:transform .16s cubic-bezier(.2,.9,.3,1.3),border-color .16s,background .16s,box-shadow .16s;
+    line-height:1.2;text-align:center;
+  }
+  .dial-node .g{font-size:14px;line-height:1;margin-bottom:1px;opacity:.85}
+  .dial-node:hover{border-color:var(--jade);background:#EFF8F5;box-shadow:0 4px 13px rgba(50,100,92,.22)}
+  .dial-node:active{transform:scale(.94)}
+
+  .dial-wrap.open .dial-node{opacity:1;pointer-events:auto}
+  .dial-wrap:not(.open) .dial-node{opacity:0;pointer-events:none}
+
+  @media(max-width:880px){
+    .dial-wrap{width:152px;height:152px;left:14px;bottom:14px}
+    .dial-core{width:64px;height:64px;font-size:11px}
+    .dial-node{width:46px;height:46px;margin:-23px 0 0 -23px;font-size:10.5px}
+  }
+
+  /* ============ 弹窗 ============ */
+  .modal{position:fixed;inset:0;z-index:60;background:rgba(31,27,22,.46);
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal .box{background:var(--paper);border:1.5px solid var(--gold);border-radius:8px;
+    max-width:620px;width:100%;max-height:86vh;overflow:auto;padding:0 24px 22px;
+    box-shadow:0 10px 40px rgba(0,0,0,.24);overscroll-behavior:contain}
+  /* 标题吸顶：19 项一屏装不下，滚走后仍要知道自己在哪个分类 */
+  .modal h3{margin:0;font-size:16px;letter-spacing:2px;color:var(--strong);
+    position:sticky;top:0;z-index:2;padding:18px 0 10px;
+    background:linear-gradient(var(--paper) 78%,rgba(250,246,238,.92));
+    border-bottom:1px solid var(--edge)}
+
+  /* ============ 存档槽 ============ */
+  .slotlist{display:flex;flex-direction:column;gap:8px}
+  .slot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 12px;border:1px solid #E2DAC5;border-radius:6px;background:#fff}
+  .slot .si{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 160px}
+  .slot .si b{font-size:13.5px;color:var(--strong)}
+  .slot .si .muted{font-size:11.5px;line-height:1.4;word-break:break-word}
+  .slot .sb{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+
+  /* ============ 按钮 / 输入 ============ */
+  .btn{font-family:inherit;font-size:13px;padding:8px 17px;border-radius:6px;border:1px solid var(--jade-deep);
+    background:var(--jade-deep);color:#fff;cursor:pointer;transition:all .12s;letter-spacing:.5px}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--jade-deep)}
+  .btn.gold{background:var(--gold-deep);border-color:var(--gold-deep)}
+  .btn.risk{background:var(--cinnabar);border-color:var(--cinnabar)}
+  .btn.mini{padding:5px 11px;font-size:12px;border-radius:5px}
+
+  input,select{font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;
+    border:1px solid #DCD4C3;border-radius:6px;padding:7px 11px;outline:none}
+  input:focus,select:focus{border-color:var(--jade)}
+
+  .selgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:640px){.selgrid{grid-template-columns:1fr}}
+
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;
+    border:1px solid #DCD4C3;background:#fff;font-size:12.5px;cursor:pointer;transition:all .12s}
+  .chip:hover{border-color:var(--jade)}
+  .chip.on{border-color:var(--jade);background:#EAF5F1;color:#265A50;font-weight:700}
+
+  .hint{font-size:12px;color:var(--muted);margin-top:9px;line-height:1.65}
+  .creation-step{font-size:12px;color:var(--muted);letter-spacing:1px;margin-top:2px}
+
+  /* ============ 自由输入条（中间栏底部） ============ */
+  .freebar{display:flex;gap:8px;margin-top:12px}
+  .freebar input{flex:1 1 auto;min-width:0}
+  .freebar .btn{flex:0 0 auto}
+
+  /* ============ 创角页 ============ */
+  .stage-create{max-width:840px;margin:0 auto;padding:22px 20px 130px}
+
+  /* ============ 传法铭文 ============ */
+  .liturgy{
+    font-size:15px;line-height:2;color:var(--strong);
+    padding:14px 18px;margin:2px 0 4px;
+    background:linear-gradient(135deg,#FFFEFB,#F6F2E6);
+    border-left:3px solid var(--gold);border-radius:0 6px 6px 0;
+    letter-spacing:1.5px;text-align:justify;
+  }
+  @media(max-width:640px){.liturgy{font-size:14px;line-height:1.85;padding:12px 14px}}
+
+  /* ============ 坊市分类标签 ============ */
+  .shop-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 2px}
+  .shop-tab{
+    padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12.5px;letter-spacing:1px;
+    background:#fff;border:1px solid var(--edge);color:var(--muted);
+    transition:border-color .14s,background .14s,color .14s;
+  }
+  .shop-tab:hover{border-color:var(--jade);color:#326B60}
+  .shop-tab.on{background:var(--jade-deep);border-color:var(--jade-deep);color:#fff;font-weight:700}
+  /* 坊市检索与排序：搜索框保持原生观感，排序做成一排小签 */
+  .shop-tools{display:flex;align-items:center;gap:6px;margin:9px 0 4px;flex-wrap:wrap}
+  .shop-q{
+    flex:1 1 130px;min-width:0;padding:5px 9px;border-radius:6px;border:1px solid var(--edge);
+    background:#fff;color:var(--strong);font-size:12.5px;font-family:inherit;outline:none;
+  }
+  .shop-q:focus{border-color:var(--jade-deep);box-shadow:0 0 0 2px rgba(50,107,96,.12)}
+  .shop-chip{
+    padding:4px 9px;border-radius:5px;border:1px solid var(--edge);background:#fff;
+    color:var(--muted);font-size:11.5px;cursor:pointer;white-space:nowrap;
+  }
+  .shop-chip.on{background:var(--jade-deep);border-color:var(--jade-deep);color:#fff}
+
+  /* ============ 斗法 · 敌 / 我+战况 / 行动 三栏 ============ */
+  /* v10.8 P0：旧版两栏 + 行动区落在 870px 处，可视区只有 802px——
+     要选招就得往下滚，滚下去敌方卡（含「下回合意图」）就出屏。
+     现在左 320 敌方 / 中弹性 我方+战况 / 右 368 行动，
+     宽屏两侧不再各空 450px。（吸顶与窄屏规则见文件后段） */
+  .stage.stage-fight{
+    grid-template-columns:320px minmax(0,1fr) 368px;
+    gap:14px; max-width:1480px;
+  }
+  .stage.stage-fight .col{align-self:start}
+  .stage.stage-fight .panel{height:auto}
+  .stage.stage-fight .dockrow{grid-column:1/-1}
+  @media(max-width:880px){
+    .stage.stage-fight{grid-template-columns:1fr}
+  }
+
+  .fighter .fname{font-size:18px;font-weight:700;letter-spacing:2px;color:var(--strong)}
+  .fighter .fsub{font-size:12px;color:var(--muted);margin:3px 0 0;line-height:1.6}
+  .fighter .frow{display:flex;align-items:center;gap:8px;padding:6px 0;
+    border-bottom:1px dotted #EBE5D8;font-size:13px}
+  .fighter .frow:last-child{border-bottom:none}
+  .fighter .frow .k{color:var(--muted);flex:0 0 2.8em}
+  .fighter .stance{display:inline-block;padding:1px 8px;border-radius:3px;font-size:11.5px;
+    background:#EFE9DA;color:var(--muted)}
+  .fighter .stance.on{background:var(--jade);color:#fff}
+  .fighter .stance.bad{background:var(--cinnabar);color:#fff}
+
+  /* 6 项：两列三行，手机一屏放得下 */
+  .fightacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  /* 手机上必须保持两列：一列六行会把「遁」挤出首屏，而遁是保命键。
+     只在极窄（<340px）时才退成一列。 */
+  @media(max-width:340px){.fightacts{grid-template-columns:1fr}}
+  @media(max-width:880px){
+    .fightacts .opt{padding:9px 10px;gap:7px;min-height:46px}
+    .fightacts .opt .key{width:24px;height:24px;line-height:24px;font-size:12px}
+    .fightacts .opt .txt{font-size:13px}
+    .fightacts .opt .note{margin-left:auto;font-size:11px;max-width:5.2em;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  }
+  .fightacts .opt{margin:0}
+  /* v10.8 P0：右栏行动格约 163px，说明必须单独一行。
+     照旧法挤在同一行，「调息」会被压成竖排、「术法1·神通」被切掉半截。 */
+  .fightacts .opt{flex-wrap:wrap;row-gap:1px;padding:8px 10px;min-height:50px}
+  .fightacts .opt .txt{white-space:nowrap}
+  .fightacts .opt .note{flex:1 1 100%;margin-left:0;font-size:10.5px;line-height:1.4;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .vsline{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);
+    letter-spacing:1px;margin-bottom:10px;flex-wrap:wrap}
+  .vsline b{font-size:13.5px}
+
+  /* ============ 通栏容器（现仅战斗行动区在用） ============ */
+  /* v10.7 P1：底部功能坞已拆进左导航常驻，这里只留下对战时的行动面板外壳。 */
+  .dockrow{grid-column:1/-1;margin-top:2px}
+
+  /* ============ 移动端底部五项导航（桌面隐藏） ============ */
+  .navmob{display:none}
+  .navmobtn{
+    flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:7px 2px 6px;border:0;background:none;font-family:inherit;cursor:pointer;
+    color:var(--ink);position:relative;
+  }
+  .navmobtn b{font-size:13px;letter-spacing:1px;font-weight:700}
+  .navmobtn span{font-size:10px;color:var(--muted);letter-spacing:0;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .navmobtn:active{background:rgba(90,80,60,.06)}
+  .navmobtn:focus-visible{outline:2px solid var(--jade-deep);outline-offset:-2px}
+  .navmobtn--hot b{color:var(--cinnabar)}
+  .navmobtn .navdot{
+    position:absolute;top:2px;right:calc(50% - 26px);
+    min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;
+    background:var(--cinnabar);color:#fff;font-size:10px;text-align:center;
+  }
+
+  /* ============ 窄屏：左导航收成底栏，只留「要务」 ============ */
+  /* 真正的窄屏覆盖写在文件后段（吸顶规则之后）——
+     那里 .stage>.col-nav 的权重更高，窄屏的 position:static 必须排在它后面才压得住。 */
+
+  /* ============ 顶栏系统按钮 ============ */
+  .sysbtn-top{
+    margin-left:14px;padding:5px 13px;border-radius:6px;cursor:pointer;
+    background:#fff;border:1px solid var(--edge);color:var(--ink);
+    font-family:inherit;font-size:12.5px;letter-spacing:1px;
+    transition:border-color .14s,background .14s;
+  }
+  .sysbtn-top:hover{border-color:var(--jade);background:#F1FAF7;color:#326B60}
+
+  /* 系统面板按钮网格 */
+  .sysgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  @media(max-width:620px){.sysgrid{grid-template-columns:1fr 1fr}}
+  .sysgrid .sysbtn{
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:12px 8px;border-radius:7px;cursor:pointer;
+    background:#fff;border:1px solid var(--edge);font-family:inherit;
+    transition:border-color .14s,background .14s;
+  }
+  .sysgrid .sysbtn:hover{border-color:var(--jade);background:#F1FAF7}
+  .sysgrid .sysbtn b{font-size:14px;color:var(--strong);letter-spacing:1px}
+  .sysgrid .sysbtn span{font-size:11px;color:var(--muted)}
+  .sysgrid .sysbtn.danger{border-color:#E0C0B9}
+  .sysgrid .sysbtn.danger b{color:var(--cinnabar)}
+  .sysgrid .sysbtn.danger:hover{background:#FBEDE9}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:70;
+    background:rgba(31,27,22,.93);color:#FAF6EE;padding:11px 22px;border-radius:6px;font-size:13px;
+    letter-spacing:.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+  /* 中部主面板更醒目 */
+  .main-panel{border-width:1.5px;border-color:var(--jade);box-shadow:0 3px 14px rgba(50,100,92,.10)}
+  .main-panel .ph,.main-panel .phead{font-size:14.5px;padding:11px 18px}
+  .main-panel .pb,.main-panel .pbody{padding:16px 18px 18px}
+
+  .scene{font-size:14px;color:#5C5548;line-height:1.75;margin-bottom:2px}
+
+  /* ============ 水墨插画层 ============
+     纯渲染增强：缺图由 img onerror 静默隐藏整层，界面回退纯文字。
+     挂点四：play 横幅 / combat 通栏 / create 顶部 / dying-over 衬底；另有舆图弹窗。 */
+  .sceneart{position:relative;overflow:hidden;border-radius:8px;margin-bottom:10px;
+    background:var(--paper2,#EFE8D8);animation:sceneart-in .3s ease}
+  @keyframes sceneart-in{from{opacity:0}to{opacity:1}}
+  .sceneart img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%}
+  .sceneart::after{content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(to bottom,transparent 55%,rgba(239,232,216,.9) 100%)}
+  /* 季节色调叠加：春青 / 夏翠 / 秋赭 / 冬白，一图撑四季 */
+  .sceneart--spring::after{background:linear-gradient(to bottom,rgba(110,150,105,.14),rgba(110,150,105,.05) 60%,rgba(239,232,216,.9) 100%)}
+  .sceneart--summer::after{background:linear-gradient(to bottom,rgba(70,130,95,.16),rgba(70,130,95,.06) 60%,rgba(239,232,216,.9) 100%)}
+  .sceneart--autumn::after{background:linear-gradient(to bottom,rgba(160,115,70,.14),rgba(160,115,70,.05) 60%,rgba(239,232,216,.9) 100%)}
+  .sceneart--winter::after{background:linear-gradient(to bottom,rgba(200,205,210,.18),rgba(200,205,210,.08) 60%,rgba(239,232,216,.9) 100%)}
+  .sceneart--banner{height:190px}
+  .sceneart--combat{height:120px;margin-bottom:0;grid-column:1/-1;border-radius:8px 8px 0 0}
+  .sceneart--combat::after{background:linear-gradient(to bottom,transparent 50%,rgba(31,27,22,.28) 100%)}
+  .sceneart--create{height:220px}
+  /* 方形插画完整展示，不沿用横幅 object-fit:cover 的裁切。 */
+  .sceneart--portrait{height:240px;max-width:280px;margin:0 auto 12px}
+  .sceneart--artifact{height:190px;max-width:210px;margin:0 auto 12px}
+  .sceneart--portrait img,.sceneart--artifact img{object-fit:contain;object-position:center}
+  .sceneart--portrait::after,.sceneart--artifact::after{background:linear-gradient(to bottom,transparent 70%,rgba(239,232,216,.45))}
+  .natal-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:10px 0}
+  .natal-gallery .sceneart--portrait{height:112px;margin-bottom:4px}
+  .natal-card,.artifact-card{min-width:0;text-align:center;border:1px solid var(--edge);border-radius:7px;
+    padding:5px;background:rgba(255,254,251,.65)}
+  .natal-card .small,.artifact-card .small{font-size:12px;line-height:1.4}
+  .artifact-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0}
+  .artifact-gallery .sceneart--artifact{height:126px;margin-bottom:4px}
+
+  /* 四类轻动效原型：单次 0.9s，结算先行、展示后置。
+     容器不拦操作；只有「跳过」按钮接收点击，1.2s 兜底自动移除。 */
+  .fx{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;padding:20px}
+  .fx__card{position:relative;min-width:210px;max-width:min(360px,88vw);padding:18px 28px;
+    text-align:center;background:rgba(250,246,238,.96);border:1.5px solid var(--gold);border-radius:8px;
+    box-shadow:0 12px 36px rgba(31,27,22,.22);animation:fx-rise .9s ease-out both}
+  .fx__text{font-size:17px;font-weight:700;letter-spacing:2px;color:var(--strong)}
+  .fx__art .sceneart{height:150px;margin:0 auto 8px;background:transparent;animation:none}
+  .fx__skip{position:absolute;right:5px;top:3px;border:0;background:none;color:var(--muted);
+    font:inherit;font-size:11px;padding:3px 6px;cursor:pointer;pointer-events:auto}
+  .fx--natal .fx__card{animation-name:fx-natal}
+  .fx--break .fx__card{animation-name:fx-break}
+  .fx--combo .fx__card{animation-name:fx-combo;border-color:#B8410F}
+  .fx--combo .fx__text{color:#B8410F}
+  .fx--result .fx__card{animation-name:fx-result}
+  .fx--fail .fx__card{border-color:var(--cinnabar)}
+  .fx--fail .fx__text{color:var(--cinnabar)}
+  @keyframes fx-rise{0%{opacity:0;transform:translateY(10px)}18%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+  @keyframes fx-natal{0%{opacity:0;transform:scale(.9);box-shadow:0 0 0 0 rgba(184,145,47,.4)}
+    22%,72%{opacity:1;transform:scale(1);box-shadow:0 0 0 9px rgba(184,145,47,.08)}100%{opacity:0;transform:scale(1.03)}}
+  @keyframes fx-break{0%{opacity:0;transform:scaleX(.8);filter:blur(3px)}20%,75%{opacity:1;transform:scaleX(1);filter:none}100%{opacity:0;transform:scaleX(1.04)}}
+  @keyframes fx-combo{0%{opacity:0;transform:translateX(-28px) skewX(-5deg)}20%,76%{opacity:1;transform:none}100%{opacity:0;transform:translateX(22px)}}
+  @keyframes fx-result{0%{opacity:0;transform:translateY(16px)}24%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+  @media(max-width:600px){
+    .sceneart--portrait{height:190px}.sceneart--artifact{height:160px}
+    .fx__card{padding:14px 22px}.fx__text{font-size:15px}
+  }
+  /* 临终 / 结局整页衬底：0.25 不透明 + 去饱和，不抢文字 */
+  .sceneart--backdrop{position:absolute;inset:0;margin:0;border-radius:0;height:auto;opacity:.25;
+    filter:saturate(.45);animation:none;z-index:0}
+  .sceneart--backdrop::after{background:none}
+  .stage,.stage-create{position:relative}
+  .stage>*:not(.sceneart--backdrop){position:relative;z-index:1}
+  /* v10.7 P1：左右两栏吸顶，超高内容在栏内滚动。
+     中栏保持文档流——三栏各自独立翻页的代价是「滚到哪一栏都看不清全貌」。
+     左右两栏的空白正是导航与状态的常驻位置，不再靠假卡片填满。
+
+     放在上面那条之后是有原因的：.stage>* 给了每个舞台子元素 position:relative
+     （专门用来把内容压在结局衬底之上），它的选择器权重与这里相同，
+     谁写在后面谁生效——写在前面，sticky 会被静默压成 relative，
+     吸顶就成了「看着像做了、其实没做」。 */
+  .stage>.col-nav,.stage>.col-state{
+    position:sticky;top:58px;z-index:1;
+    max-height:calc(100vh - 84px);
+    overflow-y:auto;overflow-x:hidden;
+    scrollbar-width:thin;
+  }
+  /* 栏内是 flex 纵向列：一旦给了 max-height，默认的 flex-shrink:1 会把
+     里面的面板压扁（天时面板一度只剩一条边框）。
+     面板高度必须是内容高度，溢出交给 overflow:auto 去滚。 */
+  .stage>.col-nav>*,.stage>.col-state>*{flex:0 0 auto}
+  .stage>.col-nav::-webkit-scrollbar,.stage>.col-state::-webkit-scrollbar{width:6px}
+  .stage>.col-nav::-webkit-scrollbar-thumb,.stage>.col-state::-webkit-scrollbar-thumb{
+    background:rgba(90,80,60,.22);border-radius:3px}
+  .stage>.col-nav::-webkit-scrollbar-track,.stage>.col-state::-webkit-scrollbar-track{background:transparent}
+  @supports (height:100dvh){
+    .stage>.col-nav,.stage>.col-state{max-height:calc(100dvh - 84px)}
+  }
+
+  /* ============ v10.8 P0：斗法行动区常驻右栏 ============
+     必须排在 .stage>* 的 position:relative 之后（理由同上面左右栏吸顶）：
+     权重相同，写在前面的 sticky 会被静默压成 relative。
+     旧版行动区在文档流最底部，滚到敌方意图就看不见按钮；
+     现在它跟着视口停在右栏，滚谁都不会把选招甩出屏外。 */
+  .stage.stage-fight>.col-acts{position:sticky;top:70px;z-index:1}
+  .stage.stage-fight .col-foe,.stage.stage-fight .col-me{align-self:start;min-width:0}
+
+  /* 战况：只显示本场，独立滚动。旧版借全局日志且无样式，24 条挤成一坨 */
+  .fightlog{max-height:208px;overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding-right:2px}
+  .fightlog::-webkit-scrollbar{width:6px}
+  .fightlog::-webkit-scrollbar-thumb{background:rgba(90,80,60,.22);border-radius:3px}
+  .fightlog .fl{padding:4px 0;border-bottom:1px dotted #EFE9DC;font-size:12.5px;
+    line-height:1.5;color:#3A342C}
+  .fightlog .fl:last-child{border-bottom:none}
+  .fightlog .fl .t{display:block;color:var(--muted);font-size:10.5px;letter-spacing:.5px}
+  .fightlog .fl.good{color:var(--merit)}
+  .fightlog .fl.danger{color:var(--cinnabar)}
+  .fightlog .fl.combo{color:#B8410F;font-weight:700;background:rgba(216,178,120,.14);
+    border-left:3px solid #B8410F;padding-left:7px;margin-left:-7px}
+  .fightlog--all{max-height:64vh}
+  .fightall{margin-top:6px;text-align:right;font-size:11.5px;color:var(--jade-deep);cursor:pointer}
+  .fightall:hover{text-decoration:underline}
+
+  /* 外物分组：兽令 / 本命法技不再与基础七项混排，且最多占 4 行 */
+  .fightgrp{margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--edge);
+    font-size:11.5px;letter-spacing:2px;color:var(--muted)}
+  .fightacts--ext{grid-template-columns:1fr 1fr}
+  .fightacts .opt--more{justify-content:center;color:var(--muted);background:#FAF6EE}
+  .fightacts .opt--more .note{margin-left:auto}
+
+  /* 1280 附近三栏会挤（320+368 吃掉 688，中栏只剩 300）：降成两栏，
+     行动区改通栏铺在下面，四列一行放完全部基础动作。 */
+  @media(max-width:1199px){
+    .stage.stage-fight{grid-template-columns:300px minmax(0,1fr)}
+    .stage.stage-fight>.col-acts{grid-column:1/-1;position:static}
+    .stage.stage-fight .fightacts{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  /* 手机：行动区固定在底部，滚动时不离开视线。战斗页不渲染 .navmob，
+     所以这块底栏不会和五项导航打架（这一点必须保持）。 */
+  @media(max-width:880px){
+    .stage.stage-fight{grid-template-columns:1fr;padding-bottom:160px}
+    .stage.stage-fight>.col-acts{
+      position:fixed;top:auto;left:0;right:0;bottom:0;z-index:30;margin:0;
+      padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+      background:#FAF6EE;border-top:1px solid var(--edge);
+    }
+    .stage.stage-fight>.col-acts .panel{border-radius:0;box-shadow:none;border:0;background:none}
+    .stage.stage-fight>.col-acts .panel .ph{display:none}
+    .stage.stage-fight>.col-acts .panel .pb{padding:0}
+    .stage.stage-fight>.col-acts .vsline{display:none}
+    /* 底栏空间贵重：战前准备这行收进「行动」面板，点一下仍能开（按钮在 vsline 下方） */
+    .stage.stage-fight>.col-acts [data-act="act:openPreFight"]{display:none}
+    /* 战斗横幅在手机上压到 84px：否则敌方卡 + 我方气血会被底栏挡住 */
+    .sceneart--combat{height:84px}
+    /* 手机不印「风险/平和」标签、不印说明（说明在桌面有，窄屏会把它挤成竖排），
+       四列两行把七个基础动作一次放完，底栏只占约 110px。 */
+    .stage.stage-fight .fightacts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .stage.stage-fight .fightacts .opt{min-height:34px;padding:5px 6px;gap:5px}
+    .stage.stage-fight .fightacts .opt .tag{display:none}
+    .stage.stage-fight .fightacts .opt .key{width:18px;height:18px;line-height:18px;font-size:10.5px}
+    .stage.stage-fight .fightacts .opt .txt{font-size:12px}
+    .stage.stage-fight .fightacts .opt .note{display:none}
+    .stage.stage-fight .fightgrp{margin:5px 0 3px;padding-top:4px;font-size:10.5px}
+  }
+  /* ============ 窄屏：左导航收成底栏，只留「要务」 ============
+     必须排在上面吸顶规则之后：那边的 .stage>.col-nav 权重更高，
+     窄屏要把吸顶撤掉（position:static），写在它前面就压不住。 */
+  @media(max-width:880px){
+    /* 手机上主行动优先：天时让位，分组表让位，要办的事留在页首。 */
+    .stage>.col-nav,.stage>.col-state{position:static;max-height:none;overflow:visible}
+    .col-nav--quiet{display:none}
+    .col-nav > .panel{display:none}
+    .col-nav .navgrp:not(.navgrp--urgent){display:none}
+    .col-nav .navgrp--urgent{margin-bottom:10px}
+    .col-nav .navgrp--urgent .ngrpt{display:none}
+    .navmob{
+      display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
+      background:rgba(250,246,238,.97);backdrop-filter:blur(8px);
+      border-top:1px solid var(--edge);
+      padding-bottom:env(safe-area-inset-bottom);
+    }
+    .logbox--mid{max-height:220px}
+  }
+  /* 舆图弹窗：州名叠在四个空白圆点与中心上 */
+  .mapart{position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(50,100,92,.25)}
+  .mapart img{display:block;width:100%}
+  .mapart-name{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;
+    font-size:12px;letter-spacing:1px;color:#3A342B;background:rgba(239,232,216,.82);
+    padding:1px 7px;border-radius:10px;border:1px solid rgba(50,100,92,.3)}
+  .mapart-name.here{color:#FAF6EE;background:rgba(94,150,137,.92);border-color:rgba(94,150,137,.9)}
+  @media (max-width:760px){
+    .sceneart--banner{height:140px}
+    .sceneart--create{height:160px}
+    .mapart-name{font-size:11px}
+  }
+
+  /* ============ 条目图标层 ============
+     图标不抠图：底色就是宣纸米白，与面板底（--panel:#FFFEFB）接近，
+     靠 mix-blend-mode:multiply 融进去 —— 像贴在纸上，而不是浮在纸上。
+     缺图时 img 的 onerror 会把自己 remove()，界面回退纯文字，不留破图位。
+     图标只答「这是哪一类」，等级与数值仍由色板 chip 承载。 */
+  .ico{display:inline-block;vertical-align:middle;flex:none;
+    mix-blend-mode:multiply;border-radius:3px;background:transparent}
+  /* 四档尺寸：列表行 16 / 列表行大 24 / 创角卡 32 / 弹窗 48 */
+  .ico--xs{width:16px;height:16px}
+  .ico--sm{width:24px;height:24px}
+  .ico--md{width:32px;height:32px}
+  .ico--lg{width:48px;height:48px}
+  /* 列表行：图标在最左，key 圆点右移一点，图文对齐 */
+  .opts li.opt--ico{align-items:center;padding-left:8px}
+  .opts li.opt--ico .ico{margin-right:7px}
+  .opts li.opt--ico .key{margin-left:0}
+  /* 创角选择卡：图标在文字左侧，卡片本身已用 flex 排布 */
+  .selgrid .chip .ico{margin-right:7px;align-self:center}
+  /* 弹窗顶部的氛围图：整块居中，作为「这一路机缘」的示意 */
+  .ico--band{display:block;margin:2px auto 10px;opacity:.92}
+
+  /* ============ 行动预算：本月旬数 ============
+     一月三旬，每旬一次行动。这条带子让「还剩几次」一直看得见——
+     看不见预算的预算，等于没有预算。 */
+  .xunbar{display:flex;align-items:center;gap:6px;margin:9px 0 10px;font-size:12px}
+  .xunbar .xun{padding:2px 9px;border:1px solid var(--edge);border-radius:10px;
+    color:var(--muted);background:var(--paper);letter-spacing:.5px}
+  .xunbar .xun.used{opacity:.35}
+  .xunbar .xun.now{border-color:var(--jade);color:var(--jade);background:#EEF5F2;font-weight:600}
+  .xunbar .xunleft{margin-left:auto;color:var(--muted);font-size:11.5px}
+
+  /* ============ O3 境界条（中栏第一视觉层级） ============ */
+  .realmbar{padding:0 0 10px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+  .realmbar .rb-top{display:flex;align-items:baseline;gap:10px}
+  .realmbar .rname{
+    font-size:17px;font-weight:700;letter-spacing:1.5px;color:var(--strong);
+    font-variant-numeric:tabular-nums;
+  }
+  .realmbar .rsub{
+    font-size:13px;color:var(--muted);margin-left:auto;
+    font-variant-numeric:tabular-nums;letter-spacing:.5px;
+  }
+  .realmbar .rbar{height:6px;border-radius:3px;background:var(--bar);margin-top:7px;overflow:hidden}
+  .realmbar .rbar i{display:block;height:100%;background:var(--jade);border-radius:3px;transition:width .25s}
+  .realmbar .rbar i.shift{animation:rbar-shift .5s ease-out}
+  @keyframes rbar-shift{from{width:var(--from)}}
+  .realmbar .rnote{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .realmbar .rnote.danger{color:var(--cinnabar);font-weight:700}
+
+  /* 首屏快照：气血/灵力/灵石/寿元（或信众）。
+     寿元是硬死亡条件，不能只躺在右栏；桌面与手机都显示在中栏顶部。 */
+  .vitals{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    padding:7px 2px 8px;margin:-2px 0 10px;border-bottom:1px dotted #E6E0D2}
+  .vitals .vt{display:flex;align-items:baseline;gap:4px;font-size:11.5px;color:var(--muted);
+    white-space:nowrap}
+  .vitals .vn{font-size:13px;font-weight:700;color:var(--strong);letter-spacing:0}
+  .vitals .vn.low{color:var(--cinnabar)}
+  .vitals .vn.gold{color:var(--stone)}
+
+  /* ============ 右栏分组（异常 / 生存 / 修为 / 资源 / 关系） ============ */
+  .sgroup{border-top:1px solid var(--edge);padding-top:2px}
+  .sgroup:first-child{border-top:none;padding-top:0}
+  .sgt{display:flex;align-items:center;gap:6px;padding:7px 2px;cursor:pointer;
+    font-size:12.5px;color:var(--muted);letter-spacing:1.5px;user-select:none}
+  .sgt:hover{color:var(--strong)}
+  .sgt .sga{font-size:12px;opacity:.85;width:12px;flex:none;line-height:1}
+  .sgt .sgn{margin-left:auto;font-size:11px;letter-spacing:0;opacity:.8}
+  .sgroup.crit .sgt{color:var(--cinnabar);font-weight:700}
+  .sgb{padding:1px 0 4px}
+  /* 键盘聚焦：凡是能按的东西都得看得见焦点 */
+  [data-act]:focus-visible{outline:2px solid var(--jade-deep);outline-offset:2px;border-radius:4px}
+
+  /* ============ 功法双槽（道基 / 杀伐） ============ */
+  .slotline{display:flex;align-items:baseline;gap:8px;padding:3px 0}
+  .slotline .sk{
+    flex:0 0 auto;font-size:11px;color:#fff;background:var(--jade);
+    border-radius:3px;padding:1px 6px;letter-spacing:1px;
+  }
+  .slotline .sv{flex:1 1 auto;font-size:14px;color:var(--strong);font-weight:700;letter-spacing:.5px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slotline .tier{flex:0 0 auto;font-size:11px;color:#fff;border-radius:3px;padding:0 7px}
+  .slotnote{font-size:11.5px;color:var(--muted);line-height:1.5;margin:0 0 4px}
+  /* v11 P0-4：果位经营卡片（道基页）。稳固度条 + 三个维持按钮。 */
+  .gwbar{height:6px;border-radius:3px;background:rgba(90,80,60,.16);overflow:hidden;margin:3px 0 7px}
+  .gwbar i{display:block;height:100%;border-radius:3px;transition:width .25s}
+  .gwbuts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+  .gwbuts .optbtn{flex:1 1 auto;min-width:46%;cursor:pointer;font-size:12.5px;font-weight:700;
+    color:var(--strong);background:#fff;border:1px solid var(--line,#E5DFCF);border-radius:6px;
+    padding:6px 9px;line-height:1.4;transition:transform .08s,border-color .12s}
+  .gwbuts .optbtn:hover{border-color:var(--jade);transform:translateY(-1px)}
+  .gwbuts .optbtn .muted{font-weight:400;font-size:11px}
+  .gwbuts .optbtn.dis{opacity:.42;cursor:not-allowed}
+  .gwbuts .optbtn.dis:hover{border-color:var(--line,#E5DFCF);transform:none}
+  .dangerish{color:var(--cinnabar);font-weight:700}
+
+  /* ============ 叙事：NPC 台词 / 道书 ============ */
+  .npcline{
+    font-size:15px;line-height:1.9;color:var(--strong);
+    padding:12px 16px;margin:4px 0 12px;
+    background:linear-gradient(135deg,#FFFEFB,#F7F3E7);
+    border-left:3px solid var(--jade);border-radius:0 6px 6px 0;
+    letter-spacing:.5px;text-align:justify;
+  }
+  .npcmeet{padding:2px 0}
+  .npcmeet .nm-name{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--strong);margin-bottom:10px}
+  .npcmeet .nm-line{
+    font-size:14.5px;line-height:2;color:#3A342C;margin:6px 0;text-align:justify;letter-spacing:.4px;
+  }
+  .npcmeet .nm-line:before{content:'';display:block;height:0}
+  .npcmeet .nm-look{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6;
+    border-top:1px dotted var(--edge);padding-top:8px}
+
+  .daoshu{padding:2px 0}
+  .daoshu .ds-head{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--strong);margin-bottom:10px}
+  .daoshu .ds-text{
+    font-size:15px;line-height:2;color:var(--strong);text-align:justify;letter-spacing:.6px;
+    padding:12px 16px;background:linear-gradient(135deg,#FFFEFB,#F6F2E6);
+    border-left:3px solid var(--gold);border-radius:0 6px 6px 0;
+  }
+  .daoshu .ds-gain{font-size:12.5px;color:var(--merit);margin-top:10px;letter-spacing:.5px}
+  @media(max-width:640px){
+    .npcline{font-size:14px;line-height:1.85;padding:10px 13px}
+    .npcmeet .nm-line{font-size:14px;line-height:1.9}
+    .daoshu .ds-text{font-size:14px;line-height:1.9;padding:10px 13px}
+  }
+
+  /* ============ 四艺 · 技艺卡 ============ */
+  .craftgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  /* —— 配方卡 / 获得清单 / 品相条（v6.9 四艺可用性）—— */
+  .sechead{font-size:12px;color:#6E6759;letter-spacing:1px;margin:12px 0 6px;
+    border-bottom:1px solid rgba(110,103,89,.22);padding-bottom:4px}
+  .rrow{border:1px solid rgba(140,133,120,.28);border-radius:8px;padding:9px 11px;margin-bottom:7px;
+    background:rgba(255,255,255,.55);cursor:pointer;transition:background .15s}
+  .rrow:hover{background:rgba(111,166,152,.10)}
+  .rrow.lock{opacity:.62}
+  .rrow .rt{font-size:14px;color:#3F3A34;font-weight:600}
+  .rrow .rt .rtag{font-size:11.5px;font-weight:400;color:#6E6759;margin-left:7px}
+  .rrow .rm{font-size:12px;margin-top:4px;line-height:1.75}
+  .rrow .rm span{display:inline-block;margin-right:16px}
+  .rrow .rm .hok{color:#4F7A5E}
+  .rrow .rm .hno{color:#A2453B}
+  .rrow .rm i{font-style:normal;font-size:11.5px;opacity:.8;margin-left:3px}
+  .rrow .rs{font-size:12px;color:#6E6759;margin-top:3px}
+  .rrow .rs.hno{color:#A2453B}
+  /* —— 诗窗（v7.0）—— */
+  .achtoast .apoem{font-size:12px;color:#5b554b;margin-top:3px;letter-spacing:.05em}
+  .atxt2{font-size:12px;color:#6E6759;line-height:1.7;margin-top:2px}
+  .poem{text-align:center;font-size:16px;line-height:2.1;color:#3F3A34;
+    letter-spacing:.10em;padding:14px 6px 6px;font-family:"Songti SC","STSong",serif}
+  .poemnote{text-align:center;font-size:12px;color:#6E6759;letter-spacing:2px;margin-top:2px}
+  @media(max-width:560px){.poem{font-size:15px;line-height:2}}
+  .gainlist{list-style:none;padding:0;margin:4px 0}
+  .gainlist li{display:flex;gap:8px;align-items:baseline;padding:5px 0;
+    border-bottom:1px dashed rgba(140,133,120,.22);font-size:13px;color:#3F3A34}
+  .gainlist li:last-child{border-bottom:0}
+  .gainlist .gn{font-weight:600;min-width:5em}
+  .gainlist .gx{color:#A87E2E}
+  .gainlist .gx.hno{color:#A2453B}
+  .gainlist .gd{color:#6E6759;font-size:12px;margin-left:auto;text-align:right}
+  .qbar{display:flex;gap:3px;font-size:11px;text-align:center;margin-top:4px}
+  .qbar span{background:rgba(140,133,120,.12);border-radius:3px;padding:3px 0;overflow:hidden}
+  @media(max-width:640px){.craftgrid{grid-template-columns:1fr 1fr}}
+  .craftcard{
+    padding:10px 12px;border-radius:7px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--edge);
+    transition:border-color .14s,background .14s;
+  }
+  .craftcard:hover{border-color:var(--jade);background:#F1FAF7}
+  .craftcard.locked{opacity:.62;background:#F7F4EC}
+  .craftcard .cn{font-size:14.5px;font-weight:700;color:var(--strong);letter-spacing:1px}
+  .craftcard .cl{font-size:11.5px;color:var(--jade);margin-top:2px}
+  .craftcard.locked .cl{color:var(--muted)}
+  .craftcard .cx{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+  /* ============ 月度收支表 ============ */
+  .ledger{
+    border:1px solid var(--edge);border-radius:6px;background:#FFFDF6;
+    padding:8px 10px;margin:2px 0 10px;font-size:12px;line-height:1.6;
+  }
+  .ledger .lh{font-size:11.5px;color:var(--muted);letter-spacing:1.2px;margin-bottom:3px}
+  .ledger .lr{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+  .ledger .lr span{color:#4A443C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ledger .lr b{font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .ledger .lr.net{border-top:1px solid var(--edge);margin-top:3px;padding-top:4px;font-weight:700}
+  .ledger .lr.sub{font-size:11px;color:var(--muted)}
+
+  /* ============ 年谱 ============ */
+  .chron{max-height:52vh;overflow:auto;font-size:12.5px;line-height:1.7}
+  .chron .cev{padding:5px 0;border-bottom:1px dotted #EFE9DC}
+  .chron .cev:last-child{border-bottom:none}
+  .chron .cev .ct{display:block;color:var(--muted);font-size:11px;letter-spacing:.4px}
+  .chron .cev .cx{color:#3A342C}
+  .chron .cev.good .cx{color:var(--merit)}
+  .chron .cev.danger .cx{color:var(--cinnabar)}
+
+  /* ============ 结局名 ============ */
+  .endingname{font-size:22px;font-weight:700;letter-spacing:5px;color:var(--strong);
+    text-align:center;margin:2px 0 6px}
+  .endingtext{font-size:14px;line-height:1.9;color:#5C5548;text-align:center;
+    padding:0 6px;letter-spacing:.6px}
+  @media(max-width:640px){
+    .realmbar .rname{font-size:16px}
+    .chron{max-height:46vh}
+    .endingname{font-size:19px;letter-spacing:3px}
+  }
+  .mainline{font-size:12.5px;color:var(--ink);background:#F6F2E6;border-left:3px solid var(--gold);
+    padding:8px 11px;border-radius:0 5px 5px 0;margin:10px 0;line-height:1.6}
+
+  /* ============ v7.4 道途目标卡 ============ */
+  .goalcard{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px;padding:7px 10px;
+    background:#FFFDF6;border:1px solid #E6D9B8;border-left:3px solid var(--gold);
+    border-radius:0 5px 5px 0;cursor:pointer;font-size:12.5px;line-height:1.5;
+    transition:background .12s,border-color .12s}
+  .goalcard:hover{background:#FBF6E7;border-color:var(--gold)}
+  .goalcard .gk{font-size:11px;letter-spacing:2px;color:var(--gold-deep);flex:0 0 auto}
+  .goalcard .gn{color:var(--strong);font-weight:700;letter-spacing:1px;flex:0 0 auto}
+  .goalcard .gp{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:46%}
+  .goalcard .ga{color:var(--muted);flex:0 0 auto;font-size:14px;line-height:1}
+  .goalcard.done{opacity:.75;cursor:default}
+  @media(max-width:560px){
+    .goalcard{padding:6px 9px;font-size:12px;gap:6px}
+    .goalcard .gp{max-width:42%;font-size:11.5px}
+  }
+
+  /* v6.6 功过格：最多同时 3 条，超出顶掉最旧的；悬停暂停消失。
+     z-index 必须低于弹窗（60），否则弹窗开着还会被它压住。 */
+  #achstack{position:fixed;right:18px;top:72px;z-index:50;display:flex;
+    flex-direction:column;gap:8px;pointer-events:auto;max-height:70vh;overflow:hidden}
+  .achtoast{width:150px;background:var(--paper);border:1px solid var(--edge);
+    border-left:4px solid var(--jade);box-shadow:0 6px 22px rgba(0,0,0,.12);
+    padding:11px 13px;font-size:12px;line-height:1.7;letter-spacing:.08em;
+    animation:achIn .42s cubic-bezier(.2,.9,.3,1) both}
+  .achtoast .at{font-size:11px;color:var(--muted);letter-spacing:.22em}
+  .achtoast .an{font-size:16px;font-weight:700;letter-spacing:.16em;margin:2px 0 1px}
+  .achtoast .ad{font-size:11.5px;color:var(--muted)}
+  @keyframes achIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+  @media(max-width:640px){#achstack{right:10px;top:64px}.achtoast{width:118px;padding:9px 11px}}
+
+  .achhdr{font-size:12px;color:var(--ink);background:#F6F2E6;border-left:3px solid var(--gold);
+    padding:7px 11px;border-radius:0 5px 5px 0;margin-bottom:9px;letter-spacing:.3px}
+  .achtabs{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+  .achtab{flex:1 1 auto;text-align:center;padding:5px 12px;border:1px solid var(--edge);
+    border-radius:5px;background:#fff;color:var(--muted);font-size:12.5px;cursor:pointer;
+    letter-spacing:2px;transition:all .12s}
+  .achtab:hover{border-color:var(--jade);color:#326B60}
+  .achtab.on{background:var(--jade-deep);border-color:var(--jade-deep);color:#fff;font-weight:700}
+  .achlist{max-height:56vh;overflow:auto;padding-right:2px}
+  .achrow{display:grid;grid-template-columns:14px 34px 1fr auto;align-items:baseline;
+    gap:6px;padding:7px 6px 8px;border-bottom:1px dotted #EFE9DC;font-size:12.5px}
+  .achrow:last-child{border-bottom:none}
+  .achrow.clickable{cursor:pointer}
+  .achrow.clickable:hover{background:#F1FAF7;border-radius:5px}
+  .achrow .adot{width:9px;height:9px;border-radius:50%;display:inline-block;
+    align-self:center;border:1px solid #C8C2B6;background:#fff}
+  .achrow .adot.on{background:var(--tc);border-color:var(--tc)}
+  .achrow .adot.past{background:linear-gradient(135deg,var(--tc) 0 50%,#fff 50% 100%);
+    border-color:var(--tc)}
+  .achrow .adot.off{background:#fff;border-color:#C8C2B6}
+  .achrow .atier{font-size:11px;letter-spacing:.5px}
+  .achrow .aname{color:var(--strong);font-weight:700;letter-spacing:1px}
+  .achrow .ameta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .achrow .acond{grid-column:2 / -1;font-size:11px;color:var(--muted);margin-top:1px}
+  .achrow .atxt{grid-column:2 / -1;font-size:11.5px;color:#5C5548;margin-top:3px;
+    line-height:1.65;border-left:2px solid #E8E1D2;padding-left:7px}
+  .achrow.off .aname{color:#6F675C;font-weight:400}
+  .achrow.past .aname{color:#6F675C}
+  @media(max-width:640px){
+    .achlist{max-height:48vh}
+    /* 四列保留：名称与「——」同行，别把 meta 挤到第二行白占高度 */
+    .achrow{grid-template-columns:13px 30px minmax(0,1fr) auto;font-size:12px;gap:5px}
+    .achrow .ameta{grid-column:auto;justify-self:end;margin-top:0;font-size:11px}
+  }
+
+  /* ============ v10.8 P1：中栏分页 / 横幅通栏 / 日志分类 ============
+     中栏原本是一条长卷（横幅 190 + 状态 44 + 主行动 295 + 提示 22 + 道基 106 + 纪事），
+     一屏 802 塞不下。这里把横幅提到三栏之上、状态叠在图下沿，其余按 Tab 分页。 */
+
+  /* --- 横幅通栏 --- */
+  .stage>.col-banner{
+    grid-column:1/-1;
+    position:relative;z-index:1;
+    margin-bottom:-6px;            /* 与下面三栏贴紧，不留一条空缝 */
+    min-width:0;
+  }
+  .stage>.col-banner .sceneart{margin-bottom:0;border-radius:8px}
+  .sceneart--banner{height:132px}
+  /* 气血/灵力/灵石/寿元 叠在横幅下沿：半透明纸底 + 压深字色，
+     图再花也读得清；这是 44px 从哪儿省下来的答案。 */
+  .stage>.col-banner .vitals{
+    position:absolute;left:10px;right:10px;bottom:0;
+    padding:4px 12px 5px;border-radius:6px 6px 0 0;
+    background:rgba(250,246,238,.88);backdrop-filter:blur(2px);
+    border-bottom:2px solid var(--jade);
+  }
+  @media(max-width:880px){
+    .sceneart--banner{height:118px}
+    .stage>.col-banner{margin-bottom:0}
+  }
+
+  /* --- Tab 条与内容区 --- */
+  .tabbar{display:flex;gap:2px;margin:-2px 0 10px;border-bottom:1px solid var(--edge);
+    position:sticky;top:58px;z-index:2;background:var(--panel)}
+  .tabbtn{
+    flex:1 1 0;min-width:0;padding:6px 4px 7px;border:0;border-bottom:2px solid transparent;
+    background:none;color:var(--muted);font-size:12.5px;letter-spacing:3px;cursor:pointer;
+    font-family:inherit;transition:color .12s,border-color .12s;
+  }
+  .tabbtn:hover{color:var(--jade-deep)}
+  .tabbtn.on{color:var(--strong);font-weight:700;border-bottom-color:var(--jade-deep)}
+  .tabbtn:focus-visible{outline:2px solid var(--jade-deep);outline-offset:-2px}
+  .tabbody{min-height:0}
+  .tabhead{display:flex;align-items:baseline;font-size:12.5px;color:var(--muted);
+    letter-spacing:2px;margin-bottom:6px}
+  .tabhead .chs,.tabfoot .chs{margin-left:auto;font-size:12px;color:var(--jade-deep);
+    cursor:pointer;letter-spacing:0}
+  .tabhead .chs:hover,.tabfoot .chs:hover{text-decoration:underline}
+  .tabfoot{display:flex;align-items:baseline;margin-top:7px;font-size:12px}
+
+  /* --- 纪事分类 chips --- */
+  .cattabs{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+  .cattab{
+    padding:2px 9px;border:1px solid var(--edge);border-radius:11px;background:#fff;
+    color:var(--muted);font-size:11.5px;letter-spacing:1px;cursor:pointer;font-family:inherit;
+    transition:all .12s;
+  }
+  .cattab:hover{border-color:var(--jade);color:#326B60}
+  .cattab.on{background:var(--jade-deep);border-color:var(--jade-deep);color:#fff;font-weight:700}
+  .cattab:focus-visible{outline:2px solid var(--jade-deep);outline-offset:1px}
+
+  /* --- 底部薄条：最近三条纪事，任何 Tab 都看得见 --- */
+  .chronstrip{
+    display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:7px;
+    border-top:1px dotted #E3DCCB;cursor:pointer;font-size:11.5px;color:var(--muted);
+    overflow:hidden;
+  }
+  .chronstrip:hover .csa{text-decoration:underline}
+  .chronstrip .csk{flex:0 0 auto;letter-spacing:2px;color:var(--jade-deep)}
+  .chronstrip .csi{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .chronstrip .csi.good{color:var(--merit)}
+  .chronstrip .csi.danger{color:var(--cinnabar)}
+  .chronstrip .csa{flex:0 0 auto;color:var(--jade-deep)}
+
+  /* --- 主行动两列紧凑网格（五项 = 两行 + 末项通栏） --- */
+  .opts--grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .opts--grid .opt{margin:0;padding:7px 9px;min-height:0}
+  .opts--grid .opt .key{width:22px;height:22px;line-height:22px;font-size:11.5px}
+  .opts--grid .opt .txt{font-size:13.5px;line-height:1.45}
+  .opts--grid .opt .note{font-size:11px;margin-left:6px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;max-width:48%}
+  .opt--wide{grid-column:1/-1}
+  /* 提示句并到自由输入行右侧：同一行 22px 又省下来了 */
+  .freebar{align-items:center}
+  .freebar .freehint{flex:0 1 auto;min-width:0;font-size:11px;color:var(--muted);
+    line-height:1.4;letter-spacing:.2px}
+  @media(max-width:1199px){
+    .freebar .freehint{display:none}
+  }
+  @media(max-width:560px){
+    .opts--grid{grid-template-columns:1fr}
+    .opts--grid .opt .note{max-width:56%}
+    .tabbtn{letter-spacing:1px;font-size:12px}
+  }
+
+  /* --- 日志组件：不再用「视口高度 - 300px」这种魔法数 ---
+     旧口径在 900 高的屏上给 600px，在 700 高的屏上给 400px，
+     同一份内容在不同机器上截断位置都不一样。
+     现在改成「按条数取，容器内滚」：纪事页 8 条、年谱 60 条，高度交给条数决定。 */
+  .logbox{max-height:none;overflow:visible}
+  .logbox--scroll{max-height:min(58vh,440px);overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding-right:2px}
+  .logbox--scroll::-webkit-scrollbar{width:6px}
+  .logbox--scroll::-webkit-scrollbar-thumb{background:rgba(90,80,60,.22);border-radius:3px}
+  .logbox .ev .x{display:block;margin-top:1px}
+  .logbox .t{font-size:11px}
+
+  /* --- 战斗内弹窗改右栏侧滑（≥880 才生效，见 openModal 的 sidePanelFight） ---
+     宽 368 与行动栏同宽，只压住行动区，敌我状态全程可见。 */
+  .modal--side{justify-content:flex-end;align-items:stretch;
+    background:linear-gradient(to right,rgba(31,27,22,.10),rgba(31,27,22,.34))}
+  .modal--side .box{
+    width:368px;max-width:44vw;margin:70px 10px 12px 0;
+    height:calc(100vh - 82px);max-height:none;overflow-y:auto;
+    border-radius:8px;box-shadow:-6px 0 24px rgba(31,27,22,.16);
+    animation:sideIn .16s ease both;
+  }
+  @supports (height:100dvh){
+    .modal--side .box{height:calc(100dvh - 82px)}
+  }
+  @keyframes sideIn{from{transform:translateX(18px);opacity:.6}to{transform:none;opacity:1}}
+  .modal--side .sidegrip{width:34px;height:3px;border-radius:2px;background:var(--edge);
+    margin:0 auto 8px}
+
+  /* ============ v10.8 P2：批量段控与应用外壳固定 ============
+     段控（坊市「买 5」/ 采集「3 旬」/ 炼制「做满」）与检索排序同一行同一套小签，
+     玩家不必为三种批量记三种长相。 */
+  .qtychips{margin:6px 0 8px}
+  .qtychips .shop-chip{min-width:44px;text-align:center}
+
+  /* 外壳固定：≥1200 才生效。用 max-height 而不是 height——
+     中栏内容短于一屏时自然回落到文档流，不会留一片空白；
+     长于一屏时中栏自己内滚，左右两栏与页头纹丝不动，
+     这就是「中间是一页，左右上下滑动时中间固定」。
+     前置条件：P0 已做重绘保滚动位置，否则每次重绘都把内滚归零，比不固定更难用。 */
+  @media(min-width:1200px){
+    .stage>.col-main{
+      position:sticky;top:58px;
+      max-height:calc(100vh - 84px);
+      overflow-y:auto;overflow-x:hidden;
+      overscroll-behavior:contain;scrollbar-width:thin;
+    }
+    @supports(height:100dvh){
+      .stage>.col-main{max-height:calc(100dvh - 84px)}
+    }
+    .stage>.col-main::-webkit-scrollbar{width:6px}
+    .stage>.col-main::-webkit-scrollbar-thumb{background:rgba(90,80,60,.22);border-radius:3px}
+    /* 中栏自己滚时，Tab 条在中栏顶部吸住（栏内滚动容器里的 top 是 0，不是视口的 58） */
+    .stage>.col-main .tabbar{top:0}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>问道长生</h1>
+  <span class="author">v10.2 · 作者：雾见川</span>
+  <span class="clock" id="clock">天玄历 387 年 · 春</span>
+  <button class="sysbtn-top" data-act="act:openSys">系统</button>
+</div>
+
+<div id="stage" class="stage"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="achstack" role="status" aria-live="polite"></div>
+<div id="modals"></div>
+
+<script src="../data/wxcs3-data.js"></script>
+<script src="wxcs3-art.js"></script>
+<script src="wxcs3-icons.js"></script>
+<script src="../engine/wxcs3-rules.js"></script>
+<script src="../engine/wxcs3-game.js"></script>
+<!-- v9.0 扩展：加载顺序由 tools/legacy-manifest.json 校验 -->
+<script src="../engine/wxcs3-ext-10-fate.js"></script>
+<script src="../engine/wxcs3-ext-20-trib.js"></script>
+<script src="../engine/wxcs3-ext-30-build.js"></script>
+<script src="../engine/wxcs3-ext-40-benming.js"></script>
+<script src="../engine/wxcs3-ext-50-beast.js"></script>
+<script src="../engine/wxcs3-ext-60-gongfa.js"></script>
+<script src="../engine/wxcs3-ext-70-root.js"></script>
+<script src="../engine/wxcs3-ext-80-gate.js"></script>
+<script src="../engine/wxcs3-ext-90-revive.js"></script>
+<script src="../engine/wxcs3-ext-91-disciple.js"></script>
+<script src="../engine/wxcs3-ext-92-school.js"></script>
+<script src="../engine/wxcs3-ext-93-timed.js"></script>
+<script src="../engine/wxcs3-ext-94-ruin.js"></script>
+<script src="../engine/wxcs3-ext-95-fruit.js"></script>
+</body>
+</html>

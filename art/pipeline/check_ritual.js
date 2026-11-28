@@ -10,6 +10,9 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { manifest: legacyManifest } = require('../../tools/legacy-loader');
+const dataFile = legacyManifest.core.find(function (item) { return item.role === 'data'; }).file;
+const artFile = legacyManifest.core.find(function (item) { return item.role === 'art'; }).file;
 const structureOnly = process.argv.includes('--structure-only');
 const errors = [];
 
@@ -31,7 +34,7 @@ if (!Array.isArray(items)) {
 }
 
 /* ---- 真实数据键（唯一权威） ---- */
-const dataSrc = fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8');
+const dataSrc = fs.readFileSync(path.join(ROOT, dataFile), 'utf8');
 global.window = global;
 eval(dataSrc);
 const D = global.WXCS3_DATA;
@@ -73,7 +76,7 @@ byKey.forEach(function (_item, key) {
 if (new Set(items.map(function (i) { return i && i.prompt; })).size !== 19) fail('19 张 prompt 必须逐张独立');
 
 /* ---- wxcs3-art.js KEYS ---- */
-const artSrc = fs.readFileSync(path.join(ROOT, 'wxcs3-art.js'), 'utf8');
+const artSrc = fs.readFileSync(path.join(ROOT, artFile), 'utf8');
 const artBlock = artSrc.match(/var KEYS = \[([\s\S]*?)\n  \];/);
 const artKeys = artBlock ? Array.from(artBlock[1].matchAll(/'([^']+)'/g), function (m) { return m[1]; })
   .filter(function (k) { return /^(break_|pillar_|trib_)/.test(k); }) : [];

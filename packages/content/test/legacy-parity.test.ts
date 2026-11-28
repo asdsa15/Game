@@ -15,7 +15,11 @@ import { CONTENT, CONTENT_MANIFEST } from '../src/index.ts';
  * 等 P6 旧版下线，这个测试改成对签入的 fixture 快照比对。
  */
 function loadLegacy(): Record<string, unknown> {
-  const path = fileURLToPath(new URL('../../../wxcs3-data.js', import.meta.url));
+  const manifest = JSON.parse(
+    fs.readFileSync(new URL('../../../tools/legacy-manifest.json', import.meta.url), 'utf8'),
+  ) as { core: Array<{ file: string; role: string }> };
+  const dataFile = manifest.core.find((item) => item.role === 'data')!.file;
+  const path = fileURLToPath(new URL('../../../' + dataFile, import.meta.url));
   const code = fs.readFileSync(path, 'utf8');
   const sandbox: Record<string, unknown> = {
     window: {},
@@ -32,7 +36,7 @@ function loadLegacy(): Record<string, unknown> {
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(code, sandbox, { filename: 'wxcs3-data.js', timeout: 20_000 });
+  vm.runInContext(code, sandbox, { filename: dataFile, timeout: 20_000 });
   const data = (sandbox.window as { WXCS3_DATA?: Record<string, unknown> }).WXCS3_DATA;
   assert.ok(data, 'wxcs3-data.js 没有导出 WXCS3_DATA');
   return data;

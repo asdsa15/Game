@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { loadLegacy } = require('./legacy-loader');
+const { loadLegacy, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   const cls = {};
@@ -171,7 +171,8 @@ ok(documentStub.body.classList.contains('modal-open'), '开弹窗挂上 modal-op
 G.dispatch('modal:close');
 ok(!documentStub.body.classList.contains('modal-open'), '关弹窗解除 modal-open');
 
-const src = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const src = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
 const clears = src.split("box.innerHTML = '';").length - 1;
 ok(clears === 1, '「清弹窗」只剩一处实现（实有 ' + clears + ' 处）', clears);
 ok(/if \(box && box\.innerHTML\.includes\('机缘 · '\)\) clearModalBody\(\)/.test(src),

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { legacyFiles } = require('./legacy-loader');
+const { legacyFiles, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -366,12 +366,13 @@ ok(hitGapUp / hitPlain > 1.4, '位格压制抵消 1 档的效果量级（×' + (
 
 /* —— gongfaFate：梅花易必须真的提高奇遇概率 —— */
 /* 奇遇掷骰没有对外探针，退回源码口径：判定式里必须出现 gongfaFateAdd */
-const gsrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'wxcs3-game.js'), 'utf8');
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const gsrc = require('fs').readFileSync(require('path').join(__dirname, '..', engineFile), 'utf8');
 ok(/encRate = 18[\s\S]{0,160}gongfaFateAdd\(\)/.test(gsrc), '梅花易机缘已进入奇遇掷骰（源码口径）');
 ok(/st\('fate'\) \+ gongfaFateAdd\(\)/.test(gsrc), '梅花易机缘已进入交涉判定（源码口径）');
 
 /* —— gongfaXianghuo：香火成神法必须真的提高月香火 —— */
-const gsrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'wxcs3-game.js'), 'utf8');
+const gsrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', engineFile), 'utf8');
 ok(/_XH2\.gongfaXianghuo\(\)/.test(gsrc2) && /if \(_xhv > 0\) v \*=/.test(gsrc2),
    '香火成神法已进入 monthXianghuo（源码口径）');
 

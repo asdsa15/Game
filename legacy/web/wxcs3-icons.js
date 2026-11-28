@@ -6,7 +6,7 @@
 
    用法：
      WXCS3_ICONS.icon('GONGFA_EXT', 'gongfa_xxx')  → 'el_fire'
-     WXCS3_ICONS.src('el_fire')                    → 'art/icons/el_fire.jpg'
+     WXCS3_ICONS.src('el_fire')                    → '../../art/icons/el_fire.jpg'
      WXCS3_ICONS.has('el_fire')                     → true
    缺图或缺映射：返回 null，调用方静默跳过（与场景插画同一套兜底）。 */
 (function (window) {
@@ -24,7 +24,7 @@
   function src(key) {
     if (!key) return null;
     if (window.ART_ICONS && window.ART_ICONS[key]) return window.ART_ICONS[key];
-    return 'art/icons/' + key + '.jpg';
+    return '../../art/icons/' + key + '.jpg';
   }
 
   function has(key) {

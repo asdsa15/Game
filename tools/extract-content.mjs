@@ -23,7 +23,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(ROOT, 'wxcs3-data.js');
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'legacy-manifest.json'), 'utf8'));
+const dataFile = manifest.core.find((item) => item.role === 'data').file;
+const SRC = path.join(ROOT, dataFile);
 const OUT = path.join(ROOT, 'packages', 'content');
 const TABLES_DIR = path.join(OUT, 'tables');
 const CHECK = process.argv.includes('--check');
@@ -179,7 +181,7 @@ function loadLegacyData() {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   const started = Date.now();
-  vm.runInContext(code, sandbox, { filename: 'wxcs3-data.js', timeout: 20_000 });
+  vm.runInContext(code, sandbox, { filename: SRC, timeout: 20_000 });
   const data = sandbox.window.WXCS3_DATA;
   if (!data || typeof data !== 'object') throw new Error('wxcs3-data.js 没有导出 WXCS3_DATA');
   // 内容包只承诺纯 JSON；函数与 undefined 不进入快照，否则 Zod 4 会把它们误判为必填。

@@ -2,15 +2,19 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
+const { manifest } = require('./legacy-loader');
 const vm = require('vm');
 
 const w = {};
-const dcode = fs.readFileSync(path.join(ROOT, 'wxcs3-data.js'), 'utf8');
+const dataFile = manifest.core.find(function (item) { return item.role === 'data'; }).file;
+const engineFile = manifest.core.find(function (item) { return item.role === 'engine'; }).file;
+const rulesFile = manifest.core.find(function (item) { return item.role === 'rules'; }).file;
+const dcode = fs.readFileSync(path.join(ROOT, dataFile), 'utf8');
 vm.runInNewContext(dcode, { window: w, G: w, Math, Object, Array, JSON, String, Number });
 const D = w.WXCS3_DATA;
 
-const gcode = fs.readFileSync(path.join(ROOT, 'wxcs3-game.js'), 'utf8');
-const rcode = fs.readFileSync(path.join(ROOT, 'wxcs3-rules.js'), 'utf8');
+const gcode = fs.readFileSync(path.join(ROOT, engineFile), 'utf8');
+const rcode = fs.readFileSync(path.join(ROOT, rulesFile), 'utf8');
 
 // 从源码里抽出纯函数（保持与运行时代码一致，不重写）
 function grab(name) {

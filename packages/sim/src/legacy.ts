@@ -18,6 +18,7 @@ interface LegacyManifest {
 const legacyManifest = JSON.parse(
   fs.readFileSync(path.join(ROOT, 'tools', 'legacy-manifest.json'), 'utf8'),
 ) as LegacyManifest;
+const engineFile = legacyManifest.core.find((item) => item.role === 'engine')!.file;
 
 function manifestFiles(profile: string): string[] {
   const tokens = legacyManifest.profiles[profile];
@@ -268,7 +269,7 @@ export function createLegacySession(
   const files = manifestFiles(options.isolateWorld === false ? 'world' : 'sim');
   let rngState = 0;
   for (const file of files) {
-    if (file === 'wxcs3-game.js') {
+    if (file === engineFile) {
       const rules = (sandbox.window as unknown as { WXCS3_RULES: Record<string, unknown> })
         .WXCS3_RULES;
       const original = rules.mulberry32 as (seed: number) => () => number;

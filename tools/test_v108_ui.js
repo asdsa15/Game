@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const { loadLegacy } = require('./legacy-loader');
+const { loadLegacy, manifest } = require('./legacy-loader');
 
 function makeEl(id) {
   return {
@@ -144,7 +144,7 @@ ok(typeof G.ACT.openFightAll === 'function', 'ACT.openFightAll 存在');
 ok(typeof G.ACT.openFightExt === 'function', 'ACT.openFightExt 存在');
 
 /* CSS 侧：三栏栅格与吸顶必须真的写在样式表里（否则 JS 结构再对也白搭） */
-const css = fs.readFileSync(path.join(ROOT, '问道长生v6.html'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, manifest.html), 'utf8');
 ok(/\.stage\.stage-fight\{[^}]*320px minmax\(0,1fr\) 368px/.test(css), 'CSS：三栏 320 / 1fr / 368');
 ok(/\.stage\.stage-fight\{[^}]*max-width:1480px/.test(css), 'CSS：宽度从 1020 放到 1480');
 ok(/\.stage\.stage-fight>\.col-acts\{position:sticky;top:70px/.test(css), 'CSS：行动栏吸顶常驻');

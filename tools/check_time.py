@@ -20,12 +20,15 @@ v8.0 之前，155 个 ACT 动作里只有 30 个会推进时间，其余 125 个
     python tools/check_time.py
 """
 import io
+import json
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GAME = os.path.join(ROOT, 'wxcs3-game.js')
+MANIFEST = json.loads(open(os.path.join(ROOT, 'tools', 'legacy-manifest.json'), encoding='utf-8').read())
+ENGINE = next(item['file'] for item in MANIFEST['core'] if item['role'] == 'engine')
+GAME = os.path.join(ROOT, ENGINE)
 DOC = os.path.join(ROOT, 'docs', '03_玩法设计', '行动预算_分档表.md')
 
 
