@@ -1,4 +1,4 @@
-// 把 apps/web/dist 的 Vue standalone 产物完整复制到 desktop/app。
+// 把 apps/web/dist-portable 的 Vue portable 产物完整复制到 desktop/app。
 // Electron 仍通过 file:// 加载 index.html；复制后开发态与 asar 包共用同一路径。
 
 const fs = require('node:fs');
@@ -13,7 +13,7 @@ const {
 
 const ROOT = path.dirname(__dirname); // desktop/
 const PROJECT = path.join(ROOT, '..');
-const SRC = path.join(PROJECT, 'apps', 'web', 'dist');
+const SRC = path.join(PROJECT, 'apps', 'web', 'dist-portable');
 const DST = path.join(ROOT, 'app');
 const OLD_SAVE_VER = /(?:^|[^A-Za-z0-9_$])SAVE_VER(?:$|[^A-Za-z0-9_$])/;
 
@@ -44,10 +44,10 @@ function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
   const entry = path.join(source, 'index.html');
   const buildInfo = path.join(source, 'build-info.json');
   if (!fs.existsSync(entry) || !fs.statSync(entry).isFile()) {
-    fail('缺少 apps/web/dist/index.html，请先在项目根执行：npm run build:web');
+    fail('缺少 apps/web/dist-portable/index.html，请先在项目根执行：npm run build:portable');
   }
   if (!fs.existsSync(buildInfo)) {
-    fail('缺少 apps/web/dist/build-info.json，请重新构建 Vue standalone 产物');
+    fail('缺少 apps/web/dist-portable/build-info.json，请重新构建 Vue portable 产物');
   }
 
   const pkg = readJson(path.join(desktopRoot, 'package.json'));
@@ -58,7 +58,13 @@ function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
   const problems = [];
 
   if (info.format !== 'wendao-build') problems.push('build-info.format 必须为 wendao-build');
-  if (info.standalone !== true) problems.push('build-info.standalone 必须为 true');
+  const mode = info.mode ?? (info.standalone ? 'portable' : 'directory');
+  if (!['directory', 'portable'].includes(mode)) {
+    problems.push('build-info.mode 必须为 directory/portable');
+  }
+  if (info.standalone !== (mode === 'portable')) {
+    problems.push('build-info.standalone 与 mode 不一致');
+  }
   if (info.appVersion !== pkg.version) {
     problems.push('build-info.appVersion ' + info.appVersion + ' ≠ desktop/package.json ' + pkg.version);
   }
@@ -89,7 +95,7 @@ function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
   }
 
   console.log('构建校验通过：' + info.appVersion + ' ｜ 内容 ' + info.contentVersion +
-    ' ｜ standalone ｜ ' + info.buildId);
+    ' ｜ ' + mode + ' ｜ ' + info.buildId);
   return fingerprint;
 }
 
@@ -146,7 +152,7 @@ function syncApp(options = {}) {
     cpSync(source, staging, { recursive: true, force: true });
     applyDesktopCsp(path.join(staging, 'index.html'));
     if (fingerprintDistribution(staging, { desktop: true }) !== expectedFingerprint) {
-      fail('desktop/app 同步后的完整内容指纹与 apps/web/dist 不一致');
+      fail('desktop/app 同步后的完整内容指纹与 apps/web/dist-portable 不一致');
     }
     replaceTree(staging, destination, options.renameSync);
   } finally {
@@ -161,7 +167,7 @@ function syncApp(options = {}) {
 function main() {
   try {
     const result = syncApp();
-    console.log('已完整同步 apps/web/dist → desktop/app（' + result.files + ' 个文件，' +
+    console.log('已完整同步 apps/web/dist-portable → desktop/app（' + result.files + ' 个文件，' +
       (result.bytes / 1024).toFixed(1) + ' KB）');
   } catch (error) {
     console.error('✗ ' + String((error && error.message) || error));

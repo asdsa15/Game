@@ -17,6 +17,8 @@
     radial-gradient(rgba(58, 52, 43, 0.035) 0.6px, transparent 0.8px),
     radial-gradient(rgba(255, 255, 255, 0.32) 0.5px, transparent 0.8px);
   --paper-grain-size: 5px 5px, 7px 7px;
+  --paper-texture: url('../../../art/batch9/paper/pat_paper_raw.webp');
+  --panel-texture: url('../../../art/batch9/paper/pat_paper_ink.webp');
   --ink-wash:
     radial-gradient(ellipse at 12% 0%, rgba(94, 150, 137, 0.08), transparent 42%),
     radial-gradient(ellipse at 92% 8%, rgba(176, 138, 75, 0.09), transparent 38%),
@@ -63,6 +65,8 @@
     radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.18), transparent 55%);
   --gold-bright: #e5c67e;
   --gold-dim: rgba(216, 180, 106, 0.38);
+  --paper-texture: none;
+  --panel-texture: none;
   --spirit: #8dc5e3;
   --poison: #a2bf78;
   --thunder: #e2c266;
@@ -100,6 +104,8 @@
       radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.18), transparent 55%);
     --gold-bright: #e5c67e;
     --gold-dim: rgba(216, 180, 106, 0.38);
+    --paper-texture: none;
+    --panel-texture: none;
     --spirit: #8dc5e3;
     --poison: #a2bf78;
     --thunder: #e2c266;
@@ -132,8 +138,11 @@ html {
 body {
   margin: 0;
   background-color: var(--paper);
-  background-image: var(--ink-wash), var(--paper-grain);
-  background-size: auto, var(--paper-grain-size);
+  background-image: var(--ink-wash), var(--paper-texture), var(--paper-grain);
+  background-size:
+    auto,
+    512px 512px,
+    var(--paper-grain-size);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;
@@ -260,8 +269,10 @@ code {
 .panel {
   position: relative;
   background-color: var(--panel-surface);
-  background-image: var(--paper-grain);
-  background-size: var(--paper-grain-size);
+  background-image: var(--panel-texture), var(--paper-grain);
+  background-size:
+    512px 512px,
+    var(--paper-grain-size);
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-soft);
   box-shadow: var(--shadow-ink);
@@ -516,8 +527,10 @@ td.num {
 /* P1 元件收口：stage 前缀仅提升选择器优先级，覆盖视图 scoped 视觉样式，不改布局。 */
 .shell .stage .panel {
   background-color: var(--panel-surface);
-  background-image: var(--paper-grain);
-  background-size: var(--paper-grain-size);
+  background-image: var(--panel-texture), var(--paper-grain);
+  background-size:
+    512px 512px,
+    var(--paper-grain-size);
   border-color: var(--edge-faint);
   border-radius: var(--radius-soft);
   box-shadow: var(--shadow-ink);

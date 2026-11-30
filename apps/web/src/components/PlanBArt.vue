@@ -6,10 +6,11 @@ const props = withDefaults(
   defineProps<{
     artKey: string | null;
     label: string;
-    shape?: 'square' | 'portrait';
+    shape?: 'square' | 'portrait' | 'banner';
+    size?: 'sm' | 'md';
     eager?: boolean;
   }>(),
-  { artKey: null, shape: 'square', eager: false },
+  { artKey: null, shape: 'square', size: 'md', eager: false },
 );
 const src = ref<string | null>(null);
 const fallback = computed(() => props.label.split('·').at(-1)?.trim().slice(0, 1) || '图');
@@ -28,7 +29,11 @@ watch(
 </script>
 
 <template>
-  <span class="plan-b-art" :class="[`is-${shape}`, { 'is-empty': !src }]" aria-hidden="true">
+  <span
+    class="plan-b-art"
+    :class="[`is-${shape}`, `art-${size}`, { 'is-empty': !src }]"
+    aria-hidden="true"
+  >
     <img
       v-if="src"
       :src="src"
@@ -60,6 +65,15 @@ watch(
 .plan-b-art.is-portrait {
   width: 72px;
   height: 108px;
+}
+.plan-b-art.art-sm {
+  width: 34px;
+  height: 34px;
+}
+.plan-b-art.is-banner {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
 }
 .plan-b-art img {
   width: 100%;

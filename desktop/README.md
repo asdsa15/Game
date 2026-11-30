@@ -1,11 +1,11 @@
 # 问道长生 · Electron 桌面版
 
-基于最新 Vue standalone 产物的离线桌面壳，应用版本 **0.2.0**。
+基于最新 Vue portable 产物的离线桌面壳，应用版本 **0.2.0**。
 
 ## 架构
 
-- 页面源产物是 `apps/web/dist/`：`index.html` 内联 JS、CSS 与图片，另有 `build-info.json`、PWA 文件和 `icons/`。
-- `scripts/sync-app.js` 校验构建格式、`standalone`、版本与旧运行时标记，再**完整递归复制**到 `desktop/app/`，并给入口补桌面 CSP；同步后再次比较完整内容指纹，不按文件修改时间判断新鲜度。
+- 页面源产物是 `apps/web/dist-portable/`：`index.html` 内联 JS、CSS 与图片，另有 `build-info.json`、PWA 文件和 `icons/`。
+- `scripts/sync-app.js` 校验构建格式、`mode=portable`、`standalone=true`、版本与旧运行时标记，再**完整递归复制**到 `desktop/app/`，并给入口补桌面 CSP；同步后再次比较完整内容指纹，不按文件修改时间判断新鲜度。
 - Electron 通过 `loadFile` 打开本地 `index.html`，使用 hash 路由，**不启动 HTTP 服务**。页面 API 在 `file://` 下主动进入离线模式，使用构建内内容。
 - `desktop/app/` 是生成目录；`npm run sync`、`start`、`pack` 都会以校验后的新产物覆盖它。
 
@@ -49,7 +49,7 @@ npm run check:dist
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 ```
 
-`sync` 要求 `build-info.json` 的 `format=wendao-build`、`standalone=true`，且 `appVersion` 与 `desktop/package.json` 一致；根项目、Web、API 与桌面端版本也必须一致。产物含 `WXCS3` 或旧 `SAVE_VER` 标记时会拒绝同步，避免把 legacy 运行时打进桌面包。`check:dist` 会拒绝三端 buildId 或任一载荷文件不一致。
+`sync` 要求 `build-info.json` 的 `format=wendao-build`、`mode=portable`、`standalone=true`，且 `appVersion` 与 `desktop/package.json` 一致；根项目、Web、API 与桌面端版本也必须一致。产物含 `WXCS3` 或旧 `SAVE_VER` 标记时会拒绝同步，避免把 legacy 运行时打进桌面包。`check:dist` 会拒绝三端 buildId 或任一载荷文件不一致。
 
 ## 产物路径
 

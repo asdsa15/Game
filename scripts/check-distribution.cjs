@@ -102,9 +102,20 @@ function validateBuildInfo(info, label) {
   if (!info || typeof info !== 'object' || Array.isArray(info)) {
     throw new Error(`${label} 的 build-info 必须是对象`);
   }
-  if (info.format !== 'wendao-build' || info.standalone !== true) {
-    throw new Error(`${label} 不是 wendao-build standalone 产物`);
+  if (info.format !== 'wendao-build') {
+    throw new Error(`${label} 不是 wendao-build 产物`);
   }
+  if (typeof info.standalone !== 'boolean') {
+    throw new Error(`${label} 的 standalone 必须是布尔值`);
+  }
+  const mode = info.mode ?? (info.standalone ? 'portable' : 'directory');
+  if (!['directory', 'portable'].includes(mode)) {
+    throw new Error(`${label} 的 mode 必须是 directory/portable`);
+  }
+  if (info.standalone !== (mode === 'portable')) {
+    throw new Error(`${label} 的 standalone 与 mode=${mode} 不一致`);
+  }
+  info.mode = mode;
   for (const key of ['appVersion', 'contentVersion', 'buildId', 'builtAt']) {
     if (typeof info[key] !== 'string' || !info[key].trim()) {
       throw new Error(`${label} 缺少有效字段 ${key}`);
@@ -251,14 +262,17 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   ) {
     throw new Error(`${CONTENT_PACKAGE} 的 version 不是有效语义版本`);
   }
-  const artifacts = [
+  const standardTargets = [
     ['web', path.join('apps', 'web', 'dist'), []],
     ['mobile', path.join('mobile', 'dist'), []],
-    ['desktop', path.join('desktop', 'app'), [], true],
     ['apk', path.join('mobile', 'apk', 'wendao'), ['manifest.json', 'splash.png']],
-  ].map(([name, relative, exclude, desktop]) => {
+  ];
+  const artifacts = standardTargets.map(([name, relative, exclude]) => {
     const root = path.join(projectRoot, relative);
     const info = readBuildInfo(root);
+    if (info.mode !== 'directory') {
+      throw new Error(`${name} 必须是 directory 模式产物`);
+    }
     if (info.appVersion !== version) {
       throw new Error(`${name} 产物版本 ${info.appVersion} ≠ 用户端版本 ${version}`);
     }
@@ -271,7 +285,7 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
       name,
       root,
       info,
-      fingerprint: fingerprintDistribution(root, { exclude, desktop }),
+      fingerprint: fingerprintDistribution(root, { exclude }),
     };
   });
   const identity = artifacts[0].info;
@@ -286,9 +300,38 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
       );
     }
     if (artifact.fingerprint !== artifacts[0].fingerprint) {
-      throw new Error(`${artifact.name} 完整内容指纹与 web 不一致（仅允许固定桌面 CSP）`);
+      throw new Error(`${artifact.name} 完整内容指纹与 web 不一致`);
     }
   }
+
+  const portableRoot = path.join(projectRoot, 'apps', 'web', 'dist-portable');
+  const portableInfo = readBuildInfo(portableRoot);
+  if (portableInfo.mode !== 'portable') {
+    throw new Error('portable 产物必须为 portable 模式');
+  }
+  if (portableInfo.appVersion !== version || portableInfo.contentVersion !== contentVersion) {
+    throw new Error('portable 产物版本与发布版本不一致');
+  }
+  const portableFingerprint = fingerprintDistribution(portableRoot);
+  const desktopRoot = path.join(projectRoot, 'desktop', 'app');
+  const desktopInfo = readBuildInfo(desktopRoot);
+  if (desktopInfo.mode !== 'portable') {
+    throw new Error('desktop 必须是 portable 模式产物');
+  }
+  if (desktopInfo.appVersion !== version || desktopInfo.contentVersion !== contentVersion) {
+    throw new Error('desktop 产物版本与发布版本不一致');
+  }
+  if (desktopInfo.buildId !== portableInfo.buildId) {
+    throw new Error(`desktop buildId ${desktopInfo.buildId} ≠ portable ${portableInfo.buildId}`);
+  }
+  const desktopFingerprint = fingerprintDistribution(desktopRoot, { desktop: true });
+  if (desktopFingerprint !== portableFingerprint) {
+    throw new Error('desktop 完整内容指纹与 portable 不一致（仅允许固定桌面 CSP）');
+  }
+  artifacts.push(
+    { name: 'portable', root: portableRoot, info: portableInfo, fingerprint: portableFingerprint },
+    { name: 'desktop', root: desktopRoot, info: desktopInfo, fingerprint: desktopFingerprint },
+  );
 
   const archive = path.join(projectRoot, path.relative(PROJECT_ROOT, DESKTOP_ASAR));
   const { entries, shell } = readAsarApp(archive);
@@ -310,12 +353,12 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   if (asarInfo.appVersion !== version || asarInfo.contentVersion !== contentVersion) {
     throw new Error('desktop-asar appVersion/contentVersion 与发布版本不一致');
   }
-  if (asarInfo.buildId !== identity.buildId) {
-    throw new Error(`desktop-asar buildId ${asarInfo.buildId} ≠ web ${identity.buildId}`);
+  if (asarInfo.buildId !== portableInfo.buildId) {
+    throw new Error(`desktop-asar buildId ${asarInfo.buildId} ≠ portable ${portableInfo.buildId}`);
   }
   const asarFingerprint = fingerprintEntries(entries, { desktop: true });
-  if (asarFingerprint !== artifacts[0].fingerprint) {
-    throw new Error('desktop-asar 完整 app 载荷指纹与 web 不一致');
+  if (asarFingerprint !== portableFingerprint) {
+    throw new Error('desktop-asar 完整 app 载荷指纹与 portable 不一致');
   }
   artifacts.push({
     name: 'desktop-asar',

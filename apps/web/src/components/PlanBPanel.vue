@@ -3,6 +3,9 @@ import { computed, ref } from 'vue';
 import { runtimeContent } from '@wendao/content';
 import { useGame } from '../stores/game';
 import PlanBArt from './PlanBArt.vue';
+import BrushStroke from './BrushStroke.vue';
+import SeasonWeather from './SeasonWeather.vue';
+import SvgOrnament from './SvgOrnament.vue';
 import {
   buildPlanBPages,
   planBStatus,
@@ -14,8 +17,10 @@ type PanelTab = keyof PlanBPages;
 const tabs: Array<{ id: PanelTab; label: string }> = [
   { id: 'titles', label: '道号' },
   { id: 'daotrace', label: '道痕' },
+  { id: 'totems', label: '图腾' },
   { id: 'codex', label: '共鸣' },
   { id: 'spirits', label: '灵虫' },
+  { id: 'spiritCombos', label: '连招' },
   { id: 'cave', label: '福地' },
 ];
 const game = useGame();
@@ -36,14 +41,15 @@ function fmt(value: number): string {
 
 <template>
   <section class="plan-b" aria-label="仙途面板">
+    <SvgOrnament :name="tab === 'cave' ? 'corner_water' : 'corner_hui'" class="pb-corner" />
     <header class="pb-heading">
       <div>
         <h3>仙途</h3>
         <p v-if="status">
-          {{ status.season }}季 · {{ status.seasonText }} · 材料价
+          <SeasonWeather :season="status.season" /> · {{ status.seasonText }} · 材料价
           {{ fmt(status.materialPrice * 100) }}%
         </p>
-        <p v-else class="pb-note">道号、道痕、共鸣、灵虫与福地。</p>
+        <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、连招与福地。</p>
       </div>
       <div v-if="status" class="pb-alignment">
         <b>{{ status.alignment }}</b>
@@ -70,10 +76,25 @@ function fmt(value: number): string {
     <p v-if="game.phase !== 'play'" class="pb-message note">当前阶段不可操作仙途。</p>
 
     <div class="pb-page">
+      <PlanBArt
+        v-if="active.artKey"
+        :art-key="active.artKey"
+        :label="active.title"
+        shape="banner"
+        eager
+      />
+      <div v-if="active.artItems?.length" class="pb-art-gallery">
+        <figure v-for="item in active.artItems" :key="item.artKey">
+          <PlanBArt :art-key="item.artKey" :label="item.label" :shape="item.shape" eager />
+          <figcaption>{{ item.label }}</figcaption>
+        </figure>
+      </div>
       <header class="pb-section-head">
         <div>
           <h4>{{ active.title }}</h4>
           <p class="pb-note">{{ active.note }}</p>
+          <BrushStroke tone="ink" class="pb-brush" />
+          <SvgOrnament name="divider_dots" class="pb-divider" />
         </div>
       </header>
 
@@ -141,9 +162,61 @@ function fmt(value: number): string {
 
 <style scoped>
 .plan-b {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.pb-corner {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pb-brush {
+  width: min(220px, 70%);
+  margin-top: 6px;
+  opacity: 0.68;
+}
+.pb-divider {
+  width: 92px;
+  height: 12px;
+  margin-top: 2px;
+  color: var(--gold);
+  opacity: 0.7;
+}
+.pb-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.pb-art-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.pb-art-gallery figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.pb-art-gallery figcaption {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.pb-art-gallery :deep(.plan-b-art.is-square) {
+  width: min(100%, 180px);
+  height: auto;
+  aspect-ratio: 1;
 }
 .pb-heading,
 .pb-section-head,
@@ -294,6 +367,12 @@ function fmt(value: number): string {
   }
   .pb-heading {
     flex-direction: column;
+  }
+  .pb-art-gallery {
+    grid-template-columns: 1fr;
+  }
+  .pb-art-gallery :deep(.plan-b-art.is-square) {
+    width: 140px;
   }
   .pb-alignment {
     align-items: flex-start;

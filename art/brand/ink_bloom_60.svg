@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- 批10 墨晕 · 帧2 晕开60%：同一墨团形缩放，保证三帧连续 -->
+  <defs>
+    <radialGradient id="ink" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#26221e" stop-opacity=".88"/>
+      <stop offset="45%" stop-color="#2b2723" stop-opacity=".62"/>
+      <stop offset="75%" stop-color="#3a352f" stop-opacity=".26"/>
+      <stop offset="100%" stop-color="#3a352f" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <path id="blob" d="M128 10 C170 6 208 26 228 62 C246 94 250 134 236 170 C222 206 190 236 150 244 C110 252 66 240 40 208 C14 176 6 132 20 96 C34 60 62 22 100 12 C109 10 118 11 128 10 Z"/>
+  </defs>
+  <g transform="translate(128 128) scale(0.60) translate(-128 -128)" opacity=".9" filter="url(#rough)">
+    <use href="#blob" fill="#3a352f" opacity=".16" transform="translate(128 128) scale(1.07) translate(-128 -128)" filter="url(#soft)"/>
+    <use href="#blob" fill="url(#ink)"/>
+    <g fill="#2b2723" opacity=".5">
+      <circle cx="238" cy="50" r="5"/>
+      <circle cx="26" cy="206" r="4"/>
+      <circle cx="206" cy="236" r="3.5"/>
+      <circle cx="14" cy="64" r="3"/>
+    </g>
+  </g>
+</svg>

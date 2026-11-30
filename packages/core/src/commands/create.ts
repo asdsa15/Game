@@ -16,6 +16,7 @@ export interface CreateGameArgs {
   name?: string;
   age?: number;
   cultivation?: 'xian' | 'shen' | 'both';
+  gender?: '男' | '女';
   root?: string | null;
   rootEls?: string[];
   body?: string;
@@ -50,6 +51,10 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
   if (!['xian', 'shen', 'both'].includes(cultivation)) {
     throw new CoreError('COMMAND_PRECONDITION', '未知道途');
   }
+  const gender = args?.gender ?? '男';
+  if (gender !== '男' && gender !== '女') {
+    throw new CoreError('COMMAND_PRECONDITION', '性别必须是男或女');
+  }
   const name = (args?.name ?? '').trim();
   if (name.length > 20) throw new CoreError('COMMAND_PRECONDITION', '道号不能超过 20 字');
   const rootEls = (args?.rootEls ?? []).filter((v): v is string => typeof v === 'string');
@@ -75,7 +80,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
   const shared: Record<string, unknown> = {
     name: name || '无名',
     dao: '',
-    gender: '男',
+    gender,
     look: '眉目清朗',
     origin: null,
     path: null,

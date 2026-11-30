@@ -11,6 +11,7 @@ mobile/dist/
 mobile/release/
 mobile/apk-publish/
 apps/web/dist/
+apps/web/dist-portable/
 packages/*/dist/
 desktop/app/
 desktop/release*/

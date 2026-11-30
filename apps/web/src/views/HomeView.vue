@@ -13,7 +13,12 @@ import { useSession } from '../stores/session';
 import { CLOUD_SLOT, useGame } from '../stores/game';
 import { BOARD_LABEL, endingName } from '../endings';
 import SceneImage from '../components/SceneImage.vue';
+import InkBloom from '../components/InkBloom.vue';
+import BrushStroke from '../components/BrushStroke.vue';
+import SvgOrnament from '../components/SvgOrnament.vue';
 import SaveCodePanel from '../components/SaveCodePanel.vue';
+import OfflineCacheButton from '../components/OfflineCacheButton.vue';
+import { BRAND_LOGO_URL } from '../brand-art';
 
 const session = useSession();
 const game = useGame();
@@ -188,6 +193,8 @@ const metaText = (m: Record<string, unknown>): string => {
     <section class="hero" aria-labelledby="home-title">
       <SceneImage class="hero__art" asset-key="front_cover_main" eager />
       <div class="hero__wash" aria-hidden="true"></div>
+      <InkBloom />
+      <SvgOrnament name="corner_cloud" class="hero__corner" />
 
       <div class="hero__top">
         <div class="identity">
@@ -206,8 +213,16 @@ const metaText = (m: Record<string, unknown>): string => {
       </div>
 
       <div class="hero__content">
-        <p class="hero__eyebrow"><span aria-hidden="true"></span>山河入卷 · 一念问道</p>
-        <h1 id="home-title">问道长生</h1>
+        <p class="hero__eyebrow">
+          <span aria-hidden="true"></span>
+          <SvgOrnament name="divider_cloud" class="hero__divider" />
+          山河入卷 · 一念问道
+        </p>
+        <div class="hero__brand">
+          <img class="hero__logo" :src="BRAND_LOGO_URL" alt="问道长生道印" />
+          <h1 id="home-title">问道长生</h1>
+        </div>
+        <BrushStroke tone="gold" class="hero__brush" />
         <p class="hero__tagline">一念入山河，回首已千年；此去蓬莱路，问道即长生。</p>
         <div class="hero__actions">
           <RouterLink class="btn hero__cta" to="/play">开始游戏</RouterLink>
@@ -233,6 +248,7 @@ const metaText = (m: Record<string, unknown>): string => {
             <div>
               <p class="chapter__eyebrow">洞天藏机 · 四槽续道</p>
               <h2 id="saves-title">存档洞天</h2>
+              <BrushStroke tone="gold" line class="chapter__line" />
               <p class="hint">云存档 · 共 {{ saves.length }} 槽　·　导入支持旧版 wxcs3-save</p>
             </div>
           </div>
@@ -292,6 +308,7 @@ const metaText = (m: Record<string, unknown>): string => {
           </div>
           <p class="note">导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。</p>
           <SaveCodePanel @imported="router.push('/play')" />
+          <OfflineCacheButton />
         </div>
       </section>
 
@@ -560,6 +577,49 @@ const metaText = (m: Record<string, unknown>): string => {
   width: 28px;
   height: 1px;
   background: currentColor;
+}
+
+.hero__divider {
+  width: 42px;
+  height: 14px;
+  color: var(--gold-bright);
+  opacity: 0.8;
+}
+
+.hero__corner {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  color: var(--gold-bright);
+  opacity: 0.62;
+  pointer-events: none;
+}
+.hero__brush {
+  width: min(260px, 62vw);
+  margin-top: 8px;
+  opacity: 0.72;
+}
+.chapter__line {
+  width: 160px;
+  margin-top: 4px;
+}
+
+.hero__brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 22px);
+}
+.hero__logo {
+  flex: none;
+  width: clamp(58px, 7vw, 82px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(216, 180, 106, 0.42);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
 .hero h1 {
@@ -865,6 +925,10 @@ const metaText = (m: Record<string, unknown>): string => {
   .hero h1 {
     font-size: clamp(50px, 15vw, 64px);
     letter-spacing: 0.08em;
+  }
+
+  .hero__logo {
+    width: 54px;
   }
 
   .hero__eyebrow {

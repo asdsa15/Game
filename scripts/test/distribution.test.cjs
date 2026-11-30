@@ -17,6 +17,7 @@ let root;
 const targets = [
   ['web', path.join('apps', 'web', 'dist')],
   ['mobile', path.join('mobile', 'dist')],
+  ['portable', path.join('apps', 'web', 'dist-portable')],
   ['desktop', path.join('desktop', 'app')],
   ['apk', path.join('mobile', 'apk', 'wendao')],
 ];
@@ -71,9 +72,11 @@ function fixture() {
     write(relative, JSON.stringify({ version: '0.2.0' }));
   }
   for (const [name, relative] of targets) {
+    const portable = name === 'portable' || name === 'desktop';
     const info = {
       format: 'wendao-build',
-      standalone: true,
+      standalone: portable,
+      mode: portable ? 'portable' : 'directory',
       appVersion: '0.2.0',
       contentVersion: '0.2.0',
       buildId: '25da674da6bb',
@@ -98,15 +101,29 @@ beforeEach(async () => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-test('五端完整内容一致时通过，builtAt 与 APK 打包配置不参与指纹', () => {
+test('六端完整内容一致时通过，builtAt 与 APK 打包配置不参与指纹', () => {
   const file = path.join(root, 'mobile/dist/build-info.json');
   const info = JSON.parse(fs.readFileSync(file, 'utf8'));
   info.builtAt = '2026-11-29T13:00:00.000Z';
   write('mobile/dist/build-info.json', JSON.stringify(info));
   const result = assertDistribution(root);
   assert.equal(result.buildId, '25da674da6bb');
-  assert.equal(result.artifacts.length, 5);
-  assert.equal(new Set(result.artifacts.map((item) => item.fingerprint)).size, 1);
+  assert.equal(result.artifacts.length, 6);
+  const byName = new Map(result.artifacts.map((item) => [item.name, item.fingerprint]));
+  assert.equal(byName.get('web'), byName.get('mobile'));
+  assert.equal(byName.get('web'), byName.get('apk'));
+  assert.equal(byName.get('portable'), byName.get('desktop'));
+  assert.equal(byName.get('portable'), byName.get('desktop-asar'));
+  assert.notEqual(byName.get('web'), byName.get('portable'));
+});
+
+test('directory 与 portable 模式必须匹配端点', () => {
+  const file = path.join(root, 'apps/web/dist/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.mode = 'portable';
+  info.standalone = true;
+  write('apps/web/dist/build-info.json', JSON.stringify(info));
+  assert.throws(() => assertDistribution(root), /web 必须是 directory/);
 });
 
 test('buildId 分叉被拒绝', () => {
@@ -166,11 +183,11 @@ test('桌面归一化指纹与 sync-app 使用同一固定 CSP 变换', () => {
   assert.equal(withDesktopCsp(withDesktopCsp(html)), withDesktopCsp(html));
   assert.equal(
     fingerprintDistribution(path.join(root, 'desktop/app'), { desktop: true }),
-    fingerprintDistribution(path.join(root, 'apps/web/dist')),
+    fingerprintDistribution(path.join(root, 'apps/web/dist-portable')),
   );
 });
 
-test('ASAR buildId 与 web 不一致被明确拒绝', async () => {
+test('ASAR buildId 与 portable 不一致被明确拒绝', async () => {
   const file = path.join(root, '.asar-source/app/build-info.json');
   const info = JSON.parse(fs.readFileSync(file, 'utf8'));
   info.buildId = 'e3ee1c4b1e44';
@@ -178,7 +195,7 @@ test('ASAR buildId 与 web 不一致被明确拒绝', async () => {
   const archive = path.join(root, archiveRelative);
   fs.rmSync(archive, { force: true });
   await asar.createPackage(path.join(root, '.asar-source'), archive);
-  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ web/);
+  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ portable/);
 });
 
 test('ASAR 桌面壳源码陈旧被拒绝', async () => {

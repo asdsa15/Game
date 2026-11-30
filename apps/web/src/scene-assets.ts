@@ -331,10 +331,10 @@ export interface ResolvedSceneAsset extends SceneAsset {
 const extensions = ['avif', 'webp', 'png', 'jpeg', 'jpg'] as const;
 const sceneModules = import.meta.glob<string>(
   '../../../art/scenes/{natal_*,tx_*,artifact_*,front_*}.{avif,webp,png,jpeg,jpg}',
-  { query: '?url', import: 'default' },
+  { query: '?url', import: 'default', eager: true },
 );
 
-function findSceneLoader(filename: string): (() => Promise<string>) | null {
+function findSceneSource(filename: string): string | null {
   const entries = Object.entries(sceneModules);
   for (const extension of extensions) {
     const suffix = `/${filename}.${extension}`;
@@ -351,9 +351,9 @@ export const SCENE_ASSETS = Object.fromEntries(
 const sceneLoaders = Object.fromEntries(
   (Object.keys(definitions) as SceneAssetKey[]).map((key) => [
     key,
-    findSceneLoader(definitions[key].filename),
+    findSceneSource(definitions[key].filename),
   ]),
-) as Record<SceneAssetKey, (() => Promise<string>) | null>;
+) as Record<SceneAssetKey, string | null>;
 
 export function hasSceneSource(key: SceneAssetKey): boolean {
   return sceneLoaders[key] !== null;
@@ -361,13 +361,7 @@ export function hasSceneSource(key: SceneAssetKey): boolean {
 
 /** 单图缺失或网络失败只回退该图，不阻断游戏模块加载。 */
 export async function resolveSceneAsset(key: SceneAssetKey): Promise<ResolvedSceneAsset> {
-  const loader = sceneLoaders[key];
-  if (!loader) return { ...SCENE_ASSETS[key], src: null };
-  try {
-    return { ...SCENE_ASSETS[key], src: await loader() };
-  } catch {
-    return { ...SCENE_ASSETS[key], src: null };
-  }
+  return { ...SCENE_ASSETS[key], src: sceneLoaders[key] };
 }
 
 export const CORE_ARTIFACT_SCENES = {

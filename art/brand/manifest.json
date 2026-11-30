@@ -1,0 +1,148 @@
+{
+  "format": "wendao-brand-art",
+  "version": 1,
+  "pipelineVersion": 1,
+  "count": 14,
+  "assets": [
+    {
+      "key": "brand_logo",
+      "source": "art/generated/batch10_brand/logo_dao_enso_v2.png",
+      "sourceSha256": "b9e2b70ed42fb0158ae15971847e1baa998825eb5bb8e397ecd974db9e454a6b",
+      "file": "art/brand/logo.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "c28b0c4b6d19829178d45564aaaaf9edf76536fc8502e12419c6fc1943ca8991"
+    },
+    {
+      "key": "shell_public_icon-192.png",
+      "source": "art/generated/batch10_brand/icon-192.png",
+      "sourceSha256": "ef054719044eebfec174b1d6d614b877e60620c8ea48d7065f6d77f422423dfb",
+      "file": "apps/web/public/icons/icon-192.png",
+      "format": "PNG",
+      "width": 192,
+      "height": 192,
+      "outputSha256": "53c3fd61d6b557d0d85a27af5e808c11b2bed810c6d60ec8c20ccc5979630dd0"
+    },
+    {
+      "key": "shell_mobile_icon-192.png",
+      "source": "art/generated/batch10_brand/icon-192.png",
+      "sourceSha256": "ef054719044eebfec174b1d6d614b877e60620c8ea48d7065f6d77f422423dfb",
+      "file": "mobile/icons/icon-192.png",
+      "format": "PNG",
+      "width": 192,
+      "height": 192,
+      "outputSha256": "53c3fd61d6b557d0d85a27af5e808c11b2bed810c6d60ec8c20ccc5979630dd0"
+    },
+    {
+      "key": "shell_public_icon-512.png",
+      "source": "art/generated/batch10_brand/icon-512.png",
+      "sourceSha256": "bfa00380ef29d26ab17836b84efc70f78c09d91ebae19600bf1f61d2110a54e1",
+      "file": "apps/web/public/icons/icon-512.png",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "64dce44774f4c2073124fb77eee077ca67d1714bd76a2575dc3b3f95f8641ccd"
+    },
+    {
+      "key": "shell_mobile_icon-512.png",
+      "source": "art/generated/batch10_brand/icon-512.png",
+      "sourceSha256": "bfa00380ef29d26ab17836b84efc70f78c09d91ebae19600bf1f61d2110a54e1",
+      "file": "mobile/icons/icon-512.png",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "64dce44774f4c2073124fb77eee077ca67d1714bd76a2575dc3b3f95f8641ccd"
+    },
+    {
+      "key": "shell_public_icon-maskable-512.png",
+      "source": "art/generated/batch10_brand/icon-maskable-512.png",
+      "sourceSha256": "699eac25a0fe4aa3fe2d550042b7b7a56e2a02bb86cd147012b588ab9214f727",
+      "file": "apps/web/public/icons/icon-maskable-512.png",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "b96e98455f295143a27819de5bcb7819bc9c5d8dd06594f433862b9517a67754"
+    },
+    {
+      "key": "shell_mobile_icon-maskable-512.png",
+      "source": "art/generated/batch10_brand/icon-maskable-512.png",
+      "sourceSha256": "699eac25a0fe4aa3fe2d550042b7b7a56e2a02bb86cd147012b588ab9214f727",
+      "file": "mobile/icons/icon-maskable-512.png",
+      "format": "PNG",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "b96e98455f295143a27819de5bcb7819bc9c5d8dd06594f433862b9517a67754"
+    },
+    {
+      "key": "shell_public_apple-touch-icon.png",
+      "source": "art/generated/batch10_brand/apple-touch-icon.png",
+      "sourceSha256": "0f3d49eaf6f026697f66a04751a5378e2efba9460816d7067d422e5d3b32349c",
+      "file": "apps/web/public/icons/apple-touch-icon.png",
+      "format": "PNG",
+      "width": 180,
+      "height": 180,
+      "outputSha256": "3f1e7a779af450aa8441f90251a5b153d84edcd4008186be2252700457f87aac"
+    },
+    {
+      "key": "shell_mobile_apple-touch-icon.png",
+      "source": "art/generated/batch10_brand/apple-touch-icon.png",
+      "sourceSha256": "0f3d49eaf6f026697f66a04751a5378e2efba9460816d7067d422e5d3b32349c",
+      "file": "mobile/icons/apple-touch-icon.png",
+      "format": "PNG",
+      "width": 180,
+      "height": 180,
+      "outputSha256": "3f1e7a779af450aa8441f90251a5b153d84edcd4008186be2252700457f87aac"
+    },
+    {
+      "key": "shell_web_favicon-32.png",
+      "source": "art/generated/batch10_brand/favicon-32.png",
+      "sourceSha256": "a8beb6ce110585fc635f0a1129d5d4ac353b3192718e1552a05a94a886d8a9b6",
+      "file": "apps/web/public/icons/favicon-32.png",
+      "format": "PNG",
+      "width": 32,
+      "height": 32,
+      "outputSha256": "06fd566a80ec2a0d5a3fb5724344fbff8d9d6300bd723c93a74e327ddac115a7"
+    },
+    {
+      "key": "shell_desktop_icon.ico",
+      "source": "art/generated/batch10_brand/desktop-256.png",
+      "sourceSha256": "6eb171800a2258f8a26a790757e9155eaf8e61227224f728e0b8b99a006c2e6b",
+      "file": "desktop/assets/icon.ico",
+      "format": "ICO",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "810b736dce21924edf17af8dcc758298d21a6d75b9a92a4d76b907b5e42a8457"
+    },
+    {
+      "key": "brand_ink_bloom_30",
+      "source": "art/generated/batch10_brand/ink_bloom_30.svg",
+      "sourceSha256": "a627ef08f1ba365e8f49d88cf4216bb7c1a644cb53addc282b66df69b9b67b8b",
+      "file": "art/brand/ink_bloom_30.svg",
+      "format": "SVG",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "a627ef08f1ba365e8f49d88cf4216bb7c1a644cb53addc282b66df69b9b67b8b"
+    },
+    {
+      "key": "brand_ink_bloom_60",
+      "source": "art/generated/batch10_brand/ink_bloom_60.svg",
+      "sourceSha256": "e36eedf82273bd4ebf969716c9afad147e11105d4cc5a036d8c7822bba740dd5",
+      "file": "art/brand/ink_bloom_60.svg",
+      "format": "SVG",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "e36eedf82273bd4ebf969716c9afad147e11105d4cc5a036d8c7822bba740dd5"
+    },
+    {
+      "key": "brand_ink_bloom_90",
+      "source": "art/generated/batch10_brand/ink_bloom_90.svg",
+      "sourceSha256": "9593cc617691487ffa49288af04acb38deb5b17c72816f8c8ccf99c827c51dcc",
+      "file": "art/brand/ink_bloom_90.svg",
+      "format": "SVG",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "9593cc617691487ffa49288af04acb38deb5b17c72816f8c8ccf99c827c51dcc"
+    }
+  ]
+}

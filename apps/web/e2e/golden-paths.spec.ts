@@ -119,6 +119,29 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
       page.locator('.hero__art img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
     )
     .toBeGreaterThan(0);
+  const logo = page.locator('.hero__logo');
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator('.hero__corner svg')).toHaveCount(1);
+  await expect(page.locator('.hero__divider svg')).toHaveCount(1);
+  const heroBrush = page.locator('.hero__brush');
+  await expect(heroBrush).toBeVisible();
+  await expect
+    .poll(() => heroBrush.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain(
+    'webp',
+  );
+  await expect(page.locator('.ink-bloom')).toBeVisible();
+  expect(
+    await page.locator('.ink-bloom').evaluate((node) => getComputedStyle(node).animationName),
+  ).toMatch(/^ink-bloom/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    'href',
+    /(?:^|\/)\.?\/?icons\/favicon-32\.png$/,
+  );
   await expect(page.getByRole('heading', { name: '存档洞天', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '签名备份码', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '前世今生', exact: true })).toBeVisible();
@@ -128,13 +151,23 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
   ).toBeVisible();
 });
 
-test('道藏面板可查看目标、道号、道痕、共鸣、灵虫和福地', async ({ page }) => {
+test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
+  await createCharacter(page, { name: '青霓', gender: '女' });
+  const art = page.locator('.identity-portrait .plan-b-art img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('道藏面板可查看目标、道号、道痕、图腾、共鸣、灵虫和福地', async ({ page }) => {
   await createCharacter(page);
   await expect(page.locator('.goal-bar')).toContainText('当前目标');
   await gameNav(page, '道藏').click();
   await expect(page.getByRole('heading', { name: '道号', exact: true })).toBeVisible();
   for (const [name, heading] of [
     ['道痕', '道痕'],
+    ['图腾', '道脉图腾'],
     ['共鸣', '共鸣图鉴'],
     ['灵虫', '灵虫灵兽'],
     ['福地', '仙窍福地'],
@@ -143,6 +176,163 @@ test('道藏面板可查看目标、道号、道痕、共鸣、灵虫和福地',
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
   await expect(page.locator('.pb-cards')).toBeVisible();
+});
+
+test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
+  await createCharacter(page);
+  await gameNav(page, '道藏').click();
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '图腾' })
+    .click();
+  const art = page.locator('.pb-card img');
+  await expect(art).toHaveCount(11);
+  await expect
+    .poll(() =>
+      art.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+});
+
+test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => {
+  await seedGame(page, {
+    shenTong: ['郁仪文'],
+    stEquip: ['郁仪文'],
+    domains: { combat: { skillsEquip: ['zhiquan'], skillsKnown: ['zhiquan'] } },
+  });
+  await page.goto('/play');
+  await actionCard(page, '术法神通').click();
+  const dialog = page.getByRole('dialog', { name: '术法与神通', exact: true });
+  await expect(dialog.locator('.art-row img')).toHaveCount(1);
+  await dialog.getByRole('button', { name: /^神通/ }).click();
+  const art = dialog.locator('.art-row img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('元系统成就卡显示分类图标', async ({ page }) => {
+  await createCharacter(page);
+  await gameNav(page, '仙途').click();
+  await page
+    .getByRole('navigation', { name: '进阶玩法分类' })
+    .getByRole('button', { name: '元系统' })
+    .click();
+  const art = page.locator('.ap-card img').first();
+  await expect(art).toBeVisible();
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) => {
+  await seedGame(page, {
+    domains: {
+      cave: { grade: 2 },
+    },
+  });
+  await page.goto('/play');
+  await gameNav(page, '道藏').click();
+  const badges = page.locator('.pb-card img');
+  await expect(badges).toHaveCount(16);
+  await expect
+    .poll(() => badges.first().evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '福地' })
+    .click();
+  const banner = page.locator('.pb-page > .plan-b-art img');
+  await expect(banner).toHaveCount(1);
+  await expect
+    .poll(() => banner.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  const gallery = page.locator('.pb-art-gallery img');
+  await expect(gallery).toHaveCount(2);
+  await expect
+    .poll(() =>
+      gallery.evaluateAll((imgs) =>
+        imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+});
+
+test('灵虫连招页加载 24 张图片并标记激活组合', async ({ page }) => {
+  const combos = CONTENT.SPIRIT_COMBOS as Array<{ members: string[] }>;
+  const members = combos[0]!.members;
+  await seedGame(page, {
+    domains: {
+      spirits: {
+        owned: Object.fromEntries(
+          members.map((id) => [id, { count: 1, hunger: 0, refined: false, equipped: true, xp: 0 }]),
+        ),
+        natalOwned: null,
+      },
+    },
+  });
+  await page.goto('/play');
+  await gameNav(page, '道藏').click();
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '连招' })
+    .click();
+  const cards = page.locator('.pb-card');
+  await expect(cards).toHaveCount(24);
+  await expect(cards.first()).toContainText('已激活');
+  const art = cards.locator('img');
+  await expect(art).toHaveCount(24);
+  for (const image of await art.all()) await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      art.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+  await expect(page.locator('.plan-b .season-weather svg')).toHaveCount(5);
+});
+
+test('福地 17 张设施与灵植图片全部加载', async ({ page }) => {
+  await createCharacter(page);
+  await gameNav(page, '道藏').click();
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '福地' })
+    .click();
+  const art = page.locator('.pb-card img');
+  await expect(art).toHaveCount(17);
+  await expect
+    .poll(() =>
+      art.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+});
+
+test('四艺页炼炉可开合并播放十二帧资源', async ({ page }) => {
+  await createCharacter(page);
+  await gameNav(page, '百工').click();
+  await page.getByRole('button', { name: '四艺', exact: true }).click();
+  const furnace = page.locator('.furnace-animation');
+  await expect(furnace).toBeVisible();
+  expect(
+    await furnace.evaluate((node) => getComputedStyle(node).getPropertyValue('--furnace-11')),
+  ).toContain('url(');
+  await page.getByRole('button', { name: '打开炼炉', exact: true }).click();
+  await expect(page.getByRole('button', { name: '合上炼炉', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('战斗已装备神通显示对应图标', async ({ page }) => {
+  await seedGame(page, { skillsEquip: ['zhiquan'], mp: 100 });
+  await page.goto('/play');
+  await actionCard(page, '主动斗法').click();
+  const art = page.locator('.combat-action.has-art img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
@@ -415,6 +605,14 @@ test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {
   await expect(panel.getByText('丹火养命', { exact: true })).toBeVisible();
   await expect(panel.getByRole('heading', { name: '天劫', exact: true })).toBeVisible();
   await expect(panel.getByText('道心 8，其心先怯', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: '连招谱', exact: true })).toBeVisible();
+  const combos = panel.locator('.bp-combo-grid img');
+  await expect(combos).toHaveCount(8);
+  await expect
+    .poll(() =>
+      combos.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
 });
 
 test('时限与人事面板可访问并显示空态', async ({ page }) => {
@@ -498,7 +696,9 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
 
 test('本命缺图时显示可访问回退，四阶轻动效仍可展示', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route(/\/natal_bell\.(?:avif|webp|png|jpe?g)(?:\?|$)/, (route) => route.abort());
+  await page.route(/\/natal_bell\.(?:avif|webp|png|jpe?g)(?:\?|$)/, (route) =>
+    route.request().resourceType() === 'image' ? route.abort() : route.continue(),
+  );
   await seedGame(page, {
     benming: { form: 'bell', name: '守命钟', el: 'metal', tier: 4, xp: 100, dmg: 0 },
   });

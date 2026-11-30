@@ -14,6 +14,7 @@ export default tseslint.config(
     ignores: [
       'node_modules/**',
       '**/dist/**',
+      '**/dist-portable/**',
       '**/.test-results/**',
       'wxcs3-*.js', // 旧单文件版，P6 下线前不参与 lint
       'mobile/**',
@@ -58,6 +59,7 @@ export default tseslint.config(
         fetch: 'readonly',
         console: 'readonly',
         __PRECACHE_ASSETS__: 'readonly',
+        __RUNTIME_ASSETS__: 'readonly',
       },
     },
   },

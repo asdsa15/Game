@@ -4,6 +4,7 @@
  */
 const CACHE_NAME = 'wendao-web-__BUILD_ID__';
 const PRECACHE_ASSETS = __PRECACHE_ASSETS__;
+const RUNTIME_ASSETS = __RUNTIME_ASSETS__;
 const SCOPE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('./index.html', SCOPE_URL).href;
 const PRECACHE_PATHS = new Set(PRECACHE_ASSETS.map((asset) => new URL(asset, SCOPE_URL).pathname));
@@ -37,6 +38,39 @@ self.addEventListener('activate', (event) => {
         ),
       )
       .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'CACHE_ALL') return;
+  event.waitUntil(
+    (async () => {
+      const source = event.source;
+      const client =
+        source && typeof source.postMessage === 'function'
+          ? source
+          : event.clientId
+            ? await self.clients.get(event.clientId)
+            : null;
+      const cache = await caches.open(CACHE_NAME);
+      let cached = 0;
+      try {
+        for (let index = 0; index < RUNTIME_ASSETS.length; index += 8) {
+          const batch = RUNTIME_ASSETS.slice(index, index + 8);
+          await cache.addAll(batch);
+          cached += batch.length;
+          client?.postMessage({ type: 'CACHE_PROGRESS', cached, total: RUNTIME_ASSETS.length });
+        }
+        client?.postMessage({ type: 'CACHE_ALL_DONE', cached, total: RUNTIME_ASSETS.length });
+      } catch (error) {
+        client?.postMessage({
+          type: 'CACHE_ALL_ERROR',
+          cached,
+          total: RUNTIME_ASSETS.length,
+          message: String(error),
+        });
+      }
+    })(),
   );
 });
 

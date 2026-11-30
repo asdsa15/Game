@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+  <!-- 批9 季节·夏：荷瓣三出，cinnabar 点晴 -->
+  <path d="M12 20C8.5 16 8.5 10 12 6c3.5 4 3.5 10 0 14Z"/>
+  <path d="M12 20c-5.5-1.5-8-5.5-7-10"/>
+  <path d="M12 20c5.5-1.5 8-5.5 7-10"/>
+  <circle cx="12" cy="11" r="1.5" fill="#c05046" stroke="none"/>
+</svg>

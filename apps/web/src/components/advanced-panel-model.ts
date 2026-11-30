@@ -1,5 +1,6 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
+import { achievementArtKey } from '../plan-b-art';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -24,6 +25,7 @@ export interface AdvancedCard {
   description?: string;
   facts?: AdvancedFact[];
   tags?: string[];
+  artKey?: string;
   action?: AdvancedAction | null;
   actions?: AdvancedAction[];
   unavailableReason?: string;
@@ -732,6 +734,7 @@ export function buildMetaModel(
     return {
       id,
       title: hidden ? '隐藏成就' : text(achievement.name, id),
+      artKey: hidden ? undefined : (achievementArtKey(id) ?? undefined),
       description: hidden ? '尚未揭开。' : text(achievement.txt) || text(achievement.cond),
       tags: [
         text(tier?.name, text(achievement.tier)),

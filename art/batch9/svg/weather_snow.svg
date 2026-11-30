@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+  <!-- 批9 天气·雪：六出冰花，spirit 芯 -->
+  <path d="M12 4v14M5.5 7.5l13 7M18.5 7.5l-13 7"/>
+  <path d="M12 4l-2 2M12 4l2 2M12 18l-2-2M12 18l2-2"/>
+  <circle cx="12" cy="11" r="1.4" fill="#7fb0c9" stroke="none"/>
+</svg>

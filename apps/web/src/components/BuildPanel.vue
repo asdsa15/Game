@@ -3,6 +3,9 @@ import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { fateChoices, fateInfo, toLegacyView, tribCounterView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
+import PlanBArt from './PlanBArt.vue';
+import SvgOrnament from './SvgOrnament.vue';
+import { comboArtKey } from '../plan-b-art';
 
 const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
@@ -18,6 +21,23 @@ const tribRows = computed(
   () =>
     (Array.isArray(CONTENT.TRIBULATION) ? CONTENT.TRIBULATION : []) as Record<string, unknown>[],
 );
+const comboRows = computed(
+  () => (Array.isArray(CONTENT.COMBOS) ? CONTENT.COMBOS : []) as Record<string, unknown>[],
+);
+const comboConditions: Record<string, string> = {
+  foeBurn: '敌人灼烧',
+  seq: '雷剑连续衔接',
+  foeWeaken: '敌人受压制',
+  foeShred: '敌人破甲',
+  hpHigh: '我方气血充足',
+  hpLow: '我方气血低落',
+  wasGuard: '前招为守势',
+  foeCalm: '敌人被镇压',
+};
+function comboCondition(value: unknown): string {
+  const key = String(value ?? '');
+  return comboConditions[key] ?? key;
+}
 const tribCounters = computed(() =>
   Object.fromEntries(
     tribRows.value.map((row) => [
@@ -68,6 +88,7 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
 
 <template>
   <section class="build-panel" aria-label="构筑面板">
+    <SvgOrnament name="corner_bamboo" class="bp-corner" />
     <header class="bp-heading">
       <div>
         <h2>构筑 · {{ realmName }}</h2>
@@ -147,6 +168,29 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
       </div>
     </section>
 
+    <section class="bp-section" aria-labelledby="bp-combos">
+      <h3 id="bp-combos">连招谱</h3>
+      <p class="note">前招与后招在战术时钟窗口内衔接，满足各自条件后触发。</p>
+      <div class="bp-combo-grid">
+        <article v-for="row in comboRows" :key="String(row.id)">
+          <div class="bp-combo-title">
+            <PlanBArt
+              :art-key="comboArtKey(String(row.id))"
+              :label="String(row.name ?? row.id)"
+              size="sm"
+            />
+            <b>{{ row.name }}</b>
+          </div>
+          <span
+            >{{ row.prev }} →
+            {{ row.cur ?? (row.curKind === 'sword' ? '剑属术法' : row.curKind) }}</span
+          >
+          <p>{{ row.text }}</p>
+          <small>触发：{{ comboCondition(row.cond) }}</small>
+        </article>
+      </div>
+    </section>
+
     <section v-if="fruit" class="bp-section" aria-labelledby="bp-fruit">
       <h3 id="bp-fruit">百世道果</h3>
       <dl class="bp-facts">
@@ -187,8 +231,19 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
 
 <style scoped>
 .build-panel {
+  position: relative;
   min-width: 0;
   color: var(--ink);
+}
+.bp-corner {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+  opacity: 0.5;
+  pointer-events: none;
 }
 .bp-heading {
   display: flex;
@@ -232,7 +287,8 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
 }
 .bp-actions,
 .bp-choice-grid,
-.bp-trib-grid {
+.bp-trib-grid,
+.bp-combo-grid {
   display: grid;
   gap: 10px;
   margin-top: 12px;
@@ -243,20 +299,32 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
 .bp-trib-grid {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
+.bp-combo-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.bp-combo-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .bp-choice-grid article,
-.bp-trib-grid article {
+.bp-trib-grid article,
+.bp-combo-grid article {
   padding: 10px;
   border: 1px solid var(--edge);
   border-radius: 6px;
   background: #fffdf8;
 }
 .bp-choice-grid p,
-.bp-trib-grid p {
+.bp-trib-grid p,
+.bp-combo-grid p {
   margin: 6px 0 0;
   line-height: 1.6;
 }
 .bp-trib-grid span,
-.bp-trib-grid small {
+.bp-trib-grid small,
+.bp-combo-grid span,
+.bp-combo-grid small {
   display: block;
   margin-top: 4px;
   color: var(--muted);

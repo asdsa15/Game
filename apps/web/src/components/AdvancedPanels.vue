@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import CelestialGallery from './CelestialGallery.vue';
+import PlanBArt from './PlanBArt.vue';
 import {
   buildAdvancedPanelsModel,
   type AdvancedAction,
@@ -105,6 +106,7 @@ function run(action: AdvancedAction | null | undefined): void {
         <div v-if="section.cards.length" class="ap-card-grid">
           <article v-for="card in section.cards" :key="`${section.id}:${card.id}`" class="ap-card">
             <div class="ap-card-title">
+              <PlanBArt v-if="card.artKey" :art-key="card.artKey" :label="card.title" size="sm" />
               <b>{{ card.title }}</b>
               <span v-for="tag in card.tags ?? []" :key="tag" class="ap-tag">{{ tag }}</span>
             </div>
@@ -277,7 +279,7 @@ function run(action: AdvancedAction | null | undefined): void {
 .ap-card-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 6px;

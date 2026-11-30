@@ -15,10 +15,22 @@ function startedState(): GameState {
 }
 
 describe('Plan B panel model', () => {
-  it('空档返回五个安全空页，不修改状态', () => {
+  it('空档返回七个安全空页，不修改状态', () => {
     const pages = buildPlanBPages(null, CONTENT);
-    expect(Object.keys(pages)).toEqual(['titles', 'daotrace', 'codex', 'spirits', 'cave']);
-    expect(Object.values(pages).every((page) => page.cards.length === 0)).toBe(true);
+    expect(Object.keys(pages)).toEqual([
+      'titles',
+      'daotrace',
+      'totems',
+      'codex',
+      'spirits',
+      'spiritCombos',
+      'cave',
+    ]);
+    expect(
+      Object.entries(pages)
+        .filter(([id]) => id !== 'totems')
+        .every(([, page]) => page.cards.length === 0),
+    ).toBe(true);
   });
 
   it('称号页只允许佩戴已获得道号，并读取内容表', () => {
@@ -33,6 +45,17 @@ describe('Plan B panel model', () => {
       name: 'do_title_wear',
       args: [title.id],
     });
+    expect(page.cards.find((card) => card.id === title.id)?.artKey).toBe(`bdg_${title.id}`);
+    expect(state).toEqual(before);
+  });
+
+  it('道脉图腾作为 11 张独立意象图鉴，不修改规则状态', () => {
+    const state = startedState();
+    const before = structuredClone(state);
+    const page = buildPlanBPages(state, CONTENT).totems;
+    expect(page.cards).toHaveLength(11);
+    expect(page.cards[0]?.artKey).toBe('tot_an');
+    expect(page.cards.every((card) => card.artKey?.startsWith('tot_'))).toBe(true);
     expect(state).toEqual(before);
   });
 
@@ -96,6 +119,27 @@ describe('Plan B panel model', () => {
     expect(page.facts[0]?.value).toMatch(/^0 \/ [4-7]$/);
   });
 
+  it('灵虫连招页显示 24 组图片、成员与激活状态', () => {
+    const state = startedState();
+    const combos = CONTENT.SPIRIT_COMBOS as Array<{ members: string[] }>;
+    const first = combos[0]!;
+    state.domains.spirits = {
+      owned: Object.fromEntries(
+        first.members.map((id) => [
+          id,
+          { count: 1, hunger: 0, refined: false, equipped: true, xp: 0 },
+        ]),
+      ),
+      natalOwned: null,
+    };
+    const page = buildPlanBPages(state, CONTENT).spiritCombos;
+    expect(page.cards).toHaveLength(24);
+    expect(page.cards[0]?.artKey).toBe('spirit_combo_wood_grove');
+    expect(page.cards[0]?.tags).toContain('已激活');
+    expect(page.cards[0]?.description).toContain('灵虫·');
+    expect(page.facts[0]?.value).toBe('1 / 24 组');
+  });
+
   it('福地页显示年产出、种源、升档与渡灾动作', () => {
     const state = startedState();
     state.domains.cave = {
@@ -107,12 +151,33 @@ describe('Plan B panel model', () => {
       disaster: { dueYear: state.meta.year, warned: true, activeId: 'disaster_beast_01' },
     };
     const page = buildPlanBPages(state, CONTENT).cave;
-    expect(page.cards.length).toBeGreaterThan(0);
+    expect(page.artKey).toBe('cave_grade_lower');
+    expect(page.artItems).toEqual([
+      { artKey: 'cave_map_base', label: '福地全景', shape: 'banner' },
+      { artKey: 'cave_foundation_vortex', label: '底蕴漩涡', shape: 'square' },
+    ]);
+    expect(page.cards).toHaveLength(17);
+    expect(
+      page.cards.every((card) => typeof card.artKey === 'string' && card.artKey.length > 0),
+    ).toBe(true);
     expect(page.cards[0]?.facts[0]?.label).toBe('年产出');
     expect(page.actions.some((action) => action.name === 'do_cave_disaster')).toBe(true);
     expect(page.actions.find((action) => action.name === 'do_cave_promote')?.disabledReason).toBe(
       '需渡过地灾',
     );
+  });
+
+  it('福地品阶图片随 grade 切换', () => {
+    const state = startedState();
+    const cave = state.domains.cave as Record<string, unknown>;
+    for (const [grade, artKey] of [
+      [1, 'cave_grade_upper'],
+      [2, 'cave_grade_exalted'],
+      [3, 'cave_grade_special'],
+    ] as const) {
+      state.domains.cave = { ...cave, grade };
+      expect(buildPlanBPages(state, CONTENT).cave.artKey).toBe(artKey);
+    }
   });
 
   it('季节和正魔状态由存档派生，不新增字段', () => {

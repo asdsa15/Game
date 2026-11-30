@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 14" width="160" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".85">
+  <!-- 批9 分隔·泥金三点联珠 -->
+  <path d="M8 7h56M96 7h56"/>
+  <circle cx="72" cy="7" r="1.8" fill="currentColor" stroke="none"/>
+  <circle cx="80" cy="7" r="2.4" fill="currentColor" stroke="none"/>
+  <circle cx="88" cy="7" r="1.8" fill="currentColor" stroke="none"/>
+</svg>

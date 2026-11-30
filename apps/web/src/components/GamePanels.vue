@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
+import FurnaceAnimation from './FurnaceAnimation.vue';
 import {
   buildCraftModel,
   buildMarketModel,
@@ -17,6 +18,8 @@ const game = useGame();
 const tab = ref<PanelTab>('market');
 const marketFilter = ref<MarketFilter>('all');
 const craftArt = ref('dan');
+const furnaceOpen = ref(false);
+let furnaceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const market = computed(() => buildMarketModel(legacy.value));
@@ -55,8 +58,22 @@ function format(value: number): string {
 
 function run(action: PanelAction | null): void {
   if (!action || action.disabledReason || !canAct.value) return;
+  if (action.name === 'do_craftgo') {
+    furnaceOpen.value = false;
+    void nextTick(() => {
+      furnaceOpen.value = true;
+    });
+    if (furnaceTimer) clearTimeout(furnaceTimer);
+    furnaceTimer = setTimeout(() => {
+      furnaceOpen.value = false;
+    }, 1100);
+  }
   game.dispatch('world-action', { name: action.name, args: [...action.args] });
 }
+
+onBeforeUnmount(() => {
+  if (furnaceTimer) clearTimeout(furnaceTimer);
+});
 </script>
 
 <template>
@@ -182,6 +199,18 @@ function run(action: PanelAction | null): void {
         <div>
           <h3>四艺</h3>
           <p class="gp-note">研习技艺、开炉制作；每次制作推进一月。</p>
+        </div>
+        <div class="gp-furnace-wrap">
+          <button
+            class="gp-furnace"
+            type="button"
+            :aria-pressed="furnaceOpen"
+            :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
+            @click="furnaceOpen = !furnaceOpen"
+          >
+            <FurnaceAnimation :open="furnaceOpen" />
+            <span>{{ furnaceOpen ? '合炉' : '开炉' }}</span>
+          </button>
         </div>
         <span class="gp-balance"
           >灵石 <b>{{ format(market.stones) }}</b></span
@@ -437,6 +466,23 @@ function run(action: PanelAction | null): void {
 }
 .gp-page {
   min-width: 0;
+}
+.gp-furnace-wrap {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.gp-furnace {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 11px;
+  cursor: pointer;
 }
 .gp-heading,
 .gp-section-head,

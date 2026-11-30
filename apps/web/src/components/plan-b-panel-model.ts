@@ -2,6 +2,7 @@ import {
   CAVE_GRADE_NAMES,
   CAVE_PROMOTE_FOUNDATION,
   WORLD_ACTIONS,
+  activeSpiritCombos,
   alignmentAxis,
   alignmentLabel,
   caveFacilityDefinitions,
@@ -17,10 +18,12 @@ import {
   seasonFactors,
   seasonOf,
   spiritCombatModifiers,
+  spiritComboDefinitions,
   spiritDefinition,
   spiritDefinitions,
   spiritEquipLimitFor,
   spiritHungerLimit,
+  spiritName,
   spiritQuality,
   spiritStateView,
   titlesOf,
@@ -29,6 +32,15 @@ import {
   type CmdCtx,
   type GameState,
 } from '@wendao/core';
+import {
+  caveGradeArtKey,
+  caveMapArtKey,
+  caveVortexArtKey,
+  PLAN_B_TOTEMS,
+  spiritComboArtKey,
+  titleArtKey,
+  totemArtKey,
+} from '../plan-b-art';
 
 export interface PlanBAction {
   name: (typeof WORLD_ACTIONS)[number];
@@ -41,6 +53,8 @@ export interface PlanBPage {
   id: string;
   title: string;
   note: string;
+  artKey?: string;
+  artItems?: Array<{ artKey: string; label: string; shape: 'banner' | 'square' }>;
   facts: Array<{ label: string; value: string }>;
   actions: PlanBAction[];
   empty?: { title: string; text: string };
@@ -55,7 +69,10 @@ export interface PlanBPage {
   }>;
 }
 
-export type PlanBPages = Record<'titles' | 'daotrace' | 'codex' | 'spirits' | 'cave', PlanBPage>;
+export type PlanBPages = Record<
+  'titles' | 'daotrace' | 'totems' | 'codex' | 'spirits' | 'spiritCombos' | 'cave',
+  PlanBPage
+>;
 
 type Content = Readonly<Record<string, unknown>>;
 type Row = Record<string, unknown>;
@@ -111,6 +128,14 @@ function page(id: PlanBPage['id'], title: string, note: string): PlanBPage {
   return { id, title, note, facts: [], actions: [], cards: [] };
 }
 
+function titleArt(id: string): string | null {
+  return titleArtKey(id);
+}
+
+function caveArt(grade: number): string | null {
+  return caveGradeArtKey(grade);
+}
+
 function buildTitles(ctx: CmdCtx): PlanBPage {
   const model = page('titles', '道号', '达成条件后自动授予；同时只能佩戴一道号。');
   const state = titlesOf(ctx.s);
@@ -120,6 +145,7 @@ function buildTitles(ctx: CmdCtx): PlanBPage {
       id: title.id,
       title: title.name,
       tags: [owned ? '已获得' : '未获得', state.worn === title.id ? '佩戴中' : title.cond.type],
+      artKey: titleArt(title.id) ?? undefined,
       description: title.desc,
       facts: title.bonus
         ? [{ label: '加持', value: `${title.bonus.kind} ${fmt((title.bonus.pct ?? 0) * 100)}%` }]
@@ -186,6 +212,19 @@ function buildDaotrace(ctx: CmdCtx, content: Content): PlanBPage {
       ],
     };
   });
+  return model;
+}
+
+function buildTotems(): PlanBPage {
+  const model = page('totems', '道脉图腾', '古道脉意象图鉴；当前规则仍以 DAOTONG 内容表为准。');
+  model.cards = PLAN_B_TOTEMS.map((totem) => ({
+    id: totem.id,
+    title: totem.name,
+    tags: ['道脉意象'],
+    artKey: totemArtKey(totem.id) ?? undefined,
+    facts: [],
+    actions: [],
+  }));
   return model;
 }
 
@@ -287,6 +326,31 @@ function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
   return model;
 }
 
+function buildSpiritCombos(ctx: CmdCtx): PlanBPage {
+  const model = page(
+    'spiritCombos',
+    '灵虫连招',
+    '成套出战时激活；仍需保留指定灵虫，连招加成可叠加。',
+  );
+  const active = new Set(activeSpiritCombos(ctx).map((combo) => combo.id));
+  const combos = spiritComboDefinitions(ctx);
+  model.facts = [{ label: '已激活', value: `${active.size} / ${combos.length} 组` }];
+  model.cards = combos.map((combo) => ({
+    id: combo.id,
+    title: combo.name,
+    tags: [`${combo.turn}转`, active.has(combo.id) ? '已激活' : '未激活'],
+    artKey: spiritComboArtKey(combo.id) ?? undefined,
+    description: `成员：${combo.members.map((id) => spiritName(ctx, id)).join('、')}`,
+    facts: [
+      { label: '道脉', value: fmt(combo.dao) },
+      { label: '战力', value: `+${fmt(combo.bonus.powerMultiplier * 100)}%` },
+      { label: '回复 / 护佑', value: `+${combo.bonus.healBonus} / +${combo.bonus.wardBonus}` },
+    ],
+    actions: [],
+  }));
+  return model;
+}
+
 function buildCave(ctx: CmdCtx, content: Content): PlanBPage {
   const model = page('cave', '仙窍福地', '设施与灵植按年产出底蕴；地灾来临前会出现灾兆。');
   const cave = caveOf(ctx.s);
@@ -295,6 +359,11 @@ function buildCave(ctx: CmdCtx, content: Content): PlanBPage {
   const legacy = toLegacyView(ctx.s);
   const bag = rec(legacy.bagMat);
   const grade = Math.max(0, Math.min(3, cave.grade));
+  model.artKey = caveArt(grade) ?? undefined;
+  model.artItems = [
+    { artKey: caveMapArtKey(), label: '福地全景', shape: 'banner' },
+    { artKey: caveVortexArtKey(), label: '底蕴漩涡', shape: 'square' },
+  ];
   const required = CAVE_PROMOTE_FOUNDATION[grade];
   model.facts = [
     { label: '品阶 / 底蕴', value: `${CAVE_GRADE_NAMES[grade]}品 · ${fmt(cave.foundation)}` },
@@ -388,16 +457,20 @@ export function buildPlanBPages(state: GameState | null, content: Content): Plan
     return {
       titles: page('titles', '道号', '开始游戏后查看道号。'),
       daotrace: page('daotrace', '道痕', '开始游戏后查看道痕。'),
+      totems: buildTotems(),
       codex: page('codex', '共鸣图鉴', '开始游戏后查看共鸣。'),
       spirits: page('spirits', '灵虫灵兽', '开始游戏后查看灵虫。'),
+      spiritCombos: page('spiritCombos', '灵虫连招', '开始游戏后查看连招。'),
       cave: page('cave', '仙窍福地', '开始游戏后经营福地。'),
     };
   }
   return {
     titles: buildTitles(ctx),
     daotrace: buildDaotrace(ctx, content),
+    totems: buildTotems(),
     codex: buildCodex(ctx),
     spirits: buildSpirits(ctx, content),
+    spiritCombos: buildSpiritCombos(ctx),
     cave: buildCave(ctx, content),
   };
 }

@@ -14,8 +14,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from source_art import iter_source_files, logical_source, relative_source, resolve_source
+
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "art" / "generated"
 OUTPUT = ROOT / "art" / "plan-b"
 MANIFEST = OUTPUT / "manifest.json"
 BATCHES = {
@@ -27,8 +28,62 @@ BATCHES = {
         (512, 768),
         82,
     ),
+    "skills": ("batch5_gongfa", re.compile(r"^skill_[a-zA-Z0-9_]+$"), (160, 160), 84),
+    "badges": (
+        "batch8_achievements",
+        re.compile(r"^bdg_title_[a-z0-9_]+$"),
+        (160, 160),
+        84,
+    ),
+    "cave": (
+        "batch6_cave",
+        re.compile(r"^cave_grade_(lower|upper|special|exalted)$"),
+        (800, 450),
+        84,
+    ),
+    "cave_map": ("batch6_cave", re.compile(r"^cave_map_base$"), (800, 450), 84),
+    "cave_vortex": ("batch6_cave", re.compile(r"^cave_foundation_vortex$"), (256, 256), 84),
+    "realms": ("batch1_realms", re.compile(r"^ava_(nan|nv)_[a-z]+$"), (320, 480), 84),
+    "totems": ("batch3_totem", re.compile(r"^tot_[a-z]+$"), (256, 256), 84),
+    "achievements": (
+        "batch8_achievements",
+        re.compile(r"^ach_[a-z0-9_]+$"),
+        (160, 160),
+        84,
+    ),
+    "shentong": ("batch5_gongfa", re.compile(r"^st_[a-z0-9_]+$"), (160, 160), 84),
+    "combos": ("batch5_gongfa", re.compile(r"^combo_[a-z0-9_]+$"), (160, 160), 84),
+    "spirit_combos": (
+        "batch12_spirit_combos",
+        re.compile(r"^spirit_combo_[a-z0-9_]+$"),
+        (160, 160),
+        84,
+    ),
+    "cave_foundations": (
+        "batch13_cave_facilities",
+        re.compile(r"^foundation_foundation_[a-z0-9_]+$"),
+        (160, 160),
+        84,
+    ),
+    "cave_facilities": (
+        "batch13_cave_facilities",
+        re.compile(r"^cave_(lingquan|julingtian|danyao|zhenfa|xingxiang)$"),
+        (160, 160),
+        84,
+    ),
+    "cave_plants": (
+        "batch13_cave_facilities",
+        re.compile(r"^plant_plant_[a-z0-9_]+$"),
+        (160, 160),
+        84,
+    ),
 }
 VERSION = re.compile(r"^(.*)_v(\d+)$")
+ART_KEY_ALIASES = {
+    "skill_liuJian": "skill_liu_jian",
+    "skill_xuanZhu": "skill_xuan_zhu",
+    "skill_xueLian": "skill_xue_lian",
+}
 
 
 def sha256(path: Path) -> str:
@@ -40,14 +95,15 @@ def select_sources() -> dict[str, dict[str, Path]]:
     selected: dict[str, dict[str, Path]] = {}
     for category, (directory, pattern, _size, _quality) in BATCHES.items():
         rows: dict[str, tuple[int, Path]] = {}
-        for path in sorted((SOURCE / directory).glob("*.png")):
-            stem = path.stem
+        for relative, path in sorted(iter_source_files(directory).items()):
+            stem = Path(relative).stem
             if stem.startswith("qa_") or stem.endswith("_sample"):
                 continue
             if not pattern.fullmatch(stem):
                 continue
             match = VERSION.fullmatch(stem)
             key, version = (match.group(1), int(match.group(2))) if match else (stem, 1)
+            key = ART_KEY_ALIASES.get(key, key)
             current = rows.get(key)
             if current is None or version > current[0]:
                 rows[key] = (version, path)
@@ -56,7 +112,25 @@ def select_sources() -> dict[str, dict[str, Path]]:
 
 
 def expected_counts() -> dict[str, int]:
-    return {"spirits": 60, "npcs": 19, "celestial": 22}
+    return {
+        "spirits": 60,
+        "npcs": 19,
+        "celestial": 22,
+        "skills": 14,
+        "badges": 16,
+        "cave": 4,
+        "cave_map": 1,
+        "cave_vortex": 1,
+        "realms": 12,
+        "totems": 11,
+        "achievements": 24,
+        "shentong": 18,
+        "combos": 8,
+        "spirit_combos": 24,
+        "cave_foundations": 8,
+        "cave_facilities": 5,
+        "cave_plants": 4,
+    }
 
 
 def validate_selection(selected: dict[str, dict[str, Path]]) -> None:
@@ -99,7 +173,7 @@ def build_manifest(selected: dict[str, dict[str, Path]]) -> dict:
                 {
                     "key": key,
                     "category": category,
-                    "source": source.relative_to(ROOT).as_posix(),
+                    "source": logical_source(relative_source(source)),
                     "sourceSha256": sha256(source),
                     "file": f"{category}/{key}.jpg",
                     "width": size[0],
@@ -113,7 +187,7 @@ def build_manifest(selected: dict[str, dict[str, Path]]) -> dict:
     return {
         "format": "wendao-plan-b-art",
         "version": 1,
-        "pipelineVersion": 1,
+        "pipelineVersion": 5,
         "count": len(rows),
         "assets": rows,
     }
@@ -138,12 +212,21 @@ def main() -> None:
             with Image.open(target) as image:
                 if image.size != (row["width"], row["height"]) or image.format != "JPEG":
                     raise SystemExit(f"图片规格不符：{target}")
+        expected_files = {row["file"] for row in manifest["assets"]}
+        actual_files = {
+            path.relative_to(OUTPUT).as_posix()
+            for category in BATCHES
+            for path in (OUTPUT / category).glob("*.jpg")
+        }
+        if actual_files != expected_files:
+            stale = sorted(actual_files - expected_files)
+            raise SystemExit(f"存在多余或过期的图片产物：{stale}")
         print(f"方案 B 图片新鲜度通过：{manifest['count']} 张")
         return
 
     for row in manifest["assets"]:
         target = OUTPUT / row["file"]
-        prepare_image(ROOT / row["source"], target, (row["width"], row["height"]), row["quality"])
+        prepare_image(resolve_source(row["source"].removeprefix("art/generated/")), target, (row["width"], row["height"]), row["quality"])
     manifest = build_manifest(selected)
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     total = sum((OUTPUT / row["file"]).stat().st_size for row in manifest["assets"])

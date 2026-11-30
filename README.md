@@ -6,7 +6,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**128 表 / 1366 条**
-- 验证基线：**748 项单元测试、33 条 Playwright E2E**
+- 验证基线：**767 项单元测试、46 条 Playwright E2E**
 
 ## 先玩这里
 
@@ -42,6 +42,8 @@
 │  └─ web/                  旧页面、插画与图标
 ├─ apps/
 │  ├─ web/                  Vue 玩家端、PWA、Playwright
+│  │  ├─ dist/              标准目录构建（JS/CSS/图片外置）
+│  │  └─ dist-portable/     便携单文件构建（全内联）
 │  └─ api/                  Fastify + PGlite 服务端
 ├─ packages/
 │  ├─ contracts/            双端契约与存档信封
@@ -51,7 +53,9 @@
 ├─ art/
 │  ├─ scenes/               65 张既有场景 JPEG
 │  ├─ icons/                83 张既有图标 JPEG
-│  ├─ plan-b/               101 张方案 B 正式衍生图与清单
+│  ├─ plan-b/               251 张方案 B 正式衍生图与清单
+│  ├─ batch9/               33 项纸纹、笔触、SVG 与炼炉帧
+│  ├─ brand/                Logo、墨晕三帧与品牌资源清单
 │  ├─ generated/            生成原图（gitignore，只读源）
 │  └─ pipeline/             压缩、修订版选择、去水印与对账脚本
 ├─ mobile/                  PWA 与 Android 工程构建
@@ -74,6 +78,7 @@
 | 图片规格、注册表与接入流程   | [视觉体系总纲](docs/06_界面视觉/插画体系_规格与落地_20261126.md)   |
 | 功能玩法唯一依据             | [大改方案 B](docs/大改方案B_功能玩法_20261130.md)                  |
 | 美术生图与前端接入依据       | [大改方案 A](docs/大改方案A_美术生图与前端接入_20261130.md)        |
+| 资源拆分与按需加载实施顺序   | [资源拆分实施方案](docs/资源拆分实施方案_20261130.md)              |
 | 历史版本与已归档方案         | [归档索引](docs/99_归档/README.md)                                 |
 
 ### 常青玩法与素材
@@ -100,10 +105,15 @@ npm run check:content
 npm run check:content:fresh
 npm run check:legacy
 npm run check:art:plan-b
+npm run check:art:brand
+npm run check:art:batch9
 
 # 构建与发布
 npm run build
 npm run build:web
+npm run build:portable
+npm run analyze:dist
+npm run check:bundle
 npm run package:mobile
 python mobile/sync_apk.py
 npm run package:desktop
@@ -112,9 +122,13 @@ npm run check:dist
 # 浏览器验收
 npm -w @wendao/web exec -- playwright test
 
-# 图片重新生成（需要 art/generated 原图）
+# 图片重新生成（原图主仓 D:\wendao-art-source\generated，C 盘 art/generated 兜底）
 npm run art:plan-b
 npm run check:art:plan-b
+npm run art:brand
+npm run check:art:brand
+npm run art:batch9
+npm run check:art:batch9
 
 # 旧版回归
 python tools/run_all.py
@@ -130,18 +144,19 @@ node art/pipeline/check_icons.js
 
 ### 图片接入
 
-1. 原图放入 `art/generated/`，不得覆盖既有原图。
-2. 运行 `npm run art:plan-b` 或对应压缩脚本。
-3. 正式衍生图进入 `art/scenes/`、`art/icons/` 或 `art/plan-b/`。
+1. 原图主仓放 `D:\wendao-art-source\generated`；项目内 `art/generated` 作为迁移兜底，不得覆盖既有原图。
+2. 运行 `npm run art:plan-b`、`npm run art:brand` 或 `npm run art:batch9`。
+3. 正式衍生图进入 `art/scenes/`、`art/icons/`、`art/plan-b/`、`art/brand/` 或 `art/batch9/`。
 4. 在内容表或前端注册表中使用稳定 `art` 键。
 5. 运行图片对账、Web 构建与 Playwright。
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 460、sim 22、api 117、web 117，共 **748 项**。
-- Playwright：**33 条**，覆盖桌面黄金路径、390px 移动布局、生产单文件与 PWA 断网恢复。
+- 单元测试：contracts 5、content 27、core 460、sim 22、api 117、web 136，共 **767 项**。
+- Playwright：**46 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
-- 单文件产物因内联图片约 **13 MB**；新增图片时需关注包体。
+- 标准构建首屏壳约 **0.64 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
+- 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
 - Android 当前只生成 HBuilderX 工程，实际 APK 需云打包；真机验收尚未完成。
 - Electron 安装包打包需要可访问 Electron 下载源；下载超时不会影响 `desktop/app` 同步。
 - 正式外部部署、7 天灰度、生产监控与真机验收仍待完成。
@@ -156,4 +171,4 @@ node art/pipeline/check_icons.js
 6. 历史证据放 `docs/99_归档/`，当前状态以 README、项目地图和各总纲为准。
 7. 提交前运行 `npm run verify`、相关 Playwright 与 `git diff --check`。
 
-_最后更新：2026-11-30（方案 B 玩法、存档文本码与 101 张图片接入）_
+_最后更新：2026-11-30（源码分包、PWA 分层缓存、便携构建与原图外置）_

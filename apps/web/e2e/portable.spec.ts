@@ -10,13 +10,19 @@ const launcher = pathToFileURL(resolve(import.meta.dirname, '../../../开始游�
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
+  '.css': 'text/css',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
 };
 
-async function serveBuild(): Promise<{ url: string; close: () => Promise<void> }> {
-  const root = resolve(webRoot, 'dist');
+async function serveBuild(buildDir = 'dist'): Promise<{ url: string; close: () => Promise<void> }> {
+  const root = resolve(webRoot, buildDir);
   const server = createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
     const file = resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
@@ -50,7 +56,7 @@ async function serveBuild(): Promise<{ url: string; close: () => Promise<void> }
 
 test('生产单文件可离线直开、创角并在刷新后恢复进度', async ({ page }) => {
   await prepareGuest(page);
-  const html = await readFile(resolve(webRoot, 'dist/index.html'), 'utf8');
+  const html = await readFile(resolve(webRoot, 'dist-portable/index.html'), 'utf8');
   expect(html).not.toContain('src="./assets/');
   expect(html).not.toContain('WXCS3');
 
@@ -91,6 +97,31 @@ test('生产单文件破境失败后可关闭结果并继续行动', async ({ pa
     .toBeGreaterThan(1);
 });
 
+test('标准目录构建外置脚本、样式和图片并按需加载路由', async ({ page }) => {
+  await prepareGuest(page);
+  const html = await readFile(resolve(webRoot, 'dist/index.html'), 'utf8');
+  expect(html).toContain('src="./assets/');
+  expect(html).not.toMatch(/data:image\/(?:jpeg|webp);base64,/);
+  const server = await serveBuild('dist');
+  try {
+    await page.goto(server.url);
+    await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+    const initialScripts = await page.evaluate(
+      () =>
+        performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.js'))
+          .length,
+    );
+    expect(initialScripts).toBeGreaterThan(1);
+    await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+    await page.getByLabel('道号', { exact: true }).fill('分包青玄');
+    await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '分包青玄', exact: true })).toBeVisible();
+  } finally {
+    await server.close();
+  }
+});
+
 test('生产 PWA 成功安装 Service Worker 并在断网刷新后恢复进度', async ({ page, context }) => {
   await prepareGuest(page);
   const server = await serveBuild();
@@ -107,6 +138,29 @@ test('生产 PWA 成功安装 Service Worker 并在断网刷新后恢复进度',
     await page.getByLabel('道号', { exact: true }).fill('PWA青玄');
     await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'PWA青玄', exact: true })).toBeVisible();
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const timeout = window.setTimeout(() => reject(new Error('CACHE_ALL timeout')), 30_000);
+          const onMessage = (event: MessageEvent) => {
+            if (event.data?.type === 'CACHE_ALL_DONE') {
+              window.clearTimeout(timeout);
+              navigator.serviceWorker.removeEventListener('message', onMessage);
+              resolve();
+            }
+            if (event.data?.type === 'CACHE_ALL_ERROR') {
+              window.clearTimeout(timeout);
+              navigator.serviceWorker.removeEventListener('message', onMessage);
+              reject(new Error(String(event.data.message ?? 'CACHE_ALL failed')));
+            }
+          };
+          navigator.serviceWorker.addEventListener('message', onMessage);
+          void navigator.serviceWorker.ready.then((registration) => {
+            registration.active?.postMessage({ type: 'CACHE_ALL' });
+          });
+        }),
+    );
 
     await context.setOffline(true);
     await page.reload();

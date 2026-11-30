@@ -4,6 +4,8 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView, type CombatState, type FoeState } from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from '../components/SceneImage.vue';
+import PlanBArt from '../components/PlanBArt.vue';
+import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 interface ContentRow {
   id: string;
@@ -34,6 +36,7 @@ interface CombatActionInstance {
   currentRange?: string;
   targetPosition?: string;
   tags?: string[];
+  artKey?: string | null;
 }
 
 interface IntentBeat {
@@ -249,9 +252,15 @@ const dynamicActions = computed<CombatActionInstance[]>(() => {
   return value.map((item) => {
     const row = record(item);
     const cost = record(row.cost);
+    const source = String(row.source ?? row.sub ?? '');
+    const skillName = String(row.arg ?? row.label ?? row.name ?? '');
+    const skill =
+      source === 'skill'
+        ? rows<ContentRow>('SKILLS').find((item) => item.name === skillName)
+        : null;
     return {
       id: String(row.id ?? row.sub ?? ''),
-      source: String(row.source ?? row.sub ?? ''),
+      source,
       label: String(row.label ?? row.name ?? row.sub ?? '行动'),
       sub: String(row.sub ?? ''),
       arg: row.arg ?? undefined,
@@ -280,6 +289,9 @@ const dynamicActions = computed<CombatActionInstance[]>(() => {
             : undefined,
       targetPosition: typeof row.targetPosition === 'string' ? row.targetPosition : undefined,
       tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+      artKey:
+        (source === 'skill' && skill?.id ? skillArtKey(String(skill.id)) : null) ??
+        (source === 'shentong' ? shentongArtKey(skillName) : null),
     };
   });
 });
@@ -659,11 +671,18 @@ onUnmounted(() => {
                 v-for="action in readyActions"
                 :key="action.id"
                 class="combat-action"
+                :class="{ 'has-key': !!actionKey(action.sub), 'has-art': !!action.artKey }"
                 :data-test="`action-${action.id}`"
                 :disabled="!canAct"
                 @click="act(action)"
               >
                 <span v-if="actionKey(action.sub)" class="key">{{ actionKey(action.sub) }}</span>
+                <PlanBArt
+                  v-if="action.artKey"
+                  :art-key="action.artKey"
+                  :label="action.label"
+                  size="sm"
+                />
                 <b>{{ action.label }}</b><small>{{ actionHint(action) }}</small>
               </button>
             </div>
@@ -676,10 +695,17 @@ onUnmounted(() => {
                 v-for="action in blockedActions"
                 :key="action.id"
                 class="combat-action is-blocked"
+                :class="{ 'has-key': !!actionKey(action.sub), 'has-art': !!action.artKey }"
                 :data-test="`action-${action.id}`"
                 disabled
               >
                 <span v-if="actionKey(action.sub)" class="key">{{ actionKey(action.sub) }}</span>
+                <PlanBArt
+                  v-if="action.artKey"
+                  :art-key="action.artKey"
+                  :label="action.label"
+                  size="sm"
+                />
                 <b>{{ action.label }}</b><small>{{ actionHint(action) }}</small>
               </button>
             </div>
@@ -1436,11 +1462,12 @@ onUnmounted(() => {
 }
 .combat-action {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-content: center;
+  gap: 2px 8px;
   min-height: 66px;
-  padding: 8px 8px 8px 30px;
+  padding: 8px;
   text-align: left;
   font: inherit;
   color: var(--ink);
@@ -1460,6 +1487,17 @@ onUnmounted(() => {
   max-height: 520px;
   overflow: auto;
   padding-right: 2px;
+}
+.combat-action:not(.has-art) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.combat-action.has-key {
+  padding-left: 30px;
+}
+.combat-action > .plan-b-art {
+  grid-row: 1 / span 2;
 }
 .combat-action b {
   color: var(--jade-deep);

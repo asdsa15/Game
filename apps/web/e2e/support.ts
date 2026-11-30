@@ -80,6 +80,7 @@ export async function createCharacter(
   page: Page,
   options: {
     name?: string;
+    gender?: '男' | '女';
     body?: string;
     root?: string;
     beforeSubmit?: () => Promise<void>;
@@ -87,6 +88,7 @@ export async function createCharacter(
 ): Promise<void> {
   await openCharacterCreation(page);
   await page.getByLabel('道号', { exact: true }).fill(options.name ?? '黄金散修');
+  if (options.gender) await page.getByLabel('性别', { exact: true }).selectOption(options.gender);
   if (options.body) await page.getByLabel('体质', { exact: true }).selectOption(options.body);
   if (options.root) await page.getByLabel('灵根', { exact: true }).selectOption(options.root);
   await options.beforeSubmit?.();

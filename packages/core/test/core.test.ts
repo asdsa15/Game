@@ -49,6 +49,7 @@ describe('cmdCreate', () => {
       name: '青云子',
       age: 18,
       cultivation: 'xian',
+      gender: '女',
       root: 'heaven',
       rootEls: ['metal', 'water'],
       body: 'trained',
@@ -67,6 +68,7 @@ describe('cmdCreate', () => {
     });
     expect(state.domains.meta).toMatchObject({
       name: '青云子',
+      gender: '女',
       stats: { qualify: 8, insight: 8, sense: 8, speed: 8, heart: 8, fate: 8 },
       hp: 100,
     });
@@ -77,8 +79,9 @@ describe('cmdCreate', () => {
   it('默认道号与年龄可用，非法年龄被拒', () => {
     const { state } = apply(fresh(), cmdCreate);
     expect(state.domains.cultivate).toMatchObject({ age: 16, cultivation: 'xian' });
-    expect(state.domains.meta).toMatchObject({ name: '无名' });
+    expect(state.domains.meta).toMatchObject({ name: '无名', gender: '男' });
     expect(() => apply(fresh(), cmdCreate, { age: 15 })).toThrow(/16~60/);
+    expect(() => apply(fresh(), cmdCreate, { gender: '未知' as '男' })).toThrow(/性别/);
   });
 
   it('创角后 start 再写纪事，链路可复现', () => {

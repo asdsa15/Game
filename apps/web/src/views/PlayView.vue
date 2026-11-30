@@ -1,22 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
 import { deriveGoal, seasonOf, toLegacyView } from '@wendao/core';
 import { endingName } from '../endings';
-import CombatView from './CombatView.vue';
-import GamePanels from '../components/GamePanels.vue';
-import AdvancedPanels from '../components/AdvancedPanels.vue';
-import BuildPanel from '../components/BuildPanel.vue';
-import TimedPanel from '../components/TimedPanel.vue';
-import RelationsPanel from '../components/RelationsPanel.vue';
-import CompanionPanel from '../components/CompanionPanel.vue';
-import RuinPanel from '../components/RuinPanel.vue';
-import DungeonPanel from '../components/DungeonPanel.vue';
-import AuctionPanel from '../components/AuctionPanel.vue';
-import PlanBPanel from '../components/PlanBPanel.vue';
 import SaveCodePanel from '../components/SaveCodePanel.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -27,7 +16,23 @@ import { useGame, type GameCommand } from '../stores/game';
 import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
 import SceneImage from '../components/SceneImage.vue';
+import PlanBArt from '../components/PlanBArt.vue';
+import BrushStroke from '../components/BrushStroke.vue';
+import SeasonWeather from '../components/SeasonWeather.vue';
+import { realmArtKey } from '../plan-b-art';
 import { wuxingSceneKey } from '../scene-assets';
+
+const CombatView = defineAsyncComponent(() => import('./CombatView.vue'));
+const GamePanels = defineAsyncComponent(() => import('../components/GamePanels.vue'));
+const AdvancedPanels = defineAsyncComponent(() => import('../components/AdvancedPanels.vue'));
+const BuildPanel = defineAsyncComponent(() => import('../components/BuildPanel.vue'));
+const TimedPanel = defineAsyncComponent(() => import('../components/TimedPanel.vue'));
+const RelationsPanel = defineAsyncComponent(() => import('../components/RelationsPanel.vue'));
+const CompanionPanel = defineAsyncComponent(() => import('../components/CompanionPanel.vue'));
+const RuinPanel = defineAsyncComponent(() => import('../components/RuinPanel.vue'));
+const DungeonPanel = defineAsyncComponent(() => import('../components/DungeonPanel.vue'));
+const AuctionPanel = defineAsyncComponent(() => import('../components/AuctionPanel.vue'));
+const PlanBPanel = defineAsyncComponent(() => import('../components/PlanBPanel.vue'));
 
 interface Row {
   id: string;
@@ -186,6 +191,7 @@ const form = ref({
   name: '青玄',
   age: 16,
   cultivation: 'xian' as 'xian' | 'shen' | 'both',
+  gender: '男' as '男' | '女',
   root: 'true_',
   rootEls: ['metal', 'wood', 'water'] as string[],
   body: 'plain',
@@ -198,6 +204,11 @@ const cultivate = computed<CultivateState | null>(() => {
   return value as CultivateState;
 });
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
+const portraitArtKey = computed(() =>
+  game.state && cultivate.value?.cultivation !== 'shen'
+    ? realmArtKey(String(legacy.value.gender ?? '男'), cultivate.value?.xRealm ?? 0)
+    : null,
+);
 const currentGoal = computed(() =>
   game.state
     ? deriveGoal(game.state, CONTENT)
@@ -479,7 +490,14 @@ onMounted(() => {
             </select>
           </div>
           <div class="field choice-field">
-            <label for="root">灵根</label
+            <label for="gender">性别</label
+            ><select id="gender" v-model="form.gender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+          <div class="field choice-field">
+            <label for="root">灵根</label>
             ><select id="root" v-model="form.root">
               <option v-for="r in roots" :key="r.id" :value="r.id">
                 {{ r.name }} · {{ r.desc }}
@@ -575,7 +593,14 @@ onMounted(() => {
           <section class="identity">
             <div class="identity-top">
               <div class="identity-portrait" aria-hidden="true">
-                <SceneImage asset-key="front_character_protagonist" alt="坚韧散修" eager />
+                <PlanBArt
+                  v-if="portraitArtKey"
+                  :art-key="portraitArtKey"
+                  :label="`${legacy.name || '无名'} · ${realmName}`"
+                  shape="portrait"
+                  eager
+                />
+                <SceneImage v-else asset-key="front_character_protagonist" alt="坚韧散修" eager />
               </div>
               <div class="identity-copy">
                 <span class="eyebrow">道籍</span>
@@ -593,7 +618,7 @@ onMounted(() => {
                 <dd>{{ mp[0] }} / {{ mp[1] }}</dd>
               </div>
             </dl>
-            <p class="note">{{ calendar }} · {{ currentSeason }}季</p>
+            <p class="note">{{ calendar }} · <SeasonWeather :season="currentSeason" /></p>
             <span class="seed">种 {{ game.state?.meta.seed.slice(0, 8) }}</span>
           </section>
           <nav class="game-nav" aria-label="游戏页面">
@@ -682,6 +707,7 @@ onMounted(() => {
           </div>
           <template v-else>
             <button v-if="game.phase === 'play'" class="goal-bar" type="button" @click="followGoal">
+              <BrushStroke tone="jade" class="goal-brush" />
               <span class="eyebrow">当前目标</span>
               <b>{{ currentGoal.text }}</b>
               <span class="goal-cta">前往 <i aria-hidden="true">→</i></span>
@@ -1017,7 +1043,10 @@ onMounted(() => {
                 天劫临身：{{ record(cultivate.trib).name }}
               </p>
               <p v-if="cultivate?.prep" class="note">破境准备已备</p>
-              <p v-if="caveAlert" class="danger">{{ caveAlert }}</p>
+              <p v-if="caveAlert" class="danger">
+                <BrushStroke tone="cinnabar" class="alert-brush" />
+                {{ caveAlert }}
+              </p>
               <button
                 v-if="caveAlert"
                 class="btn ghost sm"
@@ -1125,6 +1154,8 @@ onMounted(() => {
 
 <style scoped>
 .goal-bar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1141,6 +1172,21 @@ onMounted(() => {
 .goal-bar b {
   font-family: var(--font-title);
   font-size: 16px;
+}
+.goal-brush {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 150px;
+  opacity: 0.18;
+}
+.alert-brush {
+  width: 120px;
+  margin-bottom: 2px;
+  opacity: 0.55;
+}
+.identity :deep(.season-weather__weather) {
+  display: none;
 }
 .goal-cta {
   margin-left: auto;
@@ -1383,8 +1429,11 @@ onMounted(() => {
   flex: 0 0 68px;
   width: 68px;
   min-width: 0;
+  aspect-ratio: 2 / 3;
 }
+.identity-portrait :deep(.plan-b-art),
 .identity-portrait :deep(.scene-image) {
+  width: 100%;
   height: 100%;
   border-color: var(--gold-dim);
   border-radius: 6px;

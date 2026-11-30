@@ -8,13 +8,19 @@ const { test } = require('node:test');
 
 const template = fs.readFileSync(path.join(__dirname, '../../apps/web/public/sw.js'), 'utf8');
 
-function harness(addAll) {
+function harness(addAll, runtimeAssets = []) {
   const handlers = new Map();
-  const calls = { deleted: [], skipped: 0, warnings: 0 };
+  const calls = { deleted: [], skipped: 0, warnings: 0, messages: [] };
   const cache = { addAll };
+  const client = {
+    postMessage(message) {
+      calls.messages.push(message);
+    },
+  };
   const self = {
     registration: { scope: 'http://localhost/game/' },
     location: { origin: 'http://localhost' },
+    clients: { get: async () => client },
     addEventListener(name, handler) {
       handlers.set(name, handler);
     },
@@ -41,7 +47,8 @@ function harness(addAll) {
   };
   const source = template
     .replace('__BUILD_ID__', 'test-build')
-    .replace('__PRECACHE_ASSETS__', JSON.stringify(['./index.html']));
+    .replace('__PRECACHE_ASSETS__', JSON.stringify(['./index.html']))
+    .replace('__RUNTIME_ASSETS__', JSON.stringify(runtimeAssets));
   vm.runInNewContext(source, context);
   return { handlers, calls };
 }
@@ -76,4 +83,31 @@ test('预缓存成功时正常启用且不误删缓存', async () => {
   await promise;
   assert.equal(calls.skipped, 1);
   assert.deepEqual(calls.deleted, []);
+});
+
+test('CACHE_ALL 分批缓存运行期资源并回报进度', async () => {
+  const batches = [];
+  const { handlers, calls } = harness(
+    async (assets) => {
+      batches.push(assets);
+    },
+    ['./assets/a.jpg', './assets/b.jpg', './assets/c.jpg'],
+  );
+  let promise;
+  handlers.get('message')({
+    data: { type: 'CACHE_ALL' },
+    clientId: 'client-1',
+    waitUntil(value) {
+      promise = value;
+    },
+  });
+  await promise;
+  assert.deepEqual(JSON.parse(JSON.stringify(batches)), [
+    ['./assets/a.jpg', './assets/b.jpg', './assets/c.jpg'],
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.messages.at(-1))), {
+    type: 'CACHE_ALL_DONE',
+    cached: 3,
+    total: 3,
+  });
 });

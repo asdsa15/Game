@@ -1,6 +1,6 @@
 # 问道长生移动端发布
 
-当前移动端直接使用 `apps/web` 的最新 Vue standalone 产物，不再读取 `legacy-manifest.json`，也不注入旧 `mobile.css`。版本名为 **0.2.0**。
+当前移动端直接使用 `apps/web` 的最新 Vue directory 产物，不再读取 `legacy-manifest.json`，也不注入旧 `mobile.css`。版本名为 **0.2.0**。
 
 ## 发布流程
 
@@ -14,7 +14,7 @@ npm --prefix desktop run sync
 npm run check:dist
 ```
 
-1. `build.py` 校验 `apps/web/dist`：`build-info.json` 必须为 `wendao-build`、`appVersion=0.2.0`、`standalone=true`，且 SW 的 `buildId` 一致；拒绝外部 JS/CSS、旧 `WXCS3` 内容和缺失图标。
+1. `build.py` 校验 `apps/web/dist`：`build-info.json` 必须为 `wendao-build`、`mode=directory`、`standalone=false`，且 SW 的 `buildId` 一致；允许外部 JS/CSS/图片，但拒绝旧 `WXCS3` 内容和缺失图标。
 2. 完整替换 `mobile/dist`（清除 stale 文件），生成 `mobile/release/问道长生-PWA-0.2.0.zip`。
 3. `sync_apk.py` 要求 `apps/web/dist` 与 `mobile/dist` 内容一致。默认只更新项目内 `mobile/apk/wendao/`；写入 `D:/wendao-apk` 时必须显式提供目录、预期 AppID 和包名，且项目内与外部目录的现有身份均须匹配。
 4. 对全部载荷计算 SHA-256（忽略 `build-info.builtAt`）；内容变化时取两处较大 `versionCode + 1`，内容不变则不递增。版本名取根 `package.json`，并与 Web/API/桌面包版本一起校验。
@@ -25,7 +25,7 @@ npm run check:dist
 
 ## PWA 使用
 
-- 单机直开：打开 `mobile/dist/index.html`。`file://` 使用 hash 路由，API 主动离线，不注册 Service Worker。
+- 单机直开：打开 `apps/web/dist-portable/index.html`。`file://` 使用 hash 路由，API 主动离线，不注册 Service Worker。
 - 安装 PWA：通过 HTTPS 或 localhost 静态托管整个 `mobile/dist`，例如：
 
   ```bash

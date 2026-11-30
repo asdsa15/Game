@@ -80,6 +80,8 @@ describe('modal model', () => {
       shenTong: ['分阳钗（命）', '郁仪文'],
       stEquip: ['分阳钗（命）'],
     });
+    expect(model.skills.find((art) => art.id === 'jianqi')?.artKey).toBe('skill_jianqi');
+    expect(model.shentong.find((art) => art.id === '郁仪文')?.artKey).toBe('st_solar');
     expect(model.skills.find((art) => art.id === 'jianqi')?.action).toMatchObject({
       kind: 'core',
       command: 'equip-skill',

@@ -1,0 +1,338 @@
+{
+  "format": "wendao-batch9-art",
+  "version": 1,
+  "pipelineVersion": 1,
+  "count": 33,
+  "assets": [
+    {
+      "key": "pat_paper_raw_512",
+      "source": "art/generated/batch9_textures/pat_paper_raw_512.png",
+      "sourceSha256": "3e0e0d424d59d14c06611e347de0a23550bda8272731a139fdf217d0733b8ea5",
+      "file": "art/batch9/paper/pat_paper_raw.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "a461e58c8c0b8b6600d72389c1124e366535ecc0dc861a07e96f355b427e382a"
+    },
+    {
+      "key": "pat_paper_ink_512",
+      "source": "art/generated/batch9_textures/pat_paper_ink_512.png",
+      "sourceSha256": "e180015268d49f9289c1b19aebaf90f1a6d779d61c7de84efd85e02dce6aab5c",
+      "file": "art/batch9/paper/pat_paper_ink.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 512,
+      "outputSha256": "9163991f3943dae9447d826f794d8ad187ff029e30ad838ecb5ce73590a411ef"
+    },
+    {
+      "key": "brush_ink_alpha",
+      "source": "art/generated/batch9_textures/brush_ink_alpha.png",
+      "sourceSha256": "4e88e9a3d65034306b32d6bb5e26ccee3e4caeea91cd325141844e37b12faa84",
+      "file": "art/batch9/brush/ink.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 96,
+      "outputSha256": "4966c088cc18159f8fc2b03fe3cd743703eb7a0667f0bcbb340afbd7992052e1"
+    },
+    {
+      "key": "brush_gold_alpha",
+      "source": "art/generated/batch9_textures/brush_gold_alpha.png",
+      "sourceSha256": "cc99ccbae5f6393e0698d50c5a88afc2c4ea69720a178c7dd7718480e11236fd",
+      "file": "art/batch9/brush/gold.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 96,
+      "outputSha256": "ae2f0c250af521cbc180761b817cb9157647f087227cb57b6626d706d010f365"
+    },
+    {
+      "key": "brush_cinnabar_alpha",
+      "source": "art/generated/batch9_textures/brush_cinnabar_alpha.png",
+      "sourceSha256": "70c787581fc5760ef5a395933f9f852c9ae6fa07ac186d1672a8c61269dc859e",
+      "file": "art/batch9/brush/cinnabar.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 96,
+      "outputSha256": "7a36860484711ee0580dd2c35fb7ac57580912ca5ebbee1b29e52945a42a2fb0"
+    },
+    {
+      "key": "brush_jade_alpha",
+      "source": "art/generated/batch9_textures/brush_jade_alpha.png",
+      "sourceSha256": "b87d6b91c34a5e8f5a21a7f6426d2dc71f7f224b82a4aac601de113fe49e6fbd",
+      "file": "art/batch9/brush/jade.webp",
+      "format": "WEBP",
+      "width": 512,
+      "height": 96,
+      "outputSha256": "5d8f80561fb3847886472af7d1b3a619dad89323a4bfdbf5d66b49707eabfd70"
+    },
+    {
+      "key": "pat_divider_line_256",
+      "source": "art/generated/batch9_textures/pat_divider_line_256.png",
+      "sourceSha256": "462764f15e26478fc6cc2414e32de17750fa8d36ea2d4a0b770970f5817e1995",
+      "file": "art/batch9/line/divider.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 24,
+      "outputSha256": "d472d03c20fe76df1e3b6160e963ff5e989d7feea88ee74dbc458e96ffaf02c0"
+    },
+    {
+      "key": "furn_closed_0",
+      "source": "art/generated/batch9_textures/furn_closed_0.webp",
+      "sourceSha256": "1b8b7421806d3b421124cbfc0cb3978d2a1f08272bf6bb930f44936df4935576",
+      "file": "art/batch9/furnace/furn_closed_0.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "1b8b7421806d3b421124cbfc0cb3978d2a1f08272bf6bb930f44936df4935576"
+    },
+    {
+      "key": "furn_closed_1",
+      "source": "art/generated/batch9_textures/furn_closed_1.webp",
+      "sourceSha256": "0d697eedc03253edb2c5bbbc579e309f1596c4bbf9a629b710b5065c3db12fee",
+      "file": "art/batch9/furnace/furn_closed_1.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "0d697eedc03253edb2c5bbbc579e309f1596c4bbf9a629b710b5065c3db12fee"
+    },
+    {
+      "key": "furn_closed_2",
+      "source": "art/generated/batch9_textures/furn_closed_2.webp",
+      "sourceSha256": "219dd79743d505623daef99a21ed6de124a439ba64b2db2305c69f408b3ddd98",
+      "file": "art/batch9/furnace/furn_closed_2.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "219dd79743d505623daef99a21ed6de124a439ba64b2db2305c69f408b3ddd98"
+    },
+    {
+      "key": "furn_closed_3",
+      "source": "art/generated/batch9_textures/furn_closed_3.webp",
+      "sourceSha256": "06df850cc5da792c734e54494e82278dd4d3555abcbe10414c62111971c3081e",
+      "file": "art/batch9/furnace/furn_closed_3.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "06df850cc5da792c734e54494e82278dd4d3555abcbe10414c62111971c3081e"
+    },
+    {
+      "key": "furn_closed_4",
+      "source": "art/generated/batch9_textures/furn_closed_4.webp",
+      "sourceSha256": "219dd79743d505623daef99a21ed6de124a439ba64b2db2305c69f408b3ddd98",
+      "file": "art/batch9/furnace/furn_closed_4.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "219dd79743d505623daef99a21ed6de124a439ba64b2db2305c69f408b3ddd98"
+    },
+    {
+      "key": "furn_closed_5",
+      "source": "art/generated/batch9_textures/furn_closed_5.webp",
+      "sourceSha256": "0d697eedc03253edb2c5bbbc579e309f1596c4bbf9a629b710b5065c3db12fee",
+      "file": "art/batch9/furnace/furn_closed_5.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "0d697eedc03253edb2c5bbbc579e309f1596c4bbf9a629b710b5065c3db12fee"
+    },
+    {
+      "key": "furn_open_0",
+      "source": "art/generated/batch9_textures/furn_open_0.webp",
+      "sourceSha256": "6ed9930056cf3c131c4558d6fcf92eadbf9330f29bb1328509871a986ca9ccba",
+      "file": "art/batch9/furnace/furn_open_0.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "6ed9930056cf3c131c4558d6fcf92eadbf9330f29bb1328509871a986ca9ccba"
+    },
+    {
+      "key": "furn_open_1",
+      "source": "art/generated/batch9_textures/furn_open_1.webp",
+      "sourceSha256": "5b262296b0eff49d06892df25236c71e607a79556136a76ac71a55505502c111",
+      "file": "art/batch9/furnace/furn_open_1.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "5b262296b0eff49d06892df25236c71e607a79556136a76ac71a55505502c111"
+    },
+    {
+      "key": "furn_open_2",
+      "source": "art/generated/batch9_textures/furn_open_2.webp",
+      "sourceSha256": "4d091ed4e5dd9e38d6c0c68d94a6758240971d9fc00548ca6b928fbbee937a8c",
+      "file": "art/batch9/furnace/furn_open_2.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "4d091ed4e5dd9e38d6c0c68d94a6758240971d9fc00548ca6b928fbbee937a8c"
+    },
+    {
+      "key": "furn_open_3",
+      "source": "art/generated/batch9_textures/furn_open_3.webp",
+      "sourceSha256": "54f2ddd7725e4b1586514a5b02b6229a3ac36d2373069ae660182343ede66165",
+      "file": "art/batch9/furnace/furn_open_3.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "54f2ddd7725e4b1586514a5b02b6229a3ac36d2373069ae660182343ede66165"
+    },
+    {
+      "key": "furn_open_4",
+      "source": "art/generated/batch9_textures/furn_open_4.webp",
+      "sourceSha256": "ab19977b85dd09d9fa684b3e8f599dbd2c827a0b37d06a512db370f6e5023a3a",
+      "file": "art/batch9/furnace/furn_open_4.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "ab19977b85dd09d9fa684b3e8f599dbd2c827a0b37d06a512db370f6e5023a3a"
+    },
+    {
+      "key": "furn_open_5",
+      "source": "art/generated/batch9_textures/furn_open_5.webp",
+      "sourceSha256": "564279362242fbb290810d1401c3e394bee5c863c384f23b3f2634af2a43be97",
+      "file": "art/batch9/furnace/furn_open_5.webp",
+      "format": "WEBP",
+      "width": 256,
+      "height": 256,
+      "outputSha256": "564279362242fbb290810d1401c3e394bee5c863c384f23b3f2634af2a43be97"
+    },
+    {
+      "key": "corner_bamboo",
+      "source": "art/generated/batch9_textures/corner_bamboo.svg",
+      "sourceSha256": "54b0236f34c791dfe6cb3ac1c09d0ab417fbdda81d951f82b4f3e15445c89efd",
+      "file": "art/batch9/svg/corner_bamboo.svg",
+      "format": "SVG",
+      "width": 36,
+      "height": 36,
+      "outputSha256": "6d35b34b9a59ef76a390e471a89fec09ec00a815e04251442e2bb2590b3109b8"
+    },
+    {
+      "key": "corner_cloud",
+      "source": "art/generated/batch9_textures/corner_cloud.svg",
+      "sourceSha256": "52bba9be43eb9dc665223851278030ed87469cccac8aed0148c73df2e6e50d63",
+      "file": "art/batch9/svg/corner_cloud.svg",
+      "format": "SVG",
+      "width": 36,
+      "height": 36,
+      "outputSha256": "d468405fca12250aaf71587205d556bea66b9bd38b719b5a60db33f39e8ed158"
+    },
+    {
+      "key": "corner_hui",
+      "source": "art/generated/batch9_textures/corner_hui.svg",
+      "sourceSha256": "a6c7473ca37756bf21bd6eb3eaa9f70f5dd92af2592862f8e24065fa7c4db731",
+      "file": "art/batch9/svg/corner_hui.svg",
+      "format": "SVG",
+      "width": 36,
+      "height": 36,
+      "outputSha256": "abd9c24207a47286529840a426dc95b4b3fb5c94f48386e8e2b2214730c45eaf"
+    },
+    {
+      "key": "corner_water",
+      "source": "art/generated/batch9_textures/corner_water.svg",
+      "sourceSha256": "95f865ceb2ac94a450c977401415ed5b72880e496276714e5ac0fddbb2db1a9b",
+      "file": "art/batch9/svg/corner_water.svg",
+      "format": "SVG",
+      "width": 36,
+      "height": 36,
+      "outputSha256": "efa2a1ed888296af135bc589c586468938f46e37d09853aef5b5afd9819f5f00"
+    },
+    {
+      "key": "divider_cloud",
+      "source": "art/generated/batch9_textures/divider_cloud.svg",
+      "sourceSha256": "8323a6fa5a30cef947fdc1d1d51beb3818779e6ccda7a1c69e0eb72fde27c974",
+      "file": "art/batch9/svg/divider_cloud.svg",
+      "format": "SVG",
+      "width": 160,
+      "height": 14,
+      "outputSha256": "553963df2dd2a90c7a283e8d4041e6ae6cf314b55ccbfc1dd09dd29e9c6496f8"
+    },
+    {
+      "key": "divider_dots",
+      "source": "art/generated/batch9_textures/divider_dots.svg",
+      "sourceSha256": "0388f6780be8e000717aa890eb1a43c6b0594ecec434614ffbc68e19c07f67b4",
+      "file": "art/batch9/svg/divider_dots.svg",
+      "format": "SVG",
+      "width": 160,
+      "height": 14,
+      "outputSha256": "a1abe8ff9f86a318f812ee0230c723a35d09ab24a874186f393bd79fded8e941"
+    },
+    {
+      "key": "season_autumn",
+      "source": "art/generated/batch9_textures/season_autumn.svg",
+      "sourceSha256": "985433547df137f04e31a7987b034dd5e79f049fee716962f66d5e935c96a753",
+      "file": "art/batch9/svg/season_autumn.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "cd1cbe7736cee5167c69aa7243f914a09fb7d9aa42c29e3cce216e0bd9f0ce86"
+    },
+    {
+      "key": "season_spring",
+      "source": "art/generated/batch9_textures/season_spring.svg",
+      "sourceSha256": "9ec2cbb38ada159d66ef4c64459ebd0cb3600a00946d1e6b3fc80d5037091932",
+      "file": "art/batch9/svg/season_spring.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "d0b83721c72d54202038dfa41f4fbc658215e4c1fa44c3471128bc69c73f1960"
+    },
+    {
+      "key": "season_summer",
+      "source": "art/generated/batch9_textures/season_summer.svg",
+      "sourceSha256": "d387d9ec98a559e02119f896107ca5034ce40c9e280538f9e703b7e2835ea2d8",
+      "file": "art/batch9/svg/season_summer.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "61aa919b1d25590f28f0f8998b1e6dd2ca028933995dd1ea81817a18324fd71d"
+    },
+    {
+      "key": "season_winter",
+      "source": "art/generated/batch9_textures/season_winter.svg",
+      "sourceSha256": "19a5f0a748f814252b32de94f2e677a04745d0d911e106adad1d8dc2ac95c7cb",
+      "file": "art/batch9/svg/season_winter.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "489e250a2184a5991be749b275631b7e62badf8e7fc562e0e523b1a30af2b6f0"
+    },
+    {
+      "key": "weather_rain",
+      "source": "art/generated/batch9_textures/weather_rain.svg",
+      "sourceSha256": "934f5340c3e5637fc765072722ea3ddf4de7a28236b0830ed17568d3b7549cb9",
+      "file": "art/batch9/svg/weather_rain.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "fbc0950bf78ce692a39102319b4952939d92051c0ab426655bf9a7429dc1a54a"
+    },
+    {
+      "key": "weather_snow",
+      "source": "art/generated/batch9_textures/weather_snow.svg",
+      "sourceSha256": "d8536c4d654851facc9df10dcb19fdafd869a4b1d630d4bd0a86925b160afe76",
+      "file": "art/batch9/svg/weather_snow.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "48ee4b7ff49c0a546250d0b094ab4de5ae186306b6ecf124257d99d0c43f7e8e"
+    },
+    {
+      "key": "weather_sun",
+      "source": "art/generated/batch9_textures/weather_sun.svg",
+      "sourceSha256": "802016b0695ae582b3ade6d3e0d44a29ac6b04dd372f4726733303f8488da412",
+      "file": "art/batch9/svg/weather_sun.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "db40f7397dda0324aa1322120e65b0ad8d1d407eb2039fb6309bb2638cec49a5"
+    },
+    {
+      "key": "weather_wind",
+      "source": "art/generated/batch9_textures/weather_wind.svg",
+      "sourceSha256": "1ccc8e1e530b663f58867122c176a9f6009002b1380785411dc2d75df887d502",
+      "file": "art/batch9/svg/weather_wind.svg",
+      "format": "SVG",
+      "width": 24,
+      "height": 24,
+      "outputSha256": "d42cebd73dff71753ef2bd5dac915c27414c59beb8f41e88b726d64c0a014cd7"
+    }
+  ]
+}

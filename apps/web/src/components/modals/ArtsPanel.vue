@@ -4,6 +4,7 @@ import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { buildArtsModel } from '../modal-model';
 import { runModalAction } from './useModalActions';
+import PlanBArt from '../PlanBArt.vue';
 
 type ArtTab = 'skills' | 'shentong';
 const game = useGame();
@@ -51,6 +52,7 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       <article v-for="art in shown" :key="`${tab}:${art.id}`" class="modal-action-row art-row">
         <div class="art-row-main">
           <div class="modal-card-title">
+            <PlanBArt v-if="art.artKey" :art-key="art.artKey" :label="art.name" size="sm" />
             <b>{{ art.name }}</b>
             <span class="modal-tag">{{ art.level || '术法' }}</span>
             <span class="modal-tag" :class="{ 'tag-active': art.equipped }">{{

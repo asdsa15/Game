@@ -1,5 +1,6 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
+import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -45,6 +46,7 @@ export interface ArtModel {
   learned: boolean;
   equipped: boolean;
   action: ModalAction | null;
+  artKey?: string;
 }
 
 export interface ArtsModel {
@@ -316,6 +318,7 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
         '装配数量受境界与宗门职位限制',
         disabledReason,
       ),
+      artKey: id.startsWith('fa:') ? undefined : (skillArtKey(id) ?? undefined),
     });
   }
 
@@ -333,6 +336,7 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
       learned: true,
       equipped,
       action: coreAction('equip-shentong', [id], equipped ? '卸下' : '装配'),
+      artKey: shentongArtKey(id) ?? undefined,
     };
   });
   return { skills, shentong };

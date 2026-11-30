@@ -23,3 +23,23 @@ test('旧 mobile Service Worker 模板已删除且现构建不再引用', () => 
   const build = fs.readFileSync(path.join(root, 'mobile/build.py'), 'utf8');
   assert.doesNotMatch(build, /mobile[/\\]sw\.js/);
 });
+
+test('标准与便携构建使用不同包体策略', () => {
+  const shared = fs.readFileSync(path.join(root, 'apps/web/vite.shared.ts'), 'utf8');
+  const standard = fs.readFileSync(path.join(root, 'apps/web/vite.config.ts'), 'utf8');
+  const portable = fs.readFileSync(path.join(root, 'apps/web/vite.portable.config.ts'), 'utf8');
+  assert.match(
+    shared,
+    /assetsInlineLimit:\s*shape\.portable\s*\?\s*100\s*\*\s*1024\s*\*\s*1024\s*:\s*4\s*\*\s*1024/,
+  );
+  assert.match(shared, /codeSplitting:\s*!shape\.portable/);
+  assert.match(standard, /portable:\s*false/);
+  assert.match(portable, /portable:\s*true/);
+});
+
+test('包体分析与便携构建脚本已接入 npm scripts', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.match(pkg.scripts.build, /build:portable/);
+  assert.match(pkg.scripts['check:bundle'], /analyze-standalone\.mjs/);
+  assert.equal(fs.existsSync(path.join(root, 'scripts/analyze-standalone.mjs')), true);
+});

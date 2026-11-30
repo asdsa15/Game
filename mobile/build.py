@@ -66,7 +66,6 @@ def _validate_build_info(path: Path) -> dict:
     expected = {
         'format': 'wendao-build',
         'appVersion': APP_VERSION,
-        'standalone': True,
     }
     for key, value in expected.items():
         if info.get(key) != value:
@@ -74,6 +73,11 @@ def _validate_build_info(path: Path) -> dict:
                 f'{path.name} 的 {key} 应为 {value!r}，实际为 {info.get(key)!r}；'
                 '请先重新执行 npm run build'
             )
+    mode = info.get('mode')
+    if mode not in ('directory', 'portable'):
+        raise PackagingError(f'{path.name} 的 mode 应为 directory/portable，实际为 {mode!r}')
+    if info.get('standalone') is not (mode == 'portable'):
+        raise PackagingError(f'{path.name} 的 standalone 与 mode={mode} 不一致')
     for key in ('contentVersion', 'buildId', 'builtAt'):
         if not isinstance(info.get(key), str) or not info[key].strip():
             raise PackagingError(f'{path.name} 缺少有效字段：{key}')
@@ -88,18 +92,25 @@ def _validate_build_info(path: Path) -> dict:
     return info
 
 
-def _validate_standalone_html(path: Path) -> None:
+def _validate_standalone_html(path: Path, mode: str = 'portable') -> None:
     try:
         html = path.read_text(encoding='utf-8-sig')
     except (OSError, UnicodeError) as exc:
         raise PackagingError(f'无法读取 {path}：{exc}') from exc
     lower = html.lower()
     if '<!doctype html' not in lower or '<div id="app"></div>' not in lower:
-        raise PackagingError(f'{path} 不是 Vue standalone 入口')
+        raise PackagingError(f'{path} 不是 Vue 构建入口')
+    if mode == 'directory':
+        if not re.search(r'<script\b[^>]*\btype\s*=\s*["\']module["\'][^>]*\bsrc\s*=', html, re.IGNORECASE):
+            raise PackagingError(f'{path} 缺少外部 module 入口脚本')
+        for reference in re.findall(r'(?:src|href)=["\'](\./assets/[^"\']+)["\']', html):
+            if not (path.parent / reference).is_file():
+                raise PackagingError(f'{path} 引用了不存在的构建资源：{reference}')
+        return
     if re.search(r'<script\b[^>]*\bsrc\s*=', html, re.IGNORECASE):
-        raise PackagingError(f'{path} 仍引用外部脚本，不是 standalone HTML')
+        raise PackagingError(f'{path} 仍引用外部脚本，不是 portable HTML')
     if re.search(r'<link\b[^>]*\brel\s*=\s*["\'][^"\']*stylesheet', html, re.IGNORECASE):
-        raise PackagingError(f'{path} 仍引用外部样式，不是 standalone HTML')
+        raise PackagingError(f'{path} 仍引用外部样式，不是 portable HTML')
     if not re.search(r'<script\b[^>]*\btype\s*=\s*["\']module["\']', html, re.IGNORECASE):
         raise PackagingError(f'{path} 缺少内联 Vue 入口脚本')
     if '<style' not in lower:
@@ -132,13 +143,16 @@ def validate_dist(source: Path = WEB_DIST) -> dict:
         if not path.is_file() or path.is_symlink():
             raise PackagingError(f'缺少有效构建文件：{path}')
 
+    info = _validate_build_info(source / 'build-info.json')
     for path in source.rglob('*'):
         if path.is_symlink():
             raise PackagingError(f'构建目录不允许符号链接：{path}')
         if path.is_file():
             suffix = path.suffix.lower()
-            if suffix in {'.map', '.css'} or (suffix == '.js' and path.name != 'sw.js'):
-                raise PackagingError(f'standalone 目录包含未内联资源：{path}')
+            if info['mode'] == 'portable' and (
+                suffix in {'.map', '.css'} or (suffix == '.js' and path.name != 'sw.js')
+            ):
+                raise PackagingError(f'portable 目录包含未内联资源：{path}')
             if suffix in TEXT_SUFFIXES:
                 try:
                     text = path.read_text(encoding='utf-8-sig')
@@ -147,14 +161,13 @@ def validate_dist(source: Path = WEB_DIST) -> dict:
                 if 'WXCS3' in text or re.search(r'(?<![A-Za-z0-9_$])SAVE_VER(?![A-Za-z0-9_$])', text):
                     raise PackagingError(f'构建产物仍包含 legacy 运行时标记：{path}')
 
-    info = _validate_build_info(source / 'build-info.json')
-    _validate_standalone_html(source / 'index.html')
+    _validate_standalone_html(source / 'index.html', info['mode'])
     _validate_pwa_manifest(source)
     try:
         sw = (source / 'sw.js').read_text(encoding='utf-8-sig')
     except (OSError, UnicodeError) as exc:
         raise PackagingError(f'无法读取 {source / "sw.js"}：{exc}') from exc
-    if '__BUILD_ID__' in sw or '__PRECACHE_ASSETS__' in sw:
+    if '__BUILD_ID__' in sw or '__PRECACHE_ASSETS__' in sw or '__RUNTIME_ASSETS__' in sw:
         raise PackagingError('sw.js 仍含未替换的构建占位符')
     if info['buildId'] not in sw:
         raise PackagingError('sw.js 缓存版本与 build-info.json 的 buildId 不一致')
@@ -266,7 +279,7 @@ def main() -> None:
         print(f'  buildId {info["buildId"]} · SHA-256 {fingerprint}')
         print(f'  ZIP {pwa_zip}')
         print('预览：python -m http.server 8000 --directory mobile/dist')
-        print('单机直开：mobile/dist/index.html（file:// 使用 hash 路由并主动离线）')
+        print('单机直开：apps/web/dist-portable/index.html（file:// 便携构建）')
     except (PackagingError, OSError, zipfile.BadZipFile) as exc:
         sys.exit(f'错误：{exc}')
 

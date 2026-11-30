@@ -222,6 +222,14 @@ describe('advanced panel model', () => {
     );
   });
 
+  it('真实成就表为可见成就生成 24 类图标，隐藏成就不泄漏图标', () => {
+    const model = buildMetaModel({ phase: 'play', ach: {} });
+    const cards = model.sections.find((section) => section.id === 'achievements')?.cards ?? [];
+    expect(cards).toHaveLength(108);
+    expect(cards.filter((card) => card.artKey).length).toBeGreaterThan(0);
+    expect(cards.find((card) => card.title === '隐藏成就')?.artKey).toBeUndefined();
+  });
+
   it('元系统派生成就、目标、纪事、教程和人情领取动作', () => {
     const content = {
       ACHIEVEMENTS: [
