@@ -166,12 +166,16 @@ code {
 }
 
 .shell {
-  min-height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
+  flex: none;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -250,15 +254,32 @@ code {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cinnabar) 16%, transparent);
 }
 
+.route-error {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 10%, var(--panel-surface));
+  color: var(--cinnabar);
+  font-size: 13px;
+}
+
 .stage {
   flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 22px 26px 48px;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .foot {
+  flex: none;
   padding: 14px 26px 22px;
   text-align: center;
   font-size: 12px;

@@ -1145,7 +1145,7 @@ onUnmounted(() => {
 }
 .combat-grid {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
   gap: 14px;
   align-items: start;
 }

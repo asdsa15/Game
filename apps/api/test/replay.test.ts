@@ -137,7 +137,7 @@ describe('P4b 结局重放', () => {
     expect(after.json().total).toBe(1);
   });
 
-  it('同状态不同 commands 不误合并，对象键顺序不改变 SHA-256 身份', async () => {
+  it('对象键顺序不改变 SHA-256 身份', () => {
     expect(replayRun(replayInput()).replayHash).toBe(replay.replayHash);
     const reordered = commands.map((command, index) =>
       index === 0
@@ -147,7 +147,14 @@ describe('P4b 结局重放', () => {
     expect(
       replayRun({ seed: 'replay-seed', ...replay.summary, commands: reordered }).replayHash,
     ).toBe(replay.replayHash);
+  });
 
+  it('同状态不同 commands 不误合并', async () => {
+    const reordered = commands.map((command, index) =>
+      index === 0
+        ? { name: command.name, args: { cultivation: 'xian', age: 16, name: '重放道人' } }
+        : command,
+    );
     const different = [
       reordered[0],
       { name: 'log', args: { text: 'different command history' } },

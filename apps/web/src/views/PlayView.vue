@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, h, onMounted, ref, watch, type Component } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
 import { deriveGoal, seasonOf, toLegacyView } from '@wendao/core';
@@ -22,17 +22,44 @@ import SeasonWeather from '../components/SeasonWeather.vue';
 import { realmArtKey } from '../plan-b-art';
 import { wuxingSceneKey } from '../scene-assets';
 
-const CombatView = defineAsyncComponent(() => import('./CombatView.vue'));
-const GamePanels = defineAsyncComponent(() => import('../components/GamePanels.vue'));
-const AdvancedPanels = defineAsyncComponent(() => import('../components/AdvancedPanels.vue'));
-const BuildPanel = defineAsyncComponent(() => import('../components/BuildPanel.vue'));
-const TimedPanel = defineAsyncComponent(() => import('../components/TimedPanel.vue'));
-const RelationsPanel = defineAsyncComponent(() => import('../components/RelationsPanel.vue'));
-const CompanionPanel = defineAsyncComponent(() => import('../components/CompanionPanel.vue'));
-const RuinPanel = defineAsyncComponent(() => import('../components/RuinPanel.vue'));
-const DungeonPanel = defineAsyncComponent(() => import('../components/DungeonPanel.vue'));
-const AuctionPanel = defineAsyncComponent(() => import('../components/AuctionPanel.vue'));
-const PlanBPanel = defineAsyncComponent(() => import('../components/PlanBPanel.vue'));
+const AsyncPanelLoading = {
+  render: () => h('div', { class: 'async-panel-state', role: 'status' }, '卷宗展开中…'),
+};
+const AsyncPanelError = {
+  setup: () => () =>
+    h('div', { class: 'async-panel-state is-error', role: 'alert' }, [
+      h('p', '此处卷宗未能展开，可能是页面资源加载失败。'),
+      h(
+        'button',
+        {
+          class: 'btn ghost sm',
+          type: 'button',
+          onClick: () => window.location.reload(),
+        },
+        '重新加载',
+      ),
+    ]),
+};
+const asyncPanel = <T extends Component>(loader: () => Promise<T>) =>
+  defineAsyncComponent({
+    loader,
+    loadingComponent: AsyncPanelLoading,
+    errorComponent: AsyncPanelError,
+    delay: 150,
+    timeout: 15_000,
+  });
+
+const CombatView = asyncPanel(() => import('./CombatView.vue'));
+const GamePanels = asyncPanel(() => import('../components/GamePanels.vue'));
+const AdvancedPanels = asyncPanel(() => import('../components/AdvancedPanels.vue'));
+const BuildPanel = asyncPanel(() => import('../components/BuildPanel.vue'));
+const TimedPanel = asyncPanel(() => import('../components/TimedPanel.vue'));
+const RelationsPanel = asyncPanel(() => import('../components/RelationsPanel.vue'));
+const CompanionPanel = asyncPanel(() => import('../components/CompanionPanel.vue'));
+const RuinPanel = asyncPanel(() => import('../components/RuinPanel.vue'));
+const DungeonPanel = asyncPanel(() => import('../components/DungeonPanel.vue'));
+const AuctionPanel = asyncPanel(() => import('../components/AuctionPanel.vue'));
+const PlanBPanel = asyncPanel(() => import('../components/PlanBPanel.vue'));
 
 interface Row {
   id: string;
@@ -426,7 +453,12 @@ async function submitEnding(): Promise<void> {
   } catch (e) {
     if (key === runKey.value) {
       submitFailed.value = true;
-      submitMessage.value = e instanceof Error ? e.message : '上报失败，本地结局仍已保留';
+      submitMessage.value =
+        e instanceof ApiError && e.status === 429
+          ? '结局推演中，请稍后点击“重试上报”。'
+          : e instanceof Error
+            ? e.message
+            : '上报失败，本地结局仍已保留';
     }
   } finally {
     if (submittingKey.value === key) submittingKey.value = '';
@@ -448,7 +480,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="play">
+  <div class="play" :class="{ 'is-create': !game.hasGame }">
     <template v-if="!game.hasGame">
       <section class="create-intro">
         <div class="create-scene" aria-hidden="true">
@@ -691,7 +723,7 @@ onMounted(() => {
                 寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
               </p>
               <p v-if="submitMessage" :class="submitFailed ? 'err' : 'ok'">{{ submitMessage }}</p>
-              <p v-else-if="session.user && submitting" class="note">正在上报结局…</p>
+              <p v-else-if="session.user && submitting" class="note">正在推演并上报结局…</p>
               <p v-else-if="session.user && submitted" class="note">此世结局已上报</p>
               <p v-else-if="session.user" class="note">结局尚未上报。</p>
               <p v-else class="note">登录后可把这一世写入结局榜。</p>
@@ -715,272 +747,278 @@ onMounted(() => {
             <div v-if="game.phase === 'combat'" class="combat-embed">
               <CombatView />
             </div>
-            <section v-if="tab === 'actions'" class="tab-page">
-              <div class="section-title">
-                <h2>行事</h2>
-                <span class="hint">每一举动皆入命轨</span>
-              </div>
-              <p v-if="game.error" class="err">{{ game.error }}</p>
-              <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
-              <div class="action-grid">
-                <button
-                  v-for="a in actions"
-                  :key="a.label"
-                  class="action-card"
-                  @click="act(a.command, a.args)"
-                >
-                  <b>{{ a.label }}</b><span>{{ a.hint }}</span>
-                </button>
-              </div>
-              <div class="seal-action">
-                <div>
-                  <b>闭关修炼</b>
-                  <p class="note">以年为单位，境满或寿元将尽时自动出关。</p>
+            <template v-else>
+              <section v-if="tab === 'actions'" class="tab-page">
+                <div class="section-title">
+                  <h2>行事</h2>
+                  <span class="hint">每一举动皆入命轨</span>
                 </div>
-                <label>年 <input v-model.number="years" type="number" min="1" max="100" /></label
-                ><button
-                  class="btn ghost"
-                  @click="game.dispatch('meditate', { years: Number(years) })"
-                >
-                  闭关
-                </button>
-              </div>
-              <div class="section-title world-title">
-                <h2>试炼</h2>
-                <span class="hint">与同阶敌手斗法</span>
-              </div>
-              <div class="action-grid">
-                <button class="action-card" @click="game.dispatch('start-combat')">
-                  <b>主动斗法</b><span>查看敌方意图，以术法、符箓或身法取胜</span>
-                </button>
-              </div>
-              <div class="section-title world-title">
-                <h2>外出</h2>
-                <span class="hint">山野历练与坊市打探</span>
-              </div>
-              <div class="action-grid">
-                <button
-                  class="action-card"
-                  @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
-                >
-                  <b>山野历练</b><span>占一旬 · 可能遇敌</span>
-                </button>
-                <button
-                  class="action-card"
-                  @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
-                >
-                  <b>坊市打探</b><span>占一旬 · 听闻世情</span>
-                </button>
-              </div>
-              <div class="section-title world-title">
-                <h2>尘世</h2>
-                <span class="hint">world-action</span>
-              </div>
-              <div class="action-grid">
-                <button
-                  class="action-card"
-                  @click="game.dispatch('world-action', { name: 'do_rest', args: [1] })"
-                >
-                  <b>静养一月</b><span>调养气血 · 世界行动</span></button
-                ><button
-                  class="action-card"
-                  @click="game.dispatch('world-action', { name: 'do_meetnp' })"
-                >
-                  <b>外出访友</b><span>结识有缘之人</span>
-                </button>
-                <button
-                  v-if="legacy.cultivation !== 'xian'"
-                  class="action-card"
-                  @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
-                >
-                  <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
-                </button>
-              </div>
-              <div class="section-title world-title">
-                <h2>详览</h2>
-                <span class="hint">弹窗与快捷操作</span>
-              </div>
-              <div class="action-grid">
-                <button class="action-card" @click="modals.open('bag')">
-                  <b>行囊装备</b><span>清点物品 · 装卸术法神通</span>
-                </button>
-                <button class="action-card" @click="modals.open('arts')">
-                  <b>术法神通</b><span>查看所学与装配</span>
-                </button>
-                <button class="action-card" @click="modals.open('break')">
-                  <b>破境准备</b><span>择地 · 备丹 · 护法 · 淬体</span>
-                </button>
-                <button class="action-card" @click="modals.open('social')">
-                  <b>人情关系</b><span>故人 · 牵绊 · 未了之事</span>
-                </button>
-                <button class="action-card" @click="modals.open('encounter')">
-                  <b>奇遇事件</b><span>眼前机缘 · 旧日因果</span>
-                </button>
-              </div>
-            </section>
-
-            <section v-else-if="tab === 'craft'" class="tab-page">
-              <div class="tab-scene" aria-hidden="true">
-                <SceneImage asset-key="front_scene_fangshi" alt="修真坊市" />
-                <span>坊市</span>
-              </div>
-              <GamePanels />
-            </section>
-
-            <section v-else-if="tab === 'build'" class="tab-page">
-              <div class="tab-scene" aria-hidden="true">
-                <SceneImage asset-key="front_scene_dongfu" alt="灵机洞府" />
-                <span>洞府</span>
-              </div>
-              <BuildPanel />
-            </section>
-
-            <section v-else-if="tab === 'timed'" class="tab-page">
-              <TimedPanel />
-            </section>
-
-            <section v-else-if="tab === 'relations'" class="tab-page">
-              <RelationsPanel />
-            </section>
-
-            <section v-else-if="tab === 'companions'" class="tab-page">
-              <CompanionPanel />
-            </section>
-
-            <section v-else-if="tab === 'ruin'" class="tab-page">
-              <RuinPanel />
-            </section>
-
-            <section v-else-if="tab === 'dungeon'" class="tab-page">
-              <DungeonPanel />
-            </section>
-
-            <section v-else-if="tab === 'auction'" class="tab-page">
-              <AuctionPanel />
-            </section>
-
-            <section v-else-if="tab === 'expansion'" class="tab-page">
-              <PlanBPanel />
-            </section>
-
-            <section v-else-if="tab === 'advanced'" class="tab-page">
-              <div class="tab-scene" aria-hidden="true">
-                <SceneImage asset-key="front_scene_leijie_jing" alt="雷劫境" />
-                <span>雷劫</span>
-              </div>
-              <AdvancedPanels />
-            </section>
-
-            <section v-else-if="tab === 'chronicle'" class="tab-page">
-              <div class="section-title">
-                <h2>纪事</h2>
-                <span class="hint">最近 {{ logs.length }} 条</span>
-              </div>
-              <div class="log-filter">
-                <button
-                  v-for="c in categories"
-                  :key="c.id"
-                  :class="{ on: logFilter === c.id }"
-                  @click="logFilter = c.id"
-                >
-                  {{ c.name }}
-                </button>
-              </div>
-              <ol v-if="logs.length" class="chronicle">
-                <li
-                  v-for="(log, i) in logs"
-                  :key="Number(log.seq ?? i)"
-                  :class="String(log.cls ?? '')"
-                >
-                  <span class="note">{{ log.t }}</span>
-                  <p>{{ log.txt }}</p>
-                </li>
-              </ol>
-              <p v-else class="empty">此页尚无纪事。去打坐，或去尘世走一遭。</p>
-            </section>
-
-            <section v-else-if="tab === 'ledger'" class="tab-page">
-              <div class="section-title">
-                <h2>账目</h2>
-                <span class="hint">随身灵石 {{ round(legacy.stones) }}</span>
-              </div>
-              <div class="stat-pair">
-                <span
-                  >收入 <b>{{ round(income.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
-                ><span
-                  >支出 <b>{{ round(expense.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
-                >
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>方向</th>
-                    <th>名目</th>
-                    <th>灵石</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(r, i) in [
-                      ...income.map((r) => ({ ...r, kind: '收入' }) as Record<string, unknown>),
-                      ...expense.map((r) => ({ ...r, kind: '支出' }) as Record<string, unknown>),
-                    ]"
-                    :key="i"
+                <p v-if="game.error" class="err">{{ game.error }}</p>
+                <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
+                <div class="action-grid">
+                  <button
+                    v-for="a in actions"
+                    :key="a.label"
+                    class="action-card"
+                    @click="act(a.command, a.args)"
                   >
-                    <td>{{ r.kind }}</td>
-                    <td>{{ r.label }}</td>
-                    <td class="num">{{ round(r.amount) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p v-if="!income.length && !expense.length" class="empty">
-                尚无收支。囊中初始灵石 {{ round(legacy.stones) }}。
-              </p>
-              <div class="section-title world-title"><h2>行囊</h2></div>
-              <div class="bag">
-                <span v-for="(count, id) in record(legacy.bag)" :key="id"
-                  >{{ id }} ×{{ count }}</span
-                >
-              </div>
-            </section>
+                    <b>{{ a.label }}</b><span>{{ a.hint }}</span>
+                  </button>
+                </div>
+                <div class="seal-action">
+                  <div>
+                    <b>闭关修炼</b>
+                    <p class="note">以年为单位，境满或寿元将尽时自动出关。</p>
+                  </div>
+                  <label>年 <input v-model.number="years" type="number" min="1" max="100" /></label
+                  ><button
+                    class="btn ghost"
+                    @click="game.dispatch('meditate', { years: Number(years) })"
+                  >
+                    闭关
+                  </button>
+                </div>
+                <div class="section-title world-title">
+                  <h2>试炼</h2>
+                  <span class="hint">与同阶敌手斗法</span>
+                </div>
+                <div class="action-grid">
+                  <button class="action-card" @click="game.dispatch('start-combat')">
+                    <b>主动斗法</b><span>查看敌方意图，以术法、符箓或身法取胜</span>
+                  </button>
+                </div>
+                <div class="section-title world-title">
+                  <h2>外出</h2>
+                  <span class="hint">山野历练与坊市打探</span>
+                </div>
+                <div class="action-grid">
+                  <button
+                    class="action-card"
+                    @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
+                  >
+                    <b>山野历练</b><span>占一旬 · 可能遇敌</span>
+                  </button>
+                  <button
+                    class="action-card"
+                    @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
+                  >
+                    <b>坊市打探</b><span>占一旬 · 听闻世情</span>
+                  </button>
+                </div>
+                <div class="section-title world-title">
+                  <h2>尘世</h2>
+                  <span class="hint">world-action</span>
+                </div>
+                <div class="action-grid">
+                  <button
+                    class="action-card"
+                    @click="game.dispatch('world-action', { name: 'do_rest', args: [1] })"
+                  >
+                    <b>静养一月</b><span>调养气血 · 世界行动</span></button
+                  ><button
+                    class="action-card"
+                    @click="game.dispatch('world-action', { name: 'do_meetnp' })"
+                  >
+                    <b>外出访友</b><span>结识有缘之人</span>
+                  </button>
+                  <button
+                    v-if="legacy.cultivation !== 'xian'"
+                    class="action-card"
+                    @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
+                  >
+                    <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
+                  </button>
+                </div>
+                <div class="section-title world-title">
+                  <h2>详览</h2>
+                  <span class="hint">弹窗与快捷操作</span>
+                </div>
+                <div class="action-grid">
+                  <button class="action-card" @click="modals.open('bag')">
+                    <b>行囊装备</b><span>清点物品 · 装卸术法神通</span>
+                  </button>
+                  <button class="action-card" @click="modals.open('arts')">
+                    <b>术法神通</b><span>查看所学与装配</span>
+                  </button>
+                  <button class="action-card" @click="modals.open('break')">
+                    <b>破境准备</b><span>择地 · 备丹 · 护法 · 淬体</span>
+                  </button>
+                  <button class="action-card" @click="modals.open('social')">
+                    <b>人情关系</b><span>故人 · 牵绊 · 未了之事</span>
+                  </button>
+                  <button class="action-card" @click="modals.open('encounter')">
+                    <b>奇遇事件</b><span>眼前机缘 · 旧日因果</span>
+                  </button>
+                </div>
+              </section>
 
-            <section v-else class="tab-page">
-              <div class="section-title">
-                <h2>道基</h2>
-                <span class="hint">{{ cultivate?.cultivation === 'shen' ? '神道' : '仙道' }}</span>
-              </div>
-              <dl class="facts-grid">
-                <dt>境界</dt>
-                <dd>{{ realmName }}</dd>
-                <dt>修为 / 上限</dt>
-                <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-                <dt>主修功法</dt>
-                <dd>{{ gongfaNames.join('、') || '—' }}</dd>
-                <dt>已得功法</dt>
-                <dd>{{ gongfaNames.join('、') || '—' }}</dd>
-                <dt>灵根</dt>
-                <dd>{{ rootName }}</dd>
-                <dt>五行</dt>
-                <dd>
-                  {{
-                    (cultivate?.rootEls ?? [])
-                      .map(
-                        (id) =>
-                          (record(CONTENT.ELEMENTS)[id] &&
-                            record(record(CONTENT.ELEMENTS)[id]).name) ||
-                          id,
-                      )
-                      .join('、') || '—'
-                  }}
-                </dd>
-                <dt>体质</dt>
-                <dd>{{ bodyName }}</dd>
-                <dt>功德 / 业障</dt>
-                <dd>{{ round(legacy.merit) }} / {{ round(legacy.karma) }}</dd>
-                <dt>正魔倾向</dt>
-                <dd>{{ Math.max(-999, Math.min(999, num(legacy.merit) - num(legacy.karma))) }}</dd>
-              </dl>
-            </section>
+              <section v-else-if="tab === 'craft'" class="tab-page">
+                <div class="tab-scene" aria-hidden="true">
+                  <SceneImage asset-key="front_scene_fangshi" alt="修真坊市" />
+                  <span>坊市</span>
+                </div>
+                <GamePanels />
+              </section>
+
+              <section v-else-if="tab === 'build'" class="tab-page">
+                <div class="tab-scene" aria-hidden="true">
+                  <SceneImage asset-key="front_scene_dongfu" alt="灵机洞府" />
+                  <span>洞府</span>
+                </div>
+                <BuildPanel />
+              </section>
+
+              <section v-else-if="tab === 'timed'" class="tab-page">
+                <TimedPanel />
+              </section>
+
+              <section v-else-if="tab === 'relations'" class="tab-page">
+                <RelationsPanel />
+              </section>
+
+              <section v-else-if="tab === 'companions'" class="tab-page">
+                <CompanionPanel />
+              </section>
+
+              <section v-else-if="tab === 'ruin'" class="tab-page">
+                <RuinPanel />
+              </section>
+
+              <section v-else-if="tab === 'dungeon'" class="tab-page">
+                <DungeonPanel />
+              </section>
+
+              <section v-else-if="tab === 'auction'" class="tab-page">
+                <AuctionPanel />
+              </section>
+
+              <section v-else-if="tab === 'expansion'" class="tab-page">
+                <PlanBPanel />
+              </section>
+
+              <section v-else-if="tab === 'advanced'" class="tab-page">
+                <div class="tab-scene" aria-hidden="true">
+                  <SceneImage asset-key="front_scene_leijie_jing" alt="雷劫境" />
+                  <span>雷劫</span>
+                </div>
+                <AdvancedPanels />
+              </section>
+
+              <section v-else-if="tab === 'chronicle'" class="tab-page">
+                <div class="section-title">
+                  <h2>纪事</h2>
+                  <span class="hint">最近 {{ logs.length }} 条</span>
+                </div>
+                <div class="log-filter">
+                  <button
+                    v-for="c in categories"
+                    :key="c.id"
+                    :class="{ on: logFilter === c.id }"
+                    @click="logFilter = c.id"
+                  >
+                    {{ c.name }}
+                  </button>
+                </div>
+                <ol v-if="logs.length" class="chronicle">
+                  <li
+                    v-for="(log, i) in logs"
+                    :key="Number(log.seq ?? i)"
+                    :class="String(log.cls ?? '')"
+                  >
+                    <span class="note">{{ log.t }}</span>
+                    <p>{{ log.txt }}</p>
+                  </li>
+                </ol>
+                <p v-else class="empty">此页尚无纪事。去打坐，或去尘世走一遭。</p>
+              </section>
+
+              <section v-else-if="tab === 'ledger'" class="tab-page">
+                <div class="section-title">
+                  <h2>账目</h2>
+                  <span class="hint">随身灵石 {{ round(legacy.stones) }}</span>
+                </div>
+                <div class="stat-pair">
+                  <span
+                    >收入 <b>{{ round(income.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
+                  ><span
+                    >支出 <b>{{ round(expense.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
+                  >
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>方向</th>
+                      <th>名目</th>
+                      <th>灵石</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="(r, i) in [
+                        ...income.map((r) => ({ ...r, kind: '收入' }) as Record<string, unknown>),
+                        ...expense.map((r) => ({ ...r, kind: '支出' }) as Record<string, unknown>),
+                      ]"
+                      :key="i"
+                    >
+                      <td>{{ r.kind }}</td>
+                      <td>{{ r.label }}</td>
+                      <td class="num">{{ round(r.amount) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="!income.length && !expense.length" class="empty">
+                  尚无收支。囊中初始灵石 {{ round(legacy.stones) }}。
+                </p>
+                <div class="section-title world-title"><h2>行囊</h2></div>
+                <div class="bag">
+                  <span v-for="(count, id) in record(legacy.bag)" :key="id"
+                    >{{ id }} ×{{ count }}</span
+                  >
+                </div>
+              </section>
+
+              <section v-else class="tab-page">
+                <div class="section-title">
+                  <h2>道基</h2>
+                  <span class="hint">{{
+                    cultivate?.cultivation === 'shen' ? '神道' : '仙道'
+                  }}</span>
+                </div>
+                <dl class="facts-grid">
+                  <dt>境界</dt>
+                  <dd>{{ realmName }}</dd>
+                  <dt>修为 / 上限</dt>
+                  <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                  <dt>主修功法</dt>
+                  <dd>{{ gongfaNames.join('、') || '—' }}</dd>
+                  <dt>已得功法</dt>
+                  <dd>{{ gongfaNames.join('、') || '—' }}</dd>
+                  <dt>灵根</dt>
+                  <dd>{{ rootName }}</dd>
+                  <dt>五行</dt>
+                  <dd>
+                    {{
+                      (cultivate?.rootEls ?? [])
+                        .map(
+                          (id) =>
+                            (record(CONTENT.ELEMENTS)[id] &&
+                              record(record(CONTENT.ELEMENTS)[id]).name) ||
+                            id,
+                        )
+                        .join('、') || '—'
+                    }}
+                  </dd>
+                  <dt>体质</dt>
+                  <dd>{{ bodyName }}</dd>
+                  <dt>功德 / 业障</dt>
+                  <dd>{{ round(legacy.merit) }} / {{ round(legacy.karma) }}</dd>
+                  <dt>正魔倾向</dt>
+                  <dd>
+                    {{ Math.max(-999, Math.min(999, num(legacy.merit) - num(legacy.karma))) }}
+                  </dd>
+                </dl>
+              </section>
+            </template>
           </template>
         </main>
 
@@ -1196,11 +1234,15 @@ onMounted(() => {
 .play {
   max-width: 1480px;
   margin: 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   padding: 10px 0;
+}
+.play.is-create {
+  height: auto;
+  min-height: 100%;
 }
 .create-intro {
   position: relative;
@@ -1263,6 +1305,7 @@ onMounted(() => {
   margin: 16px 0;
 }
 .create-panel {
+  flex: none;
   max-width: 860px;
   margin: 0 auto;
 }
@@ -1580,15 +1623,31 @@ onMounted(() => {
 /* 战斗嵌入主界面：铺满中央区（顶栏 + 左侧导航常驻，不再全屏来回跳） */
 .combat-embed {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .combat-embed :deep(.combat-shell) {
-  height: 100%;
-  min-height: 0;
-  grid-template-rows: minmax(0, auto) minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+}
+.async-panel-state {
+  min-height: 160px;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.async-panel-state p {
+  margin: 0;
+}
+.async-panel-state.is-error {
+  color: var(--cinnabar);
 }
 .tab-page {
   min-width: 0;
@@ -1908,7 +1967,12 @@ onMounted(() => {
 }
 
 @media (max-width: 1080px) {
+  .play {
+    height: auto;
+    min-height: 100%;
+  }
   .game-grid {
+    flex: none;
     grid-template-columns: 160px minmax(0, 1fr);
   }
   .identity {

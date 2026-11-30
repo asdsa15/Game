@@ -8,7 +8,29 @@ import InkIcon from './components/InkIcon.vue';
 const { theme, toggleTheme } = getThemeController(window);
 const status = ref<'checking' | 'ok' | 'down'>('checking');
 const version = ref('');
+const routeError = ref('');
+const routeRetrying = ref(false);
 let timer = 0;
+
+function handleRouteError(event: Event): void {
+  const detail = (event as CustomEvent<{ message?: string; retrying?: boolean }>).detail;
+  routeError.value = detail?.message ?? '页面资源加载失败，请重试。';
+  routeRetrying.value = detail?.retrying === true;
+}
+
+function handleRouteReady(): void {
+  routeError.value = '';
+  routeRetrying.value = false;
+}
+
+function retryRoute(): void {
+  try {
+    window.sessionStorage.removeItem('wendao.chunk-retry');
+  } catch {
+    // 存储不可用时直接重载，让路由错误处理重新判断。
+  }
+  window.location.reload();
+}
 
 async function ping(): Promise<void> {
   try {
@@ -21,10 +43,16 @@ async function ping(): Promise<void> {
 }
 
 onMounted(() => {
+  window.addEventListener('wendao:route-error', handleRouteError);
+  window.addEventListener('wendao:route-ready', handleRouteReady);
   void ping();
   timer = window.setInterval(() => void ping(), 15_000);
 });
-onUnmounted(() => window.clearInterval(timer));
+onUnmounted(() => {
+  window.removeEventListener('wendao:route-error', handleRouteError);
+  window.removeEventListener('wendao:route-ready', handleRouteReady);
+  window.clearInterval(timer);
+});
 </script>
 
 <template>
@@ -53,6 +81,13 @@ onUnmounted(() => window.clearInterval(timer));
         <span aria-hidden="true">{{ theme === 'dark' ? '昼' : '夜' }}</span>
       </button>
     </header>
+
+    <div v-if="routeError" class="route-error" role="alert">
+      <span>{{ routeError }}</span>
+      <button v-if="!routeRetrying" class="btn ghost sm" type="button" @click="retryRoute">
+        重试
+      </button>
+    </div>
 
     <main class="stage">
       <RouterView />

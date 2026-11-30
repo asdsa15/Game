@@ -70,6 +70,32 @@ test('游客从登录页直接创角并进入主界面', async ({ page }) => {
   await expect(statusValue(page, '灵石')).toHaveText('200');
 });
 
+for (const viewport of [
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1875, height: 856 },
+]) {
+  test(`创角提交在 ${viewport.width}×${viewport.height} 下完整可见可点`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/play');
+    const submit = page.getByRole('button', { name: '踏入仙途', exact: true });
+    await expect(submit).toBeVisible();
+    const box = await submit.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    expect(
+      await page
+        .locator('.create-panel')
+        .evaluate((panel) => panel.scrollHeight <= panel.clientHeight + 1),
+    ).toBe(true);
+
+    await page.getByLabel('道号', { exact: true }).fill('布局散修');
+    await submit.click();
+    await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  });
+}
+
 test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async ({ page }) => {
   await page.unroute('**/auth/**');
   await page.route('**/auth/refresh', (route) =>
@@ -518,11 +544,23 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
         .evaluate((img) => (img as HTMLImageElement).naturalWidth),
     )
     .toBeGreaterThan(0);
+  await expect(page.locator('.tab-page')).toHaveCount(0);
   await expect(page.locator('[data-test="action-base:attack"]')).toBeVisible();
   await expect(page.getByText('此刻可用', { exact: true })).toBeVisible();
+  expect(
+    await page.locator('.battlefield').evaluate((battlefield) => {
+      const center = battlefield.closest('main.center-col');
+      return (
+        !!center &&
+        battlefield.getBoundingClientRect().width <= center.getBoundingClientRect().width
+      );
+    }),
+  ).toBe(true);
   await expect(page.locator('.intent-timeline li').first()).toBeVisible();
   await expect(page.locator('.distance-strip')).toContainText('我方中');
-  await page.getByRole('button', { name: /^2\s+防御\s/ }).click();
+  const defend = page.getByRole('button', { name: /^2\s+防御\s/ });
+  await defend.scrollIntoViewIfNeeded();
+  await defend.click();
   await expect(page.locator('.combat-header .eyebrow')).toHaveText(
     /^斗法 · 战术时钟 2 · 玩家可行动$/,
   );
@@ -532,10 +570,16 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
     // “行事”在嵌入战斗时仍常驻，必须根据战斗控件判断是否结束。
     if ((await page.locator('.combat-shell').count()) === 0) break;
     const attack = page.locator('[data-test="action-base:attack"]');
-    if ((await attack.count()) > 0 && (await attack.isEnabled())) await attack.click();
+    if ((await attack.count()) > 0 && (await attack.isEnabled())) {
+      await attack.scrollIntoViewIfNeeded();
+      await attack.click();
+    }
     if ((await page.locator('.combat-shell').count()) === 0) break;
     const wait = page.getByRole('button', { name: /^等待至下一事件/ });
-    if ((await wait.count()) > 0 && (await wait.isEnabled())) await wait.click();
+    if ((await wait.count()) > 0 && (await wait.isEnabled())) {
+      await wait.scrollIntoViewIfNeeded();
+      await wait.click();
+    }
   }
 
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
@@ -553,6 +597,49 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
     )
     .toBe('play');
   await expect(actionCard(page, '主动斗法')).toBeEnabled();
+});
+
+test('移动端战斗替换行事页且等待与行动可滚动到视口', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createCharacter(page, { body: 'sword', root: 'heaven' });
+  await actionCard(page, '主动斗法').click();
+
+  await expect(page.locator('.combat-shell')).toBeVisible();
+  await expect(page.locator('.tab-page')).toHaveCount(0);
+  const wait = page.getByRole('button', { name: /^等待至下一事件/ });
+  await wait.scrollIntoViewIfNeeded();
+  await expect(wait).toBeInViewport();
+  const attack = page.locator('[data-test="action-base:attack"]');
+  await attack.scrollIntoViewIfNeeded();
+  await expect(attack).toBeInViewport();
+  await wait.click();
+  await expect(page.locator('.combat-log li').first()).toBeVisible();
+});
+
+test('异步面板加载失败显示可恢复错误', async ({ page }) => {
+  await page.route('**/src/components/GamePanels.vue*', (route) => route.abort());
+  await createCharacter(page);
+  await gameNav(page, '构筑').click();
+
+  const alert = page.getByRole('alert').filter({ hasText: '此处卷宗未能展开' });
+  await expect(alert).toBeVisible();
+  await expect(alert.getByRole('button', { name: '重新加载', exact: true })).toBeVisible();
+});
+
+test('路由 chunk 首次失败自动重试并恢复', async ({ page }) => {
+  let blocked = false;
+  await page.route('**/src/views/PlayView.vue*', (route) => {
+    if (blocked) return route.continue();
+    blocked = true;
+    return route.abort();
+  });
+
+  await page.goto('/play');
+  await expect(page.getByRole('alert')).toContainText('页面资源加载失败');
+  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('秘境可从卷宗进入并推进首个房间', async ({ page }) => {
