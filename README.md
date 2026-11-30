@@ -1,25 +1,75 @@
-# 问道长生
+<p align="center">
+  <img src="assets/cover-main.png" width="100%" alt="问道长生 · 水墨修仙世界" />
+</p>
 
-《问道长生》的可运行游戏项目：Vue/Pinia 玩家端、TypeScript 规则内核、Fastify 服务端与 PGlite 本地数据库。
+<p align="center">
+  <strong>问道长生</strong><br />
+  东方修仙人生模拟 × 动态战术时钟战斗
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-22.18%2B-339933?logo=node.js&logoColor=white" alt="Node.js 22.18+" />
+  <img src="https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white" alt="Vue 3.5" />
+  <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.7" />
+  <img src="https://img.shields.io/badge/Fastify-5.2-000000?logo=fastify&logoColor=white" alt="Fastify 5.2" />
+  <img src="https://img.shields.io/badge/Playwright-52-2EAD33?logo=playwright&logoColor=white" alt="Playwright 52" />
+  <a href="https://github.com/asdsa15/Game/actions/workflows/ci.yml">
+    <img src="https://github.com/asdsa15/Game/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+</p>
+
+《问道长生》是一款以东方修仙人生模拟为核心的全栈游戏项目：从创角、修炼、闭关、破境，到天劫、心魔与多结局；也可在动态战术时钟战斗中调配术法、神通、丹药与符箓。项目采用 Vue/Pinia 玩家端、TypeScript 规则内核、Fastify 服务端与 PGlite 本地数据库，支持 Web、PWA、Android 工程和 Windows 桌面端。
 
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**128 表 / 1366 条**
-- 验证基线：**767 项单元测试、46 条 Playwright E2E**
+- 验证基线：**768 项单元测试、52 条 Playwright E2E**
 
-## 先玩这里
+## 快速开始
 
-| 方式         | 入口                                  | 说明                                              |
-| ------------ | ------------------------------------- | ------------------------------------------------- |
-| 单机直开     | 根目录 [开始游戏.html](开始游戏.html) | 无需 Node、无需联网                               |
-| 在线开发     | `npm install && npm run dev`          | 前端 `5173`，API `8787`；登录后启用云存档与结局榜 |
-| 手机 PWA     | `npm run package:mobile`              | 产物在 `mobile/dist/`                             |
-| Android 工程 | `python mobile/sync_apk.py`           | HBuilderX 云打包工程在 `mobile/apk/wendao/`       |
-| Windows 桌面 | `npm run package:desktop`             | Electron 包在 `desktop/release/`                  |
-| 三端重打     | `npm run package:clients`             | Web + PWA/Android 工程 + Electron                 |
+### 在线开发
+
+```bash
+git clone https://github.com/asdsa15/Game.git
+cd Game
+npm ci
+npm run dev
+```
+
+- 前端：`http://127.0.0.1:5173`
+- API：`http://127.0.0.1:8787`
+- 游客可直接游玩；登录后启用云存档与结局榜。
+- 本地默认使用 PGlite，无需安装 PostgreSQL 或 Docker。
+
+### 离线单机
+
+```bash
+npm ci
+npm run build:portable
+```
+
+构建完成后打开根目录 [开始游戏.html](开始游戏.html)，或直接打开 `apps/web/dist-portable/index.html`。便携产物为全内联单文件，可离线运行；`dist-portable/` 不进入 Git，因此新克隆仓库需要先执行构建。
+
+## 运行与打包
+
+| 方式         | 命令或入口                              | 说明                                              |
+| ------------ | --------------------------------------- | ------------------------------------------------- |
+| 在线开发     | `npm ci && npm run dev`                 | 前端 `5173`，API `8787`；登录后启用云存档与结局榜 |
+| 离线单机     | `npm run build:portable`                | 构建后打开 `开始游戏.html`                       |
+| 手机 PWA     | `npm run package:mobile`                | 产物在 `mobile/dist/`                             |
+| Android 工程 | `python mobile/sync_apk.py`             | HBuilderX 云打包工程在 `mobile/apk/wendao/`       |
+| Windows 桌面 | `npm run package:desktop`               | Electron 包在 `desktop/release/`                  |
+| 三端重打     | `npm run package:clients`               | Web + PWA/Android 工程 + Electron                 |
 
 > 三端统一使用 `apps/web`。`legacy/` 仅作为旧回归与内容对照 oracle，不再分发旧运行时。旧版 `WXCS3` 存档不会自动转换。
+
+## 界面预览
+
+<p align="center">
+  <img src="art/preview/frontend_p2p5_play.png" width="49%" alt="问道长生主界面" />
+  <img src="art/preview/frontend_p2p5_combat.png" width="49%" alt="动态战术时钟战斗" />
+</p>
 
 ## 当前能力
 
@@ -30,6 +80,16 @@
 - 本地自动存档、云槽 0 防抖同步、`If-Match` 冲突保护、服务端命令链重放与 verified-only 榜单。
 - 内容发布、表编辑、字段 diff、灰度/回滚、运行时内容替换与基础运营看板。
 - PWA 预缓存与断网恢复；生产单文件离线直开。
+
+## 技术栈
+
+| 层次 | 技术 |
+| --- | --- |
+| 玩家端 | Vue 3、Pinia、Vue Router、Vite、TypeScript |
+| 服务端 | Node.js、Fastify、PGlite / PostgreSQL、Zod |
+| 规则与内容 | TypeScript 规则内核、JSON 内容真源、确定性 RNG、命令 / 事件流 |
+| 测试 | Vitest、Playwright、Node test、Python unittest |
+| 多端 | Web、PWA、Electron、HBuilderX / Android 工程 |
 
 ## 目录结构
 
@@ -152,8 +212,8 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 460、sim 22、api 117、web 136，共 **767 项**。
-- Playwright：**46 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
+- 单元测试：contracts 5、content 27、core 460、sim 22、api 118、web 136，共 **768 项**；本次文档优化前已实际运行并通过。
+- Playwright：**52 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
 - 标准构建首屏壳约 **0.64 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
@@ -171,4 +231,4 @@ node art/pipeline/check_icons.js
 6. 历史证据放 `docs/99_归档/`，当前状态以 README、项目地图和各总纲为准。
 7. 提交前运行 `npm run verify`、相关 Playwright 与 `git diff --check`。
 
-_最后更新：2026-11-30（源码分包、PWA 分层缓存、便携构建与原图外置）_
+_最后更新：2026-11-30（仓库首页、快速开始、界面预览与测试基线）_
