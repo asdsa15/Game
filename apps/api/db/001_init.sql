@@ -76,11 +76,32 @@ alter table runs add column if not exists commands jsonb;
 alter table runs add column if not exists replay_hash text;
 alter table runs add column if not exists content_version text;
 
+-- 重放幂等以“用户 + 输入历史”为身份；NULL 留给无法重放的旧记录。
+-- 旧版按最终状态哈希，可能已重复上榜；升级时保留最早的一条，再启用唯一约束。
+delete from runs duplicate
+ using runs keeper
+ where duplicate.user_id = keeper.user_id
+   and duplicate.replay_hash = keeper.replay_hash
+   and duplicate.replay_hash is not null
+   and (
+     duplicate.ended_at > keeper.ended_at
+     or (duplicate.ended_at = keeper.ended_at and duplicate.id > keeper.id)
+   );
+create unique index if not exists runs_user_replay_uq
+  on runs (user_id, replay_hash) where replay_hash is not null;
+
 create index if not exists runs_score_idx  on runs (score desc, ended_at asc);
 create index if not exists runs_realm_idx  on runs (realm desc);
 create index if not exists runs_age_idx    on runs (age desc);
 create index if not exists runs_ending_idx on runs (ending, score desc);
 create index if not exists runs_user_idx   on runs (user_id, ended_at desc);
+-- 每人最佳记录的 NOT EXISTS 探测按三种榜单键排序，避免每行回表扫描该用户全部历史。
+create index if not exists runs_verified_user_score_idx
+  on runs (user_id, score desc, ended_at asc) where verified = true;
+create index if not exists runs_verified_user_realm_idx
+  on runs (user_id, realm desc, score desc, ended_at asc) where verified = true;
+create index if not exists runs_verified_user_age_idx
+  on runs (user_id, age desc, score desc, ended_at asc) where verified = true;
 
 -- ---------------------------------------------------------------- 内容版本
 create table if not exists content_releases (

@@ -15,13 +15,13 @@ import {
   view,
 } from './combat-model.ts';
 import {
+  COMBAT_PILL_LIMIT,
   combatActionBlockReason,
   combatActionKey,
   combatTiming,
   ensureCombatClock,
 } from './combat-clock.ts';
 import { hasEffect } from './combat-effects.ts';
-import { ensureIntentQueue } from './combat-intent.ts';
 import {
   combatRangeOk,
   currentCombatRange,
@@ -127,7 +127,6 @@ function shentongActionCost(ctx: CmdCtx, combat: CombatState, name: string): num
  */
 export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatActionInstance[] {
   ensureCombatClock(combat);
-  ensureIntentQueue(ctx, combat);
   const data = view(ctx);
   const drafts: ActionDraft[] = [
     { source: 'base', label: '普攻', sub: 'attack', group: '基础', hint: '稳妥一击，不耗灵力' },
@@ -289,7 +288,7 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   }
 
   const bag = rec(data.bag);
-  const pillsLeft = Math.max(0, 2 - n(combat.pillCount));
+  const pillsLeft = Math.max(0, COMBAT_PILL_LIMIT - n(combat.pillCount));
   for (const row of table<Record<string, unknown>[]>(ctx, 'PILL_EXT')) {
     const id = String(row.id ?? '');
     const stock = n(bag[id]);

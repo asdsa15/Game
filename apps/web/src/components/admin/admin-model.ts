@@ -21,6 +21,15 @@ export function parsePayloadObject(source: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/** 编辑区尚未应用到草稿；非法 JSON 也必须阻止发布。 */
+export function hasUnappliedJson(source: string, applied: unknown): boolean {
+  try {
+    return JSON.stringify(JSON.parse(source)) !== JSON.stringify(applied);
+  } catch {
+    return true;
+  }
+}
+
 export function formatAuditDetail(detail: unknown): string {
   if (detail === null || detail === undefined || detail === '') return '—';
   if (typeof detail === 'string') return detail;

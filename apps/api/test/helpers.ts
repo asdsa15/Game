@@ -14,6 +14,7 @@ export const testConfig: Config = {
   nodeEnv: 'test',
   host: '127.0.0.1',
   port: 0,
+  trustProxy: false,
   dbDriver: 'pglite',
   pgliteDir: 'memory',
   databaseUrl: '',
@@ -24,6 +25,8 @@ export const testConfig: Config = {
   cookieSecure: false,
   bodyLimit: 2 * 1024 * 1024,
   saveBytesMax: 64 * 1024,
+  pgliteQueueMax: 100,
+  pgliteQueueTimeoutMs: 5000,
   sentryDsn: '',
 };
 

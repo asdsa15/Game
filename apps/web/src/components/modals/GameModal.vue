@@ -1,3 +1,11 @@
+<script lang="ts">
+// 普通 script 位于模块作用域；多个 GameModal 实例切换时共享同一把滚动锁。
+let scrollLockCount = 0;
+let initialOverflow = '';
+let initialPaddingRight = '';
+let initialFocus: HTMLElement | null = null;
+</script>
+
 <script setup lang="ts">
 import './modals.css';
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
@@ -8,8 +16,9 @@ const props = withDefaults(
     title: string;
     description?: string;
     size?: 'small' | 'medium' | 'large';
+    closable?: boolean;
   }>(),
-  { description: '', size: 'medium' },
+  { description: '', size: 'medium', closable: true },
 );
 
 const emit = defineEmits<{
@@ -20,9 +29,7 @@ const emit = defineEmits<{
 const dialog = ref<HTMLElement | null>(null);
 const titleId = `game-modal-title-${useId()}`;
 const descriptionId = `game-modal-desc-${useId()}`;
-let previouslyFocused: HTMLElement | null = null;
-let previousOverflow = '';
-let previousPaddingRight = '';
+let scrollLocked = false;
 
 function focusableElements(): HTMLElement[] {
   const root = dialog.value;
@@ -46,6 +53,7 @@ function focusFirst(): void {
 }
 
 function requestClose(): void {
+  if (!props.closable) return;
   emit('update:open', false);
   emit('close');
 }
@@ -55,7 +63,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    requestClose();
+    if (props.closable) requestClose();
     return;
   }
   if (event.key !== 'Tab') return;
@@ -78,22 +86,33 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 function lockScroll(): void {
-  previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  previousOverflow = document.body.style.overflow;
-  previousPaddingRight = document.body.style.paddingRight;
-  const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-  document.body.style.overflow = 'hidden';
-  if (scrollbar > 0) {
-    const current = Number.parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
-    document.body.style.paddingRight = `${current + scrollbar}px`;
+  if (scrollLocked) return;
+  scrollLocked = true;
+  if (scrollLockCount === 0) {
+    initialFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    initialOverflow = document.body.style.overflow;
+    initialPaddingRight = document.body.style.paddingRight;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    if (scrollbar > 0) {
+      const current = Number.parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${current + scrollbar}px`;
+    }
   }
+  // 业务弹窗让位给 prompt 时，两个实例的关闭/开启可能交错；引用计数避免提前解锁。
+  scrollLockCount += 1;
+  focusFirst();
 }
 
 function unlockScroll(): void {
-  document.body.style.overflow = previousOverflow;
-  document.body.style.paddingRight = previousPaddingRight;
-  if (previouslyFocused?.isConnected) previouslyFocused.focus();
-  previouslyFocused = null;
+  if (!scrollLocked) return;
+  scrollLocked = false;
+  scrollLockCount -= 1;
+  if (scrollLockCount > 0) return;
+  document.body.style.overflow = initialOverflow;
+  document.body.style.paddingRight = initialPaddingRight;
+  if (initialFocus?.isConnected) initialFocus.focus();
+  initialFocus = null;
 }
 
 watch(
@@ -101,7 +120,6 @@ watch(
   (open) => {
     if (open) {
       lockScroll();
-      focusFirst();
     } else {
       unlockScroll();
     }
@@ -139,6 +157,7 @@ onBeforeUnmount(() => {
               <p v-if="description" :id="descriptionId">{{ description }}</p>
             </div>
             <button
+              v-if="closable"
               class="game-modal-close"
               type="button"
               aria-label="关闭弹窗"

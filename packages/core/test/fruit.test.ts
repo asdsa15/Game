@@ -33,6 +33,7 @@ describe('P3b 百世道果域', () => {
   it('按本世最突出行为结道果并带上具体信息', () => {
     const craft = run(
       fresh({
+        pages: 1,
         tally: { craft: 10 },
         learnedRecipes: [],
         learnedArts: [],
@@ -47,7 +48,7 @@ describe('P3b 百世道果域', () => {
       applied: false,
     });
     const blood = run(
-      fresh({ karma: 40, tally: { kill: 2 }, npcs: {}, bloodDebt: 0 }),
+      fresh({ pages: 1, karma: 40, tally: { kill: 2 }, npcs: {}, bloodDebt: 0 }),
       'do_legacy',
       ['treasure'],
     );

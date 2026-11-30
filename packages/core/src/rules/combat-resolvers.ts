@@ -252,7 +252,7 @@ export function resolveAttack(input: AttackContext): AttackResult {
   };
 }
 
-export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResult {
+export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul = 1): AttackResult {
   const { ctx, combat: c, foe } = input;
   const effect = rec(skill.effects);
   void effect;
@@ -294,7 +294,7 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec): AttackResu
         ? 1.15
         : 1),
     buff: talBuffMul(c),
-    pre: pre * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
+    pre: pre * preFireMul * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
     deflect: defl,
     observed: input.observed,
     shred: effectTicks(c, 'foe', 'shred'),

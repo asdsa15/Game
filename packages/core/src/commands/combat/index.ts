@@ -6,6 +6,7 @@ import {
   type CombatOrigin,
   type CombatState,
   type FoeState,
+  FoeSchema,
 } from '../../state/combat.ts';
 import { advanceCultivationTime, table } from '../../rules/cultivate.ts';
 import {
@@ -30,6 +31,7 @@ import { ensureIntentQueue } from '../../rules/combat-intent.ts';
 import { combatRangeBlockReason } from '../../rules/combat-position.ts';
 import {
   advanceCombatClock,
+  COMBAT_PILL_LIMIT,
   combatActionBlockReason,
   completeCombatAction,
   ensureCombatClock,
@@ -51,6 +53,7 @@ export interface StartCombatArgs {
 /** 旧 startCombat 的纯规则版；随机顺序与旧引擎一致。 */
 export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) => {
   requirePlay(ctx);
+  const foeOverride = FoeSchema.partial().parse(args?.foe ?? {});
   const counter = !!args?.counter;
   const maxRealm = isShen(ctx)
     ? 7
@@ -80,7 +83,7 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
       ? style.el
       : elements[Math.floor(ctx.rng.next() * elements.length)];
   const traits = ['brute', 'veteran', 'slippery', 'normal'];
-  const foe: FoeState = {
+  const foe: FoeState = FoeSchema.parse({
     name: pick(['邻庙庙祝', '散修', '血奉执事', '游方邪修', '宗门执法', '野祀孤魂'], ctx.rng.next),
     rank: foeRank,
     power: foePower,
@@ -89,11 +92,11 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
     trait: traits[Math.floor(ctx.rng.next() * traits.length)] ?? 'normal',
     style: String(style?.id ?? 'sword'),
     el: el ? String(el) : null,
-    ...args?.foe,
-  };
-  if (args?.foe?.hp !== undefined && args.foe.hpMax === undefined)
-    foe.hpMax = Math.max(foe.hpMax, args.foe.hp);
-  if (args?.foe?.hpMax !== undefined && args.foe.hp === undefined) foe.hp = args.foe.hpMax;
+    ...foeOverride,
+  });
+  if (foeOverride.hp !== undefined && foeOverride.hpMax === undefined)
+    foe.hpMax = Math.max(foe.hpMax, foeOverride.hp);
+  if (foeOverride.hpMax !== undefined && foeOverride.hp === undefined) foe.hp = foeOverride.hpMax;
   const combat: CombatState = {
     ...(args?.origin ? { origin: args.origin } : {}),
     foe,
@@ -139,13 +142,20 @@ export function doCbt(ctx: CmdCtx, args: CombatActionArgs): void {
     return;
   const combat = requireCombat(ctx.s);
   ensureCombatClock(combat);
-  ensureIntentQueue(ctx, combat);
-  refreshCombatActions(ctx, combat);
   const blocked =
     combatActionBlockReason(combat, args.sub, args.arg) ??
     combatRangeBlockReason(combat, args.sub, args.arg);
   if (blocked) {
     notice(ctx, blocked);
+    return;
+  }
+  ensureIntentQueue(ctx, combat);
+  refreshCombatActions(ctx, combat);
+  const preparedBlocked =
+    combatActionBlockReason(combat, args.sub, args.arg) ??
+    combatRangeBlockReason(combat, args.sub, args.arg);
+  if (preparedBlocked) {
+    notice(ctx, preparedBlocked);
     return;
   }
   const result = executeCombatAction(ctx, combat, args.sub, args.arg);
@@ -227,6 +237,7 @@ export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
     (t) => t.id === id && t.use === 'preCombat',
   );
   const pre = rec(view(ctx).preBuff);
+  let preparedPill: string | null = null;
   if (row) {
     const bag = rec(view(ctx).talismans);
     if (n(bag[id]) < 1) {
@@ -250,9 +261,26 @@ export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
       notice(ctx, '没有此物');
       return;
     }
+    if (combat.usedPill) {
+      notice(ctx, '战前已备丹');
+      return;
+    }
+    if (n(combat.pillCount) >= COMBAT_PILL_LIMIT) {
+      notice(ctx, '本场丹药已用尽（每场两次）');
+      return;
+    }
+    const blocked = combatActionBlockReason(combat, 'pill', id);
+    if (blocked) {
+      notice(ctx, blocked);
+      return;
+    }
     bag[id] = n(bag[id]) - 1;
     setv(ctx, 'bag', bag);
+    combat.pillCount = n(combat.pillCount) + 1;
     combat.usedPill = true;
+    combat.lastPillId = id;
+    combat.lastPillAt = n(combat.clock);
+    preparedPill = id;
     if (pill.type === 'hp')
       setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + n(pill.v)));
     else if (pill.type === 'mp')
@@ -262,6 +290,15 @@ export const cmdCombatPrepare: Command<{ id: string }> = (ctx, args) => {
       stats.heart = Math.min(20, n(stats.heart) + n(pill.v));
       setv(ctx, 'stats', stats);
     }
+  }
+  if (preparedPill !== null) {
+    completeCombatAction(ctx, combat, 'pill', preparedPill);
+    if (ctx.s.meta.phase === 'combat') {
+      refreshCombatActions(ctx, combat);
+      ctx.emit({ type: 'combat-clock', clock: n(combat.clock), phase: combat.phase ?? 'player' });
+      ctx.emit({ type: 'combat-round', round: n(combat.round) });
+    }
+    return;
   }
   setv(ctx, 'preBuff', pre);
   refreshCombatActions(ctx, combat);

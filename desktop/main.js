@@ -1,16 +1,19 @@
 // 问道长生 · Electron 桌面壳
 //
-// 设计约束（与 mobile/ 的 PWA 路线刻意分开）：
-//   1. 只做「壳」：页面仍是 mobile/dist/index.html 那一份单文件，游戏逻辑一行都不在壳里。
-//   2. 不联网：加载 file://，不请求远程资源；PWA 清单在 file:// 下本就不会挂（见 mobile/build.py）。
-//   3. 存档仍写 localStorage —— Electron 把它落在 userData 目录，关掉程序再开还在。
-//   4. 不留后门：nodeIntegration 关、contextIsolation 开、禁止页内跳走或 window.open。
+// 设计约束：
+//   1. 只做「壳」：页面来自 apps/web/dist 的 Vue standalone 产物，游戏逻辑不在壳里。
+//   2. 完全离线：loadFile + file:// hash 路由，不启动 HTTP 服务；页面 API 主动离线。
+//   3. 存档写入 localStorage —— Electron 把它落在 userData 目录，关掉程序再开还在。
+//   4. 不留后门：nodeIntegration 关、contextIsolation 开、sandbox 开，禁止页内跳走或 window.open。
 
-const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, screen, shell, dialog, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-
+const { pathToFileURL } = require('node:url');
+const { restoreWindowBounds } = require('./window-state.js');
+const { readTextFileLimited } = require('./file-import.js');
 const APP_ENTRY = path.join(__dirname, 'app', 'index.html');
+const APP_URL = pathToFileURL(APP_ENTRY).href;
 const ICON = path.join(__dirname, 'assets', 'icon.ico');
 
 let win = null;
@@ -24,8 +27,10 @@ function buildMenu() {
   const tpl = [
     {
       label: '游戏', submenu: [
-        { label: '存档 · 读档', accelerator: 'CmdOrCtrl+S', click: () => call('WXCS3.ACT.openSave()') },
-        { label: '年谱', accelerator: 'CmdOrCtrl+H', click: () => call('WXCS3.ACT.openChronicle()') },
+        { label: '返回主页', click: () => call("window.location.hash = '#/home'") },
+        { label: '重新加载', accelerator: 'CmdOrCtrl+R', click: () => {
+          if (win && !win.isDestroyed()) win.webContents.reload();
+        } },
         { type: 'separator' },
         { label: '退出', role: 'quit' }
       ]
@@ -99,7 +104,8 @@ function registerIpc() {
     if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
     const fp = r.filePaths[0];
     try {
-      return { ok: true, path: fp, name: path.basename(fp), text: fs.readFileSync(fp, 'utf8') };
+      const text = await readTextFileLimited(fp);
+      return { ok: true, path: fp, name: path.basename(fp), text };
     } catch (err) {
       return { ok: false, error: String((err && err.message) || err) };
     }
@@ -117,13 +123,11 @@ function createWindow() {
   }
 
   const st = loadWinState() || {};
+  const bounds = restoreWindowBounds(st, screen.getAllDisplays(), screen.getPrimaryDisplay());
   win = new BrowserWindow({
-    width: st.width || 1280,
-    height: st.height || 860,
-    x: st.x,
-    y: st.y,
-    minWidth: 900,
-    minHeight: 600,
+    ...bounds,
+    minWidth: Math.min(900, bounds.width),
+    minHeight: Math.min(600, bounds.height),
     backgroundColor: '#F5F1E8',
     title: '问道长生',
     icon: fs.existsSync(ICON) ? ICON : undefined,
@@ -151,13 +155,13 @@ function createWindow() {
   win.on('maximize', markState);
   win.on('unmaximize', markState);
 
-  // 只准待在本地这一页：外链一律交给系统浏览器，页内跳转一律拦掉
+  // 只准停留在本地入口：外链交给系统浏览器，仅放行本地 hash 导航
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('file://')) e.preventDefault();
+    if (url !== APP_URL && !url.startsWith(APP_URL + '#')) e.preventDefault();
   });
 
   // 快捷键：F11 全屏、Ctrl +/- 缩放、Ctrl+0 复位。菜单被藏起来了，这几个得自己接
@@ -186,41 +190,95 @@ function createWindow() {
      打包后是 GUI 程序，stdout 抓不到，所以落文件——这样「壳真能起来」有凭据。 */
   const smokeOut = process.env.WENDAO_SMOKE_OUT;
   if (smokeOut) {
-    const errs = [];
+    const smokeFile = path.resolve(smokeOut);
+    const errors = [];
+    const warnings = [];
+    const resourceErrors = [];
+    let smokeDone = false;
+
     win.webContents.on('console-message', (e, level, message) => {
-      if (level >= 2) errs.push(String(message).slice(0, 200));
+      // Electron 新版把日志细节合并为对象；同时兼容旧版 (level, message) 签名。
+      const details = level && typeof level === 'object' ? level : null;
+      const actualLevel = details ? details.level : level;
+      const text = String(details ? details.message : message).slice(0, 300);
+      if (actualLevel >= 3) errors.push(text);
+      else if (actualLevel === 2) warnings.push(text);
     });
+    win.webContents.on('preload-error', (e, file, error) => {
+      errors.push('preload: ' + String((error && error.message) || error));
+    });
+    win.webContents.on('did-fail-load', (e, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      // ERR_ABORTED 通常来自被主动取消的导航，不算资源故障。
+      if (errorCode === -3) return;
+      resourceErrors.push({
+        url: String(validatedURL || ''),
+        error: String(errorDescription || errorCode),
+        mainFrame: !!isMainFrame
+      });
+    });
+
     win.webContents.on('did-finish-load', () => {
       setTimeout(async () => {
+        if (smokeDone) return;
+        smokeDone = true;
         let payload;
         try {
           const probe = await win.webContents.executeJavaScript(`(() => {
-            const G = window.WXCS3;
+            const app = document.getElementById('app');
+            const bridge = window.WENDAO_DESKTOP;
+            const headings = Array.from(document.querySelectorAll('#app h1'));
+            const hasApp = !!app && app.getClientRects().length > 0;
+            const hasWendaoPage = document.title.includes('问道长生') && headings.some((node) =>
+              node.getClientRects().length > 0 && (node.textContent || '').includes('问道长生'));
+            let localStorageOk = false;
+            let lsProbe = 'unavailable';
+            try {
+              const key = '__wendao_smoke_ls';
+              const had = localStorage.getItem(key);
+              const marker = 'set@' + Date.now();
+              localStorage.setItem(key, marker);
+              localStorageOk = localStorage.getItem(key) === marker;
+              lsProbe = had || 'first-run';
+            } catch (error) {
+              lsProbe = String(error);
+            }
             return {
               title: document.title,
-              hasGame: !!G,
-              phase: G ? G.S.phase : null,
-              dockGroups: document.querySelectorAll('.dockgrp').length,
-              hasDesktopBridge: !!window.WENDAO_DESKTOP,
-              artKeys: (window.ART_DATA ? Object.keys(window.ART_DATA).length : 0),
-              artApi: !!window.WXCS3_ART,
-              /* 存档探针：第一次读为空并写入，第二次读应当拿到上一轮的标记。
-                 这是「关掉再开，进度还在」的最小证据。 */
-              lsProbe: (() => {
-                const KEY = '__wendao_smoke_ls';
-                const had = localStorage.getItem(KEY);
-                if (!had) localStorage.setItem(KEY, 'set@' + Date.now());
-                return had || 'first-run';
-              })(),
-              visibleText: (document.getElementById('stage') || {}).innerText
-                ? document.getElementById('stage').innerText.length : 0
+              hasApp,
+              hasWendaoPage,
+              hash: window.location.hash,
+              hasDesktopBridge: !!bridge && bridge.shell === 'electron' &&
+                typeof bridge.saveFile === 'function' && typeof bridge.openFile === 'function',
+              localStorageOk,
+              lsProbe,
+              visibleText: document.body.innerText.trim().length,
+              hasLegacyGlobal: !!window.WXCS3
             };
           })()`);
-          payload = Object.assign({ ok: true, errors: errs }, probe);
-        } catch (e) {
-          payload = { ok: false, error: String(e), errors: errs };
+          payload = Object.assign({
+            ok: probe.hasApp && probe.hasWendaoPage && probe.hasDesktopBridge &&
+              probe.localStorageOk && !probe.hasLegacyGlobal &&
+              errors.length === 0 && resourceErrors.length === 0,
+            errors,
+            warnings,
+            resourceErrors
+          }, probe);
+        } catch (error) {
+          payload = {
+            ok: false,
+            error: String(error),
+            errors,
+            warnings,
+            resourceErrors
+          };
         }
-        try { require('node:fs').writeFileSync(smokeOut, JSON.stringify(payload, null, 2)); } catch (e) {}
+        try {
+          fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
+          fs.writeFileSync(smokeFile, JSON.stringify(payload, null, 2), 'utf8');
+        } catch (error) {
+          payload.ok = false;
+          payload.smokeWriteError = String(error);
+        }
         app.exit(payload.ok ? 0 : 1);
       }, 800);
     });

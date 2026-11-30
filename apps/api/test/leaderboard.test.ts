@@ -125,6 +125,37 @@ describe('榜单', () => {
     expect(res.json()).toMatchObject({ error: { code: 'VALIDATION' } });
   });
 
+  it('限制过深 offset，避免 page=200&size=100 触发大扫描', async () => {
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/leaderboard?board=score&page=200&size=100',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'VALIDATION' } });
+  });
+
+  it('榜单限流 60 次/分钟，XFF 不能伪造来源绕过', async () => {
+    const local = await makeTestCtx();
+    try {
+      for (let i = 0; i < 60; i += 1) {
+        const res = await local.app.inject({
+          method: 'GET',
+          url: '/leaderboard',
+          headers: { 'x-forwarded-for': `198.51.100.${i + 1}` },
+        });
+        expect(res.statusCode).toBe(200);
+      }
+      const limited = await local.app.inject({
+        method: 'GET',
+        url: '/leaderboard',
+        headers: { 'x-forwarded-for': '198.51.100.100' },
+      });
+      expect(limited.statusCode).toBe(429);
+    } finally {
+      await local.close();
+    }
+  }, 20_000);
+
   it('榜单是公开的：不带令牌也能看', async () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/leaderboard' });
     expect(res.statusCode).toBe(200);

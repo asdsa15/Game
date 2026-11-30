@@ -11,11 +11,26 @@ export const CombatOriginSchema = z
 
 export type CombatOrigin = z.infer<typeof CombatOriginSchema>;
 
+export const FoeSchema = z
+  .object({
+    name: z.string(),
+    rank: z.number().finite(),
+    power: z.number().finite(),
+    hp: z.number().finite(),
+    hpMax: z.number().finite(),
+    trait: z.string(),
+    style: z.string(),
+    el: z.string().nullable().optional(),
+  })
+  .catchall(z.unknown());
+
+export type FoeState = z.infer<typeof FoeSchema>;
+
 /** round 仅用于展示与旧接口；战斗规则统一读取 clock 时间戳。 */
 export const CombatStateSchema = z
   .object({
     origin: CombatOriginSchema.optional(),
-    foe: z.record(z.string(), z.unknown()).nullable().optional(),
+    foe: FoeSchema.nullable().optional(),
     round: z.number().int().nonnegative().optional(),
     prevSkillName: z.string().nullable().optional(),
     prevSkillAt: z.number().int().nonnegative().optional(),
@@ -52,18 +67,6 @@ export const CombatStateSchema = z
   .catchall(z.unknown());
 
 export type CombatState = z.infer<typeof CombatStateSchema>;
-
-export interface FoeState {
-  name: string;
-  rank: number;
-  power: number;
-  hp: number;
-  hpMax: number;
-  trait: string;
-  style: string;
-  el?: string | null;
-  [key: string]: unknown;
-}
 
 export interface IntentState {
   id?: string;

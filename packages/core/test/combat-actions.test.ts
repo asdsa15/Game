@@ -7,11 +7,16 @@ import {
   cmdCombatPrepare,
   cmdStartCombat,
   cmdCombatWait,
+  generateCombatActions,
+  hashState,
+  hasEffect,
+  makeRng,
   migrateState,
   type CombatActionInstance,
   type CombatState,
   type GameState,
 } from '../src/index.ts';
+import { foeTurn } from '../src/rules/combat-effects.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
@@ -32,6 +37,10 @@ function combatOf(state: GameState): CombatState {
 
 function actionsOf(state: GameState): CombatActionInstance[] {
   return combatOf(state).actions as CombatActionInstance[];
+}
+
+function preBuffOf(state: GameState): Record<string, unknown> {
+  return (state.domains.combat as Record<string, unknown>).preBuff as Record<string, unknown>;
 }
 
 function act(state: GameState, sub: string, arg?: unknown): GameState {
@@ -246,21 +255,271 @@ describe('P1 动态行动实例', () => {
     expect(action(advanced, 'observe')).toMatchObject({ ready: true, cooldownRemaining: 0 });
   });
 
-  it('准备仅限开战零拍，战中不能免费用符丹或改势', () => {
-    const state = start({ bag: { pillHp: 2 } });
+  it('战前备丹与战时共用额度、复用间隔和耗时，不能再免费连用', () => {
+    const state = start({ hp: 1000, hpMax: 1000, bag: { pillHp: 2, pillMp: 2 } });
     const prepared = apply(state, cmdCombatPrepare, { id: 'pillHp' }, options).state;
-    expect(combatOf(prepared)).toMatchObject({ clock: 0, usedPill: true });
+    expect(combatOf(prepared)).toMatchObject({
+      clock: 5,
+      phase: 'cast',
+      playerNextAt: 8,
+      pillCount: 1,
+      usedPill: true,
+      lastPillId: 'pillHp',
+      lastPillAt: 0,
+    });
     expect(action(prepared, 'pill', 'pillHp').stock).toBe(1);
 
-    const fought = act(prepared, 'defend');
-    const before = structuredClone(fought);
-    const blocked = apply(fought, cmdCombatPrepare, { id: 'pillHp' }, options);
-    expect(combatOf(blocked.state)).toEqual(combatOf(before));
-    expect(blocked.state.domains.economy).toEqual(before.domains.economy);
+    const blockedPrepare = apply(prepared, cmdCombatPrepare, { id: 'pillHp' }, options);
+    expect(blockedPrepare.state.domains.economy).toEqual(prepared.domains.economy);
     expect(
-      blocked.events.some(
+      blockedPrepare.events.some(
         (event) => event.type === 'notice' && event.text.includes('战前准备已结束'),
       ),
     ).toBe(true);
+
+    let next = wait(prepared);
+    expect(combatOf(next)).toMatchObject({ clock: 8, phase: 'player' });
+    expect(action(next, 'pill', 'pillHp').reason).toContain('同种丹药需间隔 10 拍');
+    const beforeReuse = structuredClone(next);
+    const reused = act(next, 'pill', 'pillHp');
+    expect(combatOf(reused)).toEqual(combatOf(beforeReuse));
+    expect(reused.domains.economy).toEqual(beforeReuse.domains.economy);
+
+    next = wait(next);
+    expect(combatOf(next)).toMatchObject({ clock: 10, phase: 'player' });
+    next = act(next, 'pill', 'pillMp');
+    expect(combatOf(next)).toMatchObject({
+      clock: 15,
+      pillCount: 2,
+      lastPillId: 'pillMp',
+      lastPillAt: 10,
+    });
+    next = wait(next);
+    next = wait(next);
+    expect(combatOf(next)).toMatchObject({ clock: 20, phase: 'player' });
+    const beforeLimit = structuredClone(next);
+    const limited = apply(next, cmdCombatAction, { sub: 'pill', arg: 'pillHp' }, options);
+    expect(combatOf(limited.state)).toMatchObject({ clock: 20, pillCount: 2 });
+    expect(limited.state.domains.economy).toEqual(beforeLimit.domains.economy);
+    expect(
+      limited.events.some(
+        (event) => event.type === 'notice' && event.text.includes('本场丹药已用尽'),
+      ),
+    ).toBe(true);
+  });
+
+  it('旧战前备丹标记也占一次丹药额度', () => {
+    const state = start({ bag: { pillHp: 1 } });
+    combatOf(state).usedPill = true;
+    combatOf(state).pillCount = 0;
+    const result = apply(state, cmdCombatPrepare, { id: 'pillHp' }, options);
+    expect(result.state.domains.economy).toEqual(state.domains.economy);
+    expect(combatOf(result.state).pillCount).toBe(1);
+    expect(
+      result.events.some((event) => event.type === 'notice' && event.text.includes('战前已备丹')),
+    ).toBe(true);
+  });
+
+  it.each(['rank', 'power', 'hp', 'hpMax'] as const)(
+    '开战拒绝敌人 %s 为 NaN，不写入战斗状态',
+    (key) => {
+      const state = fresh();
+      expect(() => apply(state, cmdStartCombat, { foe: { [key]: Number.NaN } }, options)).toThrow();
+      expect(state.meta.phase).toBe('play');
+    },
+  );
+
+  it('blocked 命令在刷新行动或调度意图前返回，hash 与 RNG 不变', () => {
+    const state = start({ bag: { pillHp: 1 } });
+    const combat = combatOf(state);
+    combat.phase = 'cast';
+    combat.playerNextAt = 5;
+    combat.intentQueue = [];
+    combat.foeNextAt = null;
+    combat.actions = [{ id: 'sentinel', sub: 'attack', arg: null }];
+    const beforeHash = hashState(state);
+    const beforeRng = { rngState: state.meta.rngState, rngDraws: state.meta.rngDraws };
+
+    const result = apply(state, cmdCombatAction, { sub: 'attack' }, options);
+
+    expect(hashState(result.state)).toBe(beforeHash);
+    expect(result.state.meta).toMatchObject(beforeRng);
+    expect(combatOf(result.state).actions).toEqual([{ id: 'sentinel', sub: 'attack', arg: null }]);
+    expect(combatOf(result.state).intentQueue).toEqual([]);
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'notice', text: '正在恢复，请先等待' }),
+    );
+  });
+
+  it('行动生成不消耗 RNG，也不为预览补排敌方意图', () => {
+    const state = start();
+    const combat = combatOf(state);
+    combat.intentQueue = [];
+    combat.foeNextAt = null;
+    const rng = makeRng(state.meta.rngState);
+    const ctx = { s: state, c: CONTENT, rng, emit: () => undefined, now: () => 0 };
+
+    const actions = generateCombatActions(ctx, combat);
+
+    expect(actions.length).toBeGreaterThan(0);
+    expect(rng.draws()).toBe(0);
+    expect(rng.state()).toBe(state.meta.rngState);
+    expect(combat.intentQueue).toEqual([]);
+    expect(combat.foeNextAt).toBeNull();
+  });
+
+  it.each([undefined, 'not-a-pill', 'pillHp'])(
+    '丹药入口严格使用 id=%s，非法或缺货不补位、不推进、不耗 RNG',
+    (id) => {
+      const state = start({ bag: id === 'pillHp' ? {} : { pillHp: 1 } });
+      const beforeHash = hashState(state);
+      const beforeRng = { rngState: state.meta.rngState, rngDraws: state.meta.rngDraws };
+
+      const result = apply(state, cmdCombatAction, { sub: 'pill', arg: id }, options);
+
+      expect(hashState(result.state)).toBe(beforeHash);
+      expect(result.state.meta).toMatchObject(beforeRng);
+      expect((result.state.domains.economy as Record<string, unknown>).bag).toEqual(
+        (state.domains.economy as Record<string, unknown>).bag,
+      );
+      expect(result.events).toContainEqual(
+        expect.objectContaining({ type: 'notice', text: '没有此丹' }),
+      );
+    },
+  );
+
+  it('火云符只增强一次火系术法，非火系术法不消费', () => {
+    const plain = start({ mp: 1000, skillsEquip: ['liehuo'] });
+    const boosted = start({ mp: 1000, skillsEquip: ['liehuo'], preBuff: { fire: 0.6 } });
+    const plainResult = apply(plain, cmdCombatAction, { sub: 'skill', arg: '焚山掌' }, options);
+    const boostedResult = apply(boosted, cmdCombatAction, { sub: 'skill', arg: '焚山掌' }, options);
+    const plainDamage =
+      Number(combatOf(plain).foe?.hp) - Number(combatOf(plainResult.state).foe?.hp);
+    const boostedDamage =
+      Number(combatOf(boosted).foe?.hp) - Number(combatOf(boostedResult.state).foe?.hp);
+
+    expect(boostedDamage).toBeGreaterThan(Math.floor(plainDamage * 1.5));
+    expect(preBuffOf(boostedResult.state).fire).toBe(0);
+    expect(
+      boostedResult.events.some(
+        (event) => event.type === 'log' && event.text.includes('火云符加成'),
+      ),
+    ).toBe(true);
+
+    const thunder = start({ mp: 1000, skillsEquip: ['leiming'], preBuff: { fire: 0.6 } });
+    const thunderResult = apply(thunder, cmdCombatAction, { sub: 'skill', arg: '惊雷引' }, options);
+    expect(preBuffOf(thunderResult.state).fire).toBe(0.6);
+  });
+
+  it('缚灵符对非蓄力施加压制，并实际降低目标下一次出手伤害', () => {
+    const state = start({ hp: 1000, hpMax: 1000, talismans: { fuFu: 1 } });
+    const intent = {
+      id: 'test-attack',
+      at: 10,
+      type: 'attack',
+      name: '测试攻击',
+      tell: '攻击将出',
+      interruptible: false,
+      mul: 1,
+      hits: 1,
+    };
+    combatOf(state).intentQueue = [intent];
+    combatOf(state).foeNextAt = 10;
+    const control = structuredClone(state);
+    const used = act(state, 'tal', 'fuFu');
+
+    expect(hasEffect(combatOf(used), 'foe', 'weaken')).toBe(true);
+    expect(hasEffect(combatOf(used), 'foe', 'stun')).toBe(false);
+    expect(hasEffect(combatOf(used), 'foe', 'calm')).toBe(false);
+    combatOf(control).clock = 4;
+    combatOf(control).phase = 'player';
+    combatOf(control).playerNextAt = 4;
+    combatOf(control).intentQueue = [intent];
+    combatOf(control).foeNextAt = 10;
+    const enemyDamage = (snapshot: GameState): number => {
+      const before = Number((snapshot.domains.meta as Record<string, unknown>).hp);
+      const ctx = {
+        s: snapshot,
+        c: CONTENT,
+        rng: makeRng(12345),
+        emit: () => undefined,
+        now: () => 0,
+      };
+      expect(foeTurn(ctx, combatOf(snapshot))).toBe(true);
+      return before - Number((snapshot.domains.meta as Record<string, unknown>).hp);
+    };
+    const normalDamage = enemyDamage(control);
+    const weakenedDamage = enemyDamage(used);
+
+    expect(normalDamage).toBeGreaterThan(0);
+    expect(weakenedDamage).toBeGreaterThan(0);
+    expect(weakenedDamage).toBeLessThan(normalDamage * 0.8);
+  });
+
+  it('缚灵符对蓄力只打断，不追加压制', () => {
+    const state = start({ talismans: { fuFu: 1 } });
+    const combat = combatOf(state);
+    combat.intentQueue = [
+      {
+        id: 'test-charge',
+        srcId: 'test-charge',
+        at: 10,
+        type: 'charge',
+        name: '蓄力',
+        tell: '正在蓄力',
+        interruptible: true,
+      },
+      {
+        id: 'test-burst',
+        srcId: 'test-charge',
+        at: 14,
+        type: 'burst',
+        name: '释放',
+        tell: '重击将至',
+        interruptible: false,
+      },
+    ];
+    combat.foeNextAt = 10;
+
+    const result = apply(state, cmdCombatAction, { sub: 'tal', arg: 'fuFu' }, options);
+    const settled = combatOf(result.state);
+
+    expect(hasEffect(settled, 'foe', 'stun')).toBe(true);
+    expect(hasEffect(settled, 'foe', 'weaken')).toBe(false);
+    expect(settled.intentQueue?.some((intent) => intent.srcId === 'test-charge')).toBe(false);
+    expect(settled.foeNextAt).toBe(12);
+    expect(
+      result.events.some((event) => event.type === 'log' && event.text.includes('蓄力被打断')),
+    ).toBe(true);
+  });
+
+  it('百魂幡按装备来源扣费，成本至少 5 并随气血上限增长', () => {
+    const plain = act(start({ hp: 100, hpMax: 100, equipped: {} }), 'attack');
+    expect((plain.domains.meta as Record<string, unknown>).hp).toBe(100);
+    expect(
+      apply(start({ equipped: {} }), cmdCombatAction, { sub: 'attack' }, options).events.some(
+        (event) => event.type === 'log' && event.text.includes('反噬'),
+      ),
+    ).toBe(false);
+
+    for (const [hpMax, cost] of [
+      [200, 5],
+      [2000, 20],
+    ] as const) {
+      const result = apply(
+        start({ hp: hpMax, hpMax, equipped: { atk: 'wanyePiu' } }),
+        cmdCombatAction,
+        { sub: 'attack' },
+        options,
+      );
+      expect((result.state.domains.meta as Record<string, unknown>).hp).toBe(hpMax - cost);
+      expect(result.events).toContainEqual(
+        expect.objectContaining({
+          type: 'log',
+          text: `百魂幡反噬，气血 −${cost}。`,
+          cls: 'danger',
+        }),
+      );
+    }
   });
 });

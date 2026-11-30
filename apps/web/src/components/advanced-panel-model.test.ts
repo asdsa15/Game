@@ -33,10 +33,6 @@ function startedState(): GameState {
   return state;
 }
 
-function startedLegacy(): Record<string, unknown> {
-  return toLegacyView(startedState());
-}
-
 function collectActions(page: AdvancedPageModel): AdvancedAction[] {
   const actions = [...page.actions];
   for (const section of page.sections) {

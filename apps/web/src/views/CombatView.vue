@@ -495,6 +495,24 @@ onUnmounted(() => {
                 ></span>
               </i>
             </div>
+            <div class="meter meter--portrait">
+              <span>灵力</span><b>{{ round(legacy.mp) }} / {{ round(legacy.mpMax) }}</b>
+              <i
+                role="progressbar"
+                aria-label="我方灵力"
+                aria-valuemin="0"
+                :aria-valuemax="Math.max(1, Math.round(num(legacy.mpMax)))"
+                :aria-valuenow="Math.round(num(legacy.mp))"
+              >
+                <em class="mana" :style="{ width: `${meMpPercent}%` }"></em>
+                <span
+                  v-if="latestVitalCue('me', 'mp')"
+                  :key="latestVitalCue('me', 'mp')?.id"
+                  class="meter-pulse"
+                  :class="(latestVitalCue('me', 'mp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
+                ></span>
+              </i>
+            </div>
             <div class="chips combatant__status">
               <span v-if="shiLayers">势 {{ shiLayers }} 层</span>
               <span v-for="item in meStatus" :key="item.id" :class="item.tone">{{
@@ -532,7 +550,8 @@ onUnmounted(() => {
           <div class="combatant__veil">
             <div class="combatant__identity">
               <b>{{ foe?.name || '无名敌手' }}</b>
-              <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }}</small>
+              <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }}</small>
+              <small class="combatant__power">战力 {{ round(foe?.power) }}</small>
             </div>
             <div class="meter meter--portrait">
               <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
@@ -571,54 +590,6 @@ onUnmounted(() => {
     </section>
 
     <div class="combat-grid">
-      <aside class="panel combat-side foe-card">
-        <div class="panel-head">
-          <h2>敌方</h2>
-          <span class="hint">位阶 {{ foe?.rank ?? 0 }}</span>
-        </div>
-        <div class="panel-body">
-          <div class="meter">
-            <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
-            <span
-              v-if="latestVitalCue('foe', 'hp')"
-              :key="latestVitalCue('foe', 'hp')?.id"
-              class="vital-float vital-float--inline"
-              :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-              aria-hidden="true"
-              >{{ deltaText(latestVitalCue('foe', 'hp')) }}</span
-            >
-            <i
-              role="progressbar"
-              aria-label="敌方气血"
-              aria-valuemin="0"
-              :aria-valuemax="Math.max(1, Math.round(num(foe?.hpMax)))"
-              :aria-valuenow="Math.round(num(foe?.hp))"
-            >
-              <em :style="{ width: `${foeHpPercent}%` }"></em>
-              <span
-                v-if="latestVitalCue('foe', 'hp')"
-                :key="latestVitalCue('foe', 'hp')?.id"
-                class="meter-pulse"
-                :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-              ></span>
-            </i>
-          </div>
-          <dl class="status-list">
-            <dt>战力</dt>
-            <dd>{{ round(foe?.power) }}</dd>
-            <dt>流派</dt>
-            <dd>{{ styleName }}</dd>
-            <dt>属性</dt>
-            <dd>{{ elementName }}</dd>
-          </dl>
-          <div class="chips">
-            <span v-for="item in foeStatus" :key="item.id" :class="item.tone">{{
-              item.label
-            }}</span>
-          </div>
-        </div>
-      </aside>
-
       <main class="panel combat-main">
         <div class="panel-head">
           <h2>战况</h2>
@@ -639,60 +610,6 @@ onUnmounted(() => {
             <small
               >我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small
             >
-          </div>
-          <div class="me-vitals">
-            <div class="meter">
-              <span>我方气血</span><b>{{ round(legacy.hp) }} / {{ round(legacy.hpMax) }}</b>
-              <span
-                v-if="latestVitalCue('me', 'hp')"
-                :key="latestVitalCue('me', 'hp')?.id"
-                class="vital-float vital-float--inline"
-                :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                aria-hidden="true"
-                >{{ deltaText(latestVitalCue('me', 'hp')) }}</span
-              >
-              <i
-                role="progressbar"
-                aria-label="我方气血"
-                aria-valuemin="0"
-                :aria-valuemax="Math.max(1, Math.round(num(legacy.hpMax)))"
-                :aria-valuenow="Math.round(num(legacy.hp))"
-              >
-                <em :style="{ width: `${meHpPercent}%` }"></em>
-                <span
-                  v-if="latestVitalCue('me', 'hp')"
-                  :key="latestVitalCue('me', 'hp')?.id"
-                  class="meter-pulse"
-                  :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                ></span>
-              </i>
-            </div>
-            <div class="meter">
-              <span>灵力</span><b>{{ round(legacy.mp) }} / {{ round(legacy.mpMax) }}</b>
-              <span
-                v-if="latestVitalCue('me', 'mp')"
-                :key="latestVitalCue('me', 'mp')?.id"
-                class="vital-float vital-float--inline"
-                :class="(latestVitalCue('me', 'mp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                aria-hidden="true"
-                >{{ deltaText(latestVitalCue('me', 'mp')) }}</span
-              >
-              <i
-                role="progressbar"
-                aria-label="灵力"
-                aria-valuemin="0"
-                :aria-valuemax="Math.max(1, Math.round(num(legacy.mpMax)))"
-                :aria-valuenow="Math.round(num(legacy.mp))"
-              >
-                <em class="mana" :style="{ width: `${meMpPercent}%` }"></em>
-                <span
-                  v-if="latestVitalCue('me', 'mp')"
-                  :key="latestVitalCue('me', 'mp')?.id"
-                  class="meter-pulse"
-                  :class="(latestVitalCue('me', 'mp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                ></span>
-              </i>
-            </div>
           </div>
           <div class="chips me-chips">
             <span v-if="shiLayers">势 {{ shiLayers }} 层</span
@@ -954,12 +871,14 @@ onUnmounted(() => {
 }
 .combatant__identity {
   min-width: 0;
-  text-shadow: 0 2px 10px rgba(24, 23, 18, 0.72);
+  text-shadow:
+    0 2px 12px rgba(24, 23, 18, 0.92),
+    0 1px 3px rgba(24, 23, 18, 0.9);
 }
 .combatant__identity b {
   display: block;
   overflow: hidden;
-  color: var(--strong);
+  color: var(--paper);
   font-family: var(--font-title);
   font-size: clamp(21px, 2.4vw, 30px);
   font-weight: 700;
@@ -1200,7 +1119,7 @@ onUnmounted(() => {
 }
 .combat-grid {
   display: grid;
-  grid-template-columns: 220px minmax(320px, 1fr) 300px;
+  grid-template-columns: minmax(320px, 1fr) 300px;
   gap: 14px;
   align-items: start;
 }
@@ -1260,11 +1179,6 @@ onUnmounted(() => {
 .distance-track em {
   right: 4px;
   color: var(--cinnabar);
-}
-.me-vitals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
 }
 .meter {
   display: grid;
@@ -1616,7 +1530,7 @@ onUnmounted(() => {
 }
 @media (max-width: 1080px) {
   .combat-grid {
-    grid-template-columns: 190px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   .action-card {
     grid-column: 1 / -1;
@@ -1715,10 +1629,6 @@ onUnmounted(() => {
   }
   .action-list {
     grid-template-columns: 1fr 1fr;
-  }
-  .me-vitals {
-    grid-template-columns: 1fr;
-    gap: 0;
   }
   .combat-log {
     max-height: 300px;

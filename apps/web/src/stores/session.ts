@@ -7,6 +7,8 @@ export const useSession = defineStore('session', () => {
   const ready = ref(false);
   const busy = ref(false);
   const error = ref('');
+  let pendingOperations = 0;
+  let latestOperation = 0;
 
   /** 打开页面先静默续期：刷新令牌还在，就不必让玩家重登 */
   async function bootstrap(): Promise<void> {
@@ -22,15 +24,21 @@ export const useSession = defineStore('session', () => {
   }
 
   async function run<T>(fn: () => Promise<T>): Promise<T | null> {
+    const operation = ++latestOperation;
+    pendingOperations += 1;
     busy.value = true;
     error.value = '';
     try {
       return await fn();
     } catch (e) {
-      error.value = e instanceof ApiError ? e.message : e instanceof Error ? e.message : '请求失败';
+      if (operation === latestOperation) {
+        error.value =
+          e instanceof ApiError ? e.message : e instanceof Error ? e.message : '请求失败';
+      }
       return null;
     } finally {
-      busy.value = false;
+      pendingOperations -= 1;
+      busy.value = pendingOperations > 0;
     }
   }
 

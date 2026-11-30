@@ -23,6 +23,7 @@ const runs = ref<RunRecord[]>([]);
 const runTotal = ref(0);
 const board = ref<Board>('score');
 const boards = reactive<Record<Board, BoardEntry[]>>({ score: [], realm: [], age: [] });
+const boardRequests: Record<Board, number> = { score: 0, realm: 0, age: 0 };
 
 const importSlot = ref(0);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -57,7 +58,10 @@ async function loadRuns(): Promise<void> {
 }
 
 async function loadBoard(): Promise<void> {
-  boards[board.value] = (await api.leaderboard(board.value)).entries;
+  const target = board.value;
+  const request = ++boardRequests[target];
+  const result = await api.leaderboard(target);
+  if (request === boardRequests[target]) boards[target] = result.entries;
 }
 
 async function loadAll(): Promise<void> {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { CONTENT } from '@wendao/content';
 import {
   actionCard,
@@ -6,6 +6,7 @@ import {
   gameNav,
   numericValue,
   prepareGuest,
+  seedFailedBreak,
   seedGame,
   statusValue,
 } from './support';
@@ -13,6 +14,41 @@ import {
 test.beforeEach(async ({ page }) => {
   await prepareGuest(page);
 });
+
+async function prepareAuthenticatedHome(page: Page): Promise<void> {
+  await page.unroute('**/auth/**');
+  await page.route('**/auth/refresh', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"accessToken":"e2e"}' }),
+  );
+  await page.route('**/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e-user',
+          email: 'e2e@local',
+          nickname: '青玄',
+          role: 'player',
+          createdAt: '2026-01-01',
+        },
+      }),
+    }),
+  );
+  await page.route('**/saves', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"saves":[]}' }),
+  );
+  await page.route('**/runs/mine', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"runs":[]}' }),
+  );
+  await page.route('**/leaderboard?*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"board":"score","entries":[]}',
+    }),
+  );
+}
 
 test('游客从登录页直接创角并进入主界面', async ({ page }) => {
   await page.goto('/login');
@@ -127,7 +163,7 @@ test('坐满后破境成功并回到可操作状态', async ({ page }) => {
   await expect.poll(() => numericValue(statusValue(page, '修为'))).toBe(30);
 
   await actionCard(page, '破境').click();
-  await expect(page.locator('.identity p').first()).toHaveText('胎息 · 承明轮');
+  await expect(page.locator('.identity-copy p')).toContainText('胎息 · 承明轮');
   await expect(statusValue(page, '修为')).toHaveText('0 / 30');
 
   // 首轮破境直接成功；若结果弹窗出现，则显式处理后返回。
@@ -137,6 +173,54 @@ test('坐满后破境成功并回到可操作状态', async ({ page }) => {
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+});
+
+test('破境准备后的失败结果可刷新恢复并一次点击继续游戏', async ({ page }) => {
+  await seedFailedBreak(page);
+  await page.goto('/play');
+  await actionCard(page, '破境准备').click();
+  const preparation = page.getByRole('dialog', { name: '破境准备', exact: true });
+  await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
+
+  const result = page.getByRole('dialog', { name: /^破境未成 · / });
+  await expect(result).toBeVisible();
+  await expect(result).toContainText('破境未成，气血');
+  await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
+  await expect(page.locator('.game-motion-layer')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  const savedCultivation = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('wendao.play.v1') ?? '{}');
+    return save.state?.domains?.cultivate;
+  });
+  expect(savedCultivation).toMatchObject({ holdEvent: true, breakPop: { fail: true } });
+
+  await page.reload();
+  const restored = page.getByRole('dialog', { name: /^破境未成 · / });
+  await expect(restored).toBeVisible();
+  const continueButton = restored.getByRole('button', { name: '继续', exact: true });
+  const box = await continueButton.boundingBox();
+  expect(box).not.toBeNull();
+  const hit = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.textContent?.trim(),
+    { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
+  );
+  expect(hit).toBe('继续');
+  await continueButton.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const xun = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('wendao.play.v1') ?? '{}');
+    return save.state?.meta?.xun as number;
+  });
+  await actionCard(page, '过一旬').click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem('wendao.play.v1') ?? '{}');
+        return save.state?.meta?.xun as number;
+      }),
+    )
+    .toBeGreaterThan(xun);
 });
 
 test('主动斗法按战术时钟行动并在战后返回主界面', async ({ page }) => {
@@ -165,9 +249,11 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
   await expect(page.locator('.combat-log li').first()).toBeVisible();
 
   for (let step = 0; step < 40; step += 1) {
-    if (await page.getByRole('heading', { name: '行事', exact: true }).isVisible()) break;
-    const attack = page.getByRole('button', { name: /^1\s+普攻\s/ });
+    // “行事”在嵌入战斗时仍常驻，必须根据战斗控件判断是否结束。
+    if ((await page.locator('.combat-shell').count()) === 0) break;
+    const attack = page.locator('[data-test="action-base:attack"]');
     if ((await attack.count()) > 0 && (await attack.isEnabled())) await attack.click();
+    if ((await page.locator('.combat-shell').count()) === 0) break;
     const wait = page.getByRole('button', { name: /^等待至下一事件/ });
     if ((await wait.count()) > 0 && (await wait.isEnabled())) await wait.click();
   }
@@ -175,6 +261,18 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
   await expect(page.locator('.combat-shell')).toHaveCount(0);
+  await expect(page.locator('.combat-embed')).toHaveCount(0);
+  await expect(page.locator('[data-test="action-base:attack"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^等待至下一事件/ })).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem('wendao.play.v1') ?? '{}');
+        return save.state?.meta?.phase;
+      }),
+    )
+    .toBe('play');
+  await expect(actionCard(page, '主动斗法')).toBeEnabled();
 });
 
 test('秘境可从卷宗进入并推进首个房间', async ({ page }) => {
@@ -366,4 +464,179 @@ test('破境准备弹窗可关闭，仙途面板可切换', async ({ page }) => 
   await shinto.click();
   await expect(shinto).toHaveAttribute('aria-pressed', 'true');
   await expect(advanced.getByRole('heading', { name: '神道', exact: true })).toBeVisible();
+});
+
+test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹窗不叠加', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByLabel('年', { exact: true }).fill('100');
+  const meditate = page.getByRole('button', { name: '闭关', exact: true });
+  await meditate.click();
+
+  const prompt = page.getByRole('dialog', { name: '岁月流逝', exact: true });
+  const close = prompt.getByRole('button', { name: '关闭弹窗', exact: true });
+  const acknowledge = prompt.getByRole('button', { name: '知道了', exact: true });
+  await expect(prompt).toBeVisible();
+  await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(acknowledge).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(acknowledge).toBeFocused();
+  expect(
+    await page.evaluate(() => !!document.activeElement?.closest('.relic-bar, .play-topbar')),
+  ).toBe(false);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+  await expect(meditate).toBeFocused();
+
+  // 模拟旧缺陷中背景行动被触发：业务弹窗必须让位给唯一的强制流程提示。
+  await actionCard(page, '行囊装备').click();
+  await expect(page.getByRole('dialog', { name: '行囊与装备', exact: true })).toBeVisible();
+  await meditate.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(prompt).toBeVisible();
+  await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
+  await expect(page.getByRole('dialog', { name: '行囊与装备', exact: true })).toHaveCount(0);
+  await acknowledge.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('破境结果不可随意关闭，Esc 和遮罩不会跳过强制流程', async ({ page }) => {
+  await seedFailedBreak(page);
+  await page.goto('/play');
+  await actionCard(page, '破境准备').click();
+  const preparation = page.getByRole('dialog', { name: '破境准备', exact: true });
+  await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
+  const result = page.getByRole('dialog', { name: /^破境未成 · / });
+  await expect(result).toBeVisible();
+  await expect(result.getByRole('button', { name: '关闭弹窗', exact: true })).toHaveCount(0);
+  const continueButton = result.getByRole('button', { name: '继续', exact: true });
+  await expect(continueButton).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(result).toBeVisible();
+  const backdrop = page.locator('.game-modal-backdrop').filter({ has: result });
+  await expect(backdrop).toHaveCount(1);
+  await backdrop.click({ position: { x: 5, y: 5 } });
+  await expect(result).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(continueButton).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await continueButton.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+});
+
+test('重开先确认，取消保留本地档，确认后才删除并回到创角', async ({ page }) => {
+  await createCharacter(page);
+  const before = await page.evaluate(() => localStorage.getItem('wendao.play.v1'));
+  expect(before).not.toBeNull();
+  const restart = page.getByRole('button', { name: '重开', exact: true });
+
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('删除当前本地存档');
+    await dialog.dismiss();
+  });
+  await restart.click();
+  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBe(before);
+
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('删除当前本地存档');
+    await dialog.accept();
+  });
+  await restart.click();
+  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBeNull();
+});
+
+test('结局成功标记按用户和种子持久化，去主页再进入不会重复上报', async ({ page }) => {
+  await prepareAuthenticatedHome(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wendao.submitted-runs.v1', JSON.stringify({ 'guest:e2e-seed': true }));
+  });
+  let posts = 0;
+  await page.route('**/runs', async (route) => {
+    posts += 1;
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'run-e2e',
+        seed: 'e2e-seed',
+        ending: 'fall',
+        realm: 0,
+        age: 16,
+        score: 10,
+        verified: true,
+        endedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    });
+  });
+  await seedGame(page, { phase: 'over', endingId: 'fall', deathReason: '试炼终了' });
+  await page.goto('/play');
+  await expect(page.locator('.ending-card')).toContainText('结局已上报：陨落');
+  await expect.poll(() => posts).toBe(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('wendao.submitted-runs.v1') ?? '{}')),
+    )
+    .toEqual({ 'guest:e2e-seed': true, 'e2e-user:e2e-seed': true });
+
+  await page.getByRole('link', { name: '云存档', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: '开始游戏', exact: true }).click();
+  await expect(page.locator('.ending-card')).toContainText('此世结局已上报');
+  await expect.poll(() => posts).toBe(1);
+});
+
+test('结局上报失败不写成功标记，可显式重试', async ({ page }) => {
+  await prepareAuthenticatedHome(page);
+  let posts = 0;
+  await page.route('**/runs', async (route) => {
+    posts += 1;
+    if (posts === 1) {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'E2E', message: '暂时无法上报' } }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'run-retry',
+        seed: 'e2e-seed',
+        ending: 'fall',
+        realm: 0,
+        age: 16,
+        score: 10,
+        verified: true,
+        endedAt: '2026-01-01T00:00:00.000Z',
+      }),
+    });
+  });
+  await seedGame(page, { phase: 'over', endingId: 'fall', deathReason: '试炼终了' });
+  await page.goto('/play');
+  const ending = page.locator('.ending-card');
+  await expect(ending.locator('.err')).toHaveText('暂时无法上报');
+  await expect(ending.locator('.ok')).toHaveCount(0);
+  await expect(ending).not.toContainText('此世结局已上报');
+  expect(await page.evaluate(() => localStorage.getItem('wendao.submitted-runs.v1'))).toBeNull();
+  const retry = ending.getByRole('button', { name: '重试上报', exact: true });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(ending.locator('.err')).toHaveCount(0);
+  await expect(ending.locator('.ok')).toContainText('结局已上报：陨落');
+  await expect.poll(() => posts).toBe(2);
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('wendao.submitted-runs.v1') ?? '{}')),
+    )
+    .toEqual({ 'e2e-user:e2e-seed': true });
 });

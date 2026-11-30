@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
+import { useGame } from '../../stores/game';
 import { useModals, type ModalId } from '../../stores/modals';
 import ArtsPanel from './ArtsPanel.vue';
 import BagPanel from './BagPanel.vue';
@@ -9,6 +10,15 @@ import GameModal from './GameModal.vue';
 import SocialPanel from './SocialPanel.vue';
 
 const modals = useModals();
+const game = useGame();
+watch(
+  [() => game.prompt, () => game.hasGame],
+  ([prompt, hasGame]) => {
+    if (prompt || !hasGame) modals.close();
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => modals.close());
 const panels = {
   bag: BagPanel,
   arts: ArtsPanel,

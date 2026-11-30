@@ -8,12 +8,15 @@ _backup/
 
 # ===== 可重建产物 =====
 mobile/dist/
+mobile/release/
+mobile/apk-publish/
 apps/web/dist/
 packages/*/dist/
 desktop/app/
 desktop/release*/
 desktop/node_modules/
 node_modules/
+.wendao-build.lock
 
 # ===== 本地数据库（PGlite 落盘目录）=====
 apps/api/data/

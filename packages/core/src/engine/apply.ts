@@ -124,7 +124,7 @@ function recordLogs(state: GameState, events: GameEvent[], stamps: LogStamp[]): 
     });
   }
   if (rows.length > 200) rows.length = 200;
-  if (chronicle.length > 4000) chronicle.length = 4000;
+  if (chronicle.length > 4000) chronicle.splice(0, chronicle.length - 4000);
 }
 
 const EMPTY_CONTENT: Readonly<Record<string, unknown>> = Object.freeze({});

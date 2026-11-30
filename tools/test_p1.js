@@ -182,14 +182,15 @@ ok(/if \(box && box\.innerHTML\.includes\('机缘 · '\)\) clearModalBody\(\)/.t
 console.log('=== 5. 产物新鲜度闸门 ===');
 const syncApp = fs.readFileSync(path.join(ROOT, 'desktop', 'scripts', 'sync-app.js'), 'utf8');
 const syncApk = fs.readFileSync(path.join(ROOT, 'mobile', 'sync_apk.py'), 'utf8');
-ok(/assertFresh\(\);/.test(syncApp), 'sync-app 同步前校验产物新鲜度');
-ok(/legacyManifest\.core\.concat\(legacyManifest\.extensions\)/.test(syncApp) &&
-  syncApp.indexOf('legacy-manifest.json') > 0,
-  'sync-app 的新鲜度比对覆盖 manifest 全部生产脚本');
-ok(syncApk.indexOf('source_files()') > 0, 'sync_apk 用全量源文件清单');
-ok(syncApk.indexOf("manifest['core'] + manifest['extensions']") > 0,
-  'sync_apk 使用 manifest 全量生产脚本清单');
-ok(syncApk.indexOf('art') > 0 && syncApk.indexOf('mobile.css') > 0, 'sync_apk 也算上插画与移动端样式');
+ok(/validateBuild\(\);/.test(syncApp), 'sync-app 同步前校验产物新鲜度');
+ok(/filesUnder\(SRC\)/.test(syncApp) && /WXCS3/.test(syncApp),
+  'sync-app 校验完整 standalone 产物且排除旧运行时');
+ok(/validate_dist\(WEB_DIST\)/.test(syncApk) && /payload_files\(source\)/.test(syncApk),
+  'sync_apk 用全量源文件清单');
+ok(/content_fingerprint\(DIST\)/.test(syncApk) && /content_fingerprint\(target\)/.test(syncApk),
+  'sync_apk 使用完整产物内容哈希');
+ok(/validate_dist\(WEB_DIST\)/.test(syncApk) && /validate_dist\(DIST\)/.test(syncApk),
+  'sync_apk 校验内联插画与移动端界面产物');
 
 console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

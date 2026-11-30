@@ -1,16 +1,56 @@
 import { z } from 'zod';
-import { badRequest } from './errors.ts';
+import { CONTENT_VERSION } from '@wendao/content';
+import {
+  STATE_VERSION,
+  migrateState,
+  parseGameState,
+  toLegacyView,
+  type GameState,
+} from '@wendao/core';
+import { badRequest, tooLarge } from './errors.ts';
 
 /**
  * 存档信封。
  *
- * 设计要点：**state 不做字段级校验**。
- * 规则内核（packages/core）还没定稿，服务端此刻若强校验 S 的 210 个字段，
- * 每加一个玩法就要改一次服务端——这正是要避免的耦合。
- * 服务端只认信封：格式、版本、种子、时间、体积。
- * 等 core 落地后，把 GameState 的 zod schema 引进来做"可选严格模式"即可，接口不变。
+ * 设计要点：**常规 PUT 不随玩法字段增加校验耦合**。
+ * PUT 只校验信封与安全边界；/import（包括 v2 信封）交给 core 迁移并完整校验 GameState。
+ * 服务端不逐字段重复实现 core 规则，接口仍保持 format/version/seed/savedAt/体积上限契约。
  */
 export const SAVE_V2 = 'wendao-save';
+export const SAVE_META_MAX_BYTES = 4 * 1024;
+export const SAVE_COMMANDS_MAX = 5000;
+
+const SaveCommandSchema = z
+  .object({ name: z.string().min(1).max(64), args: z.unknown().optional() })
+  .strict();
+
+export const SaveMetaSchema = z
+  .object({
+    dao: z.string().max(64).optional(),
+    realm: z.number().int().min(0).max(12).optional(),
+    age: z.number().int().min(0).max(2000).optional(),
+    turn: z.number().int().min(0).max(1_000_000_000).optional(),
+    cultivation: z.string().max(64).optional(),
+    commands: z.array(SaveCommandSchema).max(SAVE_COMMANDS_MAX).optional(),
+  })
+  .strict()
+  .superRefine((meta, ctx) => {
+    const summary = { ...meta };
+    delete summary.commands;
+    if (jsonBytes(summary) > SAVE_META_MAX_BYTES) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['meta'],
+        message: `meta 摘要不能超过 ${SAVE_META_MAX_BYTES} 字节`,
+      });
+    }
+  });
+
+export type SaveMeta = z.infer<typeof SaveMetaSchema>;
+
+export function jsonBytes(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value), 'utf8');
+}
 
 export const SaveV2Schema = z.object({
   format: z.literal(SAVE_V2),
@@ -19,10 +59,24 @@ export const SaveV2Schema = z.object({
   savedAt: z.number().int().nonnegative(),
   seed: z.string().min(1).max(128),
   state: z.record(z.string(), z.unknown()),
-  meta: z.record(z.string(), z.unknown()).optional(),
+  meta: SaveMetaSchema.optional(),
 });
 
 export type SaveV2 = z.infer<typeof SaveV2Schema>;
+
+/** 列表/读取边界再次清洗，防止历史脏 meta 或无 repo 调用方绕过写入校验。 */
+export function sanitizeMeta(raw: unknown): SaveMeta {
+  const parsed = SaveMetaSchema.safeParse(raw);
+  return parsed.success ? parsed.data : {};
+}
+
+export function assertSaveSize(save: Pick<SaveV2, 'state' | 'meta'>, maxBytes: number): number {
+  const bytes = jsonBytes({ state: save.state, meta: save.meta ?? {} });
+  if (bytes > maxBytes) {
+    throw tooLarge('SAVE_TOO_LARGE', `存档过大：${bytes} 字节，上限 ${maxBytes}`);
+  }
+  return bytes;
+}
 
 /** 旧版信封（v6~v11 一直在用） */
 const LegacyEnvelope = z.object({
@@ -58,6 +112,49 @@ export function pickMeta(state: Record<string, unknown>): Record<string, unknown
   return meta;
 }
 
+function migrateValidatedState(
+  state: unknown,
+  input: { from: string; savedAt: number; seed: string; contentVersion: string },
+): GameState {
+  try {
+    const migrated = parseGameState(
+      migrateState(state, {
+        contentVersion: input.contentVersion,
+        savedAt: input.savedAt,
+        from: input.from,
+        seed: input.seed,
+      }),
+    );
+    if (migrated.meta.stateVersion !== STATE_VERSION) {
+      throw new Error('迁移后的状态版本不是当前版本');
+    }
+    return migrated;
+  } catch {
+    throw badRequest('SAVE_STATE_INVALID', '存档状态不合法，无法完成迁移');
+  }
+}
+
+function migrateLegacySave(
+  state: Record<string, unknown>,
+  input: { from: string; savedAt: number; seed: string },
+): SaveV2 {
+  const migrated = migrateValidatedState(state, {
+    from: input.from,
+    savedAt: input.savedAt,
+    seed: input.seed,
+    contentVersion: CONTENT_VERSION,
+  });
+  return {
+    format: SAVE_V2,
+    version: 2,
+    contentVersion: CONTENT_VERSION,
+    savedAt: input.savedAt,
+    seed: migrated.meta.seed,
+    state: migrated as unknown as Record<string, unknown>,
+    meta: pickMeta(toLegacyView(migrated)),
+  };
+}
+
 /**
  * 把任何历史形态的存档规整成 SaveV2。支持三种输入：
  *   1) 已是 SaveV2
@@ -69,7 +166,27 @@ export function pickMeta(state: Record<string, unknown>): Record<string, unknown
 export function normalizeSave(raw: unknown): MigrateResult {
   const asV2 = SaveV2Schema.safeParse(raw);
   if (asV2.success) {
-    return { save: asV2.data, from: 'v2' };
+    const envelope = asV2.data;
+    const state = migrateValidatedState(envelope.state, {
+      from: 'v2',
+      savedAt: envelope.savedAt,
+      seed: envelope.seed,
+      contentVersion: envelope.contentVersion,
+    });
+    if (
+      state.meta.seed !== envelope.seed ||
+      state.meta.contentVersion !== envelope.contentVersion
+    ) {
+      throw badRequest('SAVE_ENVELOPE_MISMATCH', '存档信封的种子或内容版本与状态不一致');
+    }
+    return {
+      save: {
+        ...envelope,
+        state: state as unknown as Record<string, unknown>,
+        meta: envelope.meta ?? pickMeta(toLegacyView(state)),
+      },
+      from: 'v2',
+    };
   }
 
   const asLegacy = LegacyEnvelope.safeParse(raw);
@@ -81,16 +198,9 @@ export function normalizeSave(raw: unknown): MigrateResult {
       typeof seedRaw === 'number' || typeof seedRaw === 'string'
         ? String(seedRaw)
         : `legacy:${ver}`; // 极老存档不存种子，用版本号派生，保证可读档但不承诺可复现
+    const savedAt = l.savedAt ?? Date.now();
     return {
-      save: {
-        format: SAVE_V2,
-        version: 2,
-        contentVersion: `legacy/${ver}`,
-        savedAt: l.savedAt ?? Date.now(),
-        seed,
-        state: l.state,
-        meta: pickMeta(l.state),
-      },
+      save: migrateLegacySave(l.state, { from: `legacy/${ver}`, savedAt, seed }),
       from: `legacy/${ver}`,
     };
   }
@@ -98,17 +208,14 @@ export function normalizeSave(raw: unknown): MigrateResult {
   // 裸 state：必须至少像一局游戏（有 seed 或 xRealm），否则拒绝
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
-    if ('seed' in obj || 'xRealm' in obj || 'pillar' in obj) {
+    if ('seed' in obj || 'xRealm' in obj || 'pillar' in obj || 'started' in obj) {
+      const savedAt = Date.now();
       return {
-        save: {
-          format: SAVE_V2,
-          version: 2,
-          contentVersion: 'legacy/bare',
-          savedAt: Date.now(),
+        save: migrateLegacySave(obj, {
+          from: 'legacy/bare',
+          savedAt,
           seed: String(obj.seed ?? 'legacy:bare'),
-          state: obj,
-          meta: pickMeta(obj),
-        },
+        }),
         from: 'legacy/bare',
       };
     }

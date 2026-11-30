@@ -1,4 +1,31 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
+
+export type TrustProxy = false | number | string[];
+
+function isTrustedProxyAddress(value: string): boolean {
+  const parts = value.split('/');
+  if (parts.length > 2) return false;
+  const address = parts[0];
+  if (!isIP(address)) return false;
+  if (parts.length === 1) return true;
+  const prefix = Number(parts[1]);
+  const maxPrefix = isIP(address) === 4 ? 32 : 128;
+  return Number.isInteger(prefix) && prefix >= 1 && prefix <= maxPrefix;
+}
+
+/** false 为默认；显式配置时只接受代理跳数或 IP/CIDR 白名单，不接受 trust all。 */
+function parseTrustProxy(raw: string): TrustProxy {
+  const value = raw.trim();
+  if (!value || value.toLowerCase() === 'false') return false;
+  if (/^[1-9]\d*$/.test(value)) {
+    const hops = Number(value);
+    if (hops <= 32) return hops;
+  }
+  const addresses = value.split(',').map((part) => part.trim());
+  if (addresses.length > 0 && addresses.every(isTrustedProxyAddress)) return addresses;
+  throw new Error('TRUST_PROXY 必须是 false、1~32 的代理跳数，或逗号分隔的 IP/CIDR 白名单');
+}
 
 /**
  * 配置只有这一处是真源。启动即校验，缺变量直接退出。
@@ -11,6 +38,8 @@ const Schema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().default('127.0.0.1'),
     PORT: z.coerce.number().int().positive().max(65535).default(8787),
+    /** 反向代理信任边界。默认不读取 XFF，避免客户端伪造来源绕过限流。 */
+    TRUST_PROXY: z.string().default('false'),
 
     DB_DRIVER: z.enum(['pglite', 'postgres']).default('pglite'),
     /** PGlite 数据目录；填 'memory' 则每次启动清空（演示用） */
@@ -39,8 +68,19 @@ const Schema = z
       .int()
       .positive()
       .default(512 * 1024),
+    PGLITE_QUEUE_MAX: z.coerce.number().int().min(1).max(1000).default(100),
+    PGLITE_QUEUE_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
   })
   .superRefine((v, ctx) => {
+    try {
+      parseTrustProxy(v.TRUST_PROXY);
+    } catch (error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['TRUST_PROXY'],
+        message: error instanceof Error ? error.message : 'TRUST_PROXY 不合法',
+      });
+    }
     if (
       v.NODE_ENV === 'production' &&
       v.JWT_SECRET === 'wendao-local-dev-secret-0123456789abcdef'
@@ -64,6 +104,7 @@ export interface Config {
   nodeEnv: 'development' | 'test' | 'production';
   host: string;
   port: number;
+  trustProxy: TrustProxy;
   dbDriver: 'pglite' | 'postgres';
   pgliteDir: string;
   databaseUrl: string;
@@ -74,6 +115,8 @@ export interface Config {
   cookieSecure: boolean;
   bodyLimit: number;
   saveBytesMax: number;
+  pgliteQueueMax: number;
+  pgliteQueueTimeoutMs: number;
   sentryDsn: string;
 }
 
@@ -90,6 +133,7 @@ export function loadConfig(src: NodeJS.ProcessEnv = process.env): Config {
     nodeEnv: e.NODE_ENV,
     host: e.HOST,
     port: e.PORT,
+    trustProxy: parseTrustProxy(e.TRUST_PROXY),
     dbDriver: e.DB_DRIVER,
     pgliteDir: e.PGLITE_DIR,
     databaseUrl: e.DATABASE_URL ?? '',
@@ -102,6 +146,8 @@ export function loadConfig(src: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: e.COOKIE_SECURE === 'true',
     bodyLimit: e.BODY_LIMIT,
     saveBytesMax: e.SAVE_BYTES_MAX,
+    pgliteQueueMax: e.PGLITE_QUEUE_MAX,
+    pgliteQueueTimeoutMs: e.PGLITE_QUEUE_TIMEOUT_MS,
     sentryDsn: e.SENTRY_DSN ?? '',
   };
 }

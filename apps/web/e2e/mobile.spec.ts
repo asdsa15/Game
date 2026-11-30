@@ -49,6 +49,27 @@ test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) 
 
   await actionCard(page, '奇遇事件').click();
   const encounter = page.getByRole('dialog', { name: '奇遇与事件', exact: true });
-  await expect(encounter.locator('.transmission-art img')).toBeVisible();
+  await expect(encounter).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('390px 闭关提示与重开确认保持单层模态且无横向溢出', async ({ page }) => {
+  await createCharacter(page);
+  await page.getByLabel('年', { exact: true }).fill('100');
+  await page.getByRole('button', { name: '闭关', exact: true }).click();
+  const prompt = page.getByRole('dialog', { name: '岁月流逝', exact: true });
+  await expect(prompt).toBeVisible();
+  await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await expectNoHorizontalOverflow(page);
+  await prompt.getByRole('button', { name: '知道了', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  page.once('dialog', async (dialog) => {
+    expect(dialog.message()).toContain('删除当前本地存档');
+    await dialog.dismiss();
+  });
+  await page.getByRole('button', { name: '重开', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

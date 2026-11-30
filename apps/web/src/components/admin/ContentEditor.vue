@@ -3,9 +3,11 @@ import { computed, reactive, ref } from 'vue';
 import { CONTENT, CONTENT_TABLE_NAMES, CONTENT_VERSION } from '@wendao/content';
 import { api, type ContentReleaseSummary } from '../../api';
 import { diffContent } from './content-diff';
+import { hasUnappliedJson } from './admin-model';
 
 const tables = reactive<Record<string, unknown>>({ ...CONTENT });
 const selected = ref('NPC_POOL');
+const appliedTable = ref('NPC_POOL');
 const source = ref(JSON.stringify(CONTENT.NPC_POOL, null, 2));
 const version = ref(`${CONTENT_VERSION}-editor`);
 const note = ref('');
@@ -14,14 +16,8 @@ const error = ref('');
 const notice = ref('');
 const busy = ref(false);
 const releases = ref<ContentReleaseSummary[]>([]);
-const parsed = computed<Record<string, unknown>>(() => {
-  try {
-    return JSON.parse(source.value) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-});
-const diffs = computed(() => diffContent(CONTENT[selected.value], parsed.value));
+const diffs = computed(() => diffContent(CONTENT[selected.value], tables[selected.value]));
+const dirty = computed(() => hasUnappliedJson(source.value, tables[selected.value]));
 const validJson = computed(() => {
   try {
     JSON.parse(source.value);
@@ -32,6 +28,11 @@ const validJson = computed(() => {
 });
 
 function choose(): void {
+  if (dirty.value && !window.confirm('当前表有尚未应用的编辑，切换后将丢失，是否继续？')) {
+    selected.value = appliedTable.value;
+    return;
+  }
+  appliedTable.value = selected.value;
   source.value = JSON.stringify(tables[selected.value], null, 2);
   error.value = '';
 }
@@ -47,7 +48,7 @@ async function refresh(): Promise<void> {
   releases.value = (await api.listContentReleases()).releases;
 }
 async function publish(): Promise<void> {
-  if (busy.value || !version.value.trim()) return;
+  if (busy.value || !version.value.trim() || !validJson.value || dirty.value) return;
   busy.value = true;
   error.value = '';
   notice.value = '';
@@ -88,7 +89,8 @@ void refresh().catch((e: unknown) => {
   <section class="content-editor" aria-label="内容表编辑器">
     <h3>表编辑与灰度发布</h3>
     <p class="note">
-      按表编辑完整内容快照；发布前查看字段级 diff。0% 仅保存，100% 全量，回滚时将灰度调回 0%。
+      按表编辑并应用草稿；diff 与发布均使用已应用快照，未应用编辑不会发布。0% 仅保存，100%
+      全量，回滚时将灰度调回 0%。
     </p>
     <label
       >数据表
@@ -98,8 +100,9 @@ void refresh().catch((e: unknown) => {
     >
     <textarea v-model="source" rows="16" spellcheck="false" aria-label="数据表 JSON"></textarea>
     <div class="ce-actions">
-      <button type="button" :disabled="!validJson" @click="apply">应用到草稿</button
-      ><span>变更 {{ diffs.length }} 处</span>
+      <button type="button" :disabled="!validJson || dirty" @click="apply">应用到草稿</button
+      ><span>已应用变更 {{ diffs.length }} 处</span>
+      <span v-if="dirty" class="err">有尚未应用的编辑，请先应用或放弃后再发布。</span>
     </div>
     <ul v-if="diffs.length" class="ce-diff">
       <li v-for="item in diffs.slice(0, 50)" :key="item.path">
@@ -119,7 +122,11 @@ void refresh().catch((e: unknown) => {
           <option :value="50">50%</option>
           <option :value="100">100% 全量</option>
         </select></label
-      ><button type="button" :disabled="busy || !version.trim()" @click="publish">
+      ><button
+        type="button"
+        :disabled="busy || !version.trim() || !validJson || dirty"
+        @click="publish"
+      >
         校验并发布
       </button>
     </div>

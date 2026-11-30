@@ -22,3 +22,4 @@ export const notFound = (code = 'NOT_FOUND', msg = '不存在') => new HttpError
 export const conflict = (code: string, msg: string, details?: unknown) =>
   new HttpError(409, code, msg, details);
 export const tooLarge = (code: string, msg: string) => new HttpError(413, code, msg);
+export const serviceUnavailable = (code: string, msg: string) => new HttpError(503, code, msg);

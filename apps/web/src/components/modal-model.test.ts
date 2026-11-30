@@ -154,7 +154,7 @@ describe('modal model', () => {
 
   it('模型生成的核心与世界动作可被 core 直接接受', () => {
     const base = startedState();
-    (base.domains.legacy as Record<string, unknown>).skillsKnown = ['jianqi'];
+    (base.domains.combat as Record<string, unknown>).skillsKnown = ['jianqi'];
     (base.domains.cultivate as Record<string, unknown>).shenTong = ['分阳钗（命）'];
     const legacy = toLegacyView(base);
     const arts = buildArtsModel(legacy);

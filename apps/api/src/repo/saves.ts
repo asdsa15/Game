@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from '../db.ts';
 import { conflict } from '../lib/errors.ts';
-import type { SaveV2 } from '../lib/save.ts';
+import { SaveMetaSchema, sanitizeMeta, type SaveV2 } from '../lib/save.ts';
 
 export interface SaveSummary {
   slot: number;
@@ -18,14 +18,18 @@ export interface SaveRow extends SaveSummary {
   state: Record<string, unknown>;
 }
 
-const toSummary = (r: Record<string, unknown>): SaveSummary => ({
-  slot: Number(r.slot),
-  version: Number(r.version),
-  contentVersion: String(r.content_version),
-  seed: String(r.seed),
-  meta: (r.meta ?? {}) as Record<string, unknown>,
-  updatedAt: new Date(r.updated_at as string | Date).toISOString(),
-});
+const toSummary = (r: Record<string, unknown>, includeCommands = true): SaveSummary => {
+  const meta = sanitizeMeta(r.meta);
+  if (!includeCommands) delete meta.commands;
+  return {
+    slot: Number(r.slot),
+    version: Number(r.version),
+    contentVersion: String(r.content_version),
+    seed: String(r.seed),
+    meta,
+    updatedAt: new Date(r.updated_at as string | Date).toISOString(),
+  };
+};
 
 export const saves = {
   async list(db: Db, userId: string): Promise<SaveSummary[]> {
@@ -34,7 +38,7 @@ export const saves = {
          from saves where user_id = $1 order by slot asc`,
       [userId],
     );
-    return r.rows.map(toSummary);
+    return r.rows.map((row) => toSummary(row, false));
   },
 
   async get(
@@ -57,38 +61,55 @@ export const saves = {
 
   /**
    * 乐观锁写入。
-   * expected=null 表示"我不知道服务器上是第几版"——新建时允许，更新时视为放弃检查（客户端强制覆盖）。
+   * expected=null 只允许新建；更新必须给出明确版本。force 仅用于 /import 的显式覆盖语义。
    * 有 expected 且与库里不一致 → 409，把当前版本回给客户端，让玩家自己选"覆盖"还是"另存"。
    */
   async upsert(
     db: Db,
-    input: { userId: string; slot: number; expected: number | null; save: SaveV2 },
+    input: {
+      userId: string;
+      slot: number;
+      expected: number | null;
+      save: SaveV2;
+      force?: boolean;
+    },
   ): Promise<{ version: number; updatedAt: string; created: boolean }> {
-    const { userId, slot, expected, save } = input;
+    const { userId, slot, expected, save, force = false } = input;
+    const stateJson = JSON.stringify(save.state);
+    const meta = SaveMetaSchema.parse(save.meta ?? {});
+    const metaJson = JSON.stringify(meta);
     return db.tx(async (tx) => {
-      const cur = await tx.query<{ id: string; version: number }>(
-        'select id, version from saves where user_id = $1 and slot = $2 for update',
-        [userId, slot],
+      // 先插入再锁行：真实 PG 的 select ... for update 锁不住不存在的行。
+      // ON CONFLICT 会等待并发创建者提交；随后按更新语义重试，避免 23505 泄漏成 500。
+      const ins = await tx.query<{ version: number; updated_at: string | Date }>(
+        `insert into saves (id, user_id, slot, version, content_version, seed, state, meta)
+         values ($1, $2, $3, 1, $4, $5, $6::jsonb, $7::jsonb)
+         on conflict (user_id, slot) do nothing
+         returning version, updated_at`,
+        [randomUUID(), userId, slot, save.contentVersion, save.seed, stateJson, metaJson],
       );
-      const row = cur.rows[0];
-      const stateJson = JSON.stringify(save.state);
-      const metaJson = JSON.stringify(save.meta ?? {});
-
-      if (!row) {
-        const id = randomUUID();
-        const ins = await tx.query<{ version: number; updated_at: string | Date }>(
-          `insert into saves (id, user_id, slot, version, content_version, seed, state, meta)
-           values ($1, $2, $3, 1, $4, $5, $6::jsonb, $7::jsonb)
-           returning version, updated_at`,
-          [id, userId, slot, save.contentVersion, save.seed, stateJson, metaJson],
-        );
-        const created = ins.rows[0];
-        if (!created) throw new Error('写入存档失败');
+      const created = ins.rows[0];
+      if (created) {
         return {
           version: Number(created.version),
           updatedAt: new Date(created.updated_at).toISOString(),
           created: true,
         };
+      }
+
+      const cur = await tx.query<{ id: string; version: number }>(
+        'select id, version from saves where user_id = $1 and slot = $2 for update',
+        [userId, slot],
+      );
+      const row = cur.rows[0];
+      if (!row) throw new Error('写入存档失败：冲突后未找到存档');
+
+      if (expected === null && !force) {
+        throw conflict(
+          'SAVE_CONFLICT',
+          `缺少 If-Match：服务器存档为第 ${row.version} 版，请读取后携带明确版本再更新`,
+          { currentVersion: Number(row.version), requiresIfMatch: true },
+        );
       }
 
       if (expected !== null && expected !== Number(row.version)) {

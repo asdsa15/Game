@@ -49,6 +49,27 @@ describe('P3b 拍卖会', () => {
     expect(toLegacyView(result.state).aucLotWon).toBe('残玉一匣');
   });
 
+  it('拍品结算后记录为空，重复 bid 不会再次领奖', () => {
+    const state = fresh({ aucLot: 'lot_jade', stones: 10000, stats: { qualify: 8 } });
+    state.meta.rngState = 0;
+    const first = run(state, 'do_aucbid', [900]);
+    expect(toLegacyView(first.state).aucLot).toBeNull();
+    const before = structuredClone(first.state);
+    expect(() => run(first.state, 'do_aucbid', [900])).toThrow('本场已经散场');
+    expect(first.state).toEqual(before);
+    expect(toLegacyView(first.state).stats).toMatchObject({ qualify: 9 });
+    expect(toLegacyView(first.state).stones).toBe(9100);
+  });
+
+  it('空或未知 lot 直接拒绝，不回退到首件拍品', () => {
+    for (const aucLot of [null, 'missing-lot']) {
+      const state = fresh({ aucLot, stones: 10000, stats: { qualify: 8 } });
+      const before = structuredClone(state);
+      expect(() => run(state, 'do_aucbid', [900])).toThrow('本场拍品已结算');
+      expect(state).toEqual(before);
+    }
+  });
+
   it('拍得残图会登记一处遗迹方位', () => {
     const state = fresh({ aucLot: 'lot_map', stones: 10000, ruinsKnown: {} });
     state.meta.rngState = 0;

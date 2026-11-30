@@ -57,13 +57,18 @@ export const cmdLog: Command<{ text: string; cat?: LogCategory; cls?: '' | 'good
 /**
  * 记一个标记（旧版 `S.flags[key] = 1`，事件用 `when.flag` 读它）。
  *
- * 放进 `domains.flags` 而不是 `meta`：它属于玩法数据，不属于"这一局的身份"。
+ * 放进 `domains.meta.flags` 而不是 `meta`：它属于玩法数据，不属于"这一局的身份"。
  */
 export const cmdSetFlag: Command<{ key: string; value?: unknown }> = (ctx, args) => {
   const key = args?.key?.trim();
   if (!key) throw new Error('cmdSetFlag：key 不能为空');
-  const flags = (ctx.s.domains.flags as Record<string, unknown>) ?? {};
+  const current = ctx.s.domains.meta;
+  const meta =
+    current && typeof current === 'object' && !Array.isArray(current)
+      ? (current as Record<string, unknown>)
+      : (ctx.s.domains.meta = {});
+  const flags = (meta.flags as Record<string, unknown>) ?? {};
   flags[key] = args?.value ?? 1;
-  ctx.s.domains.flags = flags;
+  meta.flags = flags;
   ctx.emit({ type: 'flag', key, value: flags[key] });
 };

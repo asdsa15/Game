@@ -14,6 +14,7 @@ export default tseslint.config(
     ignores: [
       'node_modules/**',
       '**/dist/**',
+      '**/.test-results/**',
       'wxcs3-*.js', // 旧单文件版，P6 下线前不参与 lint
       'mobile/**',
       'desktop/**',
@@ -26,6 +27,40 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ['**/*.cjs'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'commonjs',
+      globals: {
+        require: 'readonly',
+        module: 'writable',
+        __dirname: 'readonly',
+        console: 'readonly',
+        process: 'readonly',
+        Buffer: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        URL: 'readonly',
+        Response: 'readonly',
+        fetch: 'readonly',
+        console: 'readonly',
+        __PRECACHE_ASSETS__: 'readonly',
+      },
+    },
+  },
   {
     files: ['**/*.ts', '**/*.mjs'],
     languageOptions: {

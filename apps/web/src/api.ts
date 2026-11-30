@@ -23,6 +23,7 @@ export class ApiError extends Error {
 }
 
 let accessToken = '';
+let refreshInFlight: Promise<boolean> | null = null;
 export const setToken = (t: string): void => {
   accessToken = t;
 };
@@ -42,6 +43,9 @@ function clientId(): string {
 }
 
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  if (globalThis.location?.protocol === 'file:') {
+    throw new ApiError(0, { code: 'OFFLINE', message: '当前离线单机版，未连接云端服务' });
+  }
   const headers = new Headers(init.headers);
   headers.set('x-wendao-client', clientId());
   if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
@@ -75,15 +79,32 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
   return (await res.json()) as T;
 }
 
-export async function tryRefresh(): Promise<boolean> {
-  const res = await send('/auth/refresh', { method: 'POST' });
-  if (!res.ok) {
-    accessToken = '';
-    return false;
+export function tryRefresh(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      try {
+        const res = await send('/auth/refresh', { method: 'POST' });
+        if (!res.ok) {
+          accessToken = '';
+          return false;
+        }
+        const body = (await res.json()) as { accessToken?: unknown };
+        if (typeof body.accessToken !== 'string' || !body.accessToken) {
+          accessToken = '';
+          return false;
+        }
+        accessToken = body.accessToken;
+        return true;
+      } catch {
+        // 并发 401 共用同一次续期；只有续期失败时才统一清理令牌。
+        accessToken = '';
+        return false;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
   }
-  const body = (await res.json()) as { accessToken: string };
-  accessToken = body.accessToken;
-  return true;
+  return refreshInFlight;
 }
 
 /* ---------------------------------------------------------------- 类型 */
@@ -259,7 +280,7 @@ export const api = {
 
   getContentVersion: () => request<ContentVersion>('/content/version'),
 
-  getContentSnapshot: () => request<ContentSnapshot>('/content/snapshot'),
+  getContentSnapshot: (init?: RequestInit) => request<ContentSnapshot>('/content/snapshot', init),
 
   listContentReleases: () =>
     request<{ releases: ContentReleaseSummary[] }>('/admin/content/releases'),

@@ -37,16 +37,34 @@ export async function prepareGuest(page: Page): Promise<void> {
 
 /** 用真实迁移链构造 v3 本地存档，覆盖普通 UI 难以到达的后期状态。 */
 export async function seedGame(page: Page, overrides: Record<string, unknown>): Promise<void> {
+  const { rngState, ...legacyOverrides } = overrides;
   const state = migrateState(
-    { ...(fixture.state as Record<string, unknown>), ...overrides },
+    { ...(fixture.state as Record<string, unknown>), ...legacyOverrides },
     { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: 'e2e-seed' },
   );
+  if (typeof rngState === 'number') state.meta.rngState = rngState >>> 0;
   await page.addInitScript((nextState) => {
+    if (sessionStorage.getItem('wendao.e2e.seeded')) return;
+    sessionStorage.setItem('wendao.e2e.seeded', '1');
     localStorage.setItem(
       'wendao.play.v1',
       JSON.stringify({ format: 'wendao-play', version: 1, state: nextState, commands: [] }),
     );
   }, state);
+}
+
+export async function seedFailedBreak(page: Page): Promise<void> {
+  await seedGame(page, {
+    xRealm: 1,
+    xStage: 3,
+    xiuwei: Number((CONTENT.XIAN_REALMS as { need?: number }[])[1]?.need ?? 150),
+    hp: 1,
+    hpMax: 100,
+    karma: 0,
+    holdEvent: false,
+    rngState: 2,
+    stats: { qualify: 0, insight: 0, sense: 0, speed: 0, heart: 0, fate: 0 },
+  });
 }
 
 export async function openCharacterCreation(page: Page): Promise<void> {
@@ -81,9 +99,11 @@ export function gameNav(page: Page, label: string): Locator {
     .getByRole('button', { name: label, exact: true });
 }
 
-/** 行动卡的可访问名由“标题 + 提示”组成；只匹配稳定的标题前缀。 */
+/** 行动卡位于主界面“行事”页，按稳定的标题文本定位，避免与弹窗内同名按钮混淆。 */
 export function actionCard(page: Page, label: string): Locator {
-  return page.getByRole('button', { name: new RegExp(`^${label}\\s`) });
+  return page
+    .locator('main.center-col .action-grid button.action-card')
+    .filter({ has: page.getByText(label, { exact: true }) });
 }
 
 export function statusValue(page: Page, label: string): Locator {

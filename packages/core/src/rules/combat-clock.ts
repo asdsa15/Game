@@ -19,6 +19,7 @@ export const COMBO_WINDOW_TICKS = FOE_INTENT_INTERVAL;
 export const GUARD_WINDOW_TICKS = FOE_INTENT_INTERVAL;
 /** 同种丹药两次服用至少间隔 10 拍；到达第 10 拍即可再次使用。 */
 export const PILL_REUSE_INTERVAL_TICKS = FOE_INTENT_INTERVAL;
+export const COMBAT_PILL_LIMIT = 2;
 
 export function withinClockWindow(at: number, startAt: unknown, ticks: number): boolean {
   return (
@@ -131,6 +132,7 @@ function migrateLegacyActionWindows(c: CombatState, at: number): void {
 export function ensureCombatClock(c: CombatState): void {
   const clock = Math.max(0, n(c.clock));
   c.clock = clock;
+  if (c.usedPill && n(c.pillCount) < 1) c.pillCount = 1;
   migrateCombatEffects(c);
   migrateLegacyScheduling(c);
   migrateLegacyActionWindows(c, clock);
@@ -207,7 +209,7 @@ export function completeCombatAction(
 }
 
 function resolveFoeEvent(ctx: CmdCtx, c: CombatState, at: number): boolean {
-  c.clock = at;
+  c.clock = Math.max(n(c.clock), at);
   c.phase = 'enemy';
   if (!foeTurn(ctx, c)) {
     c.phase = 'settle';

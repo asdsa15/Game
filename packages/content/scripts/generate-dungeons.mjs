@@ -27,7 +27,12 @@ const LEGACY_DOMAINS = [
   'shinto',
 ];
 const TABLE_NAMES = ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS'];
-const CONTENT_VERSION = '0.2.0';
+const CONTENT_VERSION = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'),
+).version;
+if (typeof CONTENT_VERSION !== 'string' || !CONTENT_VERSION.trim()) {
+  throw new Error('packages/content/package.json 缺少有效 version');
+}
 
 const kindOf = (value) => {
   if (Array.isArray(value)) return 'array';

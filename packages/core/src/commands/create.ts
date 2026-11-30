@@ -4,6 +4,7 @@ import { CULTIVATE_DEFAULTS, type CultivateState } from '../state/cultivate.ts';
 import { DUNGEON_DEFAULTS } from '../state/dungeon.ts';
 import { domainOf, isDomainRecord } from '../state/domains.ts';
 import { gameView } from '../state/view.ts';
+import { clamp, num } from '../rules/cultivate.ts';
 import { applyFruit } from '../rules/fruit.ts';
 
 export interface CreateGameArgs {
@@ -64,7 +65,8 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     lifeMax,
   };
 
-  const inheritedFruit = gameView(ctx.s).daoFruit ?? null;
+  const inherited = gameView(ctx.s);
+  const inheritedFruit = inherited.daoFruit ?? null;
   const shared: Record<string, unknown> = {
     name: name || '无名',
     dao: '',
@@ -134,7 +136,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     sellMonth: { market: 0 },
     ledger: { income: [], expense: [] },
     debt: 0,
-    bloodDebt: 0,
+    bloodDebt: clamp(num(inherited.bloodDebt), 0, 1),
     xiangExchangeMonth: 0,
     votive: {},
     votMade: 0,
@@ -179,7 +181,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     legacyPact: null,
     dying: null,
     dyingUsed: false,
-    pages: 3,
+    pages: num(inherited.pages, 3),
     collapse: 0,
     craft: { dan: 0, qi: 0, fu: 0, zhen: 0 },
     craftLv: { dan: 1, qi: 1, fu: 1, zhen: 1 },
@@ -232,10 +234,10 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     benmingQuanbing: [],
     vengeanceSrc: null,
     pillThisMonth: 0,
-    anchors: { wu: 1, ren: 1, shi: 1, yi: 1 },
   };
 
-  ctx.s.domains = { cultivate };
+  ctx.s.domains.cultivate = cultivate;
+  cultivate.anchors = { wu: 1, ren: 1, shi: 1, yi: 1 };
   for (const [key, value] of Object.entries(shared)) {
     const domain = domainOf(key) ?? 'legacy';
     const current = ctx.s.domains[domain];

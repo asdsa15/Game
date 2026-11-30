@@ -11,21 +11,27 @@ import { getThemeController } from './theme';
 getThemeController(window);
 
 async function bootstrap(): Promise<void> {
-  try {
-    const snapshot = await api.getContentSnapshot();
-    replaceRuntimeContent(snapshot.tables, snapshot.version);
-  } catch (error: unknown) {
-    console.warn('内容版本拉取失败，使用构建内内容。', error);
+  if (window.location.protocol !== 'file:') {
+    try {
+      const snapshot = await api.getContentSnapshot({ signal: AbortSignal.timeout(5_000) });
+      replaceRuntimeContent(snapshot.tables, snapshot.version);
+    } catch (error: unknown) {
+      console.warn('内容版本拉取失败，使用构建内内容。', error);
+    }
   }
   createApp(App).use(createPinia()).use(router).mount('#app');
 }
 
 void bootstrap();
 
-// 仅生产构建注册，避免 Vite 开发资源被 Service Worker 缓存。
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// 本地单文件版没有同源 API；联网部署才注册 PWA 缓存。
+if (
+  import.meta.env.PROD &&
+  /^https?:$/.test(window.location.protocol) &&
+  'serviceWorker' in navigator
+) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error: unknown) => {
       console.warn('Service Worker 注册失败，游戏将继续正常运行。', error);
     });
   });

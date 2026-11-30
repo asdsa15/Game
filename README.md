@@ -1,35 +1,18 @@
-# 问道长生 · 网页实现体
+# 问道长生
 
-《问道长生》设定下的**可运行游戏项目**：旧版纯静态网页继续可玩，新架构已落地 Vue/Pinia 玩家端、TS 规则内核、Fastify 服务端与 PGlite 本地数据库。
-手机端可装 PWA 或打包成 APK；桌面端可打 Electron。
+《问道长生》的可运行游戏项目：Vue/Pinia 玩家端、TypeScript 动态战斗内核、Fastify 服务端与 PGlite 本地数据库。当前版本 **0.2.0**，内容版本 **0.2.0**。
 
-> **全栈重构进度（2026-11-28）** ｜ **核心状态 v3** ｜ **旧版存档格式 10.2（未变）** ｜ **桌面包 11.0.0（2026-11-26 已重打）**
+## 先玩这里
+
+- **单机直开**：双击根目录 [开始游戏.html](开始游戏.html)，无需 Node、无需联网。
+- **在线开发**：`npm install && npm run dev`，打开 `http://127.0.0.1:5173`；登录后启用云存档与结局榜。
+- **手机**：`npm run package:mobile`，PWA 在 `mobile/dist/`，Android/HBuilderX 工程在 `mobile/apk/wendao/`。
+- **桌面**：`npm run package:desktop`，解压即用包在 `desktop/release/问道长生-win32-x64.zip`。
+- **三端一次重打**：`npm run package:clients`。
+
+> 三端统一使用 `apps/web` 最新前端，不再把 v11 旧战斗打包给玩家。`legacy/` 仅保留为内容对照和旧回归 oracle；旧桌面安装包与旧移动产物已移入 `_archive/client-builds/legacy-v11-20261129/`。旧版存档不会自动迁移到新架构。
 >
-> 新架构已完成 P0/P1、P2a/b/c 全域内核、P3a 可玩前端、P3b 主要业务域、PWA、云存档同步、P4a/P4b 与 P5b+ 内容编辑/灰度/管理页。
-> `npm run verify` **357 项测试全绿**（contracts 5 / content 13 / core 182 / sim 20 / api 82 / web 55），`npm run build` 通过；Playwright 15 条 E2E 全绿，`npm audit` 0 漏洞。
-> **P3b 主要业务域已覆盖**：命格/天劫/构筑、师徒/道统、本命/灵兽、时限、遗迹、百世道果、拍卖与外出历练均已接入；真机和外部部署验收仍待后续。
->
-> 旧版功能版本 v11（玩法 P0 / P1 / P2 全部落地），2178 项旧版断言持续作为回归基线。
-> 文档已于 2026-11-26 整体重整：活跃目录只留当前版本与常青参考，v10 系方案与记录全部迁入
-> `docs/99_归档/`，41 篇移动明细见 `docs/99_归档/README.md`；整体结论见
-> `docs/01_审查与诊断/项目整体审查报告_20261126.md`。
->
-> 功能批次至 v9.0 M4 + v10.1 三梯队 + v10.2 界面 + v10.3 P0/P1 + v10.4 P0/P1/P2
->
-> - v10.5 P0/P1/P2 + v10.6 叙事素材 + v10.7 三阶段 + v10.8 P0/P1/P2（战斗页三栏 / 中栏四页 / 批量执行器）
-> - **v11 P0 杀招·奇遇分档·神通变体·果位经营 · P1 道书重读·五洲内容·人情三用 · P2 势·符箓境界乘区·坐到此境满**。
->   测试基线 **2178 项断言全绿**（45 个测试文件实跑 0 失败），静态检查与冒烟（动作 / 时间 / 成就 / 内容 / 旧脚本清单 / 图标 / 经济）全部通过。
->   2026-11-28 阶段 A 已固定 `test_v108_p1` 跑局种子，并修复 Python 检查在 Windows 默认编码下的输出失败。
->   老文件拆分第一批已把随机源状态管理从 `wxcs3-game.js` 抽到 `wxcs3-rules.js` 的 `createRng()`，旧 `WXCS3.setSeed/getSeed/rng` 入口保持不变。
->   第二批继续把 `rnd/rnd100/pick/pickN`、`esc/clampNum/stripTags` 与纪事分类 `guessCat/catName` 归入规则层，`game.js` 只保留兼容别名。
->   第三批把存档预检、本命/符箓迁移和批量默认值归入 `RULES.save`；修复未开局单档误报成功与坏备份包部分写入，旧入口和 `SAVE_VER=10.2` 不变。
->   第四批建立 `tools/legacy-manifest.json`，统一 HTML 校验、移动构建、sim、桌面/APK 新鲜度检查和旧测试加载；demo 模板明确排除，黄金样本未漂移。
->   第五批把旧运行时物理归档到 `legacy/{data,engine,web}`；根目录 `问道长生v6.html` 保留兼容跳转，归档页直开、图片相对路径和三端构建均通过。
->   源码分层：`data`（116 张表）→ `rules`（纯规则/工厂，含 `createRng`、纪事分类、`RULES.save` 与 `SAVE_VER`）→ `game`（薄缝）→ 14 个功能扩展 + 1 个模板。
->   新玩法写在 `legacy/engine/wxcs3-ext-*.js`，并在 `tools/legacy-manifest.json` 登记；`legacy/web/问道长生v6.html` 增加对应脚本标签，构建与测试从 manifest 加载，不再往 `game.js` 里堆。
->
-> ✅ **发布产物已重建（2026-11-28）**：`mobile/dist` 与 `desktop/app` 已由最新源码重建；Electron 安装包仍为 2026-11-26 的 11.0.0 快照；
-> `sync-app.js` 新增版本一致性闸门（包版本 / README 功能版本 / `SAVE_VER` 三处对齐）。命令见 `docs/02_平台部署/部署总纲_移动与桌面_20261126.md`。
+> 当前闸门基线：`npm run verify` 覆盖新架构单测、内容校验与 legacy 回归；Playwright 覆盖在线黄金路径、390px 移动布局和生产单文件离线直开。Android 本地只生成可云打包工程，实际 APK 需在 HBuilderX 发行。
 
 ---
 
@@ -37,29 +20,29 @@
 
 ```
 03_v6.2_仙道为主/
-├── 问道长生v6.html          兼容入口（跳转到 legacy/web/问道长生v6.html）
+├── 开始游戏.html             唯一玩家入口（跳转到最新单机构建）
 │
-├── legacy/                  旧版只读运行归档
-│   ├── data/wxcs3-data.js   116 张数据表
-│   ├── web/                 问道长生v6.html、wxcs3-art.js、wxcs3-icons.js
-│   └── engine/              wxcs3-rules.js、wxcs3-game.js、14 个功能扩展 + demo 模板
+├── legacy/                  v11 只读归档：仅用于旧回归与内容对照
+│   ├── data/wxcs3-data.js   旧版数据表
+│   ├── web/                 旧版页面、立绘与图标
+│   └── engine/              旧版规则、引擎与功能扩展
 │
 ├── art/                     ← 插画素材（原始大图不入库）
 │   ├── scenes/              交付 JPEG 65 张（构建时 base64 内嵌）
 │   ├── generated/           生成原图 36 张
 │   └── pipeline/            art_batch*.json、compress_art.py
 │
-├── mobile/                  ← 构建与打包
-│   ├── build.py             按 manifest 合并单文件 + 移动补丁 + PWA
-│   ├── mobile.css           移动端补丁
-│   ├── sync_apk.py          同步到 APK 工程并递增 versionCode
-│   ├── manifest.webmanifest / sw.js / icons/
-│   ├── apk/wendao/          5+App 工程源（HBuilderX 用）
-│   └── dist/                构建产物 index.html（单文件，可直接玩）
+├── mobile/                  ← 新前端 PWA / Android 工程打包
+│   ├── build.py             校验并复制 apps/web/dist，输出 PWA zip
+│   ├── sync_apk.py          同步 Android 工程并管理 versionCode
+│   ├── apk/wendao/          HBuilderX / 5+App 云打包工程
+│   ├── dist/                单文件 PWA，双击 index.html 即玩
+│   └── release/             PWA 与 Android 工程 zip
 │
-├── desktop/                 ← Electron 桌面版
+├── desktop/                 ← 新前端 Electron 桌面版
 │   ├── main.js / preload.js  主进程与预加载
-│   └── scripts/sync-app.js   把 dist 搬进 app/ 并补 CSP
+│   ├── scripts/sync-app.js   复制 apps/web/dist 并校验构建指纹
+│   └── release/             问道长生-win32-x64.exe 与 zip
 │
 ├── docs/                    ← 所有说明文档（按主题号）
 │   ├── 00_项目地图.md        行数与函数索引（改代码前先读）
@@ -108,8 +91,8 @@
 | 我想…                            | 看这里                                                                                                                                                                  |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **想先知道项目现在什么状态**     | 本文 §四「全栈重构当前进度」＋`docs/05_架构方案/全栈重构方案_20261126.md` §18                                                                                           |
-| **直接玩（旧版）**               | 双击源码页 `问道长生v6.html`；`mobile/dist/index.html` 与桌面成品均为 2026-11-26 重建的 v11                                                                             |
-| **直接玩（新前端）**             | `npm install && npm run dev`，打开 `http://127.0.0.1:5173`；游客可玩，登录后启用云存档与结局榜                                                                          |
+| **直接玩（单机）**             | 双击根目录 `开始游戏.html`；手机 PWA 是 `mobile/dist/index.html`，桌面是 `desktop/release/问道长生-win32-x64/问道长生.exe`                                      |
+| **直接玩（在线）**             | `npm install && npm run dev`，打开 `http://127.0.0.1:5173`；游客可玩，登录后启用云存档与结局榜                                                                          |
 | **知道 v11 做了什么**            | `docs/01_审查与诊断/2026-11-22_问道长生v11_玩法扩加与优化方案.md` + `docs/01_审查与诊断/v11_P0P1落地记录_20261125.md` + `docs/01_审查与诊断/v11_P2落地记录_20261126.md` |
 | **改玩法 / 加功能**              | 先读 `docs/00_项目地图.md` 与 `docs/源码地图.md`，再读审查报告 §三（`do_cbt` 已 629 行）                                                                                |
 | **写文言 / 改文案**              | `docs/04_叙事与文本/文案落地沿革_v8至v10_20261126.md` + `文本素材/`                                                                                                     |
@@ -118,7 +101,7 @@
 | **做成就 / 跨局记录**            | `docs/03_玩法设计/成就系统设计_功过格.md`                                                                                                                               |
 | **改恩义 / 前辈 / 被人算计**     | `docs/03_玩法设计/恩义与钩子_设计报告.md`                                                                                                                               |
 | **加行动 / 改占旬口径**          | `docs/03_玩法设计/行动预算_分档表.md`（`check_time.py` 读它）                                                                                                           |
-| **发到手机 / 打 APK / 打桌面版** | `docs/02_平台部署/部署总纲_移动与桌面_20261126.md`（三端命令唯一入口）                                                                                                  |
+| **发到手机 / 打 APK / 打桌面版** | `npm run package:clients`；移动与桌面细节见 `mobile/README.md`、`desktop/README.md`                                                                                   |
 | **改架构 / 想上后端**            | `docs/05_架构方案/全栈重构方案_20261126.md`（§18 为 2026-11-28 进度）+ `docs/源码地图.md`（新架构文件落点）                                                             |
 | **改插画 / 加图标**              | `docs/06_界面视觉/插画体系_规格与落地_20261126.md` + `图形体系规格_20261118.md`                                                                                         |
 | **查有没有断链**                 | `python tools/check_actions.py`（195 ACT / 251 可点击）                                                                                                                 |
@@ -253,7 +236,7 @@
 - PWA 已通过生产构建断网重载与本地进度恢复；首次安装需联网，云功能必须联网，真机验收仍待做。
 - 服务端为本地 PGlite 单写者；P5b+ 已打通表编辑、diff、灰度、回滚与基础看数。Docker 生产镜像、Sentry 接入、在线备份/恢复已就绪；正式部署、7 天灰度和生产监控配置经确认暂缓。
 - 结局重放只接受 `lib/replay.ts` 白名单内的最多 5000 条命令，参数有深度/体积限制；旧版完整对局不能直接当作新架构重放链。
-- 旧版 v11 单文件、APK 源副本与 `desktop/app` 已于 2026-11-28 重建；Electron 安装包仍是 2026-11-26 快照，新前端 `apps/web/dist` 尚未回填 APK/Electron。
+- 玩家端三端统一为 `apps/web` 的 0.2.0 单文件构建；v11 旧运行时和旧发布产物已归档，不再更新或分发。Android 工程需 HBuilderX 云打包，真机验收仍待完成。
 
 ### 旧版 v11 状态速览（2026-11-26 审查快照）
 
@@ -262,7 +245,7 @@
 | 功能     | v11 三批全部落地；源码可玩，无未完成批次                                                                                               |
 | 测试     | 45 个文件 / **2178 项断言 0 失败**；`check_actions` / `check_time` / `check_ach` / `check_content` / `check_legacy_manifest` / `smoke_econ` / `check_icons` 全过 |
 | 存档     | `SAVE_VER='10.2'`，自 v10.2 未变，老档可继续读                                                                                         |
-| 发布     | ✅ `mobile/dist` 与 `desktop/app` 已于 2026-11-28 由最新源码重建；APK 源副本 versionCode 650，待 HBuilderX 云打包。Electron 安装包仍为 2026-11-26 的 11.0.0 快照 |
+| 发布     | 0.2.0 三端统一到新前端；`开始游戏.html` 为唯一单机入口，PWA/Android 工程与 Electron zip 由 `npm run package:clients` 生成 |
 | 结构风险 | `game.js` 15,373 行，`ACT.do_cbt` 629 行、`ACT.do_enc` 579 行，已到拆分临界                                                            |
 | 文档     | 本轮由 68 篇活跃收至 32 篇，旧文档全部归档且可反查                                                                                     |
 

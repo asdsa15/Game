@@ -2,13 +2,13 @@
     "@platforms": [
         "android"
     ],
-    "id": "",
+    "id": "appid=__UNI__WENDAO",
     "name": "问道长生",
     "version": {
-        "name": "6.2.0",
-        "code": "650"
+        "name": "0.2.0",
+        "code": "658"
     },
-    "description": "残酷修仙文字游戏 · 仙道为主 × 神道为辅 × 上古为传说",
+    "description": "问道长生 Vue 单文件离线版 · file:// 直开使用 hash 路由，API 主动离线，无需网络与存储权限",
     "launch_path": "index.html",
     "developer": {
         "name": "",
@@ -16,6 +16,15 @@
         "url": ""
     },
     "permissions": {},
+    "icons": {
+        "android": {
+            "mdpi": "icons/icon-512.png",
+            "hdpi": "icons/icon-512.png",
+            "xhdpi": "icons/icon-512.png",
+            "xxhdpi": "icons/icon-512.png",
+            "xxxhdpi": "icons/icon-512.png"
+        }
+    },
     "plus": {
         "splashscreen": {
             "autoclose": true,
@@ -27,7 +36,7 @@
         "distribute": {
             "google": {
                 "packagename": "com.wendao.changsheng",
-                "versionCode": 650,
+                "versionCode": 658,
                 "permissions": []
             },
             "apple": {},

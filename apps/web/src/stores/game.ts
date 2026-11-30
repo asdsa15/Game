@@ -40,6 +40,7 @@ export const CLOUD_SLOT = 0;
 const CLOUD_DEBOUNCE_MS = 800;
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'conflict';
+export type LocalSaveStatus = 'unsaved' | 'saved' | 'error';
 
 export interface GameCommand {
   name: string;
@@ -137,7 +138,7 @@ export const useGame = defineStore('game', () => {
   const prompt = ref<Extract<GameEvent, { type: 'prompt' }> | null>(null);
   const notice = ref('');
   const error = ref('');
-  const saving = ref(false);
+  const saving = ref<LocalSaveStatus>('unsaved');
   const cloudStatus = ref<CloudSyncStatus>('idle');
   const cloudError = ref('');
   const cloudVersion = ref<number | null>(null);
@@ -163,23 +164,62 @@ export const useGame = defineStore('game', () => {
         state: state.value,
         commands: commands.value,
       };
-      storage()?.setItem(SAVE_KEY, JSON.stringify(envelope));
-      saving.value = true;
+      const store = storage();
+      if (!store) throw new Error('本地存储不可用');
+      store.setItem(SAVE_KEY, JSON.stringify(envelope));
+      saving.value = 'saved';
       localRevision += 1;
       scheduleCloudSync();
       return true;
     } catch {
-      saving.value = false;
+      saving.value = 'error';
       error.value = '本地存档失败，可能是浏览器存储已满或被禁用';
       return false;
     }
   }
 
   function applyLoaded(next: GameState, history: GameCommand[]): void {
+    const cultivate =
+      next.domains.cultivate && typeof next.domains.cultivate === 'object'
+        ? (next.domains.cultivate as Record<string, unknown>)
+        : {};
+    const pop = cultivate.breakPop;
+    const hasAfterBreak = Array.isArray(cultivate.afterBreak) && cultivate.afterBreak.length > 0;
+    if (
+      next.meta.phase === 'play' &&
+      cultivate.holdEvent === true &&
+      !hasAfterBreak &&
+      (!pop || typeof pop !== 'object' || Array.isArray(pop))
+    ) {
+      next = apply(next, cmdContinueAfterBreak, undefined, { content: CONTENT }).state;
+      history = [...history, { name: 'continue-after-break' }];
+    }
+    const pendingStep =
+      hasAfterBreak && Array.isArray(cultivate.afterBreak)
+        ? String(cultivate.afterBreak[0] ?? '')
+        : '';
+    const restoredPrompt: Extract<GameEvent, { type: 'prompt' }> | null =
+      next.meta.phase === 'play' && cultivate.holdEvent === true
+        ? pop && typeof pop === 'object' && !Array.isArray(pop)
+          ? {
+              type: 'prompt',
+              promptId: 'break-result',
+              title: String((pop as Record<string, unknown>).title ?? '破境结果'),
+              payload: pop,
+            }
+          : pendingStep
+            ? {
+                type: 'prompt',
+                promptId: `after-break:${pendingStep}`,
+                title: '破境后续',
+                payload: { step: pendingStep },
+              }
+            : null
+        : null;
     state.value = next;
     commands.value = history;
     events.value = [];
-    prompt.value = null;
+    prompt.value = restoredPrompt;
   }
 
   function loadLocal(): boolean {
@@ -206,6 +246,8 @@ export const useGame = defineStore('game', () => {
     generation += 1;
     clearTimeout(cloudTimer);
     cloudPending = false;
+    cloudRunning = false;
+    cloudBootstrapping = false;
     forceVersion = null;
     cloudVersion.value = null;
     cloudStatus.value = 'idle';
@@ -217,7 +259,7 @@ export const useGame = defineStore('game', () => {
     prompt.value = null;
     notice.value = '';
     error.value = '';
-    saving.value = false;
+    saving.value = 'unsaved';
     try {
       storage()?.removeItem(SAVE_KEY);
     } catch {
@@ -243,7 +285,9 @@ export const useGame = defineStore('game', () => {
     if (!session.user || !state.value || cloudBootstrapping || cloudStatus.value === 'conflict')
       return;
     clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(() => void syncNow(), CLOUD_DEBOUNCE_MS);
+    cloudTimer = setTimeout(() => {
+      void syncNow().catch(setCloudFailure);
+    }, CLOUD_DEBOUNCE_MS);
   }
 
   function setCloudFailure(e: unknown): void {
@@ -272,18 +316,34 @@ export const useGame = defineStore('game', () => {
     if (cloudRunning) return false;
     cloudRunning = true;
     const run = generation;
+    cloudStatus.value = 'syncing';
+    cloudError.value = '';
     try {
       while (cloudPending && run === generation && session.user && state.value) {
         cloudPending = false;
         const revision = localRevision;
         const save = buildCloudSave();
         if (!save) break;
-        const expected = forceVersion ?? cloudVersion.value ?? undefined;
+        const expected = forceVersion ?? cloudVersion.value;
         forceVersion = null;
-        cloudStatus.value = 'syncing';
-        cloudError.value = '';
+        if (expected === null) {
+          let remote: SaveDetail | null = null;
+          try {
+            remote = await api.getSave(CLOUD_SLOT);
+          } catch (e) {
+            if (run !== generation || !session.user) return false;
+            if (!(e instanceof ApiError && e.status === 404)) {
+              setCloudFailure(e);
+              return false;
+            }
+          }
+          if (run !== generation || !session.user) return false;
+          if (remote) {
+            cloudVersion.value = remote.version;
+          }
+        }
         try {
-          const result = await api.putSave(CLOUD_SLOT, save, expected);
+          const result = await api.putSave(CLOUD_SLOT, save, cloudVersion.value ?? undefined);
           if (run !== generation || !session.user) return false;
           cloudVersion.value = result.version;
           lastSyncedAt.value = result.updatedAt;
@@ -297,8 +357,10 @@ export const useGame = defineStore('game', () => {
       }
       return cloudStatus.value === 'success';
     } finally {
-      cloudRunning = false;
-      if (run !== generation && cloudPending && session.user && !cloudBootstrapping) void syncNow();
+      if (run === generation) cloudRunning = false;
+      if (run !== generation && cloudPending && session.user && !cloudBootstrapping) {
+        void syncNow().catch(setCloudFailure);
+      }
     }
   }
 
@@ -327,12 +389,19 @@ export const useGame = defineStore('game', () => {
   async function loadCloud(): Promise<boolean> {
     if (!session.user) return false;
     const run = generation;
+    const revision = localRevision;
     cloudBootstrapping = true;
     cloudStatus.value = 'syncing';
     cloudError.value = '';
     try {
       const detail = await api.getSave(CLOUD_SLOT);
       if (run !== generation || !session.user) return false;
+      if (revision !== localRevision) {
+        cloudVersion.value = detail.version;
+        cloudStatus.value = 'conflict';
+        cloudError.value = '读取云端期间本地进度已变化，已保留本地进度，请重新读取。';
+        return false;
+      }
       return restoreCloudSave(detail);
     } catch (e) {
       if (run !== generation || !session.user) return false;
@@ -394,7 +463,8 @@ export const useGame = defineStore('game', () => {
 
   watch(
     () => session.user?.id ?? null,
-    (userId) => {
+    (userId, previousUserId) => {
+      if (previousUserId && previousUserId !== userId) reset();
       generation += 1;
       clearTimeout(cloudTimer);
       cloudPending = false;
@@ -502,6 +572,7 @@ export const useGame = defineStore('game', () => {
     try {
       const result = apply(state.value, command, args, { content: CONTENT });
       state.value = result.state;
+      if (name === 'continue-after-break' || name === 'complete-after-break') prompt.value = null;
       consumeEvents(result.events);
       commands.value.push(args === undefined ? { name } : { name, args });
       if (name === 'create') track('funnel', 'create');

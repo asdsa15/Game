@@ -102,6 +102,87 @@ describe('game store', () => {
     expect(game.prompt).toBeNull();
   });
 
+  it('破境失败结果在刷新恢复后仍可继续', () => {
+    const game = useGame();
+    game.create({ name: '破境', rootEls: ['water'] });
+    const cultivate = game.state?.domains.cultivate as Record<string, unknown>;
+    Object.assign(cultivate, {
+      xRealm: 1,
+      xStage: 3,
+      xiuwei: 150,
+      holdEvent: false,
+    });
+    Object.assign(game.state?.domains.meta as Record<string, unknown>, {
+      hp: 1,
+      hpMax: 100,
+      stats: { qualify: 0, insight: 0, sense: 0, speed: 0, heart: 0, fate: 0 },
+    });
+    Object.assign(game.state?.domains.shinto as Record<string, unknown>, { karma: 0 });
+    if (game.state) game.state.meta.rngState = 2;
+    expect(game.dispatch('break-xian'), game.error).toBe(true);
+    expect(game.prompt).toMatchObject({
+      promptId: 'break-result',
+      payload: { fail: true },
+    });
+
+    setActivePinia(createPinia());
+    const restored = useGame();
+    expect(restored.loadLocal()).toBe(true);
+    expect(restored.prompt).toMatchObject({
+      promptId: 'break-result',
+      payload: { fail: true },
+    });
+    expect(restored.dispatch('continue-after-break')).toBe(true);
+    expect(restored.prompt).toBeNull();
+    expect((restored.state?.domains.cultivate as Record<string, unknown>).holdEvent).toBe(false);
+    expect(restored.commands.at(-1)).toEqual({ name: 'continue-after-break' });
+  });
+
+  it('旧版失败存档没有结果数据时自动解除孤立事件锁', () => {
+    const game = useGame();
+    game.create({ name: '旧存档', rootEls: ['water'] });
+    Object.assign(game.state?.domains.cultivate as Record<string, unknown>, {
+      holdEvent: true,
+      breakPop: null,
+      afterBreak: [],
+    });
+    expect(game.saveLocal()).toBe(true);
+
+    setActivePinia(createPinia());
+    const restored = useGame();
+    expect(restored.loadLocal()).toBe(true);
+    expect(restored.prompt).toBeNull();
+    expect((restored.state?.domains.cultivate as Record<string, unknown>).holdEvent).toBe(false);
+    expect(restored.commands.at(-1)).toEqual({ name: 'continue-after-break' });
+    const saved = JSON.parse(globalThis.localStorage.getItem(SAVE_KEY)!) as {
+      commands: { name: string }[];
+    };
+    expect(saved.commands.at(-1)).toEqual({ name: 'continue-after-break' });
+  });
+
+  it('旧版破境后续存档恢复队首手续而不重复掷随机数', () => {
+    const game = useGame();
+    game.create({ name: '后续存档', rootEls: ['water'] });
+    Object.assign(game.state?.domains.cultivate as Record<string, unknown>, {
+      holdEvent: true,
+      breakPop: null,
+      afterBreak: ['fate', 'daoyin'],
+    });
+    expect(game.saveLocal()).toBe(true);
+
+    setActivePinia(createPinia());
+    const restored = useGame();
+    expect(restored.loadLocal()).toBe(true);
+    expect(restored.prompt).toMatchObject({
+      promptId: 'after-break:fate',
+      payload: { step: 'fate' },
+    });
+    expect((restored.state?.domains.cultivate as Record<string, unknown>).afterBreak).toEqual([
+      'fate',
+      'daoyin',
+    ]);
+  });
+
   it('主动斗法与战斗动作进入命令历史', () => {
     const game = useGame();
     game.create({ name: '试剑', rootEls: ['metal'] });
@@ -141,6 +222,27 @@ describe('game store', () => {
     ]);
   });
 
+  it('本地存储缺失或写入失败时报告不可用，不伪报保存成功', () => {
+    const storages: (Storage | undefined)[] = [
+      undefined,
+      {
+        setItem: () => {
+          throw new Error('storage disabled');
+        },
+      } as unknown as Storage,
+    ];
+    for (const unavailable of storages) {
+      setActivePinia(createPinia());
+      vi.stubGlobal('localStorage', unavailable);
+      const game = useGame();
+      expect(game.saving).toBe('unsaved');
+      expect(game.create({ name: '无存储', rootEls: ['water'] })).toBe(true);
+      expect(game.state?.domains.meta).toMatchObject({ name: '无存储' });
+      expect(game.saving).toBe('error');
+      expect(game.error).toContain('本地存档失败');
+    }
+  });
+
   it('游客只写本地存档，不请求云端', async () => {
     vi.useFakeTimers();
     const game = useGame();
@@ -150,6 +252,33 @@ describe('game store', () => {
     expect(putSave).not.toHaveBeenCalled();
     expect(globalThis.localStorage.getItem(SAVE_KEY)).toBeTruthy();
     expect(game.cloudStatus).toBe('idle');
+  });
+
+  it('登出或直接切换账号会清空上一账号的本地进度', async () => {
+    const game = useGame();
+    game.create({ name: '账号A', rootEls: ['water'] });
+    const userA: User = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '甲',
+      role: 'player',
+      createdAt: '',
+    };
+    useSession().user = userA;
+    await flushPromises();
+    expect(putSave).toHaveBeenCalled();
+
+    useSession().user = null;
+    await flushPromises();
+    expect(game.hasGame).toBe(false);
+    expect(globalThis.localStorage.getItem(SAVE_KEY)).toBeNull();
+
+    putSave.mockClear();
+    getSave.mockClear();
+    useSession().user = { ...userA, id: 'u2', email: 'b@b.c', nickname: '乙' };
+    await flushPromises();
+    expect(game.hasGame).toBe(false);
+    expect(putSave).not.toHaveBeenCalled();
   });
 
   it('登录后自动把当前本地存档上传到固定槽 0', async () => {
@@ -182,6 +311,34 @@ describe('game store', () => {
     expect(game.lastSyncedAt).toBe('2026-11-28T00:00:00.000Z');
   });
 
+  it('未知云端版本时先读版本再条件写入，不盲目覆盖', async () => {
+    const game = useGame();
+    game.create({ name: '条件写入', rootEls: ['wood'] });
+    const detail: SaveDetail = {
+      slot: 0,
+      version: 7,
+      contentVersion: game.state!.meta.contentVersion,
+      seed: game.state!.meta.seed,
+      updatedAt: '2026-11-28T02:00:00.000Z',
+      meta: { commands: game.commands },
+      state: game.state as unknown as Record<string, unknown>,
+    };
+    getSave.mockRejectedValueOnce(new ApiError(404, { code: 'SAVE_NOT_FOUND', message: '无档' }));
+    getSave.mockResolvedValueOnce(detail);
+    putSave.mockResolvedValueOnce({ slot: 0, version: 8, updatedAt: 'now', created: false });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    expect(getSave).toHaveBeenCalledTimes(2);
+    expect(putSave).toHaveBeenCalledWith(CLOUD_SLOT, expect.anything(), 7);
+    expect(game.cloudVersion).toBe(8);
+  });
+
   it('本地变更防抖同步，并带上已知云端版本', async () => {
     vi.useFakeTimers();
     const game = useGame();
@@ -201,6 +358,72 @@ describe('game store', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(putSave).toHaveBeenCalledTimes(1);
     expect(putSave.mock.calls[0]?.[2]).toBe(1);
+  });
+
+  it('首次读取云端版本的非 404 失败会显示错误且不产生未处理拒绝', async () => {
+    const game = useGame();
+    game.create({ name: '读版本失败', rootEls: ['water'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    game.reset();
+    game.create({ name: '读版本重试', rootEls: ['water'] });
+    putSave.mockClear();
+    getSave.mockRejectedValue(new Error('读取云端版本失败'));
+
+    await expect(game.syncNow()).resolves.toBe(false);
+    expect(putSave).not.toHaveBeenCalled();
+    expect(game.cloudStatus).toBe('error');
+    expect(game.cloudError).toBe('读取云端版本失败');
+    expect(game.state?.domains.meta).toMatchObject({ name: '读版本重试' });
+  });
+
+  it('重开中断旧云读取后，新一局仍可同步且不被旧响应锁住', async () => {
+    vi.useFakeTimers();
+    const game = useGame();
+    game.create({ name: '旧一局', rootEls: ['water'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    const previous = game.state!;
+    let resolveOld!: (detail: SaveDetail) => void;
+    getSave.mockImplementationOnce(
+      () =>
+        new Promise<SaveDetail>((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    const oldLoad = game.loadCloud();
+
+    game.reset();
+    game.create({ name: '新一局', rootEls: ['wood'] });
+    await expect(game.syncNow()).resolves.toBe(true);
+    resolveOld({
+      slot: 0,
+      version: 9,
+      contentVersion: previous.meta.contentVersion,
+      seed: previous.meta.seed,
+      updatedAt: 'old',
+      meta: {},
+      state: previous as unknown as Record<string, unknown>,
+    });
+    await expect(oldLoad).resolves.toBe(false);
+    expect(game.state?.domains.meta).toMatchObject({ name: '新一局' });
+    expect(game.cloudStatus).toBe('success');
+
+    game.dispatch('cultivate');
+    await expect(game.syncNow()).resolves.toBe(true);
+    expect(game.cloudStatus).toBe('success');
   });
 
   it('409 时保留本地进度并明确报告冲突，不自动重试覆盖', async () => {
@@ -286,6 +509,43 @@ describe('game store', () => {
     putSave.mockResolvedValueOnce({ slot: 0, version: 2, updatedAt: 'now', created: false });
     expect(await game.syncNow()).toBe(true);
     expect(game.cloudStatus).toBe('success');
+  });
+
+  it('读取云端期间产生的新本地操作不会被旧响应覆盖', async () => {
+    const game = useGame();
+    game.create({ name: '慢读档', rootEls: ['fire'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    const previous = game.state!;
+    let resolveGet!: (detail: SaveDetail) => void;
+    getSave.mockImplementationOnce(
+      () =>
+        new Promise<SaveDetail>((resolve) => {
+          resolveGet = resolve;
+        }),
+    );
+    const loading = game.loadCloud();
+    expect(game.dispatch('cultivate')).toBe(true);
+    const current = JSON.stringify(game.state);
+    resolveGet({
+      slot: 0,
+      version: 9,
+      contentVersion: previous.meta.contentVersion,
+      seed: previous.meta.seed,
+      updatedAt: '2026-11-28T03:00:00.000Z',
+      meta: { commands: [] },
+      state: previous as unknown as Record<string, unknown>,
+    });
+    expect(await loading).toBe(false);
+    expect(JSON.stringify(game.state)).toBe(current);
+    expect(game.cloudStatus).toBe('conflict');
+    expect(game.cloudError).toContain('本地进度已变化');
   });
 
   it('读取云端槽 0 会恢复状态和命令历史', async () => {

@@ -227,7 +227,7 @@ describe('P5b 内容编辑与灰度', () => {
     const snapshot = await ctx.app.inject({
       method: 'GET',
       url: '/content/snapshot',
-      headers: { 'x-wendao-client': 'gray-player' },
+      headers: auth(player.access),
     });
     expect(snapshot.statusCode).toBe(200);
     expect(
@@ -244,12 +244,12 @@ describe('P5b 内容编辑与灰度', () => {
     const fallback = await ctx.app.inject({
       method: 'GET',
       url: '/content/version',
-      headers: { 'x-wendao-client': 'gray-player' },
+      headers: auth(player.access),
     });
     expect(ContentVersionResponseSchema.parse(fallback.json()).version).toBe(CONTENT_VERSION);
   });
 
-  it('50% 灰度按稳定客户端分桶，不随请求变化', async () => {
+  it('50% 灰度按服务端身份稳定分桶，客户端头不能枚举或改桶', async () => {
     const tables = JSON.parse(JSON.stringify(CONTENT)) as Record<string, unknown>;
     const created = await ctx.app.inject({
       method: 'POST',
@@ -258,28 +258,49 @@ describe('P5b 内容编辑与灰度', () => {
       payload: { version: '2.1.0', payload: { tables }, rolloutPercent: 50 },
     });
     expect(created.statusCode, created.body).toBe(201);
+    const bucketOf = (id: string) => Number.parseInt(hashString(id).slice(0, 8), 16) % 100;
     const inside = Array.from({ length: 200 }, (_, i) => `bucket-${i}`).find(
-      (id) => Number.parseInt(hashString(id).slice(0, 8), 16) % 100 < 50,
+      (id) => bucketOf(id) < 50,
     )!;
     const outside = Array.from({ length: 200 }, (_, i) => `bucket-${i}`).find(
-      (id) => Number.parseInt(hashString(id).slice(0, 8), 16) % 100 >= 50,
+      (id) => bucketOf(id) >= 50,
     )!;
     for (const [id, expected] of [
       [inside, '2.1.0'],
       [outside, CONTENT_VERSION],
     ] as const) {
-      const first = await ctx.app.inject({
+      const access = await tokens.signAccess({ sub: id, role: 'player', nick: '灰度用户' });
+      for (const spoofed of [inside, outside]) {
+        const res = await ctx.app.inject({
+          method: 'GET',
+          url: '/content/version',
+          headers: { ...auth(access), 'x-wendao-client': spoofed },
+        });
+        expect(ContentVersionResponseSchema.parse(res.json()).version).toBe(expected);
+      }
+    }
+
+    const playerExpected = bucketOf(player.userId) < 50 ? '2.1.0' : CONTENT_VERSION;
+    for (const spoofed of [inside, outside]) {
+      const res = await ctx.app.inject({
         method: 'GET',
         url: '/content/version',
-        headers: { 'x-wendao-client': id },
+        remoteAddress: '198.51.100.20',
+        headers: { ...auth(player.access), 'x-wendao-client': spoofed },
       });
-      const second = await ctx.app.inject({
+      expect(ContentVersionResponseSchema.parse(res.json()).version).toBe(playerExpected);
+    }
+
+    const guestIp = '198.51.100.10';
+    const guestExpected = bucketOf(guestIp) < 50 ? '2.1.0' : CONTENT_VERSION;
+    for (const spoofed of [inside, outside]) {
+      const res = await ctx.app.inject({
         method: 'GET',
         url: '/content/version',
-        headers: { 'x-wendao-client': id },
+        remoteAddress: guestIp,
+        headers: { 'x-wendao-client': spoofed },
       });
-      expect(ContentVersionResponseSchema.parse(first.json()).version).toBe(expected);
-      expect(ContentVersionResponseSchema.parse(second.json()).version).toBe(expected);
+      expect(ContentVersionResponseSchema.parse(res.json()).version).toBe(guestExpected);
     }
   });
 

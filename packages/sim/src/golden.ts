@@ -284,8 +284,10 @@ export function runNewFixture(fixture: LegacyFixture, reference?: GoldenRun): Go
     }
     if (logs.length > 200) logs.length = 200;
     const view = toLegacyView(state);
-    frames.push(frameOf(index + 1, legacy, view, state.meta.rngState, logs));
-    states.push(canonicalLegacyState(view));
+    // 可恢复的结果提示不属于旧引擎的即时弹窗基线。
+    const gameplayView = { ...view, breakPop: null };
+    frames.push(frameOf(index + 1, legacy, gameplayView, state.meta.rngState, logs));
+    states.push(canonicalLegacyState(gameplayView));
   }
   return { frames, states };
 }

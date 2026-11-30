@@ -1,212 +1,274 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-问道长生 · 移动端构建脚本
+"""校验 Vue standalone 产物，复制为 PWA 并生成发布 ZIP。
 
-作用：把「HTML + 清单中的旧脚本」打成单文件，并自动完成移动端所需的全部注入：
-  1. 按 tools/legacy-manifest.json 的顺序内联核心脚本与功能扩展
-  2. 注入 mobile.css（触控、安全区、dvh、单列顺序、对战双栏压缩）
-  3. viewport 加 viewport-fit=cover（刘海屏）
-  4. 加 PWA meta、manifest、apple-touch-icon
-  5. 加 Service Worker 注册（仅 https/localhost 生效）
+本脚本不执行前端构建。先运行根目录 `npm run build`，再运行：
+    python mobile/build.py
 
-用法：
-    python build.py            # 构建到 dist/
-之后：
-    本地测试   python -m http.server 8000 --directory dist
-    部署      把 dist/ 整个目录上传到任意静态托管
+输入：apps/web/dist（Vue 生成的 standalone index.html、build-info.json、PWA 文件）
+输出：mobile/dist 与 mobile/release/问道长生-PWA-0.2.0.zip
 """
-import shutil
-import sys
+from __future__ import annotations
+
 import hashlib
-import base64
 import json
 import os
 import re
+import shutil
+import sys
+import tempfile
+import zipfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT.parent
+PROJECT_ROOT = ROOT.parent
+WEB_DIST = PROJECT_ROOT / 'apps' / 'web' / 'dist'
 DIST = ROOT / 'dist'
+RELEASE_DIR = ROOT / 'release'
 
-MANIFEST_SRC = SRC / 'tools' / 'legacy-manifest.json'
-CSS_SRC = ROOT / 'mobile.css'
-
-
-def read(p: Path) -> str:
-    if not p.exists():
-        sys.exit(f'缺少文件：{p}')
-    return p.read_text(encoding='utf-8')
-
-
-def read_manifest():
-    data = json.loads(read(MANIFEST_SRC))
-    roles = {item['role']: item['file'] for item in data['core']}
-    if list(roles) != ['data', 'art', 'icons', 'rules', 'engine']:
-        sys.exit('legacy-manifest.json 的 core 角色顺序不正确')
-    return data, roles
+REQUIRED_FILES = (
+    'index.html',
+    'build-info.json',
+    'manifest.webmanifest',
+    'sw.js',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-512.png',
+    'icons/apple-touch-icon.png',
+)
+TEXT_SUFFIXES = {'.html', '.json', '.js', '.css', '.webmanifest', '.svg', '.txt'}
+PACKAGING_FILES = {'manifest.json', 'splash.png'}
 
 
-def art_data_script(art_tag: str) -> str:
-    """art/scenes/*.jpg → base64 → window.ART_DATA（dist 单文件用）。
-    art/icons/*.jpg  → base64 → window.ART_ICONS（图标层，独立通道）。
-    目录为空或缺图不报错：wxcs3-art.js 兜底独立文件路径，渲染层再兜底纯文字。"""
-    data = {}
-    for sub, var in (('scenes', 'ART_DATA'), ('icons', 'ART_ICONS')):
-        art_dir = SRC / 'art' / sub
-        part = {}
-        if art_dir.is_dir():
-            for jpg in sorted(art_dir.glob('*.jpg')):
-                b64 = base64.b64encode(jpg.read_bytes()).decode('ascii')
-                part[jpg.stem] = 'data:image/jpeg;base64,' + b64
-        data[var] = part
-    return ('<script>window.ART_DATA=' +
-            json.dumps(data['ART_DATA'], separators=(',', ':'), ensure_ascii=False) +
-            ';window.ART_ICONS=' +
-            json.dumps(data['ART_ICONS'], separators=(',', ':'), ensure_ascii=False) +
-            '</script>\n' + art_tag)
+class PackagingError(RuntimeError):
+    """发布输入或目标不符合约定。"""
+
+
+def read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise PackagingError(f'无法读取 JSON {path}：{exc}') from exc
+    if not isinstance(data, dict):
+        raise PackagingError(f'JSON 顶层必须是对象：{path}')
+    return data
+
+
+APP_VERSION = str(read_json(PROJECT_ROOT / 'package.json')['version'])
+for _package in ('apps/web/package.json', 'apps/api/package.json', 'desktop/package.json'):
+    if str(read_json(PROJECT_ROOT / _package)['version']) != APP_VERSION:
+        raise PackagingError(f'{_package} 与根 package.json 的应用版本不一致')
+
+
+def _validate_build_info(path: Path) -> dict:
+    info = read_json(path)
+    expected = {
+        'format': 'wendao-build',
+        'appVersion': APP_VERSION,
+        'standalone': True,
+    }
+    for key, value in expected.items():
+        if info.get(key) != value:
+            raise PackagingError(
+                f'{path.name} 的 {key} 应为 {value!r}，实际为 {info.get(key)!r}；'
+                '请先重新执行 npm run build'
+            )
+    for key in ('contentVersion', 'buildId', 'builtAt'):
+        if not isinstance(info.get(key), str) or not info[key].strip():
+            raise PackagingError(f'{path.name} 缺少有效字段：{key}')
+    if not re.fullmatch(r'[0-9a-f]{12}', info['buildId']):
+        raise PackagingError(f'{path.name} 的 buildId 应为 12 位小写十六进制')
+    try:
+        built_at = datetime.fromisoformat(info['builtAt'].replace('Z', '+00:00'))
+    except ValueError as exc:
+        raise PackagingError(f'{path.name} 的 builtAt 不是有效 ISO 时间') from exc
+    if built_at.tzinfo is None:
+        raise PackagingError(f'{path.name} 的 builtAt 必须包含时区')
+    return info
+
+
+def _validate_standalone_html(path: Path) -> None:
+    try:
+        html = path.read_text(encoding='utf-8-sig')
+    except (OSError, UnicodeError) as exc:
+        raise PackagingError(f'无法读取 {path}：{exc}') from exc
+    lower = html.lower()
+    if '<!doctype html' not in lower or '<div id="app"></div>' not in lower:
+        raise PackagingError(f'{path} 不是 Vue standalone 入口')
+    if re.search(r'<script\b[^>]*\bsrc\s*=', html, re.IGNORECASE):
+        raise PackagingError(f'{path} 仍引用外部脚本，不是 standalone HTML')
+    if re.search(r'<link\b[^>]*\brel\s*=\s*["\'][^"\']*stylesheet', html, re.IGNORECASE):
+        raise PackagingError(f'{path} 仍引用外部样式，不是 standalone HTML')
+    if not re.search(r'<script\b[^>]*\btype\s*=\s*["\']module["\']', html, re.IGNORECASE):
+        raise PackagingError(f'{path} 缺少内联 Vue 入口脚本')
+    if '<style' not in lower:
+        raise PackagingError(f'{path} 缺少内联样式')
+
+
+def _validate_pwa_manifest(source: Path) -> None:
+    path = source / 'manifest.webmanifest'
+    manifest = read_json(path)
+    if manifest.get('display') != 'standalone':
+        raise PackagingError(f'{path.name} 必须使用 display=standalone')
+    if manifest.get('start_url') != './' or manifest.get('scope') != './':
+        raise PackagingError(f'{path.name} 的 start_url/scope 必须适合静态目录部署')
+    icons = manifest.get('icons')
+    if not isinstance(icons, list) or not icons:
+        raise PackagingError(f'{path.name} 缺少图标清单')
+    for icon in icons:
+        src = icon.get('src') if isinstance(icon, dict) else None
+        if not isinstance(src, str) or not (source / src).is_file():
+            raise PackagingError(f'{path.name} 引用了不存在的图标：{src!r}')
+
+
+def validate_dist(source: Path = WEB_DIST) -> dict:
+    """校验完整 standalone/PWA 输入，拒绝 legacy 或半成品。"""
+    source = Path(source)
+    if not source.is_dir():
+        raise PackagingError(f'缺少 Vue 构建目录 {source}；请先运行 npm run build')
+    for name in REQUIRED_FILES:
+        path = source / name
+        if not path.is_file() or path.is_symlink():
+            raise PackagingError(f'缺少有效构建文件：{path}')
+
+    for path in source.rglob('*'):
+        if path.is_symlink():
+            raise PackagingError(f'构建目录不允许符号链接：{path}')
+        if path.is_file():
+            suffix = path.suffix.lower()
+            if suffix in {'.map', '.css'} or (suffix == '.js' and path.name != 'sw.js'):
+                raise PackagingError(f'standalone 目录包含未内联资源：{path}')
+            if suffix in TEXT_SUFFIXES:
+                try:
+                    text = path.read_text(encoding='utf-8-sig')
+                except UnicodeError as exc:
+                    raise PackagingError(f'文本构建文件不是 UTF-8：{path}') from exc
+                if 'WXCS3' in text or re.search(r'(?<![A-Za-z0-9_$])SAVE_VER(?![A-Za-z0-9_$])', text):
+                    raise PackagingError(f'构建产物仍包含 legacy 运行时标记：{path}')
+
+    info = _validate_build_info(source / 'build-info.json')
+    _validate_standalone_html(source / 'index.html')
+    _validate_pwa_manifest(source)
+    try:
+        sw = (source / 'sw.js').read_text(encoding='utf-8-sig')
+    except (OSError, UnicodeError) as exc:
+        raise PackagingError(f'无法读取 {source / "sw.js"}：{exc}') from exc
+    if '__BUILD_ID__' in sw or '__PRECACHE_ASSETS__' in sw:
+        raise PackagingError('sw.js 仍含未替换的构建占位符')
+    if info['buildId'] not in sw:
+        raise PackagingError('sw.js 缓存版本与 build-info.json 的 buildId 不一致')
+    return info
+
+
+def payload_files(root: Path) -> list[Path]:
+    """APK 中参与内容哈希的文件；排除 HBuilderX 配置和编译输出。"""
+    files = []
+    for path in Path(root).rglob('*'):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root)
+        if relative.as_posix() in PACKAGING_FILES or relative.parts[0] == 'unpackage':
+            continue
+        files.append(path)
+    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
+
+
+def content_fingerprint(root: Path) -> str:
+    """对完整发布内容取 SHA-256；忽略每次构建都会变化的 builtAt。"""
+    digest = hashlib.sha256()
+    for path in payload_files(root):
+        relative = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        if relative == 'build-info.json':
+            info = read_json(path)
+            info.pop('builtAt', None)
+            data = json.dumps(info, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        digest.update(relative.encode('utf-8'))
+        digest.update(b'\0')
+        digest.update(len(data).to_bytes(8, 'big'))
+        digest.update(data)
+    return digest.hexdigest()
+
+
+def _temporary_path(target: Path, label: str) -> Path:
+    return target.with_name(f'.{target.name}.{label}-{os.urandom(6).hex()}')
+
+
+def stage_tree(source: Path, target: Path, preserve: tuple[str, ...] = ()) -> Path:
+    """在目标同级准备完整目录，保留 APK 打包配置与启动图。"""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f'.{target.name}.staging-', dir=target.parent))
+    try:
+        shutil.copytree(source, staging, dirs_exist_ok=True)
+        for name in preserve:
+            old = target / name
+            if old.is_file():
+                shutil.copy2(old, staging / name)
+            elif (staging / name).exists():
+                raise PackagingError(f'目标目录缺少需保留的 APK 文件：{old}')
+        return staging
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def replace_tree(staging: Path, target: Path) -> None:
+    """目录整体替换以清除 stale 文件；失败时恢复旧目录。"""
+    backup = _temporary_path(target, 'backup')
+    had_target = target.exists()
+    if had_target:
+        os.replace(target, backup)
+    try:
+        os.replace(staging, target)
+    except Exception:
+        if had_target:
+            os.replace(backup, target)
+        raise
+    if had_target:
+        shutil.rmtree(backup)
+
+
+def make_zip(source: Path, destination: Path) -> None:
+    """把目录内容放在 ZIP 根层，避免解压后多一层目录。"""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f'.{destination.name}.tmp')
+    try:
+        with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+            for path in sorted(source.rglob('*'), key=lambda item: item.relative_to(source).as_posix()):
+                name = path.relative_to(source).as_posix()
+                archive.write(path, name + ('/' if path.is_dir() else ''))
+        with zipfile.ZipFile(temporary) as archive:
+            bad = archive.testzip()
+            if bad is not None:
+                raise PackagingError(f'ZIP 校验失败：{bad}')
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def main() -> None:
-    css = read(CSS_SRC)
-    legacy_manifest, core = read_manifest()
-    html_path = SRC / legacy_manifest['html']
-    html_dir = html_path.parent
-    html = read(html_path)
+    try:
+        info = validate_dist(WEB_DIST)
+        staging = stage_tree(WEB_DIST, DIST)
+        try:
+            validate_dist(staging)
+            replace_tree(staging, DIST)
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
 
-    def tag(file):
-        return '<script src="' + Path(os.path.relpath(SRC / file, html_dir)).as_posix() + '"></script>'
-
-    art_tag = tag(core['art'])
-    icons_tag = tag(core['icons'])
-
-    # ---- 0. 插画 base64 注入（在 ART_TAG 还未被内联替换之前插入） ----
-    art_inline = read(SRC / core['art'])
-    if art_tag not in html:
-        sys.exit(f'找不到脚本标签：{art_tag}（HTML 结构变了？）')
-    html = html.replace(art_tag, art_data_script(art_tag), 1)
-
-    # ---- 0.2 图标映射表：由 manifest 登记，生成文件勿手改 ----
-    icons_inline = read(SRC / core['icons'])
-    if icons_tag not in html:
-        sys.exit(f'找不到脚本标签：{icons_tag}（HTML 结构变了？）')
-
-    # 核心脚本严格按 manifest 顺序内联；art/icons 使用上面的已处理内容。
-    scripts = []
-    for item in legacy_manifest['core']:
-        role = item['role']
-        code = art_inline if role == 'art' else icons_inline if role == 'icons' else read(SRC / item['file'])
-        scripts.append((tag(item['file']), code))
-
-    # ---- 0.5 功能扩展：只认 manifest，禁止 glob 把 demo 模板带进生产包 ----
-    ext_scripts = [(item['file'], read(SRC / item['file'])) for item in legacy_manifest['extensions']]
-    ext_skipped = [item['file'] for item in legacy_manifest['excluded'] if (SRC / item['file']).exists()]
-    actual_ext = sorted(p.relative_to(SRC).as_posix() for p in (SRC / Path(legacy_manifest['extensions'][0]['file']).parent).glob('wxcs3-ext-*.js'))
-    expected_ext = sorted([item['file'] for item in legacy_manifest['extensions']] +
-                          [item['file'] for item in legacy_manifest['excluded']])
-    if actual_ext != expected_ext:
-        sys.exit('wxcs3-ext-* 文件与 legacy-manifest.json 不一致：' + ','.join(actual_ext))
-    for name, code in ext_scripts:
-        if '</script' in code.lower():
-            sys.exit(f'{name} 里含 </script 字样，无法安全内联')
-    for item in legacy_manifest['extensions']:
-        html = re.sub(re.escape(tag(item['file'])) + r'\s*', '', html, count=1)
-
-    # ---- 1. 内联脚本 ----
-    for name, code in scripts:
-        if name not in html:
-            sys.exit(f'找不到脚本标签：{name}（HTML 结构变了？）')
-        if '</script' in code.lower():
-            sys.exit(f'{name} 里含 </script 字样，无法安全内联')
-        html = html.replace(name, '<script>\n' + code + '\n</script>', 1)
-
-    # 扩展紧跟 game.js 之后一次性插入
-    if ext_scripts:
-        block = '\n'.join('<script>\n' + code + '\n</script>' for _n, code in ext_scripts)
-        anchor = '<script>\n' + read(SRC / core['engine']) + '\n</script>'
-        if anchor not in html:
-            # 兜底：game.js 内容被其他步骤改过时，退到「最后一个内联 script 之后」
-            idx = html.rfind('</script>')
-            if idx < 0:
-                sys.exit('无法定位 game.js 注入点')
-            html = html[:idx + len('</script>')] + '\n' + block + html[idx + len('</script>'):]
-        else:
-            html = html.replace(anchor, anchor + '\n' + block, 1)
-
-    # ---- 2. 注入移动端补丁 ----
-    if '</style' in css.lower():
-        sys.exit('mobile.css 里出现了 style 结束标签，会提前闭合样式块；请改写该注释')
-    if '</style>' not in html:
-        sys.exit('找不到 </style>')
-    html = html.replace('</style>', css + '\n</style>', 1)
-
-    # ---- 3. viewport ----
-    old_vp = '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    new_vp = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
-    if old_vp in html:
-        html = html.replace(old_vp, new_vp, 1)
-    elif 'viewport-fit=cover' not in html:
-        html = html.replace('<meta charset="utf-8">',
-                            '<meta charset="utf-8">\n' + new_vp, 1)
-
-    # ---- 4. PWA 头（清单只在 http(s) 下挂：file:// 直开会让 Chromium 以 ERR_FAILED 拉清单） ----
-    pwa_head = (
-        '<meta name="theme-color" content="#5E9689">\n'
-        '<meta name="apple-mobile-web-app-capable" content="yes">\n'
-        '<meta name="apple-mobile-web-app-title" content="问道长生">\n'
-        '<meta name="format-detection" content="telephone=no">\n'
-        '<link rel="icon" href="./icons/icon-192.png">\n'
-        '<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">\n'
-        '<script>(function(){if(!/^https?:$/.test(location.protocol))return;var l=document.createElement("link");l.rel="manifest";l.href="./manifest.webmanifest";document.head.appendChild(l);})();</script>\n'
-    )
-    html = html.replace('</head>', pwa_head + '</head>', 1)
-
-    # ---- 5. Service Worker 注册 ----
-    sw_block = """<script>
-(function () {
-  if (!('serviceWorker' in navigator)) return;
-  var ok = location.protocol === 'https:' ||
-           location.hostname === 'localhost' ||
-           location.hostname === '127.0.0.1';
-  if (!ok) return;
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
-  });
-})();
-</script>
-</body>"""
-    html = html.replace('</body>', sw_block, 1)
-
-    # ---- 6. 落盘 ----
-    DIST.mkdir(exist_ok=True)
-    (DIST / 'index.html').write_text(html, encoding='utf-8', newline='\n')
-    (DIST / '问道长生.html').write_text(html, encoding='utf-8', newline='\n')
-
-    shutil.copy2(ROOT / 'manifest.webmanifest', DIST / 'manifest.webmanifest')
-    # SW 缓存名带本次 index.html 指纹：内容一变，旧缓存自动失效。
-    # 之前写死 'wdcs-v6.2.1' 且页面走缓存优先，PWA 装过一次就永远停在旧版。
-    build_id = hashlib.md5(html.encode('utf-8')).hexdigest()[:8]
-    sw = (ROOT / 'sw.js').read_text(encoding='utf-8').replace('__BUILD__', build_id)
-    (DIST / 'sw.js').write_text(sw, encoding='utf-8')
-
-    icons_dst = DIST / 'icons'
-    if icons_dst.exists():
-        shutil.rmtree(icons_dst)
-    shutil.copytree(ROOT / 'icons', icons_dst)
-
-    size = len(html.encode('utf-8')) / 1024
-    save_ver = re.search(r"SAVE_VER\s*=\s*'([^']+)'", read(SRC / core['rules']))
-    print(f'构建完成：dist/')
-    print(f'  index.html        {size:7.1f} KB   （单文件，双击即玩）')
-    print(f'  manifest.webmanifest')
-    print(f'  sw.js')
-    print(f'  icons/            4 个尺寸')
-    print(f'  扩展模块          {len(ext_scripts)} 个已内联'
-          + (f'；模板 {", ".join(ext_skipped)} 已排除' if ext_skipped else ''))
-    print(f'  存档版本          SAVE_VER={save_ver.group(1) if save_ver else "?"}')
-    print()
-    print('本地预览： python -m http.server 8000 --directory dist')
-    print('手机访问： 与电脑同 Wi-Fi，打开 http://<电脑局域网IP>:8000')
+        pwa_zip = RELEASE_DIR / f'问道长生-PWA-{APP_VERSION}.zip'
+        make_zip(DIST, pwa_zip)
+        fingerprint = content_fingerprint(DIST)
+        print(f'PWA 发布完成：{DIST}')
+        print(f'  应用版本 {info["appVersion"]} · 内容版本 {info["contentVersion"]}')
+        print(f'  buildId {info["buildId"]} · SHA-256 {fingerprint}')
+        print(f'  ZIP {pwa_zip}')
+        print('预览：python -m http.server 8000 --directory mobile/dist')
+        print('单机直开：mobile/dist/index.html（file:// 使用 hash 路由并主动离线）')
+    except (PackagingError, OSError, zipfile.BadZipFile) as exc:
+        sys.exit(f'错误：{exc}')
 
 
 if __name__ == '__main__':

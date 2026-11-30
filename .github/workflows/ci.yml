@@ -43,6 +43,9 @@ jobs:
       - name: 单元与集成测试
         run: npm test
 
+      - name: 发布门禁与桌面窗口回归
+        run: npm run test:release
+
       - name: 内容校验（116 表）
         run: |
           npm run check:content
@@ -57,8 +60,16 @@ jobs:
       - name: 安装 Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: 浏览器黄金路径与六尺寸验收
+      - name: 浏览器黄金路径、移动布局与单文件离线验收
         run: npm -w @wendao/web run test:e2e
 
-      - name: 旧版单文件构建
-        run: python mobile/build.py
+      - name: 新前端 PWA 与 APK 源码打包
+        run: |
+          python mobile/build.py
+          python mobile/sync_apk.py
+
+      - name: 同步桌面产物
+        run: npm --prefix desktop run sync
+
+      - name: 四端完整内容指纹门禁
+        run: npm run check:dist

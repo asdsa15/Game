@@ -77,7 +77,7 @@ async function submit(): Promise<void> {
             v-model.trim="form.email"
             type="email"
             autocomplete="username"
-            placeholder="you@local"
+            placeholder="道友留个名号即可"
           />
         </div>
         <div class="field">
@@ -151,10 +151,11 @@ async function submit(): Promise<void> {
   object-position: center;
 }
 
+/* 遮罩须压在插画之上（z-index:1），否则文字直接落在深色插画上不可读。 */
 .scroll__wash {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   background:
     linear-gradient(
       180deg,
@@ -168,7 +169,7 @@ async function submit(): Promise<void> {
 
 .scroll__inner {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   min-height: 560px;
@@ -248,14 +249,15 @@ async function submit(): Promise<void> {
 
 .scroll .note {
   margin: 0;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 88%, transparent);
   font-size: 12.5px;
+  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.85);
 }
 
 .facts {
   margin: 16px 0 0;
   padding-left: 18px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
   font-size: 13px;
 }
 

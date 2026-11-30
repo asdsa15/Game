@@ -1,7 +1,7 @@
 import type { Command, CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { requireCultivate } from '../../state/cultivate.ts';
-import { clamp, recalcCaps, syncLifeBonus, table } from '../../rules/cultivate.ts';
+import { clamp, followLimit, recalcCaps, syncLifeBonus, table } from '../../rules/cultivate.ts';
 import { fateAdd, fateMul } from '../../rules/fate.ts';
 import { captureFruit } from '../../rules/fruit.ts';
 import {
@@ -824,14 +824,32 @@ function doHookPay(ctx: CmdCtx): void {
 
 function doEncounter(ctx: CmdCtx, args: unknown[]): void {
   const [id, opt] = args.map(String).join(':').split(':');
-  set(ctx, 'pendingEnc', null);
-  const roll = 1 + Math.floor(ctx.rng.next() * 100);
   const encounter = rows<Rows[number]>(ctx, 'ENCOUNTERS').find((row) => row.id === id);
   const options = [
     ...arr(encounter?.opts).map(rec),
     ...(encounter?.bookOpt ? [rec(encounter.bookOpt)] : []),
   ];
   const option = options.find((row) => String(row.act ?? '').split(':')[2] === opt);
+  if (!option) {
+    notice(ctx, '此缘已了，或并无此选项');
+    return;
+  }
+  const res = rec(option.res);
+  const stoneCost = (operations: unknown[]) =>
+    operations.reduce<number>((sum, op) => {
+      const row = Array.isArray(op) ? op : [];
+      return sum + (row[0] === 'stones' && n(row[1]) < 0 ? -n(row[1]) : 0);
+    }, 0);
+  const need = Math.max(stoneCost(arr(res.ok)), stoneCost(arr(res.miss)));
+  const directCost =
+    id === 'beast' && opt === 'heal' ? 300 : id === 'oldman' && opt === 'share' ? 20 : 0;
+  const cost = Math.max(need, directCost);
+  if (cost > vn(ctx, 'stones')) {
+    notice(ctx, cost === 300 ? '灵石不足 300' : '灵石不足');
+    return;
+  }
+  set(ctx, 'pendingEnc', null);
+  const roll = 1 + Math.floor(ctx.rng.next() * 100);
   if (id === 'beast' && opt !== 'book') {
     if (opt === 'heal') {
       if (!spend(ctx, 300, '医治妖物')) {
@@ -864,19 +882,11 @@ function doEncounter(ctx: CmdCtx, args: unknown[]): void {
     advance(ctx);
     return;
   }
-  if (option?.res) {
-    const res = rec(option.res);
+  if (option.res) {
     const won = res.hit == null || roll <= n(res.hit);
     const ops = arr(won ? res.ok : res.miss) as unknown[][];
-    const need = ops.reduce(
-      (sum, op) => sum + (op[0] === 'stones' && n(op[1]) < 0 ? -n(op[1]) : 0),
-      0,
-    );
-    const message =
-      need > vn(ctx, 'stones')
-        ? `你身上没有 ${need} 灵石，这桩缘做不成。`
-        : String((won ? res.m : res.nm) || res.m || '事已了结。');
-    if (need <= vn(ctx, 'stones')) for (const op of ops) encOp(ctx, op);
+    const message = String((won ? res.m : res.nm) || res.m || '事已了结。');
+    for (const op of ops) encOp(ctx, op);
     const cls = won ? (arr(res.miss).length ? 'good' : '') : arr(res.miss).length ? 'danger' : '';
     log(ctx, message, cls as '' | 'good' | 'danger', 'enc');
     advance(ctx);
@@ -1077,9 +1087,13 @@ function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
       notice(ctx, '须选一项传承');
       return;
     }
+    if (vn(ctx, 'pages') <= 0) {
+      notice(ctx, '没有页可烧');
+      return;
+    }
     set(ctx, 'daoFruit', captureFruit(ctx));
     set(ctx, 'pages', Math.max(0, vn(ctx, 'pages') - 1));
-    set(ctx, 'bloodDebt', n(v(ctx).bloodDebt) + 0.1);
+    set(ctx, 'bloodDebt', clamp(n(v(ctx).bloodDebt) + 0.1, 0, 1));
     set(ctx, 'legacy', { kind });
     if (kind === 'treasure') set(ctx, 'stones', 400);
     log(ctx, '焚其一页。来世或有记焉', '', 'story');
@@ -1091,7 +1105,7 @@ function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
     set(ctx, 'daoFruit', captureFruit(ctx));
     set(ctx, 'pages', 0);
     set(ctx, 'legacy', null);
-    set(ctx, 'bloodDebt', n(v(ctx).bloodDebt) + 0.1);
+    set(ctx, 'bloodDebt', clamp(n(v(ctx).bloodDebt) + 0.1, 0, 1));
     ctx.s.meta.phase = 'create';
     set(ctx, 'started', false);
     log(ctx, '赤手投生。前尘尽忘，唯余此心', '', 'story');
@@ -1467,7 +1481,17 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       const id = arg(values);
       const place = rows<Rows[number]>(ctx, 'REGIONS').find((row) => row.id === id);
       if (!place) return;
-      const rank = requireCultivate(ctx.s).pillar * 4 + requireCultivate(ctx.s).pos;
+      const cultivate = requireCultivate(ctx.s);
+      let rank: number;
+      if (cultivate.cultivation !== 'shen') {
+        const realms = rows<Rows[number]>(ctx, 'XIAN_REALMS');
+        const realmIndex = clamp(cultivate.xRealm, 0, Math.max(0, realms.length - 1));
+        let base = 0;
+        for (let i = 0; i < realmIndex; i++) base += arr(realms[i]?.stages).length;
+        rank = base + clamp(cultivate.xStage, 0, 99);
+      } else {
+        rank = cultivate.pillar * 4 + cultivate.pos;
+      }
       if (rank < n(place.danger) * 2) {
         notice(ctx, '境界不足');
         return;
@@ -1758,18 +1782,15 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       if (!deal) return;
       const raw = v(ctx)[deal[1]];
       const bag = rec(raw);
-      const have =
-        deal[1] === 'arts' || deal[1] === 'disks'
-          ? arr(raw).length
-          : Object.values(bag).reduce<number>((sum, value) => sum + n(value), 0);
+      const key = id === 'dan' ? 'pillHp' : 'fuHuo';
+      const have = deal[1] === 'arts' || deal[1] === 'disks' ? arr(raw).length : n(bag[key]);
       if (have < deal[2]) {
         notice(ctx, '没有可交的东西');
         return;
       }
       if (deal[1] === 'arts' || deal[1] === 'disks') set(ctx, deal[1], arr(raw).slice(deal[2]));
       else {
-        const key = id === 'dan' ? 'pillHp' : 'fuHuo';
-        bag[key] = n(bag[key]) - deal[2];
+        bag[key] = have - deal[2];
         set(ctx, deal[1], bag);
       }
       const sect = rec(v(ctx).sect);
@@ -1866,6 +1887,75 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       anchors[id] = 1;
       set(ctx, 'anchors', anchors);
       log(ctx, `维护${item.name}，周期重计。`, 'good', 'story');
+      return;
+    }
+    case 'do_xs': {
+      if (!hasShen(ctx)) {
+        notice(ctx, '显圣唯神道可用');
+        return;
+      }
+      const level = arg(values);
+      const spec = (
+        {
+          small: { cost: 50, chance: 0.75, followers: 20, range: 80, piety: 0.1 },
+          mid: { cost: 200, chance: 0.6, followers: 120, range: 380, piety: 0.1 },
+          big: { cost: 1000, chance: 0.42, followers: 600, range: 1400, piety: 0.2 },
+        } as Record<
+          string,
+          { cost: number; chance: number; followers: number; range: number; piety: number }
+        >
+      )[level];
+      if (!spec) {
+        notice(ctx, '显圣规格无效');
+        return;
+      }
+      const upgrades = rec(v(ctx).miaoUp);
+      const arts = rec(v(ctx).dArt);
+      const mirrorCut = clamp(n(arts.mirror) * 0.08, 0, 0.6);
+      const baseCost = Math.round(spec.cost * (n(upgrades.ling) > 0 ? 0.8 : 1) * (1 - mirrorCut));
+      const pre = rec(v(ctx).preBuff);
+      const free = !!pre.freeXiansheng;
+      const cost = free ? 0 : baseCost;
+      if (vn(ctx, 'xianghuo') < cost) {
+        notice(ctx, '香火不足');
+        return;
+      }
+      set(ctx, 'xianghuo', vn(ctx, 'xianghuo') - cost);
+      if (free) {
+        pre.freeXiansheng = false;
+        set(ctx, 'preBuff', pre);
+        log(ctx, '祈雨符箓化作青烟，此次显圣不耗香火。', 'good');
+      }
+      advance(ctx);
+      if (ctx.s.meta.phase !== 'play') return;
+      const cultivate = requireCultivate(ctx.s);
+      const chance = clamp(
+        spec.chance +
+          stat(ctx, 'fate') * 0.015 +
+          (arr(v(ctx).benmingQuanbing).length > 0 ? 0.05 : 0),
+        0.15,
+        0.95,
+      );
+      if (ctx.rng.next() < chance) {
+        const limit = followLimit(ctx, cultivate);
+        const scale = Math.max(1, limit / 3450);
+        const raw = Math.round(
+          (spec.followers + Math.floor(ctx.rng.next() * spec.range) + 1) *
+            scale *
+            (1 + n(arts.staff) * 0.2) *
+            fateMul(v(ctx), 'xs'),
+        );
+        const before = vn(ctx, 'followers');
+        const gain = Math.max(0, Math.min(limit, before + raw) - before);
+        set(ctx, 'followers', before + gain);
+        set(ctx, 'piety', Math.min(2, vn(ctx, 'piety') + spec.piety));
+        set(ctx, 'renGong', vn(ctx, 'renGong') + 220);
+        log(ctx, `显圣灵验，信众 +${gain}`, 'good');
+      } else {
+        set(ctx, 'piety', Math.max(0.5, vn(ctx, 'piety') - 0.2));
+        set(ctx, 'renGong', vn(ctx, 'renGong') + 60);
+        log(ctx, '神迹未显，虔诚 -0.2', 'danger');
+      }
       return;
     }
     case 'do_ritualDo':

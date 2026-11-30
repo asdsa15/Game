@@ -14,28 +14,37 @@ export interface QueryResult<T> {
 
 /** pg.Pool / pg.Client / pg-mem 适配器都满足这个形状 */
 export interface Queryable {
-  query(sql: string, params?: unknown[]): Promise<{ rows: unknown[]; rowCount: number | null }>;
+  query(
+    sql: string,
+    params?: unknown[],
+    signal?: AbortSignal,
+  ): Promise<{ rows: unknown[]; rowCount: number | null }>;
 }
 
 export interface Connectable extends Queryable {
-  connect(): Promise<Queryable & { release(): void }>;
+  connect(signal?: AbortSignal): Promise<Queryable & { release(): void }>;
 }
 
 export interface Db {
-  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<T>>;
+  query<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    signal?: AbortSignal,
+  ): Promise<QueryResult<T>>;
   tx<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 }
 
 export function makeDb(pool: Connectable): Db {
   const wrap = (q: Queryable & Partial<Connectable>): Db => ({
-    async query<T>(sql: string, params: unknown[] = []) {
-      const r = await q.query(sql, params);
+    async query<T>(sql: string, params: unknown[] = [], signal?: AbortSignal) {
+      const r = await q.query(sql, params, signal);
       return { rows: r.rows as T[], rowCount: r.rowCount ?? r.rows.length };
     },
     async tx<T>(fn: (tx: Db) => Promise<T>) {
-      // 事务只能嵌套在真实连接上；测试库若不支持 connect，退化为直接执行
+      // 没有独立连接就不能保证 BEGIN/COMMIT 边界，静默退化会制造假事务。
       const connect = q.connect;
-      if (typeof connect !== 'function') return fn(wrap(q));
+      if (typeof connect !== 'function')
+        throw new Error('当前数据库驱动不支持事务（缺少 connect）');
       const client = await connect.call(q);
       try {
         await client.query('BEGIN');

@@ -7,7 +7,10 @@ import type { Config } from './env.ts';
  */
 export async function openDatabase(config: Config): Promise<OpenedDb> {
   if (config.dbDriver === 'pglite') {
-    return openPglite(config.pgliteDir);
+    return openPglite(config.pgliteDir, {
+      maxQueue: config.pgliteQueueMax,
+      queueTimeoutMs: config.pgliteQueueTimeoutMs,
+    });
   }
   // 只有接真 Postgres 时才加载 pg
   const { Pool } = await import('pg');

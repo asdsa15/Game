@@ -1,12 +1,12 @@
-# 目录结构（2026-11-28 · 全栈重构进度更新）
+# 目录结构（2026-11-29 · 三端统一到新前端）
 
-一句话：**根目录只留兼容入口、新架构源码与总入口文档；旧运行时在 legacy/，素材、文档、工具、构建壳各有各的家。**
+一句话：**根目录只留一个玩家入口、新架构源码与总入口文档；v11 旧运行时在 legacy/ 仅作回归参照，三端都打包 apps/web。**
 
 ```
 03_v6.2_仙道为主/
-├─ 问道长生v6.html          兼容入口：跳转 legacy/web/问道长生v6.html
+├─ 开始游戏.html             唯一玩家入口：跳转 apps/web/dist/index.html
 │
-├─ legacy/                   旧版只读运行归档
+├─ legacy/                   v11 只读归档：旧回归与内容对照，不再打包给玩家
 │  ├─ data/wxcs3-data.js     数据层：116 张表
 │  ├─ web/                   问道长生v6.html + wxcs3-art.js + wxcs3-icons.js
 │  └─ engine/                wxcs3-rules.js + wxcs3-game.js + 14 个功能扩展 + demo 模板
@@ -38,7 +38,7 @@
 │     ├─ src/views/         AuthView / HomeView / PlayView / CombatView / AdminView
 │     ├─ src/components/    GamePanels / AdvancedPanels / modals / admin + 对应纯函数模型
 │     ├─ src/stores/        game.ts（状态/命令史/本地与云同步）+ session.ts（令牌）+ modals.ts
-│     ├─ e2e/               Playwright 15 条：桌面黄金路径、移动端与六尺寸验收
+│     ├─ e2e/               Playwright：在线黄金路径、390px 移动布局、生产单文件离线直开
 │     └─ public/            manifest.webmanifest / sw.js / icons/（PWA 预缓存与安装图标）
 │
 ├─ packages/                新架构四包（P0~P4b 已落地主体）
@@ -71,23 +71,21 @@
 ├─ .env.example             环境变量唯一清单（与 apps/api/src/env.ts 一一对应）
 ├─ .github/workflows/ci.yml 五道闸门：lint → format → typecheck → test → 内容校验
 │
-├─ mobile/                  移动端
-│  ├─ build.py              HTML+四个 JS → 单文件（含插画 base64 注入、自动收 ext）
-│  ├─ sync_apk.py           同步到 D:\wendao-apk（HBuilderX 工程）
-│  ├─ apk/wendao/           随仓库走的 HBuilderX 模板
-│  ├─ mobile.css / icons / splash.png
-│  └─ dist/                 构建产物（gitignore）
+├─ mobile/                  新前端移动打包
+│  ├─ build.py              apps/web/dist → PWA 单文件与 zip
+│  ├─ sync_apk.py           同步 HBuilderX 工程与 versionCode
+│  ├─ apk/wendao/           Android 云打包工程
+│  ├─ dist/                 PWA 产物（gitignore）
+│  └─ release/              PWA / Android 工程 zip（gitignore）
 │
-├─ desktop/                 Electron 桌面版
+├─ desktop/                 新前端 Electron 桌面版
 │  ├─ main.js / preload.js  主进程与预加载
-│  ├─ scripts/sync-app.js   把 dist 页面搬进 app/ 并补 CSP
+│  ├─ scripts/sync-app.js   apps/web/dist → app/，校验 build-info
 │  ├─ assets/icon.ico       程序图标
-│  ├─ release_m4/           当前打包产物（v11.0.0，2026-11-26 重打，gitignore）
-│  ├─ release_v10.3_final/  上一版留档（v10.3，勿再分发）
-│  ├─ release_v10.3/        v10.3 中途产物（gitignore；被占用删不掉，勿分发）
-│  └─ release*/            历史中间包（gitignore；含体积异常与占用锁的旧目录，可自行清理）
+│  └─ release/              0.2.0 EXE 目录与 zip（gitignore）
 │
 ├─ _archive/                归档：只增不删
+│  └─ client-builds/legacy-v11-20261129/  旧移动产物、APK 发布副本与 v10.3/v11 桌面包
 │  ├─ shots/                历史截图
 │  ├─ tmp/                  临时产物
 │  ├─ loomy-attachments/    会话附件
@@ -97,9 +95,11 @@
 └─ _backup/                 每次开工前的手工快照（不入库）
 ```
 
-## 源码分层约定（v9.0 第1、2 步）
+## legacy 归档约定（冻结）
 
-三层职责固定，加新东西时对号入座：
+`legacy/` 只用于旧回归与内容对照，不再接收新玩法，也不再生成玩家包。当前开发入口是 `packages/core` + `packages/content` + `apps/web`。
+
+旧目录原有分层如下，仅供追溯：
 
 | 层   | 文件             | 放什么                 | 判据                              |
 | ---- | ---------------- | ---------------------- | --------------------------------- |
@@ -107,9 +107,7 @@
 | 规则 | `wxcs3-rules.js` | 纯计算与查表           | **不碰 DOM、不写 `S`、不产 HTML** |
 | 表现 | `wxcs3-game.js`  | 状态、渲染、ACT        | 其余全部                          |
 
-**新玩法一律写 `wxcs3-ext-<名字>.js`，不要再往 `game.js` 里堆。**
-`build.py` 自动扫描该模式并按文件名排序内联；开发页 `问道长生v6.html` 也直接列出 `<script>` 标签，
-**新增扩展要同时改构建扫描与 HTML 两处**，否则 dev 页面加载不到。
+旧扩展加载仍由 `tools/legacy-manifest.json` 校验，保证历史测试可复现；不要把这些脚本接入 `mobile/build.py` 或 `desktop/scripts/sync-app.js`。
 
 扩展骨架的四条约定（详见 `wxcs3-ext-demo.js` 文件头）：
 
@@ -237,21 +235,21 @@ node tools/test_v11_p2.js          # 势 / 符箓乘区 / 坐满（45）
 npm run verify                     # lint → format:check → typecheck → 357 项 test → 内容校验/新鲜度
 npm test                           # contracts 5 + content 13 + core 182 + sim 20 + api 82 + web 55
 npm run typecheck                  # 四包 + apps/api tsc + apps/web vue-tsc
-npm run build                      # contracts/core dist + apps/web/dist（含构建期注入的 PWA sw.js）
-npm -w @wendao/web run test:e2e   # Playwright 15 条：桌面黄金路径 + 移动端与六尺寸验收
+npm run build                      # contracts/core dist + apps/web/dist（standalone HTML + build-info + PWA）
+npm -w @wendao/web run test:e2e   # 在线黄金路径 + 390px 移动布局 + 生产单文件离线直开
 node tools/extract-content.mjs     # 旧 data.js → packages/content/tables/*.json（116 表）
 node tools/extract-content.mjs --check   # 只比对不写：改了数据忘了重抽就红
 npm run check:content              # 116 表：类型快照 / id 唯一 / 数值域 / 交叉引用
 
-# 网页单文件
-python mobile/build.py            # → mobile/dist/index.html（按 manifest 内联；插画 base64；demo 排除）
+# 三端统一打包（都使用 apps/web/dist）
+npm run package:clients            # 构建 Web + PWA/Android 工程 + Electron zip
 
-# APK 工程
-python mobile/sync_apk.py         # → D:\wendao-apk，HBuilderX 里云打包
+# 只重打移动端
+npm run package:mobile            # → mobile/dist、mobile/apk/wendao、D:\wendao-apk
 
-# 桌面版
-cd desktop && npm run pack        # → desktop/release_m4/（2026-11-26 已重打为 11.0.0）
-# sync 会先过 assertFresh + assertVersions：源码旧于 dist、或版本号不一致，直接失败
+# 只重打桌面端
+npm run package:desktop           # → desktop/release/问道长生-win32-x64.zip
+# sync 校验 build-info、0.2.0 版本与 standalone 标记，旧 legacy 产物不会被误用
 
 # 插画压缩（原图 → 交付图）
 python art/pipeline/compress_art.py
@@ -264,7 +262,7 @@ python art/pipeline/compress_art.py
 - **过期/重复文档** → `docs/99_归档/` 对应子库，不直接删；移动后在 `docs/99_归档/README.md` 总表登记原路径与新路径。
 - **文档生命周期**：方案稿在该批次全部落地后归档；落地记录只保留当前版本，旧版按版本归档；常青参考（四艺 / 经济 / 成就 / 恩义 / 行动预算 / 图形规格）永不留档到过期区。跨主题的多篇旧文档先合并成一篇总纲（总纲进活跃目录，原文进 `_已合并/` 子库），不做逐篇搬运。
 - **临时文件** → `_archive/tmp/` 或系统临时目录，不在根目录建 `.tmp`。
-- **构建产物**（dist / release_m4 / app）→ 各自目录内，已 gitignore。
+- **构建产物**（dist / release / app）→ 各自目录内，已 gitignore。
 - **打包忽略规则**：`package.json` 的 `pack` 里有一串 `--ignore`，必须挡住 `art/`、`_archive/`、`_backup/`、`docs/`、`mobile/`、`tools/` 等。漏了会把 1.5 GB 素材塞进 `app.asar`（本轮踩过）。
 
 ## 本轮搬迁对照（只移动，未删除任何文件）

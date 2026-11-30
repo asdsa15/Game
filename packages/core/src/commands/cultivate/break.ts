@@ -6,6 +6,7 @@ import {
   emitLog,
   getDaogong,
   hasDebuff,
+  hasXianLine,
   legacyOf,
   num,
   recalcCaps,
@@ -16,6 +17,8 @@ import {
   xrealm,
 } from '../../rules/cultivate.ts';
 import {
+  breakGate,
+  breakReady,
   bumpUnlock,
   healOnMajorBreak,
   isMajorXianBreak,
@@ -32,6 +35,36 @@ import { afterAction, consumeQuality, requirePlay } from './shared.ts';
 export interface PrepareBreakArgs {
   kind: 'place' | 'pill' | 'guard';
   value: string;
+}
+
+function requireXianBreakReady(
+  ctx: CmdCtx,
+  c: ReturnType<typeof requirePlay>,
+  action: '破境' | '结丹',
+): boolean {
+  if (!hasXianLine(c)) {
+    ctx.emit({ type: 'notice', text: `当前法门不可${action}`, cls: 'danger' });
+    return false;
+  }
+  const realm = xrealm(ctx, c);
+  if (c.xRealm >= 4 || c.xStage >= realm.stages.length) {
+    ctx.emit({ type: 'notice', text: `仙道阶段不可${action}`, cls: 'danger' });
+    return false;
+  }
+  const gate = breakGate(ctx, c);
+  if (!gate.ok) {
+    ctx.emit({
+      type: 'notice',
+      text: `${action}条件未足：${gate.blocked.map((row) => row.label).join('、')}`,
+      cls: 'danger',
+    });
+    return false;
+  }
+  if (!breakReady(ctx, c, 'xian')) {
+    ctx.emit({ type: 'notice', text: `修为未满，不能${action}`, cls: 'danger' });
+    return false;
+  }
+  return true;
 }
 
 export const cmdPrepareBreak: Command<PrepareBreakArgs> = (ctx, args) => {
@@ -168,7 +201,6 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
   advanceCultivationTime(ctx, 1);
   if (c.breakPop && ctx.s.meta.phase === 'play') {
     const pop = c.breakPop;
-    c.breakPop = null;
     ctx.emit({
       type: 'prompt',
       promptId: 'break-result',
@@ -183,6 +215,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
 /** 旧 ACT.do_xbreak / do_tribGo：第一次跨大境先定劫，确认后才掷破境结果。 */
 export const cmdBreakXian: Command = (ctx) => {
   const c = requirePlay(ctx);
+  if (!requireXianBreakReady(ctx, c, '破境')) return;
   if (c.tribLock > 0) {
     ctx.emit({ type: 'notice', text: `天劫余威未散，还需 ${c.tribLock} 旬`, cls: 'danger' });
     return;
@@ -288,6 +321,7 @@ export const cmdAnswerHeartDemon: Command<{ choice: HeartDemonChoice }> = (ctx, 
 
 export const cmdContinueAfterBreak: Command = (ctx) => {
   const c = requirePlay(ctx);
+  c.breakPop = null;
   if (!c.afterBreak.length) {
     c.holdEvent = false;
     ctx.emit({ type: 'signal', signal: 'after-break' });
@@ -333,6 +367,7 @@ export const cmdContinueAfterBreak: Command = (ctx) => {
 
 export const cmdCompleteAfterBreak: Command<{ step?: string }> = (ctx, args) => {
   const c = requirePlay(ctx);
+  c.breakPop = null;
   const queue = c.afterBreak.slice();
   if (queue.length && (!args?.step || queue[0] === args.step)) queue.shift();
   else if (args?.step) {
@@ -350,6 +385,12 @@ export const cmdCompleteAfterBreak: Command<{ step?: string }> = (ctx, args) => 
 
 export const cmdEstablishJindan: Command<{ name: string }> = (ctx, args) => {
   const c = requirePlay(ctx);
+  if (!requireXianBreakReady(ctx, c, '结丹')) return;
+  const realm = xrealm(ctx, c);
+  if (c.xRealm !== 3 || c.xStage !== realm.stages.length - 1) {
+    ctx.emit({ type: 'notice', text: '须紫府三关圆满方可结丹', cls: 'danger' });
+    return;
+  }
   const name = args?.name ?? '';
   const guowei = table<Record<string, unknown>[]>(ctx, 'GUOWEI').find((row) => row.n === name);
   if (!guowei) throw new CoreError('COMMAND_PRECONDITION', `果位不存在：${name}`);

@@ -21,13 +21,15 @@ import { registerAnalyticsRoutes } from './routes/analytics.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
+  const trustProxy = deps.config.trustProxy;
   const app = Fastify({
     logger:
       deps.config.nodeEnv === 'test'
         ? false
         : { level: deps.config.nodeEnv === 'production' ? 'info' : 'debug' },
     bodyLimit: deps.config.bodyLimit,
-    trustProxy: true,
+    trustProxy:
+      typeof trustProxy === 'number' ? (_address, hop) => hop > 0 && hop <= trustProxy : trustProxy,
   });
 
   // API 只回 JSON，CSP 交给前端站点管；helmet 其余头照常加
@@ -68,10 +70,11 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     const fastifyErr = err as { statusCode?: number; code?: string; message?: string };
     const status = fastifyErr.statusCode ?? 500;
     if (status >= 400 && status < 500) {
+      req.log.warn({ err, code: fastifyErr.code }, 'client request rejected');
       return reply.code(status).send({
         error: {
           code: fastifyErr.code ?? 'BAD_REQUEST',
-          message: fastifyErr.message ?? '请求不合法',
+          message: '请求不合法',
         },
       });
     }

@@ -146,28 +146,31 @@ export const cmdMeditate: Command<MeditateArgs> = (ctx, args) => {
   const months = years * 12;
   c.meditate = true;
   ctx.s.meta.xun = 0;
-  for (let i = 0; i < months; i++) {
-    const before = current();
-    if (hasXianLine(c)) gainXiuwei(ctx, monthXiuwei(ctx, c), c);
-    if (hasShenLine(c)) gainXianghuo(ctx, monthXianghuo(ctx, c).capped, c);
-    settleMonth(ctx);
-    if (ctx.s.meta.phase !== 'play') return;
-    total += current() - before;
-    const need = goal();
-    if (need && current() >= need) {
-      stopped = `${unit}已满，出关在即。`;
-      break;
+  try {
+    for (let i = 0; i < months; i++) {
+      const before = current();
+      if (hasXianLine(c)) gainXiuwei(ctx, monthXiuwei(ctx, c), c);
+      if (hasShenLine(c)) gainXianghuo(ctx, monthXianghuo(ctx, c).capped, c);
+      settleMonth(ctx);
+      if (ctx.s.meta.phase !== 'play') return;
+      total += current() - before;
+      const need = goal();
+      if (need && current() >= need) {
+        stopped = `${unit}已满，出关在即。`;
+        break;
+      }
+      if (!c.lifeStop && c.lifeMax > 0 && c.age / c.lifeMax > 0.9) {
+        stopped = '寿元将尽，惊觉须出关寻生机。';
+        break;
+      }
+      if (num(legacyOf(ctx.s).collapse) > 0) {
+        stopped = '锚已失稳，崩解期开始了。';
+        break;
+      }
     }
-    if (!c.lifeStop && c.lifeMax > 0 && c.age / c.lifeMax > 0.9) {
-      stopped = '寿元将尽，惊觉须出关寻生机。';
-      break;
-    }
-    if (num(legacyOf(ctx.s).collapse) > 0) {
-      stopped = '锚已失稳，崩解期开始了。';
-      break;
-    }
+  } finally {
+    c.meditate = false;
   }
-  c.meditate = false;
   emitLog(ctx, `${shen ? '守庙闭关' : '闭关'} ${years} 年，${unit} +${Math.round(total)}`, 'good');
   ctx.emit({
     type: 'prompt',

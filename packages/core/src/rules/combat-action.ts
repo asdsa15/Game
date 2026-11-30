@@ -50,7 +50,8 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { companionAction } from './companions.ts';
-import { combatPillReuseBlockReason } from './combat-clock.ts';
+import { nextIntent } from './combat-intent.ts';
+import { COMBAT_PILL_LIMIT, combatPillReuseBlockReason } from './combat-clock.ts';
 import {
   combatRangeBlockReason,
   nextCombatPosition,
@@ -91,11 +92,13 @@ function preBoost(ctx: CmdCtx): number {
   return value;
 }
 function applyAttackCost(ctx: CmdCtx): void {
-  const cost = Math.max(artBonus(ctx, 'hpCost'), Math.round(vnum(ctx, 'hpMax') * 0.01));
-  if (cost > 0) {
-    setv(ctx, 'hp', Math.max(1, vnum(ctx, 'hp') - cost));
-    log(ctx, `百魂幡反噬，气血 −${cost}。`, 'danger');
-  }
+  const source = Object.values(rec(view(ctx).equipped))
+    .map((id) => table<Record<string, unknown>[]>(ctx, 'ARTIFACT_EXT').find((row) => row.id === id))
+    .find((row) => n(rec(row?.bonus).hpCost) > 0);
+  if (!source) return;
+  const cost = Math.max(5, Math.round(vnum(ctx, 'hpMax') * 0.01));
+  setv(ctx, 'hp', Math.max(1, vnum(ctx, 'hp') - cost));
+  log(ctx, `${String(source.name ?? '法器')}反噬，气血 −${cost}。`, 'danger');
 }
 function finishWinCheck(
   ctx: CmdCtx,
@@ -260,7 +263,18 @@ export function executeCombatAction(
       b.dmg = n(b.dmg) + skill.natalDmg;
       setv(ctx, 'benming', b);
     }
-    const resolved = resolveSkill(common, skill);
+    let fireMul = 1;
+    let fireNote = '';
+    if (skill.kind === 'fire') {
+      const pre = rec(view(ctx).preBuff);
+      if (n(pre.fire) > 0) {
+        fireMul = 1 + n(pre.fire);
+        pre.fire = 0;
+        setv(ctx, 'preBuff', pre);
+        fireNote = '（火云符加成）';
+      }
+    }
+    const resolved = resolveSkill(common, skill, fireMul);
     const fx = rec(resolved.combo?.fx);
     if (fx.shredV)
       applyEffect(ctx, c, 'foe', { type: 'shred', turns: n(fx.shredTurns, 3), v: n(fx.shredV) });
@@ -281,7 +295,7 @@ export function executeCombatAction(
     removeEffect(c, 'me', 'observed');
     result = {
       damage: resolved.damage,
-      note: resolved.note,
+      note: resolved.note + fireNote,
       skillName: skill.name,
       combo: !!resolved.combo,
       accepted: true,
@@ -449,7 +463,8 @@ export function executeCombatAction(
         });
       }
     } else if (resolved.kind === 'ctrl' || resolved.kind === 'cleanse') {
-      if (effect?.interrupt) applyEffect(ctx, c, 'foe', { type: 'interrupt', source: id });
+      if (effect?.interrupt && nextIntent(c)?.type === 'charge')
+        applyEffect(ctx, c, 'foe', { type: 'interrupt', source: id });
       else
         applyEffect(
           ctx,
@@ -609,14 +624,12 @@ export function executeCombatAction(
       'mix',
     ];
     const rows = table<Record<string, unknown>[]>(ctx, 'PILL_EXT');
-    const row =
-      rows.find((p) => p.id === arg) ??
-      rows.find((p) => n(rec(view(ctx).bag)[String(p.id)]) > 0 && types.includes(String(p.type)));
-    if (!row || n(rec(view(ctx).bag)[String(row.id)]) < 1) {
-      notice(ctx, '没有可用丹药');
+    const row = rows.find((p) => p.id === arg);
+    if (!row || !types.includes(String(row.type)) || n(rec(view(ctx).bag)[String(row.id)]) < 1) {
+      notice(ctx, '没有此丹');
       return result;
     }
-    if (n(c.pillCount) >= 2) {
+    if (n(c.pillCount) >= COMBAT_PILL_LIMIT) {
       notice(ctx, '本场丹药已用尽');
       return result;
     }
@@ -627,6 +640,7 @@ export function executeCombatAction(
     }
     addBag(ctx, 'bag', String(row.id), -1);
     c.pillCount = n(c.pillCount) + 1;
+    c.usedPill = true;
     c.lastPillId = String(row.id);
     c.lastPillAt = n(c.clock);
     const type = String(row.type);

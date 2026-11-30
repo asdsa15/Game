@@ -1,8 +1,116 @@
 import { describe, it, expect } from 'vitest';
-import { hashPassword, verifyPassword } from '../src/lib/password.ts';
+import { PGlite } from '@electric-sql/pglite';
+import { CONTENT_VERSION } from '@wendao/content';
+import { createGame, isGameState } from '@wendao/core';
+import { makeDb, type Connectable } from '../src/db.ts';
+import { loadConfig } from '../src/env.ts';
+import { pgliteAdapter } from '../src/db-pglite.ts';
+import { hashPassword, verifyDummyPassword, verifyPassword } from '../src/lib/password.ts';
 import { makeTokens } from '../src/lib/tokens.ts';
 import { normalizeSave, pickMeta, SaveV2Schema } from '../src/lib/save.ts';
 import { computeScore, ENDING_BONUS } from '../src/lib/score.ts';
+
+describe('PGlite 适配器', () => {
+  it('事务串行执行，普通查询仍可完成且不死锁', async () => {
+    const pg = new PGlite();
+    const db = makeDb(pgliteAdapter(pg));
+    let active = 0;
+    let maxActive = 0;
+    const runTx = (id: number) =>
+      db.tx(async (tx) => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await tx.query('select $1::int as id', [id]);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        active -= 1;
+        return id;
+      });
+
+    try {
+      const [ordinary, ids] = await Promise.all([
+        db.query<{ n: number }>('select 42 as n'),
+        Promise.all([runTx(1), runTx(2), runTx(3)]),
+      ]);
+      expect(ordinary.rows).toEqual([{ n: 42 }]);
+      expect(ids).toEqual([1, 2, 3]);
+      expect(maxActive).toBe(1);
+    } finally {
+      await pg.close();
+    }
+  }, 20_000);
+
+  it('等待队列有界：超时和满队返回明确 503，取消后不阻塞后续操作', async () => {
+    const pg = new PGlite();
+    const db = makeDb(pgliteAdapter(pg, { maxQueue: 1, queueTimeoutMs: 50 }));
+    let unblock!: () => void;
+    let entered!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const blocker = db.tx(async (tx) => {
+      await tx.query('select 1');
+      entered();
+      await gate;
+    });
+    try {
+      await started;
+      const waiting = db.query('select 2');
+      const assertions = [
+        expect(waiting).rejects.toMatchObject({ status: 503, code: 'DB_QUEUE_TIMEOUT' }),
+        expect(db.query('select 3')).rejects.toMatchObject({ status: 503, code: 'DB_QUEUE_FULL' }),
+      ];
+      await Promise.all(assertions);
+
+      const controller = new AbortController();
+      const cancelled = db.query('select 4', [], controller.signal);
+      controller.abort();
+      await expect(cancelled).rejects.toMatchObject({ status: 503, code: 'DB_QUEUE_CANCELLED' });
+
+      unblock();
+      await blocker;
+      await expect(db.query('select 5 as n')).resolves.toMatchObject({ rows: [{ n: 5 }] });
+    } finally {
+      unblock();
+      await blocker;
+      await pg.close();
+    }
+  }, 20_000);
+});
+
+describe('数据库事务边界', () => {
+  it('没有 connect 的驱动直接拒绝事务，不静默退化', async () => {
+    const queryOnly = {
+      query: async () => ({ rows: [{ n: 1 }], rowCount: 1 }),
+    } as unknown as Connectable;
+    const db = makeDb(queryOnly);
+    await expect(db.query('select 1')).resolves.toMatchObject({ rows: [{ n: 1 }] });
+    let called = false;
+    await expect(
+      db.tx(async () => {
+        called = true;
+      }),
+    ).rejects.toThrow('不支持事务');
+    expect(called).toBe(false);
+  });
+});
+
+describe('运行时配置', () => {
+  it('trustProxy 默认 false，支持显式跳数与 IP/CIDR 白名单', () => {
+    expect(loadConfig({ NODE_ENV: 'test' }).trustProxy).toBe(false);
+    expect(loadConfig({ NODE_ENV: 'test', TRUST_PROXY: '2' }).trustProxy).toBe(2);
+    expect(loadConfig({ NODE_ENV: 'test', TRUST_PROXY: '10.0.0.0/8, ::1' }).trustProxy).toEqual([
+      '10.0.0.0/8',
+      '::1',
+    ]);
+    expect(() => loadConfig({ NODE_ENV: 'test', TRUST_PROXY: 'true' })).toThrow('TRUST_PROXY');
+    expect(() => loadConfig({ NODE_ENV: 'test', TRUST_PROXY: 'proxy.example.com' })).toThrow(
+      'TRUST_PROXY',
+    );
+  });
+});
 
 describe('口令散列', () => {
   it('同一口令两次散列不同（有盐），但都能验回来', async () => {
@@ -22,6 +130,16 @@ describe('口令散列', () => {
   it('被篡改的散列串不通过，也不抛错', async () => {
     expect(await verifyPassword('x', 'not-a-hash')).toBe(false);
     expect(await verifyPassword('x', 'scrypt$1$2$3$bad$bad')).toBe(false);
+  });
+
+  it('拒绝过高 N/r，并在账号不存在路径使用可验证的 dummy hash', async () => {
+    const hash = await hashPassword('password123');
+    const parts = hash.split('$');
+    const hugeN = [parts[0], String(1 << 20), ...parts.slice(2)].join('$');
+    const hugeR = [parts[0], parts[1], '32', ...parts.slice(3)].join('$');
+    expect(await verifyPassword('password123', hugeN)).toBe(false);
+    expect(await verifyPassword('password123', hugeR)).toBe(false);
+    await expect(verifyDummyPassword('not-the-dummy-password')).resolves.toBe(false);
   });
 });
 
@@ -51,21 +169,44 @@ describe('令牌', () => {
 });
 
 describe('存档规整', () => {
-  it('已经是 v2：原样通过', () => {
+  it('v2：迁移并完整解析 state，核对种子与内容版本', () => {
+    const state = createGame({ seed: 's', contentVersion: '0.1.0', now: 1 });
     const v2 = {
       format: 'wendao-save',
       version: 2,
       contentVersion: '0.1.0',
       savedAt: 1,
       seed: 's',
-      state: { xRealm: 1 },
+      state,
     };
     const out = normalizeSave(v2);
     expect(out.from).toBe('v2');
     expect(out.save.seed).toBe('s');
+    expect(isGameState(out.save.state)).toBe(true);
+    expect(() => normalizeSave({ ...v2, seed: 'other' })).toThrowError(
+      expect.objectContaining({ code: 'SAVE_ENVELOPE_MISMATCH' }),
+    );
+    expect(() => normalizeSave({ ...v2, contentVersion: 'other' })).toThrowError(
+      expect.objectContaining({ code: 'SAVE_ENVELOPE_MISMATCH' }),
+    );
   });
 
-  it('旧信封：版本映射成 legacy/10.2，种子取自 state', () => {
+  it('v2：坏 state 不会被原样透传', () => {
+    const valid = createGame({ seed: 's', contentVersion: '0.1.0', now: 1 });
+    const v2 = {
+      format: 'wendao-save',
+      version: 2,
+      contentVersion: '0.1.0',
+      savedAt: 1,
+      seed: 's',
+      state: { ...valid, meta: { ...valid.meta, rngState: 'bad' } },
+    };
+    expect(() => normalizeSave(v2)).toThrowError(
+      expect.objectContaining({ code: 'SAVE_STATE_INVALID' }),
+    );
+  });
+
+  it('旧信封：迁移成当前 GameState，内容版本与摘要来自迁移结果', () => {
     const out = normalizeSave({
       format: 'wxcs3-save',
       version: '10.2',
@@ -76,11 +217,18 @@ describe('存档规整', () => {
     expect(out.save).toMatchObject({
       format: 'wendao-save',
       version: 2,
-      contentVersion: 'legacy/10.2',
+      contentVersion: CONTENT_VERSION,
       savedAt: 123,
       seed: '7788',
+      meta: { dao: '老道', realm: 4, age: 88 },
     });
-    expect(out.save.meta).toMatchObject({ dao: '老道', realm: 4, age: 88 });
+    expect(isGameState(out.save.state)).toBe(true);
+    if (!isGameState(out.save.state)) throw new Error('迁移后不是 GameState');
+    expect(out.save.state.meta).toMatchObject({
+      stateVersion: 3,
+      contentVersion: CONTENT_VERSION,
+      importedFrom: 'legacy/10.2',
+    });
   });
 
   it('旧档没存种子：用版本号派生，可读档但不承诺可复现', () => {
@@ -88,10 +236,12 @@ describe('存档规整', () => {
     expect(out.save.seed).toBe('legacy:9.1');
   });
 
-  it('裸 state 也认', () => {
-    const out = normalizeSave({ seed: 5, pillar: 2 });
+  it('裸 state 也认并迁移成 GameState', () => {
+    const out = normalizeSave({ seed: 5, xRealm: 2, dao: '散人' });
     expect(out.from).toBe('legacy/bare');
-    expect(out.save.meta).toMatchObject({ realm: 2 });
+    expect(out.save.contentVersion).toBe(CONTENT_VERSION);
+    expect(out.save.meta).toMatchObject({ dao: '散人', realm: 2 });
+    expect(isGameState(out.save.state)).toBe(true);
   });
 
   it('认不出的输入直接抛 400，不静默兜底', () => {

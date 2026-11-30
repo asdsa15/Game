@@ -123,6 +123,35 @@ describe('P2c 世界域命令', () => {
     expect(toLegacyView(result.state).endingId).toBe('shizun');
   });
 
+  it('宗门兑换按指定物品库存校验与扣除，其他物品不能补位', () => {
+    const dan = run(
+      fresh({ sect: { rank: 0, contrib: 0 }, bag: { pillHp: 3, pillMp: 5 } }),
+      'do_sectdeal',
+      ['dan'],
+    );
+    expect(toLegacyView(dan.state).bag).toMatchObject({ pillHp: 0, pillMp: 5 });
+    expect(toLegacyView(dan.state).sect).toMatchObject({ contrib: 108 });
+
+    const blocked = run(
+      fresh({ sect: { rank: 0, contrib: 0 }, bag: { pillMp: 5 } }),
+      'do_sectdeal',
+      ['dan'],
+    );
+    expect(toLegacyView(blocked.state).bag).toEqual({ pillMp: 5 });
+    expect(toLegacyView(blocked.state).sect).toMatchObject({ contrib: 0 });
+    expect(blocked.events).toContainEqual(
+      expect.objectContaining({ type: 'notice', text: '没有可交的东西' }),
+    );
+
+    const fu = run(
+      fresh({ sect: { rank: 0, contrib: 0 }, talismans: { fuHuo: 5, fuLei: 4 } }),
+      'do_sectdeal',
+      ['fu'],
+    );
+    expect(toLegacyView(fu.state).talismans).toMatchObject({ fuHuo: 0, fuLei: 4 });
+    expect(toLegacyView(fu.state).sect).toMatchObject({ contrib: 144 });
+  });
+
   it('v3 迁移把经济、战斗、宗门字段放入对应域', () => {
     const state = fresh({ stones: 123, combat: { foe: { hp: 1 } }, sect: { rank: 1 } });
     expect(state.meta.stateVersion).toBe(3);

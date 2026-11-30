@@ -269,6 +269,7 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   ctx.s.meta.phase = 'play';
   if (resolveDungeonVictory(ctx, c)) {
     log(ctx, `${foe.name}的气机散去，秘境让开前路。`, 'good');
+    advanceCultivationTime(ctx, 1);
     return;
   }
   const loot = Math.round((100 + foe.rank * 200) * fateMul(ctx, 'loot'));
@@ -348,16 +349,16 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   }
   advanceCultivationTime(ctx, 1);
 }
+
 export function settleLose(ctx: CmdCtx, c: CombatState): void {
   const dungeonOrigin = rec(c.origin).kind === 'dungeon';
-  // 秘境战斗退出战斗态，但保留单局进度；死亡时随 existing dying 流程等待后续处置。
-  if (dungeonOrigin) setv(ctx, 'combat', null);
+  // 所有败北出口都先清理战斗态；秘境单局进度与死亡处置各自保留。
+  setv(ctx, 'combat', null);
   if (ctx.rng.next() < 0.4) {
     ctx.s.meta.phase = 'dying';
     ctx.emit({ type: 'phase', from: 'combat', to: 'dying' });
     return;
   }
-  setv(ctx, 'combat', null);
   ctx.s.meta.phase = 'play';
   setv(ctx, 'hp', 1);
   setv(ctx, 'stones', Math.floor(vnum(ctx, 'stones') * 0.5));

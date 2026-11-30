@@ -127,7 +127,10 @@ function run(action: string, args: unknown[] = []): void {
                 v-for="(tier, index) in NATAL_TIER_LABELS"
                 :key="tier"
                 class="cp-tier-step"
-                :class="{ 'is-current': currentTier === index + 1, 'is-passed': currentTier > index + 1 }"
+                :class="{
+                  'is-current': currentTier === index + 1,
+                  'is-passed': currentTier > index + 1,
+                }"
               >
                 <LightMotion
                   v-if="currentTier === index + 1"
@@ -166,8 +169,7 @@ function run(action: string, args: unknown[] = []): void {
                 </select></label
               >
               <label
-                >器名
-                <input v-model="name" maxlength="12" placeholder="留空则按器形与五行命名"
+                >器名 <input v-model="name" maxlength="12" placeholder="留空则按器形与五行命名"
               /></label>
               <p>{{ forms.find((item) => item.id === form)?.passive }}</p>
               <button

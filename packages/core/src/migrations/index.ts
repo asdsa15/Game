@@ -37,12 +37,17 @@ export interface Migration {
 export const MIGRATIONS: readonly Migration[] = [m001FromLegacy, m002Cultivate, m003Domains];
 
 function versionOf(input: unknown): number {
-  if (input && typeof input === 'object') {
-    const meta = (input as { meta?: { stateVersion?: unknown } }).meta;
-    const v = meta?.stateVersion;
-    if (typeof v === 'number' && Number.isInteger(v) && v > 0) return v;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return 0;
+  const meta = (input as { meta?: unknown }).meta;
+  if (meta === undefined) return 0; // 没有外壳 = 旧档
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+    throw new CoreError('SAVE_STATE_INVALID', '存档 meta 必须是对象');
   }
-  return 0; // 没有外壳 = 旧档
+  const v = (meta as { stateVersion?: unknown }).stateVersion;
+  if (typeof v !== 'number' || !Number.isFinite(v) || !Number.isInteger(v) || v <= 0) {
+    throw new CoreError('SAVE_STATE_INVALID', '存档 stateVersion 必须是正整数');
+  }
+  return v;
 }
 
 /** 把任意历史形态的 state 爬到当前版本，并在出口做一次完整校验。 */

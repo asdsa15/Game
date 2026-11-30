@@ -1,137 +1,174 @@
-// 把 mobile/dist 的单文件产物搬进 desktop/app，供 Electron 直接 file:// 加载。
-//
-// 为什么复制而不是直接指向 ../mobile/dist：
-//   打包后 app 目录是 asar 里的一份只读副本，跨目录相对路径会失效；
-//   复制一次，dev 与打包后用同一套路径解析，少一类排查。
-// 为什么只搬 index.html 与 icons：
-//   sw.js / manifest 是 PWA 的东西，file:// 下用不到，搬过去只是徒增 404。
+// 把 apps/web/dist 的 Vue standalone 产物完整复制到 desktop/app。
+// Electron 仍通过 file:// 加载 index.html；复制后开发态与 asar 包共用同一路径。
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const {
+  assertClientVersions,
+  fingerprintDistribution,
+  readBuildInfo,
+  withDesktopCsp,
+} = require('../../scripts/check-distribution.cjs');
 
-const ROOT = path.dirname(__dirname);                 // desktop/
-const SRC = path.join(ROOT, '..', 'mobile', 'dist');  // mobile/dist/
-const DST = path.join(ROOT, 'app');
+const ROOT = path.dirname(__dirname); // desktop/
 const PROJECT = path.join(ROOT, '..');
-const legacyManifest = JSON.parse(
-  fs.readFileSync(path.join(PROJECT, 'tools', 'legacy-manifest.json'), 'utf8'),
-);
+const SRC = path.join(PROJECT, 'apps', 'web', 'dist');
+const DST = path.join(ROOT, 'app');
+const OLD_SAVE_VER = /(?:^|[^A-Za-z0-9_$])SAVE_VER(?:$|[^A-Za-z0-9_$])/;
 
-const COPY_FILES = ['index.html'];
-const COPY_DIRS = ['icons'];
-
-/* v10.3 P1：产物新鲜度闸门。
-   2026-11-18 踩过：exe 打包于 23:15，而 preload/main/页面在 23:52~00:01 才改完，
-   于是发出去的包里没有 IO 桥、没有菜单，页面也是旧的 —— 全程无任何提示。
-   sync 时比对「dist 的 mtime」与「源码最大 mtime」，产物更旧就中止。 */
-function sourceFiles() {
-  const out = legacyManifest.core.concat(legacyManifest.extensions).map(function (item) {
-    return path.join(PROJECT, item.file);
-  });
-  out.push(path.join(PROJECT, legacyManifest.html));
-  out.push(path.join(PROJECT, 'mobile', 'mobile.css'));
-  out.push(path.join(PROJECT, 'tools', 'legacy-manifest.json'));
-  return out.filter(function (f) { return fs.existsSync(f); });
+function fail(message) {
+  throw new Error(message);
 }
 
-function assertFresh() {  const entry = path.join(SRC, 'index.html');
-  const distM = fs.statSync(entry).mtimeMs;
-  const stale = sourceFiles().filter(function (f) { return fs.statSync(f).mtimeMs > distM; });
-  if (!stale.length) return;
-  console.error('✗ 产物已过期：下列源码比 mobile/dist/index.html 新');
-  stale.forEach(function (f) {
-    console.error('    - ' + path.relative(PROJECT, f));
-  });
-  console.error('  先执行：python mobile/build.py（再回来 npm run sync）');
-  process.exit(1);
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    fail('无法读取 ' + path.relative(PROJECT, file) + '：' + String(error.message || error));
+  }
 }
 
-/* 2026-11-26 审查 R2：版本号一致性闸门。
-   现状曾出现「文档 v11 / 存档 10.2 / npm 10.2.0 / 安装包 10.3」四套号，
-   谁也不知道发布的是哪一版。这里把可机检的三处钉在一起：
-   1) package.json 主版本 == README 头部「功能版本 vNN」；
-   2) pack 脚本里的 --app-version == package.json version；
-   3) rules.js 的 SAVE_VER 必须出现在产出的 index.html 里（证明 dist 是本次源码打的）。 */
-function assertVersions() {
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  const readme = fs.readFileSync(path.join(PROJECT, 'README.md'), 'utf8');
-  const fm = readme.match(/功能版本\s*v(\d+)/);
-  const major = String(pkg.version).split('.')[0];
+function filesUnder(dir, sourceRoot = dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...filesUnder(full, sourceRoot));
+    else if (entry.isFile()) files.push(full);
+    else fail('产物包含不支持的文件类型：' + path.relative(sourceRoot, full));
+  }
+  return files;
+}
+
+function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
+  const entry = path.join(source, 'index.html');
+  const buildInfo = path.join(source, 'build-info.json');
+  if (!fs.existsSync(entry) || !fs.statSync(entry).isFile()) {
+    fail('缺少 apps/web/dist/index.html，请先在项目根执行：npm run build:web');
+  }
+  if (!fs.existsSync(buildInfo)) {
+    fail('缺少 apps/web/dist/build-info.json，请重新构建 Vue standalone 产物');
+  }
+
+  const pkg = readJson(path.join(desktopRoot, 'package.json'));
+  const rootPkg = readJson(path.join(project, 'package.json'));
+  const contentPkg = readJson(path.join(project, 'packages', 'content', 'package.json'));
+  const info = readBuildInfo(source);
+  assertClientVersions(project);
   const problems = [];
-  if (!fm) problems.push('README 头部找不到「功能版本 vNN」声明');
-  else if (fm[1] !== major) problems.push('package.json 主版本 ' + major + ' ≠ README 功能版本 v' + fm[1]);
 
-  const pack = (pkg.scripts && pkg.scripts.pack) || '';
-  const av = pack.match(/--app-version=([0-9.]+)/);
-  if (av && av[1] !== pkg.version) problems.push('pack 的 --app-version ' + av[1] + ' ≠ package.json ' + pkg.version);
-
-  const rulesFile = legacyManifest.core.find(function (item) { return item.role === 'rules'; }).file;
-  const rules = fs.readFileSync(path.join(PROJECT, rulesFile), 'utf8');
-  const sv = rules.match(/SAVE_VER\s*=\s*'([^']+)'/);
-  const dist = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
-  const svHit = new RegExp("SAVE_VER\\s*=\\s*'" + (sv ? sv[1] : '') + "'").test(dist);
-  if (sv && !svHit) {
-    problems.push('dist 里找不到 SAVE_VER=' + sv[1] + '，产物可能不是本次源码打的');
+  if (info.format !== 'wendao-build') problems.push('build-info.format 必须为 wendao-build');
+  if (info.standalone !== true) problems.push('build-info.standalone 必须为 true');
+  if (info.appVersion !== pkg.version) {
+    problems.push('build-info.appVersion ' + info.appVersion + ' ≠ desktop/package.json ' + pkg.version);
   }
+  if (rootPkg.version !== pkg.version) {
+    problems.push('根 package.json ' + rootPkg.version + ' ≠ desktop/package.json ' + pkg.version);
+  }
+  if (info.contentVersion !== contentPkg.version) {
+    problems.push(
+      'build-info.contentVersion ' + info.contentVersion +
+        ' ≠ packages/content/package.json ' + contentPkg.version,
+    );
+  }
+  const fingerprint = fingerprintDistribution(source);
   if (problems.length) {
-    console.error('✗ 版本号不一致：');
-    problems.forEach(function (x) { console.error('    - ' + x); });
-    process.exit(1);
+    fail('构建信息校验失败：\n' + problems.map((item) => '  - ' + item).join('\n'));
   }
-  console.log('版本一致：功能 v' + major + ' ｜ 包 ' + pkg.version + ' ｜ 存档 ' + (sv ? sv[1] : '?'));
+
+  const legacyHits = [];
+  for (const file of filesUnder(source)) {
+    const text = fs.readFileSync(file).toString('latin1');
+    if (text.includes('WXCS3') || OLD_SAVE_VER.test(text)) {
+      legacyHits.push(path.relative(source, file));
+    }
+  }
+  if (legacyHits.length) {
+    fail('产物仍包含旧运行时标记 WXCS3 / SAVE_VER：\n' +
+      legacyHits.map((file) => '  - ' + file).join('\n'));
+  }
+
+  console.log('构建校验通过：' + info.appVersion + ' ｜ 内容 ' + info.contentVersion +
+    ' ｜ standalone ｜ ' + info.buildId);
+  return fingerprint;
 }
 
-function cpFile(from, to) {  fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.copyFileSync(from, to);
+function applyDesktopCsp(entry) {
+  const html = fs.readFileSync(entry, 'utf8');
+  fs.writeFileSync(entry, withDesktopCsp(html), 'utf8');
 }
 
-function cpDir(from, to) {
-  fs.mkdirSync(to, { recursive: true });
-  for (const name of fs.readdirSync(from)) {
-    const s = path.join(from, name);
-    const d = path.join(to, name);
-    if (fs.statSync(s).isDirectory()) cpDir(s, d);
-    else cpFile(s, d);
+function replaceTree(staging, target, renameSync = fs.renameSync) {
+  const backup = path.join(
+    path.dirname(target),
+    `.${path.basename(target)}.backup-${process.pid}-${randomBytes(6).toString('hex')}`,
+  );
+  const hadTarget = fs.existsSync(target);
+  if (hadTarget) renameSync(target, backup);
+  try {
+    renameSync(staging, target);
+  } catch (error) {
+    if (hadTarget) {
+      try {
+        renameSync(backup, target);
+      } catch (restoreError) {
+        throw new Error(`替换失败且旧目录恢复失败：${error.message}；${restoreError.message}`);
+      }
+    }
+    throw error;
   }
+  if (hadTarget) {
+    try {
+      fs.rmSync(backup, { recursive: true, force: true });
+    } catch (error) {
+      console.warn('新目录已提交，旧备份暂时无法清理：' + backup + '；' + error.message);
+    }
+  }
+}
+
+function syncApp(options = {}) {
+  const source = options.source || SRC;
+  const destination = options.destination || DST;
+  const project = options.project || PROJECT;
+  const desktopRoot = options.desktopRoot || ROOT;
+  const expectedFingerprint = validateBuild(source, project, desktopRoot);
+  if (fs.existsSync(destination)) {
+    const stat = fs.lstatSync(destination);
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      fail('desktop/app 必须是普通目录，拒绝替换符号链接或文件');
+    }
+  }
+
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  const staging = fs.mkdtempSync(path.join(path.dirname(destination), '.app.staging-'));
+  try {
+    const cpSync = options.cpSync || fs.cpSync;
+    cpSync(source, staging, { recursive: true, force: true });
+    applyDesktopCsp(path.join(staging, 'index.html'));
+    if (fingerprintDistribution(staging, { desktop: true }) !== expectedFingerprint) {
+      fail('desktop/app 同步后的完整内容指纹与 apps/web/dist 不一致');
+    }
+    replaceTree(staging, destination, options.renameSync);
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+
+  const files = filesUnder(destination);
+  const bytes = files.reduce((total, file) => total + fs.statSync(file).size, 0);
+  return { files: files.length, bytes };
 }
 
 function main() {
-  if (!fs.existsSync(path.join(SRC, 'index.html'))) {
-    console.error('缺少 mobile/dist/index.html，先执行：python mobile/build.py');
-    process.exit(1);
+  try {
+    const result = syncApp();
+    console.log('已完整同步 apps/web/dist → desktop/app（' + result.files + ' 个文件，' +
+      (result.bytes / 1024).toFixed(1) + ' KB）');
+  } catch (error) {
+    console.error('✗ ' + String((error && error.message) || error));
+    process.exitCode = 1;
   }
-  assertFresh();
-  assertVersions();
-
-  fs.rmSync(DST, { recursive: true, force: true });
-  fs.mkdirSync(DST, { recursive: true });
-
-  for (const f of COPY_FILES) cpFile(path.join(SRC, f), path.join(DST, f));
-
-  /* 桌面壳给页面补一条 CSP：页面本身是内联脚本，所以只放 unsafe-inline，不放 unsafe-eval。
-     Electron 没 CSP 会在控制台刷一条红色安全警告；补上之后控制台干净，外链也一并掐掉。 */
-  const entry = path.join(DST, 'index.html');
-  let html = fs.readFileSync(entry, 'utf8');
-  const CSP = '<meta http-equiv="Content-Security-Policy" content="' +
-    "default-src 'self' data: blob:; " +
-    "script-src 'self' 'unsafe-inline'; " +
-    "style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: blob:; " +
-    "font-src 'self' data:; " +
-    "connect-src 'self' data: blob:; " +
-    "object-src 'none'; base-uri 'none'" +
-    '">';
-  if (!html.includes('Content-Security-Policy')) {
-    html = html.replace('<head>', '<head>' + CSP, 1);
-    fs.writeFileSync(entry, html, 'utf8');
-  }
-  for (const d of COPY_DIRS) {
-    const from = path.join(SRC, d);
-    if (fs.existsSync(from)) cpDir(from, path.join(DST, d));
-  }
-
-  const bytes = fs.statSync(path.join(DST, 'index.html')).size;
-  console.log('已同步 app/index.html　' + (bytes / 1024).toFixed(1) + ' KB');
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { replaceTree, syncApp, validateBuild };

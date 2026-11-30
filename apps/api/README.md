@@ -1,6 +1,6 @@
 # @wendao/api · 问道长生服务端
 
-账号、云存档、结局重放与内容发布。**P4a/P4b/P5a 已落地，当前 75 项测试全绿**。
+账号、云存档、结局重放与内容发布。**P4a/P4b/P5a 已落地，包含安全与持久化回归测试**。
 
 ```text
 Fastify 5 + TypeScript + zod
@@ -19,8 +19,8 @@ Fastify 5 + TypeScript + zod
 npm install
 npm run dev          # 前端 5173 + API 8787；Vite 同源代理
 npm run db:seed      # 演示账号 demo@wendao.local / demo12345
-npm test             # 当前六工作区共 297 项，其中 api 75 项
-npm run verify       # lint / format / typecheck / 297 项测试 / 内容校验
+npm test             # 全工作区测试
+npm run verify       # lint / format / typecheck / 测试 / 内容校验
 npm run build        # contracts/core + apps/web/dist
 ```
 
@@ -32,7 +32,7 @@ npm -w @wendao/api run db:init
 npm -w @wendao/api run db:seed
 ```
 
-PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建表。`.env` 可选；`JWT_SECRET` 有开发默认值，`NODE_ENV=production` 时仍用默认值会拒绝启动。当前没有 Dockerfile / compose。
+PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建表。`.env` 可选；`JWT_SECRET` 有开发默认值，`NODE_ENV=production` 时仍用默认值会拒绝启动。仓库根目录的 Dockerfile 直连 8787，因此默认 `TRUST_PROXY=false`；只有确知代理链时才配置跳数或 IP/CIDR 白名单。
 
 测试库同样使用 **PGlite**，不用 pg-mem：`jsonb`、表达式唯一索引、`for update`、`interval` 都走真实 Postgres 语义，且不需要 Docker。
 
@@ -50,7 +50,7 @@ PGlite 数据落 `apps/api/data/pg`，启动自动执行 `db/001_init.sql` 建�
 | GET    | `/me`                                  | Bearer | 当前账号                               |
 | GET    | `/saves`                               | Bearer | 槽位列表（只回 meta，不回 state）      |
 | GET    | `/saves/:slot`                         | Bearer | 单档（含 state）                       |
-| PUT    | `/saves/:slot`                         | Bearer | 只收 `wendao-save` v2；可带 `If-Match` |
+| PUT    | `/saves/:slot`                         | Bearer | 只收 `wendao-save` v2；更新须带严格 `If-Match` |
 | POST   | `/saves/:slot/import`                  | Bearer | 旧档导入，强制覆盖目标槽               |
 | DELETE | `/saves/:slot`                         | Bearer | 删档 → 204                             |
 | POST   | `/runs`                                | Bearer | 带命令链上报结局，服务端重放后计分     |

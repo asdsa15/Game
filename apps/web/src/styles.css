@@ -213,28 +213,32 @@ code {
 .sub {
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 .spacer {
   flex: 1;
 }
 .api {
   font-size: 12px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
   font-variant-numeric: tabular-nums;
 }
+/* 状态印记：以朱砂/青瓷小方印代替通用状态红点，贴合仙侠语境。 */
 .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
   background: var(--muted);
   display: inline-block;
+  transform: rotate(45deg);
 }
 .dot.ok {
   background: var(--jade);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jade) 16%, transparent);
 }
 .dot.down {
   background: var(--cinnabar);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cinnabar) 16%, transparent);
 }
 
 .stage {

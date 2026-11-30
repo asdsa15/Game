@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
+import {
+  apply,
+  cmdUseTalisman,
+  cmdWorldAction,
+  hashState,
+  makeRng,
+  migrateState,
+  toLegacyView,
+  type GameState,
+} from '../src/index.ts';
 
 function fresh(overrides: Record<string, unknown> = {}): GameState {
   return migrateState(
@@ -41,6 +50,98 @@ describe('P3b 外出与日常动作', () => {
     expect(toLegacyView(result.state).talismans).toMatchObject({ jinchuan: 0 });
     expect(toLegacyView(result.state).npcs).toMatchObject({ guqingxuan: { fav: 15 } });
     expect(result.state.meta.xun).toBe(1);
+  });
+
+  it('祈雨符消耗唯一库存，仅让下一次显圣免香火', () => {
+    const prepared = run(
+      fresh({ cultivation: 'shen', xianghuo: 0, talismans: { hanhuo: 1 } }),
+      'do_useart',
+      ['hanhuo'],
+    );
+    expect(toLegacyView(prepared.state).talismans).toMatchObject({ hanhuo: 0 });
+    expect(toLegacyView(prepared.state).preBuff).toMatchObject({ freeXiansheng: true });
+
+    const free = run(prepared.state, 'do_xs', ['mid']);
+    expect(toLegacyView(free.state).xianghuo).toBe(0);
+    expect(toLegacyView(free.state).preBuff).toMatchObject({ freeXiansheng: false });
+    expect(free.state.meta.xun).toBe(1);
+    expect(
+      free.events.some((event) => event.type === 'log' && event.text.includes('此次显圣不耗香火')),
+    ).toBe(true);
+
+    const beforeHash = hashState(free.state);
+    const blocked = run(free.state, 'do_xs', ['small']);
+    expect(hashState(blocked.state)).toBe(beforeHash);
+    expect(blocked.state.meta.xun).toBe(1);
+    expect(blocked.events).toContainEqual(
+      expect.objectContaining({ type: 'notice', text: '香火不足' }),
+    );
+  });
+
+  it('显圣按规格消耗香火与旬数，并结算信众、虔诚和功德', () => {
+    const state = fresh({
+      cultivation: 'shen',
+      xianghuo: 147,
+      followers: 0,
+      piety: 1,
+      renGong: 0,
+      miaoUp: { ling: 1 },
+      dArt: { staff: 1, mirror: 1, seal: 0 },
+    });
+    state.meta.rngState = 0;
+    const result = run(state, 'do_xs', ['mid']);
+    expect(toLegacyView(result.state).xianghuo).toBe(0);
+    expect(result.state.meta.xun).toBe(1);
+    expect(toLegacyView(result.state).followers).toBeGreaterThan(0);
+    expect(toLegacyView(result.state).piety).toBeCloseTo(1.1);
+    expect(toLegacyView(result.state).renGong).toBe(220);
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'log', text: expect.stringContaining('显圣灵验') }),
+    );
+  });
+
+  it('显圣失败降低虔诚并给予少量功德，非法规格无副作用', () => {
+    let seed = 0;
+    while (makeRng(seed).next() < 0.95) seed += 1;
+    const state = fresh({
+      cultivation: 'shen',
+      xianghuo: 1000,
+      piety: 0.6,
+      renGong: 0,
+    });
+    state.meta.rngState = seed;
+    const result = run(state, 'do_xs', ['big']);
+    expect(toLegacyView(result.state).xianghuo).toBe(0);
+    expect(toLegacyView(result.state).piety).toBeCloseTo(0.5);
+    expect(toLegacyView(result.state).renGong).toBe(60);
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'log', text: '神迹未显，虔诚 -0.2' }),
+    );
+
+    const before = hashState(state);
+    const invalid = run(state, 'do_xs', ['invalid']);
+    expect(hashState(invalid.state)).toBe(before);
+    expect(invalid.events).toContainEqual(
+      expect.objectContaining({ type: 'notice', text: '显圣规格无效' }),
+    );
+  });
+
+  it('战斗模块的平时符入口也写入同一次显圣免香火标记', () => {
+    const state = fresh({ cultivation: 'shen', xianghuo: 50, talismans: { hanhuo: 1 } });
+    const prepared = apply(
+      state,
+      cmdUseTalisman,
+      { id: 'hanhuo' },
+      {
+        content: CONTENT,
+        now: () => 0,
+      },
+    );
+    expect(toLegacyView(prepared.state).talismans).toMatchObject({ hanhuo: 0 });
+
+    const manifested = run(prepared.state, 'do_xs', ['small']);
+    expect(toLegacyView(manifested.state).xianghuo).toBe(50);
+    expect(toLegacyView(manifested.state).preBuff).toMatchObject({ freeXiansheng: false });
   });
 
   it('家族产业按人口一成增派与减派', () => {

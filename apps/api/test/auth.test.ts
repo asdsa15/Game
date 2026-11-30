@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { makeTestCtx, cookieOf, registerUser, auth, type TestCtx } from './helpers.ts';
+import { makeTestCtx, cookieOf, registerUser, auth, testConfig, type TestCtx } from './helpers.ts';
+import { buildApp } from '../src/app.ts';
+import type { Db } from '../src/db.ts';
+import { makeTokens } from '../src/lib/tokens.ts';
 
 let ctx: TestCtx;
 
@@ -74,7 +77,74 @@ describe('账号与令牌', () => {
     expect(wrong.json()).toEqual(missing.json());
   });
 
-  it('刷新轮换：旧 refresh 用一次就作废', async () => {
+  it('默认不信任 XFF：伪造来源不能绕过登录限流', async () => {
+    const local = await makeTestCtx();
+    try {
+      for (let i = 0; i < 10; i += 1) {
+        const res = await local.app.inject({
+          method: 'POST',
+          url: '/auth/login',
+          headers: { 'x-forwarded-for': `198.51.100.${i + 1}` },
+          payload: { email: 'nobody@example.com', password: 'password123' },
+        });
+        expect(res.statusCode).toBe(401);
+      }
+      const limited = await local.app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        headers: { 'x-forwarded-for': '198.51.100.99' },
+        payload: { email: 'nobody@example.com', password: 'password123' },
+      });
+      expect(limited.statusCode).toBe(429);
+    } finally {
+      await local.close();
+    }
+  }, 20_000);
+
+  it('Fastify 4xx 只回通用文案，原始解析错误仅进服务端日志', async () => {
+    const local = await makeTestCtx();
+    try {
+      const res = await local.app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        headers: { 'content-type': 'application/json' },
+        payload: '{"password":"never-echo-this-secret",',
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({ error: { message: '请求不合法' } });
+      expect(res.body).not.toContain('never-echo-this-secret');
+      expect(res.body).not.toContain('Unexpected');
+    } finally {
+      await local.close();
+    }
+  }, 20_000);
+
+  it('健康检查不向客户端泄露数据库错误详情', async () => {
+    const brokenDb: Db = {
+      query: async () => {
+        throw new Error('secret database connection detail');
+      },
+      tx: async () => {
+        throw new Error('secret database transaction detail');
+      },
+    };
+    const app = await buildApp({
+      config: testConfig,
+      db: brokenDb,
+      tokens: makeTokens(testConfig.jwtSecret, testConfig.accessTtl),
+    });
+    try {
+      await app.ready();
+      const res = await app.inject({ method: 'GET', url: '/healthz' });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual({ ok: false, reason: 'db_unreachable' });
+      expect(res.body).not.toContain('secret database');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('刷新轮换：重放旧 refresh 会递归撤销整个后裔家族', async () => {
     const u = await registerUser(ctx, 'rotate@example.com', '轮换');
 
     const first = await ctx.app.inject({
@@ -87,6 +157,14 @@ describe('账号与令牌', () => {
     expect(next).toBeTruthy();
     expect(next).not.toBe(u.refresh);
 
+    const second = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      cookies: { wd_rt: next! },
+    });
+    expect(second.statusCode).toBe(200);
+    const descendant = cookieOf(second, 'wd_rt')!;
+
     const reuse = await ctx.app.inject({
       method: 'POST',
       url: '/auth/refresh',
@@ -95,12 +173,42 @@ describe('账号与令牌', () => {
     expect(reuse.statusCode).toBe(401);
     expect(reuse.json()).toMatchObject({ error: { code: 'REFRESH_INVALID' } });
 
-    const second = await ctx.app.inject({
+    for (const token of [next!, descendant]) {
+      const revoked = await ctx.app.inject({
+        method: 'POST',
+        url: '/auth/refresh',
+        cookies: { wd_rt: token },
+      });
+      expect(revoked.statusCode).toBe(401);
+    }
+  });
+
+  it('并发刷新同一 refresh：只有一路成功，重放方撤销胜者已签发的后裔', async () => {
+    const u = await registerUser(ctx, 'rotate-race@example.com', '并发轮换');
+    const responses = await Promise.all([
+      ctx.app.inject({ method: 'POST', url: '/auth/refresh', cookies: { wd_rt: u.refresh } }),
+      ctx.app.inject({ method: 'POST', url: '/auth/refresh', cookies: { wd_rt: u.refresh } }),
+    ]);
+    expect(responses.map((res) => res.statusCode).sort()).toEqual([200, 401]);
+
+    const winner = responses.find((res) => res.statusCode === 200)!;
+    const loser = responses.find((res) => res.statusCode === 401)!;
+    expect(loser.json()).toMatchObject({ error: { code: 'REFRESH_INVALID' } });
+    const next = cookieOf(winner, 'wd_rt');
+    expect(next).toBeTruthy();
+
+    const reused = await ctx.app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      cookies: { wd_rt: u.refresh },
+    });
+    expect(reused.statusCode).toBe(401);
+    const continued = await ctx.app.inject({
       method: 'POST',
       url: '/auth/refresh',
       cookies: { wd_rt: next! },
     });
-    expect(second.statusCode).toBe(200);
+    expect(continued.statusCode).toBe(401);
   });
 
   it('登出后 refresh 失效', async () => {

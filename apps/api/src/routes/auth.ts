@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { users, toPublic } from '../repo/users.ts';
 import { refreshTokens } from '../repo/refresh.ts';
-import { hashPassword, verifyPassword } from '../lib/password.ts';
+import { hashPassword, verifyDummyPassword, verifyPassword } from '../lib/password.ts';
 import { conflict, unauthorized } from '../lib/errors.ts';
 import {
   type Deps,
@@ -67,8 +67,11 @@ export const registerAuthRoutes: Register = (app, deps: Deps) => {
     async (req, reply) => {
       const body = parseBody(LoginBody, req.body);
       const user = await users.byEmail(deps.db, body.email);
-      // 邮箱不存在与密码错误返回同一句话：不给撞库做用户枚举
-      if (!user || !(await verifyPassword(body.password, user.pass_hash))) {
+      // 邮箱不存在也验证预计算 dummy hash，避免用响应时间枚举账号。
+      const valid = user
+        ? await verifyPassword(body.password, user.pass_hash)
+        : await verifyDummyPassword(body.password);
+      if (!user || !valid) {
         throw unauthorized('INVALID_CREDENTIALS', '邮箱或密码不对');
       }
       const s = await issueSession(user.id, user.role, user.nickname);
@@ -87,12 +90,17 @@ export const registerAuthRoutes: Register = (app, deps: Deps) => {
       const raw = (req.cookies as Record<string, string | undefined>)[REFRESH_COOKIE];
       if (!raw) throw unauthorized('NO_REFRESH', '没有续期凭证');
       const hash = deps.tokens.hashRefresh(raw);
-      const row = await refreshTokens.findActive(deps.db, hash);
-      if (!row) {
+      const next = deps.tokens.newRefresh();
+      const rotated = await refreshTokens.rotate(deps.db, {
+        tokenHash: hash,
+        nextTokenHash: deps.tokens.hashRefresh(next),
+        ttlSec: deps.config.refreshTtl,
+      });
+      if (!rotated) {
         clearRefreshCookie(reply, deps);
         throw unauthorized('REFRESH_INVALID', '续期凭证无效，请重新登录');
       }
-      const user = await users.byId(deps.db, row.user_id);
+      const user = await users.byId(deps.db, rotated.userId);
       if (!user) {
         clearRefreshCookie(reply, deps);
         throw unauthorized('USER_GONE', '账号不存在');
@@ -103,13 +111,6 @@ export const registerAuthRoutes: Register = (app, deps: Deps) => {
         role: user.role,
         nick: user.nickname,
       });
-      const next = deps.tokens.newRefresh();
-      const nextId = await refreshTokens.issue(deps.db, {
-        userId: user.id,
-        tokenHash: deps.tokens.hashRefresh(next),
-        ttlSec: deps.config.refreshTtl,
-      });
-      await refreshTokens.revoke(deps.db, row.id, nextId);
       setRefreshCookie(reply, deps, next);
       return { user: toPublic(user), accessToken, expiresIn: deps.config.accessTtl };
     },

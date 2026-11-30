@@ -480,7 +480,7 @@ export function needsAnchor(c: CultivateState): boolean {
   );
 }
 
-function followLimit(ctx: CmdCtx, c: CultivateState): number {
+export function followLimit(ctx: CmdCtx, c: CultivateState): number {
   const rows = table<{ max: number }[]>(ctx, 'FOLLOW_LIMIT');
   const t = clamp((c.pillar + c.pos / 3) / 2, 0, rows.length - 1);
   const lo = Math.floor(t);

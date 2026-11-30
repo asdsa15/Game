@@ -1,6 +1,6 @@
 {
   "name": "@wendao/api",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "问道长生 · 服务端：账号 / 云存档 / 结局榜 / 内容版本",

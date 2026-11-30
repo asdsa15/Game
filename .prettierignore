@@ -16,6 +16,7 @@ packages/content/src/tables.generated.ts
 # 产物与依赖
 node_modules/
 dist/
+apps/web/e2e/.test-results/
 apps/api/data/
 package-lock.json
 

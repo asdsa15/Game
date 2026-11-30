@@ -451,7 +451,6 @@ export function chooseDungeon(ctx: CmdCtx, key: string): DungeonCombatRequest | 
       return null;
     }
     if (option.flag) run.flags[String(option.flag)] = true;
-    stageLoot(ctx, run, option.loot);
     saveRun(ctx, run);
     advance(ctx);
     if (ctx.s.meta.phase !== 'play') return null;
@@ -772,8 +771,9 @@ export function resolveDungeonVictory(ctx: CmdCtx, combat: CombatState): boolean
   const combatOption = current
     ? arr(current.options)
         .map(rec)
-        .find((option) => option.effect === 'combat')
+        .find((option) => option.effect === (current.type === 'boss' ? 'boss' : 'combat'))
     : undefined;
+  if (combatOption) stageLoot(ctx, run, combatOption.loot);
   const followingIndex = current ? nextRoomIndex(ctx, run, current, combatOption?.next) : null;
   const target =
     current?.type === 'boss'

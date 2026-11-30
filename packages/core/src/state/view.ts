@@ -46,7 +46,9 @@ export function gameView(state: GameState): Record<string, unknown> {
       return typeof key === 'string' && read(state, key) !== undefined;
     },
     ownKeys() {
-      const keys = new Set<string>(Object.keys(state.domains.legacy as object));
+      const keys = new Set<string>(
+        isDomainRecord(state.domains.legacy) ? Object.keys(state.domains.legacy) : [],
+      );
       for (const value of Object.values(state.domains)) {
         if (isDomainRecord(value)) for (const key of Object.keys(value)) keys.add(key);
       }

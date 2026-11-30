@@ -8,11 +8,14 @@ import {
   cmdCombatWait,
   cmdStartCombat,
   ensureCombatClock,
+  makeRng,
   migrateState,
   resolveCombo,
   type CombatState,
   type GameState,
 } from '../src/index.ts';
+import { advanceCombatClock } from '../src/rules/combat-clock.ts';
+import { settleLose, settleWin } from '../src/rules/combat-effects.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
@@ -271,5 +274,71 @@ describe('P0 动态战术时钟', () => {
       return state;
     };
     expect(run()).toEqual(run());
+  });
+
+  it('过期敌方事件不能把战斗时钟拨回，下一意图从当前拍重排', () => {
+    const state = start();
+    const combat = combatOf(state);
+    combat.clock = 12;
+    combat.playerNextAt = 12;
+    combat.intentQueue = [
+      {
+        id: 'stale-intent',
+        at: 5,
+        type: 'attack',
+        name: '过期攻击',
+        tell: '攻击将出',
+        interruptible: false,
+      },
+    ];
+    combat.foeNextAt = 5;
+    const ctx = {
+      s: state,
+      c: CONTENT,
+      rng: makeRng(state.meta.rngState),
+      emit: () => undefined,
+      now: () => 0,
+    };
+
+    expect(advanceCombatClock(ctx, combat)).toBe(true);
+    expect(combat.clock).toBe(12);
+    expect(combat.foeNextAt).toBe(22);
+  });
+
+  it('普通战斗胜利仍只推进一旬', () => {
+    const state = start();
+    const beforeXun = state.meta.xun;
+    const ctx = {
+      s: state,
+      c: CONTENT,
+      rng: makeRng(1),
+      emit: () => undefined,
+      now: () => 0,
+    };
+
+    settleWin(ctx, combatOf(state));
+
+    expect(state.meta.phase).toBe('play');
+    expect((state.domains.combat as Record<string, unknown>).combat).toBeNull();
+    expect(state.meta.xun).toBe(beforeXun + 1);
+  });
+
+  it.each([
+    [0, 'dying'],
+    [1, 'play'],
+  ] as const)('败北 seed=%s 的 %s 分支都清理战斗态', (seed, phase) => {
+    const state = start();
+    const ctx = {
+      s: state,
+      c: CONTENT,
+      rng: makeRng(seed),
+      emit: () => undefined,
+      now: () => 0,
+    };
+
+    settleLose(ctx, combatOf(state));
+
+    expect(state.meta.phase).toBe(phase);
+    expect((state.domains.combat as Record<string, unknown>).combat).toBeNull();
   });
 });

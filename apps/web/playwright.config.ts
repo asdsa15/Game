@@ -31,7 +31,7 @@ export default defineConfig({
     command: 'npm run dev',
     cwd: webRoot,
     url: baseURL,
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
   projects: [
@@ -49,6 +49,10 @@ export default defineConfig({
         isMobile: true,
         hasTouch: true,
       },
+    },
+    {
+      name: 'portable-chromium',
+      testMatch: '**/portable.spec.ts',
     },
   ],
 });

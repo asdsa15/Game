@@ -9,6 +9,7 @@ import {
   cmdBreakShenPillar,
   cmdBreakShenPosition,
   cmdBreakXian,
+  cmdContinueAfterBreak,
   cmdCultivate,
   cmdCultivateTo,
   cmdEstablishJindan,
@@ -174,6 +175,106 @@ describe('P2a 破境与门槛', () => {
     expect(gate?.blocked.map((row) => row.id)).toContain('piety');
   });
 
+  it('新局修为不足时破境与结丹均拒绝，且不消耗准备或推进状态', () => {
+    const state = fresh({
+      xRealm: 0,
+      xStage: 0,
+      xiuwei: 0,
+      prep: { place: 'cave', pill: 'xiaoPo', guard: null },
+      bag: { xiaoPo: 1 },
+      month: 3,
+      xun: 1,
+    });
+    const before = hashState(state);
+    for (const result of [
+      run(state, cmdBreakXian),
+      run(state, cmdEstablishJindan, { name: '海中金' }),
+    ]) {
+      expect(hashState(result.state)).toBe(before);
+      expect(toLegacyView(result.state).bag).toEqual({ xiaoPo: 1 });
+      expect(result.events).toContainEqual(
+        expect.objectContaining({ type: 'notice', text: expect.stringContaining('修为未满') }),
+      );
+    }
+  });
+
+  it('破境在掷天劫前拒绝法门与道书门槛，不改变状态', () => {
+    const state = fresh({
+      xRealm: 2,
+      xStage: 3,
+      xiuwei: 300,
+      gongfa: ['xuanyuan'],
+      rootEls: ['fire', 'earth', 'wood'],
+      bookRead: {},
+    });
+    const before = hashState(state);
+    const result = run(state, cmdBreakXian);
+    expect(hashState(result.state)).toBe(before);
+    expect(requireCultivate(result.state).trib).toBeNull();
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        type: 'notice',
+        text: expect.stringContaining('灵根与功法相合、道书已读'),
+      }),
+    );
+  });
+
+  it('仙道破境按法门与当前路线检查修为，拒绝越阶状态', () => {
+    const cases = [
+      {
+        state: fresh({ cultivation: 'shen', xRealm: 0, xStage: 0, xiuwei: 0, xianghuo: 9999 }),
+        text: '当前法门不可破境',
+      },
+      {
+        state: fresh({ cultivation: 'both', xRealm: 0, xStage: 0, xiuwei: 0, xianghuo: 9999 }),
+        text: '修为未满',
+      },
+      {
+        state: fresh({
+          xRealm: 4,
+          xStage: 0,
+          xiuwei: 0,
+          bookRead: { xuanjing: 1 },
+          stats: { qualify: 8, insight: 12, sense: 8, speed: 8, heart: 8, fate: 8 },
+        }),
+        text: '仙道阶段不可破境',
+      },
+    ];
+    for (const { state, text } of cases) {
+      const before = hashState(state);
+      const result = run(state, cmdBreakXian);
+      expect(hashState(result.state)).toBe(before);
+      expect(result.events).toContainEqual(
+        expect.objectContaining({ type: 'notice', text: expect.stringContaining(text) }),
+      );
+    }
+  });
+
+  it('结丹要求紫府末阶与足够修为，拒绝时不走失败惩罚', () => {
+    const qualified = {
+      bookRead: { xuanjing: 1 },
+      stats: { qualify: 10, insight: 12, sense: 10, speed: 10, heart: 10, fate: 8 },
+    };
+    const cases = [
+      {
+        state: fresh({ ...qualified, xRealm: 3, xStage: 1, xiuwei: 1000 }),
+        text: '须紫府三关圆满',
+      },
+      {
+        state: fresh({ ...qualified, xRealm: 3, xStage: 2, xiuwei: 999 }),
+        text: '修为未满',
+      },
+    ];
+    for (const { state, text } of cases) {
+      const before = hashState(state);
+      const result = run(state, cmdEstablishJindan, { name: '海中金' });
+      expect(hashState(result.state)).toBe(before);
+      expect(result.events).toContainEqual(
+        expect.objectContaining({ type: 'notice', text: expect.stringContaining(text) }),
+      );
+    }
+  });
+
   it('破境准备只改选择，不提前扣丹药或推进时间', () => {
     const state = fresh({ bag: { xiaoPo: 1 }, month: 3, xun: 1 });
     const result = run(state, cmdPrepareBreak, { kind: 'pill', value: 'xiaoPo' });
@@ -196,11 +297,41 @@ describe('P2a 破境与门槛', () => {
     ).toBe(true);
   });
 
+  it('破境失败保留可恢复结果，继续后解除事件锁定', () => {
+    const state = fresh(
+      {
+        xRealm: 1,
+        xStage: 3,
+        xiuwei: 150,
+        hp: 1,
+        hpMax: 100,
+        karma: 0,
+        stats: { qualify: 0, insight: 0, sense: 0, speed: 0, heart: 0, fate: 0 },
+      },
+      seedWhere((value) => value > 0.8),
+    );
+    const failed = run(state, cmdBreakXian);
+    expect(promptEvents(failed.events)).toContainEqual(
+      expect.objectContaining({
+        type: 'prompt',
+        promptId: 'break-result',
+        payload: expect.objectContaining({ fail: true }),
+      }),
+    );
+    expect(requireCultivate(failed.state).breakPop).toMatchObject({ fail: true });
+    expect(requireCultivate(failed.state).holdEvent).toBe(true);
+
+    const continued = run(failed.state, cmdContinueAfterBreak);
+    expect(requireCultivate(continued.state).breakPop).toBeNull();
+    expect(requireCultivate(continued.state).holdEvent).toBe(false);
+  });
+
   it('高业力触发心魔问话，回答后继续同一场破境', () => {
     const state = fresh(
       {
         xRealm: 1,
         xStage: 0,
+        xiuwei: 150,
         karma: 100,
         merit: 0,
         stats: { qualify: 10, insight: 10, sense: 10, speed: 10, heart: 10, fate: 8 },
@@ -238,7 +369,8 @@ describe('P2a 破境与门槛', () => {
         xStage: 2,
         xiuwei: 1000,
         daoyin,
-        stats: { qualify: 10, insight: 10, sense: 10, speed: 10, heart: 20, fate: 8 },
+        bookRead: { xuanjing: 1 },
+        stats: { qualify: 10, insight: 12, sense: 10, speed: 10, heart: 20, fate: 8 },
         merit: 100,
         karma: 0,
       },

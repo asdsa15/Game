@@ -167,7 +167,7 @@ export function addAuctionItem(ctx: CmdCtx, kind: string, id: string, q: string)
 export function removeAuctionItem(ctx: CmdCtx, index: number): void {
   const view = requireOpen(ctx),
     list = arr(view.aucSell).map(rec);
-  if (index < 0 || index >= list.length)
+  if (!Number.isInteger(index) || index < 0 || index >= list.length)
     throw new CoreError('COMMAND_PRECONDITION', '寄存项不存在');
   list.splice(index, 1);
   view.aucSell = list;
@@ -234,7 +234,8 @@ export function startAuction(ctx: CmdCtx): void {
 }
 export function bidAuction(ctx: CmdCtx, bid: number): void {
   const view = requireOpen(ctx);
-  const lot = LOTS.find((item) => item.id === view.aucLot) ?? LOTS[0]!;
+  const lot = LOTS.find((item) => item.id === view.aucLot);
+  if (!lot) throw new CoreError('COMMAND_PRECONDITION', '本场拍品已结算');
   if (!Number.isFinite(bid) || bid <= 0 || num(view.stones) < bid)
     throw new CoreError('COMMAND_PRECONDITION', '灵石不足');
   const rival = lot.base * (1 + ctx.rng.next() * 0.6);
@@ -262,4 +263,5 @@ export function bidAuction(ctx: CmdCtx, bid: number): void {
     log(ctx, `拍得「${lot.name}」，${lot.eff}。`, 'good');
   } else log(ctx, `「${lot.name}」被旁人叫走，你的号牌没再举。`);
   view.aucLot = null;
+  view.aucYear = ctx.s.meta.year;
 }

@@ -136,7 +136,9 @@ const MOCK_CONTENT = {
       type: 'combat',
       title: '守门人',
       text: '战斗',
-      options: [{ key: 'fight', label: '战斗', note: '迎战', effect: 'combat', loot: 'r-mat' }],
+      options: [
+        { key: 'fight', label: '战斗', note: '迎战', effect: 'combat', loot: ['r-mat', 'r-pill'] },
+      ],
     },
     {
       id: 'room-3',
@@ -290,6 +292,7 @@ describe('秘境 P0 核心', () => {
     const normal = run(active(2), 'do_dungeonchoose', ['fight']);
     expect(normal.state.meta.phase).toBe('combat');
     expect(combatOf(normal.state).origin).toEqual({ kind: 'dungeon', roomId: 'room-2' });
+    expect(requireDungeon(normal.state).loot).toEqual([]);
     const boss = run(active(3), 'do_dungeonchoose', ['boss']);
     expect(boss.state.meta.phase).toBe('combat');
     expect(combatOf(boss.state).origin).toEqual({ kind: 'dungeon', roomId: 'room-3' });
@@ -301,9 +304,10 @@ describe('秘境 P0 核心', () => {
     });
   });
 
-  it('胜利回跳 reward 房并生成三选一，不发普通战斗掉落', () => {
+  it('胜利回跳 reward 房并生成三选一，不发普通战斗掉落且只推进一旬', () => {
     const state = run(active(3), 'do_dungeonchoose', ['boss']).state;
     const beforeStones = Number(toLegacyView(state).stones);
+    const beforeXun = state.meta.xun;
     const ctx = {
       s: state,
       c: MOCK_CONTENT,
@@ -319,10 +323,14 @@ describe('秘境 P0 核心', () => {
     expect(requireDungeon(state)).toMatchObject({ room: 4 });
     expect(requireDungeon(state).pendingReward).toHaveLength(3);
     expect(Number(toLegacyView(state).stones)).toBe(beforeStones);
+    expect(state.meta.xun).toBe(beforeXun + 1);
   });
 
-  it('普通战斗胜利按 next 回跳，不越过首领；非战斗破解首领也生成奖励', () => {
+  it('普通战斗胜利才暂存掉落，随后撤退可带回；开战时不入库且只推进一旬', () => {
     const state = run(active(2), 'do_dungeonchoose', ['fight']).state;
+    const beforeXun = state.meta.xun;
+    expect(requireDungeon(state).loot).toEqual([]);
+    expect((toLegacyView(state).bagMat as Record<string, number>).testHerb).toBeUndefined();
     const ctx = {
       s: state,
       c: MOCK_CONTENT,
@@ -332,6 +340,12 @@ describe('秘境 P0 核心', () => {
     };
     settleWin(ctx, combatOf(state));
     expect(requireDungeon(state)).toMatchObject({ room: 3, pendingReward: [] });
+    expect(requireDungeon(state).loot).toEqual([rewards[0], rewards[1]]);
+    expect((toLegacyView(state).bagMat as Record<string, number>).testHerb).toBeUndefined();
+    expect(state.meta.xun).toBe(beforeXun + 1);
+
+    const retreated = run(state, 'do_dungeonretreat');
+    expect((toLegacyView(retreated.state).bagMat as Record<string, number>).testHerb).toBe(2);
     const solved = run(active(3), 'do_dungeonchoose', ['formula']);
     expect(requireDungeon(solved.state)).toMatchObject({ room: 4, flags: { boss_weakened: true } });
     expect(requireDungeon(solved.state).pendingReward).toHaveLength(3);
@@ -572,6 +586,7 @@ describe('秘境 P0 核心', () => {
     expect(requireDungeon(state).room).toBe(3);
 
     const fleeing = run(active(2), 'do_dungeonchoose', ['fight']).state;
+    expect(requireDungeon(fleeing).loot).toEqual([]);
     fleeing.domains.combat = {
       ...(fleeing.domains.combat as Record<string, unknown>),
       preBuff: { escape: true },
@@ -584,5 +599,10 @@ describe('秘境 P0 核心', () => {
     );
     expect(escaped.state.meta.phase).toBe('play');
     expect(requireDungeon(escaped.state).room).toBe(2);
+    expect(requireDungeon(escaped.state).loot).toEqual([]);
+    const retreated = run(escaped.state, 'do_dungeonretreat');
+    expect(
+      (toLegacyView(retreated.state).bagMat as Record<string, number>).testHerb,
+    ).toBeUndefined();
   });
 });

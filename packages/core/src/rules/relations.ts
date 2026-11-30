@@ -181,7 +181,7 @@ function selfBetray(ctx: CmdCtx, id: string): void {
 export function settleRelationsMonth(ctx: CmdCtx): void {
   const view = gameView(ctx.s);
   if (ctx.s.meta.phase !== 'play') return;
-  for (const value of arr(view.disciples)) {
+  for (const value of [...arr(view.disciples)]) {
     const disciple = rec(value);
     if (disciple.alive === false) continue;
     if (disciple.stay) {

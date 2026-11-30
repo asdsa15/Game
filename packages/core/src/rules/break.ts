@@ -56,12 +56,18 @@ export function isMajorXianBreak(ctx: CmdCtx, c = requireCultivate(ctx.s)): bool
   return c.xStage >= xrealm(ctx, c).stages.length - 1;
 }
 
-export function breakReady(ctx: CmdCtx, c = requireCultivate(ctx.s)): boolean {
+export function breakReady(
+  ctx: CmdCtx,
+  c = requireCultivate(ctx.s),
+  line?: 'xian' | 'shen',
+): boolean {
   const xianReady =
     hasXianLine(c) && (c.xRealm >= 4 || (!!xrealm(ctx, c).need && c.xiuwei >= xrealm(ctx, c).need));
   const shenReady =
     hasShenLine(c) &&
     (c.pillar >= table<unknown[]>(ctx, 'PILLARS').length - 1 || c.xianghuo >= pillar(ctx, c).need);
+  if (line === 'xian') return xianReady;
+  if (line === 'shen') return shenReady;
   return isBoth(c) ? xianReady || shenReady : isShen(c) ? shenReady : xianReady;
 }
 

@@ -185,9 +185,10 @@ describe('命令与事件流', () => {
     expect(hashState(state)).not.toBe(hashState(s0));
   });
 
-  it('cmdSetFlag 写进 domains.flags 并回吐事件', () => {
+  it('cmdSetFlag 写进 domains.meta.flags 并回吐事件', () => {
     const { state, events } = apply(fresh(), cmdSetFlag, { key: 'ancestor_reject' });
-    expect(state.domains.flags).toEqual({ ancestor_reject: 1 });
+    expect(state.domains.meta).toEqual({ flags: { ancestor_reject: 1 } });
+    expect(state.domains.flags).toBeUndefined();
     expect(events).toEqual([{ type: 'flag', key: 'ancestor_reject', value: 1 }]);
   });
 

@@ -12,6 +12,19 @@ const ORDER: Record<Board, string> = {
   age: 'r.age desc, r.score desc, r.ended_at asc',
 };
 
+export interface RunInsertInput {
+  userId: string;
+  seed: string;
+  ending: string;
+  realm: number;
+  age: number;
+  score: number;
+  verified?: boolean;
+  commands?: unknown[] | null;
+  replayHash?: string | null;
+  contentVersion?: string | null;
+}
+
 export interface RunRow {
   id: string;
   user_id: string;
@@ -38,21 +51,7 @@ export interface BoardEntry {
 }
 
 export const runs = {
-  async insert(
-    db: Db,
-    input: {
-      userId: string;
-      seed: string;
-      ending: string;
-      realm: number;
-      age: number;
-      score: number;
-      verified?: boolean;
-      commands?: unknown[] | null;
-      replayHash?: string | null;
-      contentVersion?: string | null;
-    },
-  ): Promise<RunRow> {
+  async insert(db: Db, input: RunInsertInput): Promise<RunRow> {
     const id = randomUUID();
     const r = await db.query<RunRow>(
       `insert into runs
@@ -77,6 +76,47 @@ export const runs = {
     const row = r.rows[0];
     if (!row) throw new Error('写入结局失败');
     return row;
+  },
+
+  /** 同一已认证用户重放同一输入只保留一行；并发冲突后读回已提交的原行。 */
+  async insertIdempotent(
+    db: Db,
+    input: RunInsertInput & { replayHash: string },
+  ): Promise<{ row: RunRow; created: boolean }> {
+    const values = [
+      randomUUID(),
+      input.userId,
+      input.seed,
+      input.ending,
+      input.realm,
+      input.age,
+      input.score,
+      input.verified ?? false,
+      input.commands === undefined ? null : JSON.stringify(input.commands),
+      input.replayHash,
+      input.contentVersion ?? null,
+    ];
+    const inserted = await db.query<RunRow>(
+      `insert into runs
+         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
+       on conflict (user_id, replay_hash) where replay_hash is not null do nothing
+       returning id, user_id, seed, ending, realm, age, score, verified,
+                 commands, replay_hash, content_version, ended_at`,
+      values,
+    );
+    const created = inserted.rows[0];
+    if (created) return { row: created, created: true };
+
+    const existing = await db.query<RunRow>(
+      `select id, user_id, seed, ending, realm, age, score, verified,
+              commands, replay_hash, content_version, ended_at
+         from runs where user_id = $1 and replay_hash = $2`,
+      [input.userId, input.replayHash],
+    );
+    const row = existing.rows[0];
+    if (!row) throw new Error('写入结局失败：重放冲突后未找到原记录');
+    return { row, created: false };
   },
 
   /**

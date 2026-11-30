@@ -182,6 +182,7 @@ export {
 } from './rules/combat-actions.ts';
 export {
   COMBAT_CLOCK_VERSION,
+  COMBAT_PILL_LIMIT,
   INITIAL_FOE_DELAY,
   FOE_INTENT_INTERVAL,
   combatActionBlockReason,
@@ -227,6 +228,7 @@ export {
 export {
   CombatOriginSchema,
   CombatStateSchema,
+  FoeSchema,
   requireCombat,
   type CombatOrigin,
   type CombatState,

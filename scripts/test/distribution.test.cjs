@@ -1,0 +1,220 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { afterEach, beforeEach, test } = require('node:test');
+const asar = require('@electron/asar');
+const {
+  assertClientVersions,
+  assertDistribution,
+  fingerprintDistribution,
+  withDesktopCsp,
+} = require('../check-distribution.cjs');
+
+let root;
+const targets = [
+  ['web', path.join('apps', 'web', 'dist')],
+  ['mobile', path.join('mobile', 'dist')],
+  ['desktop', path.join('desktop', 'app')],
+  ['apk', path.join('mobile', 'apk', 'wendao')],
+];
+const archiveRelative = path.join(
+  'desktop',
+  'release',
+  '问道长生-win32-x64',
+  'resources',
+  'app.asar',
+);
+
+function write(relative, data) {
+  const file = path.join(root, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, data);
+}
+
+async function rebuildAsar() {
+  const source = path.join(root, '.asar-source');
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(source, { recursive: true, force: true });
+  fs.rmSync(archive, { force: true });
+  fs.mkdirSync(path.join(source, 'app'), { recursive: true });
+  fs.cpSync(path.join(root, 'desktop/app'), path.join(source, 'app'), { recursive: true });
+  write('.asar-source/package.json', JSON.stringify({ version: '0.2.0' }));
+  write('.asar-source/main.js', '// main');
+  write('.asar-source/preload.js', '// preload');
+  write('.asar-source/window-state.js', '// window state');
+  write('.asar-source/file-import.js', '// file import');
+  for (const relative of [
+    'package.json',
+    'main.js',
+    'preload.js',
+    'window-state.js',
+    'file-import.js',
+  ]) {
+    write(path.join('desktop', relative), fs.readFileSync(path.join(source, relative)));
+  }
+  fs.mkdirSync(path.dirname(archive), { recursive: true });
+  await asar.createPackage(source, archive);
+}
+
+function fixture() {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'wendao-distribution-'));
+  for (const relative of [
+    'package.json',
+    'apps/web/package.json',
+    'apps/api/package.json',
+    'desktop/package.json',
+    'packages/content/package.json',
+  ]) {
+    write(relative, JSON.stringify({ version: '0.2.0' }));
+  }
+  for (const [name, relative] of targets) {
+    const info = {
+      format: 'wendao-build',
+      standalone: true,
+      appVersion: '0.2.0',
+      contentVersion: '0.2.0',
+      buildId: '25da674da6bb',
+      builtAt: '2026-11-29T12:05:07.590Z',
+    };
+    const html = '<!doctype html><html><head></head><body><div id="app"></div></body></html>';
+    write(path.join(relative, 'index.html'), name === 'desktop' ? withDesktopCsp(html) : html);
+    write(path.join(relative, 'build-info.json'), JSON.stringify(info));
+    write(path.join(relative, 'sw.js'), `const CACHE = 'wendao-${info.buildId}';`);
+    write(path.join(relative, 'icons/icon-192.png'), Buffer.from([0, 1, 2, 3]));
+    if (name === 'apk') {
+      write(path.join(relative, 'manifest.json'), JSON.stringify({ id: 'appid=__UNI__WENDAO' }));
+      write(path.join(relative, 'splash.png'), Buffer.from([4, 5, 6]));
+      write(path.join(relative, 'unpackage/cache.tmp'), 'ignored');
+    }
+  }
+}
+
+beforeEach(async () => {
+  fixture();
+  await rebuildAsar();
+});
+afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+test('五端完整内容一致时通过，builtAt 与 APK 打包配置不参与指纹', () => {
+  const file = path.join(root, 'mobile/dist/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.builtAt = '2026-11-29T13:00:00.000Z';
+  write('mobile/dist/build-info.json', JSON.stringify(info));
+  const result = assertDistribution(root);
+  assert.equal(result.buildId, '25da674da6bb');
+  assert.equal(result.artifacts.length, 5);
+  assert.equal(new Set(result.artifacts.map((item) => item.fingerprint)).size, 1);
+});
+
+test('buildId 分叉被拒绝', () => {
+  const file = path.join(root, 'mobile/dist/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.buildId = 'e3ee1c4b1e44';
+  write('mobile/dist/build-info.json', JSON.stringify(info));
+  write('mobile/dist/sw.js', "const CACHE = 'wendao-e3ee1c4b1e44';");
+  assert.throws(() => assertDistribution(root), /mobile buildId\/contentVersion/);
+});
+
+test('buildId 相同但载荷被篡改也被拒绝', () => {
+  write(
+    'mobile/dist/index.html',
+    fs.readFileSync(path.join(root, 'mobile/dist/index.html'), 'utf8') + '<!-- stale -->',
+  );
+  assert.throws(() => assertDistribution(root), /mobile 完整内容指纹/);
+});
+
+test('APK 载荷陈旧或缺失状态面板时被拒绝', () => {
+  write('mobile/apk/wendao/index.html', '<html><head></head><body>stale</body></html>');
+  assert.throws(() => assertDistribution(root), /apk 完整内容指纹/);
+});
+
+test('桌面缺少 CSP 不再被归一化为假绿', () => {
+  write('desktop/app/index.html', '<html><head></head><body>same</body></html>');
+  assert.throws(() => assertDistribution(root), /固定桌面 CSP/);
+});
+
+test('桌面任意或重复 CSP 均被拒绝', () => {
+  const html =
+    '<html><head><meta http-equiv="Content-Security-Policy" content="default-src *"></head></html>';
+  write('desktop/app/index.html', html);
+  assert.throws(() => assertDistribution(root), /固定桌面 CSP/);
+  const fixed = withDesktopCsp('<html><head></head></html>');
+  const csp = fixed.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/)[0];
+  write('desktop/app/index.html', fixed.replace('</head>', csp + '</head>'));
+  assert.throws(() => assertDistribution(root), /固定桌面 CSP/);
+});
+
+test('用户端 package 版本分叉被拒绝', () => {
+  write('apps/api/package.json', JSON.stringify({ version: '0.1.0' }));
+  assert.throws(() => assertClientVersions(root), /apps\/api\/package.json=0.1.0/);
+  assert.throws(() => assertDistribution(root), /用户端版本不一致/);
+});
+
+test('内容版本必须匹配 content package，而不是只比较四端', () => {
+  write('packages/content/package.json', JSON.stringify({ version: '0.2.1' }));
+  assert.throws(
+    () => assertDistribution(root),
+    /内容版本 0\.2\.0 ≠ packages[\\/]content[\\/]package\.json 0\.2\.1/,
+  );
+});
+
+test('桌面归一化指纹与 sync-app 使用同一固定 CSP 变换', () => {
+  const html = '<html><head></head><body></body></html>';
+  assert.equal(withDesktopCsp(withDesktopCsp(html)), withDesktopCsp(html));
+  assert.equal(
+    fingerprintDistribution(path.join(root, 'desktop/app'), { desktop: true }),
+    fingerprintDistribution(path.join(root, 'apps/web/dist')),
+  );
+});
+
+test('ASAR buildId 与 web 不一致被明确拒绝', async () => {
+  const file = path.join(root, '.asar-source/app/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.buildId = 'e3ee1c4b1e44';
+  fs.writeFileSync(file, JSON.stringify(info));
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  await asar.createPackage(path.join(root, '.asar-source'), archive);
+  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ web/);
+});
+
+test('ASAR 桌面壳源码陈旧被拒绝', async () => {
+  write('.asar-source/main.js', '// stale main');
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  await asar.createPackage(path.join(root, '.asar-source'), archive);
+  assert.throws(
+    () => assertDistribution(root),
+    /桌面壳文件 main\.js 与 desktop[\\/]main\.js 不一致/,
+  );
+});
+
+test('ASAR 完整 app 载荷中的额外文件被拒绝', async () => {
+  write('.asar-source/app/stale.txt', 'not in web');
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  await asar.createPackage(path.join(root, '.asar-source'), archive);
+  assert.throws(() => assertDistribution(root), /desktop-asar 完整 app 载荷指纹/);
+});
+
+test('ASAR 缺少桌面壳文件被拒绝', async () => {
+  fs.unlinkSync(path.join(root, '.asar-source/preload.js'));
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  await asar.createPackage(path.join(root, '.asar-source'), archive);
+  assert.throws(() => assertDistribution(root), /缺少桌面壳文件 preload\.js/);
+});
+
+test('ASAR 桌面壳版本分叉被拒绝', async () => {
+  write('.asar-source/package.json', JSON.stringify({ version: '0.1.0' }));
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  await asar.createPackage(path.join(root, '.asar-source'), archive);
+  assert.throws(
+    () => assertDistribution(root),
+    /桌面壳文件 package\.json 与 desktop[\\/]package\.json 不一致/,
+  );
+});

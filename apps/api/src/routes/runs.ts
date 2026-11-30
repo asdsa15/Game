@@ -1,11 +1,18 @@
 import { z } from 'zod';
+import type { FastifyInstance } from 'fastify';
 import { runs } from '../repo/runs.ts';
 import { content } from '../repo/content.ts';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
-import { badRequest } from '../lib/errors.ts';
+import { badRequest, HttpError } from '../lib/errors.ts';
 import { computeScore, KNOWN_ENDINGS } from '../lib/score.ts';
-import { MAX_REPLAY_COMMANDS, ReplayCommandSchema, replayRun } from '../lib/replay.ts';
-import { type Deps, type Register, parseBody, requireAuth } from './_shared.ts';
+import {
+  MAX_REPLAY_COMMANDS,
+  ReplayCommandSchema,
+  replayRunAsync,
+  type ReplayAsyncOptions,
+  type ReplaySubmit,
+} from '../lib/replay.ts';
+import { type Deps, parseBody, requireAuth } from './_shared.ts';
 
 const SubmitBody = z.object({
   seed: z.string().min(1).max(128),
@@ -16,7 +23,39 @@ const SubmitBody = z.object({
   contentVersion: z.string().min(1).max(64).optional(),
 });
 
-export const registerRunRoutes: Register = (app, deps: Deps) => {
+export interface RunRouteOptions {
+  /** @internal 测试可缩短墙钟上限；生产默认 10 秒。 */
+  replayTimeoutMs?: number;
+  /** @internal 用可控 Promise 验证并发闸门，不改变生产执行器。 */
+  replayRunner?: typeof replayRunAsync;
+}
+
+export const registerRunRoutes = (
+  app: FastifyInstance,
+  deps: Deps,
+  options: RunRouteOptions = {},
+) => {
+  const runReplay = options.replayRunner ?? replayRunAsync;
+  let replayInFlight = false;
+  const replayWithSlot = async (
+    input: ReplaySubmit,
+    replayOptions: ReplayAsyncOptions = {},
+  ): Promise<Awaited<ReturnType<typeof replayRunAsync>>> => {
+    // 检查与占位之间没有 await：后来的请求立即失败，不进入无界队列。
+    if (replayInFlight) {
+      throw new HttpError(429, 'REPLAY_BUSY', '已有结局重放正在执行，请稍后重试');
+    }
+    replayInFlight = true;
+    try {
+      return await runReplay(input, {
+        ...replayOptions,
+        timeoutMs: options.replayTimeoutMs ?? replayOptions.timeoutMs,
+      });
+    } finally {
+      replayInFlight = false;
+    }
+  };
+
   /**
    * 提交一次结局。body 里不收 score，必须带 commands；
    * 服务端重放通过后才写库并上榜。
@@ -43,8 +82,12 @@ export const registerRunRoutes: Register = (app, deps: Deps) => {
       const tables = release?.payload.tables;
       if (release && (!tables || typeof tables !== 'object' || Array.isArray(tables)))
         throw badRequest('CONTENT_INVALID', '重放内容版本缺少 tables');
-      const replay = replayRun(
-        { ...body, commands: body.commands, contentVersion: requestedVersion },
+      const replay = await replayWithSlot(
+        {
+          ...body,
+          commands: body.commands,
+          contentVersion: requestedVersion,
+        },
         {
           content:
             tables && typeof tables === 'object' && !Array.isArray(tables)
@@ -55,7 +98,7 @@ export const registerRunRoutes: Register = (app, deps: Deps) => {
       );
       const summary = replay.summary;
       const score = computeScore(summary);
-      const row = await runs.insert(deps.db, {
+      const result = await runs.insertIdempotent(deps.db, {
         userId: claims.sub,
         seed: body.seed,
         ending: summary.ending,
@@ -64,10 +107,11 @@ export const registerRunRoutes: Register = (app, deps: Deps) => {
         score,
         verified: true,
         commands: body.commands,
-        replayHash: replay?.replayHash,
-        contentVersion: replay?.contentVersion,
+        replayHash: replay.replayHash,
+        contentVersion: replay.contentVersion,
       });
-      reply.code(201);
+      const { row } = result;
+      reply.code(result.created ? 201 : 200);
       return {
         id: row.id,
         ending: row.ending,

@@ -17,6 +17,7 @@ import RuinPanel from '../components/RuinPanel.vue';
 import DungeonPanel from '../components/DungeonPanel.vue';
 import AuctionPanel from '../components/AuctionPanel.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
+import GameModal from '../components/modals/GameModal.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
 import GameMotionLayer from '../components/GameMotionLayer.vue';
 import { useGameMotion } from '../useGameMotion';
@@ -45,6 +46,20 @@ const record = (value: unknown): Record<string, unknown> =>
 const num = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 const round = (value: unknown): string => Math.round(num(value)).toLocaleString('zh-CN');
+
+const SUBMITTED_RUNS_KEY = 'wendao.submitted-runs.v1';
+function readSubmittedRuns(): Record<string, boolean> {
+  try {
+    const raw = globalThis.localStorage?.getItem(SUBMITTED_RUNS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, boolean] => entry[1] === true),
+    );
+  } catch {
+    return {};
+  }
+}
 
 const game = useGame();
 const modals = useModals();
@@ -103,9 +118,21 @@ const navGroups: { name: string; items: { id: PlayTab; label: string }[] }[] = [
 ];
 const logFilter = ref<LogCategory | 'all'>('all');
 const years = ref(1);
-const submitting = ref(false);
+const submittedRuns = ref<Record<string, boolean>>(readSubmittedRuns());
 const submitMessage = ref('');
-const submitted = ref(false);
+const submitFailed = ref(false);
+const submittingKey = ref('');
+const runKey = computed(() => {
+  const seed = game.state?.meta.seed;
+  return session.user && seed ? `${session.user.id}:${seed}` : '';
+});
+const submitted = computed(() => !!runKey.value && submittedRuns.value[runKey.value] === true);
+const submitting = computed(() => !!runKey.value && submittingKey.value === runKey.value);
+const saveLabel = computed(() => {
+  if (game.saving === 'saved') return '已自动保存到本机';
+  if (game.saving === 'error') return '本机存档失败';
+  return '尚未保存到本机';
+});
 const cloudLabel = computed(() => {
   if (game.cloudStatus === 'syncing') return '同步中';
   if (game.cloudStatus === 'success') return '已同步';
@@ -312,6 +339,7 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
   game.answerHeartDemon(choice);
 }
 function restart(): void {
+  if (!window.confirm('重开将删除当前本地存档，此操作无法撤销。是否继续？')) return;
   game.reset();
 }
 async function syncCloud(): Promise<void> {
@@ -325,9 +353,12 @@ async function continueCloud(): Promise<void> {
   if (window.confirm('读取云端槽 0 会替换当前本地进度，是否继续？')) await game.loadCloud();
 }
 async function submitEnding(): Promise<void> {
-  if (!session.user || !game.state || submitting.value || submitted.value) return;
-  submitting.value = true;
+  const key = runKey.value;
+  if (!session.user || !game.state || game.phase !== 'over' || !key) return;
+  if (submittingKey.value === key || submitted.value) return;
+  submittingKey.value = key;
   submitMessage.value = '';
+  submitFailed.value = false;
   try {
     const payload = {
       seed: game.state.meta.seed,
@@ -338,17 +369,30 @@ async function submitEnding(): Promise<void> {
       contentVersion: game.state.meta.contentVersion,
     };
     const result = await api.submitRun(payload);
-    submitted.value = true;
-    submitMessage.value = `结局已上报：${endingName(result.ending)} · 得分 ${result.score}`;
+    submittedRuns.value = { ...submittedRuns.value, [key]: true };
+    try {
+      globalThis.localStorage?.setItem(SUBMITTED_RUNS_KEY, JSON.stringify(submittedRuns.value));
+    } catch {
+      // 存储不可用时仍保留本次会话的去重状态，不妨碍结局上报。
+    }
+    if (key === runKey.value) {
+      submitMessage.value = `结局已上报：${endingName(result.ending)} · 得分 ${result.score}`;
+    }
   } catch (e) {
-    submitMessage.value = e instanceof Error ? e.message : '上报失败，本地结局仍已保留';
+    if (key === runKey.value) {
+      submitFailed.value = true;
+      submitMessage.value = e instanceof Error ? e.message : '上报失败，本地结局仍已保留';
+    }
   } finally {
-    submitting.value = false;
+    if (submittingKey.value === key) submittingKey.value = '';
   }
 }
 watch(
-  () => [game.phase, session.user],
+  () => [game.phase, session.user?.id, runKey.value],
   () => {
+    submitFailed.value = false;
+    if (!submitted.value) submitMessage.value = '';
+    else submitMessage.value = '此世结局已上报';
     void submitEnding();
   },
   { immediate: true },
@@ -467,8 +511,7 @@ onMounted(() => {
     </template>
 
     <template v-else>
-      <CombatView v-if="game.phase === 'combat'" />
-      <section v-else-if="game.phase === 'dying'" class="panel dying-card">
+      <section v-if="game.phase === 'dying'" class="panel dying-card">
         <div class="scene-backdrop" aria-hidden="true">
           <SceneImage asset-key="front_scene_huanxin_jing" alt="幻心境" eager />
         </div>
@@ -538,8 +581,14 @@ onMounted(() => {
             </details>
           </nav>
           <div class="local-tools">
-            <button class="btn ghost sm" @click="game.saveLocal">存档</button
-            ><button class="btn danger sm" @click="restart">重开</button>
+            <button
+              class="btn ghost sm"
+              :class="{ danger: game.saving === 'error' }"
+              @click="game.saveLocal"
+            >
+              {{ game.saving === 'error' ? '重试存档' : '存档' }}
+            </button>
+            <button class="btn danger sm" @click="restart">重开</button>
             <template v-if="session.user">
               <button
                 class="btn ghost sm"
@@ -559,7 +608,7 @@ onMounted(() => {
             </template>
             <RouterLink v-else class="btn ghost sm" to="/login">登录</RouterLink>
           </div>
-          <p class="note save-state">{{ game.saving ? '已自动保存到本机' : '本机存储不可用' }}</p>
+          <p class="note save-state" :class="{ err: game.saving === 'error' }">{{ saveLabel }}</p>
           <p
             v-if="session.user"
             class="note save-state"
@@ -581,13 +630,25 @@ onMounted(() => {
               <p>
                 寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
               </p>
-              <p v-if="submitMessage" class="ok">{{ submitMessage }}</p>
-              <p v-else-if="session.user" class="note">正在上报结局…</p>
+              <p v-if="submitMessage" :class="submitFailed ? 'err' : 'ok'">{{ submitMessage }}</p>
+              <p v-else-if="session.user && submitting" class="note">正在上报结局…</p>
+              <p v-else-if="session.user && submitted" class="note">此世结局已上报</p>
+              <p v-else-if="session.user" class="note">结局尚未上报。</p>
               <p v-else class="note">登录后可把这一世写入结局榜。</p>
+              <button
+                v-if="session.user && submitFailed && !submitting"
+                class="btn"
+                @click="submitEnding"
+              >
+                重试上报
+              </button>
               <button class="btn" @click="restart">再入轮回</button>
             </div>
           </div>
           <template v-else>
+            <div v-if="game.phase === 'combat'" class="combat-embed">
+              <CombatView />
+            </div>
             <section v-if="tab === 'actions'" class="tab-page">
               <div class="section-title">
                 <h2>行事</h2>
@@ -916,98 +977,89 @@ onMounted(() => {
         </aside>
       </div>
 
-      <div
+      <GameModal
         v-if="game.prompt"
-        class="modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="game.prompt.title"
+        :open="true"
+        :title="game.prompt.title"
+        size="small"
+        :closable="game.prompt.promptId !== 'break-result'"
+        @close="game.closePrompt"
       >
-        <section class="panel prompt-card">
-          <div class="panel-head">
-            <h2>{{ game.prompt.title }}</h2>
-            <span class="hint">{{ game.prompt.promptId }}</span>
-          </div>
-          <div class="panel-body">
-            <template v-if="game.prompt.promptId === 'tribulation'"
-              ><p>
-                雷云压境，此去生死难料。渡劫成功率
-                <b>{{ Math.round(num(promptPayload('tribulation').rate) * 100) }}%</b>。
-              </p>
-              <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
-              <p class="note">克法：{{ record(promptPayload('tribulation').counter).text }}</p>
-              <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
-                缺口：{{ record(promptPayload('tribulation').counter).gap }}
-              </p>
-              <button class="btn" @click="game.dispatch('confirm-tribulation')">
-                直面天劫
-              </button></template
-            >
-            <template
-              v-else-if="
-                game.prompt.promptId === 'fate-choice' ||
-                game.prompt.promptId === 'after-break:fate'
-              "
-            >
-              <FateChoicePanel />
-            </template>
-            <template v-else-if="game.prompt.promptId === 'after-break:forge'">
-              <CompanionPanel />
-            </template>
-            <template v-else-if="game.prompt.promptId === 'heart-demon'"
-              ><p>心魔问：这一路，你可曾无悔？</p>
-              <div class="prompt-actions">
-                <button class="btn ghost" @click="answer('admit')">坦白</button
-                ><button class="btn" @click="answer('fight')">斩心魔</button
-                ><button class="btn danger" @click="answer('borrow')">借其力</button>
-              </div></template
-            >
-            <template v-else-if="game.prompt.promptId === 'break-result'"
-              ><p>{{ game.prompt.title }}</p>
-              <p v-if="promptPayload('break-result').poem" class="verse-small">
-                {{ promptPayload('break-result').poem }}
-              </p>
-              <p v-if="promptPayload('break-result').fail" class="err">
-                破境未成，气血 −{{ round(promptPayload('break-result').damage) }}
-              </p>
-              <button class="btn" @click="game.dispatch('continue-after-break')">
-                继续
-              </button></template
-            >
-            <template v-else-if="game.prompt.promptId.startsWith('after-break:')"
-              ><p>{{ game.prompt.title }}</p>
-              <p v-if="promptPayload(game.prompt.promptId).daotong" class="note">
-                道统：{{ promptPayload(game.prompt.promptId).daotong }}
-              </p>
-              <button
-                class="btn"
-                @click="
-                  game.dispatch('complete-after-break', {
-                    step: promptPayload(game.prompt.promptId).step,
-                  })
-                "
-              >
-                了结此事
-              </button></template
-            >
-            <template v-else
-              ><p v-if="promptPayload(game.prompt.promptId).reason">
-                {{ promptPayload(game.prompt.promptId).reason }}
-              </p>
-              <p v-if="promptPayload(game.prompt.promptId).unit">
-                {{ promptPayload(game.prompt.promptId).unit }}：{{
-                  round(promptPayload(game.prompt.promptId).current)
-                }}
-                / {{ round(promptPayload(game.prompt.promptId).target) }}
-              </p>
-              <p v-if="promptPayload(game.prompt.promptId).stopped" class="note">
-                {{ promptPayload(game.prompt.promptId).stopped }}
-              </p>
-              <button class="btn" @click="game.closePrompt">知道了</button></template
-            >
-          </div>
-        </section>
-      </div>
+        <p class="note">{{ game.prompt.promptId }}</p>
+        <template v-if="game.prompt.promptId === 'tribulation'"
+          ><p>
+            雷云压境，此去生死难料。渡劫成功率
+            <b>{{ Math.round(num(promptPayload('tribulation').rate) * 100) }}%</b>。
+          </p>
+          <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
+          <p class="note">克法：{{ record(promptPayload('tribulation').counter).text }}</p>
+          <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
+            缺口：{{ record(promptPayload('tribulation').counter).gap }}
+          </p>
+          <button class="btn" @click="game.dispatch('confirm-tribulation')">
+            直面天劫
+          </button></template
+        >
+        <template
+          v-else-if="
+            game.prompt.promptId === 'fate-choice' || game.prompt.promptId === 'after-break:fate'
+          "
+        >
+          <FateChoicePanel />
+        </template>
+        <template v-else-if="game.prompt.promptId === 'after-break:forge'">
+          <CompanionPanel />
+        </template>
+        <template v-else-if="game.prompt.promptId === 'heart-demon'"
+          ><p>心魔问：这一路，你可曾无悔？</p>
+          <div class="prompt-actions">
+            <button class="btn ghost" @click="answer('admit')">坦白</button
+            ><button class="btn" @click="answer('fight')">斩心魔</button
+            ><button class="btn danger" @click="answer('borrow')">借其力</button>
+          </div></template
+        >
+        <template v-else-if="game.prompt.promptId === 'break-result'"
+          ><p>{{ game.prompt.title }}</p>
+          <p v-if="promptPayload('break-result').poem" class="verse-small">
+            {{ promptPayload('break-result').poem }}
+          </p>
+          <p v-if="promptPayload('break-result').fail" class="err">
+            破境未成，气血 −{{ round(promptPayload('break-result').damage) }}
+          </p>
+          <button class="btn" @click="game.dispatch('continue-after-break')">继续</button></template
+        >
+        <template v-else-if="game.prompt.promptId.startsWith('after-break:')"
+          ><p>{{ game.prompt.title }}</p>
+          <p v-if="promptPayload(game.prompt.promptId).daotong" class="note">
+            道统：{{ promptPayload(game.prompt.promptId).daotong }}
+          </p>
+          <button
+            class="btn"
+            @click="
+              game.dispatch('complete-after-break', {
+                step: promptPayload(game.prompt.promptId).step,
+              })
+            "
+          >
+            了结此事
+          </button></template
+        >
+        <template v-else
+          ><p v-if="promptPayload(game.prompt.promptId).reason">
+            {{ promptPayload(game.prompt.promptId).reason }}
+          </p>
+          <p v-if="promptPayload(game.prompt.promptId).unit">
+            {{ promptPayload(game.prompt.promptId).unit }}：{{
+              round(promptPayload(game.prompt.promptId).current)
+            }}
+            / {{ round(promptPayload(game.prompt.promptId).target) }}
+          </p>
+          <p v-if="promptPayload(game.prompt.promptId).stopped" class="note">
+            {{ promptPayload(game.prompt.promptId).stopped }}
+          </p>
+          <button class="btn" @click="game.closePrompt">知道了</button></template
+        >
+      </GameModal>
     </template>
     <ModalHost />
     <GameMotionLayer :cue="motionCue" @finished="dismissMotion" />
@@ -1018,6 +1070,11 @@ onMounted(() => {
 .play {
   max-width: 1480px;
   margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
 }
 .create-intro {
   position: relative;
@@ -1072,7 +1129,7 @@ onMounted(() => {
   letter-spacing: 10px;
 }
 .create-intro p {
-  max-width: 620px;
+  max-width: 860px;
   margin: 6px auto;
 }
 .create-links {
@@ -1217,7 +1274,9 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 190px minmax(380px, 1fr) 240px;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 .left-col,
 .right-col {
@@ -1384,11 +1443,30 @@ onMounted(() => {
   font-size: 11px;
 }
 .center-col {
-  min-height: 580px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* 战斗嵌入主界面：铺满中央区（顶栏 + 左侧导航常驻，不再全屏来回跳） */
+.combat-embed {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.combat-embed :deep(.combat-shell) {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, auto) minmax(0, 1fr);
 }
 .tab-page {
   min-width: 0;
   padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 .tab-scene {
   position: relative;
@@ -1679,20 +1757,6 @@ onMounted(() => {
   justify-content: center;
   margin-top: 22px;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(36, 31, 24, 0.45);
-  backdrop-filter: blur(2px);
-}
-.prompt-card {
-  width: min(480px, 100%);
-  box-shadow: 0 16px 60px rgba(0, 0, 0, 0.2);
-}
 .prompt-actions {
   display: flex;
   gap: 10px;
@@ -1703,6 +1767,17 @@ onMounted(() => {
   color: var(--jade-deep);
   line-height: 2;
 }
+/* 桌面端：三列撑满视口，左右侧列各自内部滚动（body 不滚动） */
+@media (min-width: 1081px) {
+  .left-col,
+  .right-col {
+    align-self: stretch;
+    overflow-y: auto;
+    min-height: 0;
+    max-height: 100%;
+  }
+}
+
 @media (max-width: 1080px) {
   .game-grid {
     grid-template-columns: 160px minmax(0, 1fr);

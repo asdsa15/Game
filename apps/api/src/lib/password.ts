@@ -5,7 +5,7 @@ const scryptAsync = promisify(scrypt) as (
   pw: string | Buffer,
   salt: Buffer,
   keylen: number,
-  opts: { N: number; r: number; p: number },
+  opts: { N: number; r: number; p: number; maxmem: number },
 ) => Promise<Buffer>;
 
 /**
@@ -18,11 +18,22 @@ const N = 16384; // 2^14，约 16MB 内存
 const R = 8;
 const P = 1;
 const KEYLEN = 64;
+const MAXMEM = 64 * 1024 * 1024;
+const MAX_N = 1 << 15;
+const MAX_R = 16;
+const MAX_P = 4;
 
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
-  const key = await scryptAsync(pw, salt, KEYLEN, { N, r: R, p: P });
+  const key = await scryptAsync(pw, salt, KEYLEN, { N, r: R, p: P, maxmem: MAXMEM });
   return `scrypt$${N}$${R}$${P}$${salt.toString('base64')}$${key.toString('base64')}`;
+}
+
+// 模块加载时即开始计算，账号不存在时也执行一次真实 scrypt，抹平可枚举的时间差。
+const DUMMY_PASSWORD_HASH = hashPassword('wendao-dummy-password-not-a-user-account');
+
+export async function verifyDummyPassword(pw: string): Promise<boolean> {
+  return verifyPassword(pw, await DUMMY_PASSWORD_HASH);
 }
 
 const inRange = (v: number, lo: number, hi: number): boolean =>
@@ -34,16 +45,16 @@ export async function verifyPassword(pw: string, stored: string): Promise<boolea
   const n = Number(parts[1]);
   const r = Number(parts[2]);
   const p = Number(parts[3]);
-  /* 参数必须先验范围再交给 scrypt：
-     否则一个被改坏的散列串（或恶意构造的库记录）会让登录接口抛 RangeError 变 500。
-     N 必须是 2 的幂，且给个上下限，免得 params 被写成天文数字把进程内存打爆。 */
-  if (!inRange(n, 1024, 1 << 20) || (n & (n - 1)) !== 0) return false;
-  if (!inRange(r, 1, 32) || !inRange(p, 1, 16)) return false;
+  /* 参数必须先验范围再交给 scrypt。只接受当前已知安全范围，并显式限制最大内存；
+     被改坏的库记录不能把 N/r/p 放大到拖垮登录进程。 */
+  if (!inRange(n, 1024, MAX_N) || (n & (n - 1)) !== 0) return false;
+  if (!inRange(r, 1, MAX_R) || !inRange(p, 1, MAX_P)) return false;
+  if (128 * n * r > MAXMEM) return false;
   const salt = Buffer.from(parts[4] ?? '', 'base64');
   const expected = Buffer.from(parts[5] ?? '', 'base64');
   if (salt.length < 8 || !inRange(expected.length, 16, 128)) return false;
   try {
-    const got = await scryptAsync(pw, salt, expected.length, { N: n, r, p });
+    const got = await scryptAsync(pw, salt, expected.length, { N: n, r, p, maxmem: MAXMEM });
     return got.length === expected.length && timingSafeEqual(got, expected);
   } catch {
     return false;
