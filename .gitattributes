@@ -14,3 +14,8 @@
 *.jar binary
 *.woff2 binary
 *.ttf binary
+
+# GitHub 语言统计只统计现行源码，排除冻结旧运行时、构建产物和预览工具
+legacy/** linguist-vendored
+mobile/apk/wendao/** linguist-generated
+art/preview/** linguist-documentation
