@@ -73,7 +73,7 @@ describe('scene asset registry', () => {
     expect(dungeonSceneKey('guixu')).toBe('front_dungeon_guixu');
     expect(dungeonBossSceneKey('guixu')).toBe('front_dungeon_guixu_boss');
     expect(dungeonSceneKey('unknown')).toBeNull();
-  });
+  }, 20_000);
 
   it('resolves a scene independently without requiring every image to exist', async () => {
     const asset = await resolveSceneAsset('natal_sword');

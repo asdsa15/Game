@@ -1,0 +1,1648 @@
+[
+  {
+    "id": "sp_01_green_wood",
+    "name": "灵虫·青木雀",
+    "turn": 1,
+    "daotong": 120,
+    "role": "combat",
+    "rarity": "common",
+    "feed": "buqiCao",
+    "hungerLimit": 6,
+    "base": {
+      "power": 8,
+      "life": 60,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "buqiCao": 1,
+        "jidaoGuo": 1
+      },
+      "cost": 20
+    },
+    "art": "spirit_sp_01_green_wood"
+  },
+  {
+    "id": "sp_02_white_crane",
+    "name": "灵虫·白灵鹤",
+    "turn": 2,
+    "daotong": 240,
+    "role": "gather",
+    "rarity": "common",
+    "feed": "heshenHua",
+    "hungerLimit": 7,
+    "base": {
+      "power": 11,
+      "life": 70,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "heshenHua": 2,
+        "fuZhi": 1
+      },
+      "cost": 25
+    },
+    "art": "spirit_sp_02_white_crane"
+  },
+  {
+    "id": "sp_03_blue_frog",
+    "name": "灵虫·碧青蛙",
+    "turn": 3,
+    "daotong": 360,
+    "role": "support",
+    "rarity": "common",
+    "feed": "yuhuaYu",
+    "hungerLimit": 8,
+    "base": {
+      "power": 14,
+      "life": 80,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "yuhuaYu": 1,
+        "zhuShu": 1
+      },
+      "cost": 30
+    },
+    "art": "spirit_sp_03_blue_frog"
+  },
+  {
+    "id": "sp_04_golden_beetle",
+    "name": "灵虫·金金甲",
+    "turn": 4,
+    "daotong": 480,
+    "role": "alchemy",
+    "rarity": "common",
+    "feed": "gulingHua",
+    "hungerLimit": 9,
+    "base": {
+      "power": 17,
+      "life": 90,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "gulingHua": 2,
+        "yuhuaYu": 1
+      },
+      "cost": 35
+    },
+    "art": "spirit_sp_04_golden_beetle"
+  },
+  {
+    "id": "sp_05_silver_fox",
+    "name": "灵虫·银银狐",
+    "turn": 5,
+    "daotong": 600,
+    "role": "scout",
+    "rarity": "common",
+    "feed": "tianying",
+    "hungerLimit": 10,
+    "base": {
+      "power": 20,
+      "life": 100,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "tianying": 1,
+        "qunfangSui": 1
+      },
+      "cost": 40
+    },
+    "art": "spirit_sp_05_silver_fox"
+  },
+  {
+    "id": "sp_06_red_firefly",
+    "natal": true,
+    "name": "灵虫·绯萤火",
+    "turn": 6,
+    "daotong": 720,
+    "role": "combat",
+    "rarity": "common",
+    "feed": "jidaoGuo",
+    "hungerLimit": 11,
+    "base": {
+      "power": 23,
+      "life": 110,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "guixibao",
+      "mats": {
+        "jidaoGuo": 2,
+        "jinLing": 1
+      },
+      "cost": 45
+    },
+    "art": "spirit_sp_06_red_firefly"
+  },
+  {
+    "id": "sp_07_jade_snake",
+    "name": "灵虫·雪玉蛇",
+    "turn": 1,
+    "daotong": 120,
+    "role": "gather",
+    "rarity": "common",
+    "feed": "wuxingling",
+    "hungerLimit": 12,
+    "base": {
+      "power": 26,
+      "life": 120,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "wuxingling": 1,
+        "hanYuanYu": 1
+      },
+      "cost": 50
+    },
+    "art": "spirit_sp_07_jade_snake"
+  },
+  {
+    "id": "sp_08_black_turtle",
+    "name": "灵虫·紫玄龟",
+    "turn": 2,
+    "daotong": 240,
+    "role": "support",
+    "rarity": "common",
+    "feed": "starSand",
+    "hungerLimit": 6,
+    "base": {
+      "power": 29,
+      "life": 130,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "fuDun",
+      "mats": {
+        "starSand": 2,
+        "wuxingling": 1
+      },
+      "cost": 55
+    },
+    "art": "spirit_sp_08_black_turtle"
+  },
+  {
+    "id": "sp_09_violet_bat",
+    "name": "灵虫·墨紫蝠",
+    "turn": 3,
+    "daotong": 360,
+    "role": "alchemy",
+    "rarity": "common",
+    "feed": "mudanYao",
+    "hungerLimit": 7,
+    "base": {
+      "power": 32,
+      "life": 140,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "mudanYao": 1,
+        "zhuSha": 1
+      },
+      "cost": 60
+    },
+    "art": "spirit_sp_09_violet_bat"
+  },
+  {
+    "id": "sp_10_snow_rabbit",
+    "name": "灵虫·星雪兔",
+    "turn": 4,
+    "daotong": 480,
+    "role": "scout",
+    "rarity": "common",
+    "feed": "qunfangSui",
+    "hungerLimit": 8,
+    "base": {
+      "power": 35,
+      "life": 150,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "qunfangSui": 2,
+        "yueYunZhi": 1
+      },
+      "cost": 65
+    },
+    "art": "spirit_sp_10_snow_rabbit"
+  },
+  {
+    "id": "sp_11_red_maple",
+    "name": "灵虫·青枫蝶",
+    "turn": 5,
+    "daotong": 600,
+    "role": "combat",
+    "rarity": "common",
+    "feed": "wulianXue",
+    "hungerLimit": 9,
+    "base": {
+      "power": 38,
+      "life": 160,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "wulianXue": 1,
+        "gulingHua": 1
+      },
+      "cost": 20
+    },
+    "art": "spirit_sp_11_red_maple"
+  },
+  {
+    "id": "sp_12_mist_toad",
+    "natal": true,
+    "name": "灵虫·白雾蟾",
+    "turn": 6,
+    "daotong": 720,
+    "role": "gather",
+    "rarity": "common",
+    "feed": "lanyouCao",
+    "hungerLimit": 10,
+    "base": {
+      "power": 41,
+      "life": 170,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "lanyouCao": 2,
+        "wulianXue": 1
+      },
+      "cost": 25
+    },
+    "art": "spirit_sp_12_mist_toad"
+  },
+  {
+    "id": "sp_13_copper_cicada",
+    "name": "灵虫·碧铜蝉",
+    "turn": 1,
+    "daotong": 120,
+    "role": "support",
+    "rarity": "common",
+    "feed": "fuZhi",
+    "hungerLimit": 11,
+    "base": {
+      "power": 8,
+      "life": 180,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "fuZhi": 1,
+        "tieMu": 1
+      },
+      "cost": 30
+    },
+    "art": "spirit_sp_13_copper_cicada"
+  },
+  {
+    "id": "sp_14_iron_hedgehog",
+    "name": "灵虫·金铁猬",
+    "turn": 2,
+    "daotong": 240,
+    "role": "alchemy",
+    "rarity": "common",
+    "feed": "zhuSha",
+    "hungerLimit": 12,
+    "base": {
+      "power": 11,
+      "life": 190,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "guixibao",
+      "mats": {
+        "zhuSha": 2,
+        "buqiCao": 1
+      },
+      "cost": 35
+    },
+    "art": "spirit_sp_14_iron_hedgehog"
+  },
+  {
+    "id": "sp_15_green_parrot",
+    "name": "灵虫·银翠鹦鹉",
+    "turn": 3,
+    "daotong": 360,
+    "role": "scout",
+    "rarity": "common",
+    "feed": "zhenQi",
+    "hungerLimit": 6,
+    "base": {
+      "power": 14,
+      "life": 200,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "zhenQi": 1,
+        "starSand": 1
+      },
+      "cost": 40
+    },
+    "art": "spirit_sp_15_green_parrot"
+  },
+  {
+    "id": "sp_16_blue_otter",
+    "name": "灵虫·绯蓝獭",
+    "turn": 4,
+    "daotong": 480,
+    "role": "combat",
+    "rarity": "rare",
+    "feed": "huanShi",
+    "hungerLimit": 7,
+    "base": {
+      "power": 17,
+      "life": 210,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "fuDun",
+      "mats": {
+        "huanShi": 2,
+        "zhenQi": 1
+      },
+      "cost": 45
+    },
+    "art": "spirit_sp_16_blue_otter"
+  },
+  {
+    "id": "sp_17_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "turn": 5,
+    "daotong": 600,
+    "role": "gather",
+    "rarity": "rare",
+    "feed": "jinLing",
+    "hungerLimit": 8,
+    "base": {
+      "power": 20,
+      "life": 220,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "jinLing": 1,
+        "chiYangSha": 1
+      },
+      "cost": 50
+    },
+    "art": "spirit_sp_17_golden_mantis"
+  },
+  {
+    "id": "sp_18_white_deer",
+    "natal": true,
+    "name": "灵虫·紫白鹿",
+    "turn": 6,
+    "daotong": 720,
+    "role": "support",
+    "rarity": "rare",
+    "feed": "tieMu",
+    "hungerLimit": 9,
+    "base": {
+      "power": 23,
+      "life": 60,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "tieMu": 2,
+        "tianying": 1
+      },
+      "cost": 55
+    },
+    "art": "spirit_sp_18_white_deer"
+  },
+  {
+    "id": "sp_19_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "turn": 1,
+    "daotong": 120,
+    "role": "alchemy",
+    "rarity": "rare",
+    "feed": "longYan",
+    "hungerLimit": 10,
+    "base": {
+      "power": 26,
+      "life": 70,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "longYan": 1,
+        "lanyouCao": 1
+      },
+      "cost": 60
+    },
+    "art": "spirit_sp_19_red_lizard"
+  },
+  {
+    "id": "sp_20_star_moth",
+    "name": "灵虫·星星蛾",
+    "turn": 2,
+    "daotong": 240,
+    "role": "scout",
+    "rarity": "rare",
+    "feed": "zhuShu",
+    "hungerLimit": 11,
+    "base": {
+      "power": 29,
+      "life": 80,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "zhuShu": 2,
+        "longYan": 1
+      },
+      "cost": 65
+    },
+    "art": "spirit_sp_20_star_moth"
+  },
+  {
+    "id": "sp_21_jade_spider",
+    "name": "灵虫·青玉蛛",
+    "turn": 3,
+    "daotong": 360,
+    "role": "combat",
+    "rarity": "rare",
+    "feed": "yueYunZhi",
+    "hungerLimit": 12,
+    "base": {
+      "power": 32,
+      "life": 90,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "yueYunZhi": 1,
+        "heshenHua": 1
+      },
+      "cost": 20
+    },
+    "art": "spirit_sp_21_jade_spider"
+  },
+  {
+    "id": "sp_22_black_wolf",
+    "name": "灵虫·白黑狼",
+    "turn": 4,
+    "daotong": 480,
+    "role": "gather",
+    "rarity": "rare",
+    "feed": "chiYangSha",
+    "hungerLimit": 6,
+    "base": {
+      "power": 35,
+      "life": 100,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "guixibao",
+      "mats": {
+        "chiYangSha": 2,
+        "mudanYao": 1
+      },
+      "cost": 25
+    },
+    "art": "spirit_sp_22_black_wolf"
+  },
+  {
+    "id": "sp_23_violet_martin",
+    "name": "灵虫·碧紫燕",
+    "turn": 5,
+    "daotong": 600,
+    "role": "support",
+    "rarity": "rare",
+    "feed": "liuShaJing",
+    "hungerLimit": 7,
+    "base": {
+      "power": 38,
+      "life": 110,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "liuShaJing": 1,
+        "huanShi": 1
+      },
+      "cost": 30
+    },
+    "art": "spirit_sp_23_violet_martin"
+  },
+  {
+    "id": "sp_24_snow_owl",
+    "natal": true,
+    "name": "灵虫·金雪鸮",
+    "turn": 6,
+    "daotong": 720,
+    "role": "alchemy",
+    "rarity": "rare",
+    "feed": "hanYuanYu",
+    "hungerLimit": 8,
+    "base": {
+      "power": 41,
+      "life": 120,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "fuDun",
+      "mats": {
+        "hanYuanYu": 2,
+        "liuShaJing": 1
+      },
+      "cost": 35
+    },
+    "art": "spirit_sp_24_snow_owl"
+  },
+  {
+    "id": "sp_25_red_carp",
+    "name": "灵虫·银红鲤",
+    "turn": 1,
+    "daotong": 120,
+    "role": "scout",
+    "rarity": "rare",
+    "feed": "buqiCao",
+    "hungerLimit": 9,
+    "base": {
+      "power": 8,
+      "life": 130,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "buqiCao": 1,
+        "jidaoGuo": 1
+      },
+      "cost": 40
+    },
+    "art": "spirit_sp_25_red_carp"
+  },
+  {
+    "id": "sp_26_mist_crab",
+    "name": "灵虫·绯雾蟹",
+    "turn": 2,
+    "daotong": 240,
+    "role": "combat",
+    "rarity": "rare",
+    "feed": "heshenHua",
+    "hungerLimit": 10,
+    "base": {
+      "power": 11,
+      "life": 140,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "heshenHua": 2,
+        "fuZhi": 1
+      },
+      "cost": 45
+    },
+    "art": "spirit_sp_26_mist_crab"
+  },
+  {
+    "id": "sp_27_copper_goat",
+    "name": "灵虫·雪铜羊",
+    "turn": 3,
+    "daotong": 360,
+    "role": "gather",
+    "rarity": "rare",
+    "feed": "yuhuaYu",
+    "hungerLimit": 11,
+    "base": {
+      "power": 14,
+      "life": 150,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "yuhuaYu": 1,
+        "zhuShu": 1
+      },
+      "cost": 50
+    },
+    "art": "spirit_sp_27_copper_goat"
+  },
+  {
+    "id": "sp_28_iron_bear",
+    "name": "灵虫·紫铁熊",
+    "turn": 4,
+    "daotong": 480,
+    "role": "support",
+    "rarity": "rare",
+    "feed": "gulingHua",
+    "hungerLimit": 12,
+    "base": {
+      "power": 17,
+      "life": 160,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "gulingHua": 2,
+        "yuhuaYu": 1
+      },
+      "cost": 55
+    },
+    "art": "spirit_sp_28_iron_bear"
+  },
+  {
+    "id": "sp_29_green_lizard",
+    "name": "灵虫·墨青蜥",
+    "turn": 5,
+    "daotong": 600,
+    "role": "alchemy",
+    "rarity": "rare",
+    "feed": "tianying",
+    "hungerLimit": 6,
+    "base": {
+      "power": 20,
+      "life": 170,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "tianying": 1,
+        "qunfangSui": 1
+      },
+      "cost": 60
+    },
+    "art": "spirit_sp_29_green_lizard"
+  },
+  {
+    "id": "sp_30_blue_butterfly",
+    "natal": true,
+    "name": "灵虫·星蓝蝶",
+    "turn": 6,
+    "daotong": 720,
+    "role": "scout",
+    "rarity": "rare",
+    "feed": "jidaoGuo",
+    "hungerLimit": 7,
+    "base": {
+      "power": 23,
+      "life": 180,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "guixibao",
+      "mats": {
+        "jidaoGuo": 2,
+        "jinLing": 1
+      },
+      "cost": 65
+    },
+    "art": "spirit_sp_30_blue_butterfly"
+  },
+  {
+    "id": "sp_31_golden_rooster",
+    "name": "灵虫·青金鸡",
+    "turn": 1,
+    "daotong": 120,
+    "role": "combat",
+    "rarity": "epic",
+    "feed": "wuxingling",
+    "hungerLimit": 8,
+    "base": {
+      "power": 26,
+      "life": 190,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "wuxingling": 1,
+        "hanYuanYu": 1
+      },
+      "cost": 20
+    },
+    "art": "spirit_sp_31_golden_rooster"
+  },
+  {
+    "id": "sp_32_white_weasel",
+    "name": "灵虫·白白鼬",
+    "turn": 2,
+    "daotong": 240,
+    "role": "gather",
+    "rarity": "epic",
+    "feed": "starSand",
+    "hungerLimit": 9,
+    "base": {
+      "power": 29,
+      "life": 200,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "fuDun",
+      "mats": {
+        "starSand": 2,
+        "wuxingling": 1
+      },
+      "cost": 25
+    },
+    "art": "spirit_sp_32_white_weasel"
+  },
+  {
+    "id": "sp_33_red_ant",
+    "name": "灵虫·碧赤蚁",
+    "turn": 3,
+    "daotong": 360,
+    "role": "support",
+    "rarity": "epic",
+    "feed": "mudanYao",
+    "hungerLimit": 10,
+    "base": {
+      "power": 32,
+      "life": 210,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "mudanYao": 1,
+        "zhuSha": 1
+      },
+      "cost": 30
+    },
+    "art": "spirit_sp_33_red_ant"
+  },
+  {
+    "id": "sp_34_star_beetle",
+    "name": "灵虫·金星甲",
+    "turn": 4,
+    "daotong": 480,
+    "role": "alchemy",
+    "rarity": "epic",
+    "feed": "qunfangSui",
+    "hungerLimit": 11,
+    "base": {
+      "power": 35,
+      "life": 220,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "qunfangSui": 2,
+        "yueYunZhi": 1
+      },
+      "cost": 35
+    },
+    "art": "spirit_sp_34_star_beetle"
+  },
+  {
+    "id": "sp_35_jade_monkey",
+    "name": "灵虫·银玉猴",
+    "turn": 5,
+    "daotong": 600,
+    "role": "scout",
+    "rarity": "epic",
+    "feed": "wulianXue",
+    "hungerLimit": 12,
+    "base": {
+      "power": 38,
+      "life": 60,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "wulianXue": 1,
+        "gulingHua": 1
+      },
+      "cost": 40
+    },
+    "art": "spirit_sp_35_jade_monkey"
+  },
+  {
+    "id": "sp_36_black_crow",
+    "natal": true,
+    "name": "灵虫·绯墨鸦",
+    "turn": 6,
+    "daotong": 720,
+    "role": "combat",
+    "rarity": "epic",
+    "feed": "lanyouCao",
+    "hungerLimit": 6,
+    "base": {
+      "power": 41,
+      "life": 70,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "lanyouCao": 2,
+        "wulianXue": 1
+      },
+      "cost": 45
+    },
+    "art": "spirit_sp_36_black_crow"
+  },
+  {
+    "id": "sp_37_violet_gecko",
+    "name": "灵虫·雪紫壁虎",
+    "turn": 1,
+    "daotong": 120,
+    "role": "gather",
+    "rarity": "epic",
+    "feed": "fuZhi",
+    "hungerLimit": 7,
+    "base": {
+      "power": 8,
+      "life": 80,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "fuZhi": 1,
+        "tieMu": 1
+      },
+      "cost": 50
+    },
+    "art": "spirit_sp_37_violet_gecko"
+  },
+  {
+    "id": "sp_38_snow_cat",
+    "name": "灵虫·紫雪猫",
+    "turn": 2,
+    "daotong": 240,
+    "role": "support",
+    "rarity": "epic",
+    "feed": "zhuSha",
+    "hungerLimit": 8,
+    "base": {
+      "power": 11,
+      "life": 90,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "guixibao",
+      "mats": {
+        "zhuSha": 2,
+        "buqiCao": 1
+      },
+      "cost": 55
+    },
+    "art": "spirit_sp_38_snow_cat"
+  },
+  {
+    "id": "sp_39_red_pheasant",
+    "name": "灵虫·墨绯雉",
+    "turn": 3,
+    "daotong": 360,
+    "role": "alchemy",
+    "rarity": "epic",
+    "feed": "zhenQi",
+    "hungerLimit": 9,
+    "base": {
+      "power": 14,
+      "life": 100,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "zhenQi": 1,
+        "starSand": 1
+      },
+      "cost": 60
+    },
+    "art": "spirit_sp_39_red_pheasant"
+  },
+  {
+    "id": "sp_40_mist_turtle",
+    "name": "灵虫·星雾龟",
+    "turn": 4,
+    "daotong": 480,
+    "role": "scout",
+    "rarity": "epic",
+    "feed": "huanShi",
+    "hungerLimit": 10,
+    "base": {
+      "power": 17,
+      "life": 110,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "recipe": {
+      "out": "fuDun",
+      "mats": {
+        "huanShi": 2,
+        "zhenQi": 1
+      },
+      "cost": 65
+    },
+    "art": "spirit_sp_40_mist_turtle"
+  },
+  {
+    "id": "sp_41_copper_horse",
+    "name": "灵虫·青铜马",
+    "turn": 5,
+    "daotong": 600,
+    "role": "combat",
+    "rarity": "epic",
+    "feed": "jinLing",
+    "hungerLimit": 11,
+    "base": {
+      "power": 20,
+      "life": 120,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "art": "spirit_sp_41_copper_horse"
+  },
+  {
+    "id": "sp_42_iron_eagle",
+    "name": "灵虫·白铁鹰",
+    "turn": 6,
+    "daotong": 720,
+    "role": "gather",
+    "rarity": "epic",
+    "feed": "tieMu",
+    "hungerLimit": 12,
+    "base": {
+      "power": 23,
+      "life": 130,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "art": "spirit_sp_42_iron_eagle"
+  },
+  {
+    "id": "sp_43_green_finch",
+    "name": "灵虫·碧青雀",
+    "turn": 1,
+    "daotong": 120,
+    "role": "support",
+    "rarity": "epic",
+    "feed": "longYan",
+    "hungerLimit": 6,
+    "base": {
+      "power": 26,
+      "life": 140,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "art": "spirit_sp_43_green_finch"
+  },
+  {
+    "id": "sp_44_blue_dragonfly",
+    "name": "灵虫·金蓝蜻",
+    "turn": 2,
+    "daotong": 240,
+    "role": "alchemy",
+    "rarity": "epic",
+    "feed": "zhuShu",
+    "hungerLimit": 7,
+    "base": {
+      "power": 29,
+      "life": 150,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "art": "spirit_sp_44_blue_dragonfly"
+  },
+  {
+    "id": "sp_45_golden_toad",
+    "name": "灵虫·银金蟾",
+    "turn": 3,
+    "daotong": 360,
+    "role": "scout",
+    "rarity": "epic",
+    "feed": "yueYunZhi",
+    "hungerLimit": 8,
+    "base": {
+      "power": 32,
+      "life": 160,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "art": "spirit_sp_45_golden_toad"
+  },
+  {
+    "id": "sp_46_white_monkey",
+    "name": "灵虫·绯白猴",
+    "turn": 4,
+    "daotong": 480,
+    "role": "combat",
+    "rarity": "legendary",
+    "feed": "chiYangSha",
+    "hungerLimit": 9,
+    "base": {
+      "power": 35,
+      "life": 170,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "art": "spirit_sp_46_white_monkey"
+  },
+  {
+    "id": "sp_47_red_scorpion",
+    "name": "灵虫·雪赤蝎",
+    "turn": 5,
+    "daotong": 600,
+    "role": "gather",
+    "rarity": "legendary",
+    "feed": "liuShaJing",
+    "hungerLimit": 10,
+    "base": {
+      "power": 38,
+      "life": 180,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "art": "spirit_sp_47_red_scorpion"
+  },
+  {
+    "id": "sp_48_star_cricket",
+    "name": "灵虫·紫星蟋",
+    "turn": 6,
+    "daotong": 720,
+    "role": "support",
+    "rarity": "legendary",
+    "feed": "hanYuanYu",
+    "hungerLimit": 11,
+    "base": {
+      "power": 41,
+      "life": 190,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "art": "spirit_sp_48_star_cricket"
+  },
+  {
+    "id": "sp_49_jade_badger",
+    "name": "灵虫·墨玉獾",
+    "turn": 1,
+    "daotong": 120,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "feed": "buqiCao",
+    "hungerLimit": 12,
+    "base": {
+      "power": 8,
+      "life": 200,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "art": "spirit_sp_49_jade_badger"
+  },
+  {
+    "id": "sp_50_black_panther",
+    "name": "灵虫·星黑豹",
+    "turn": 2,
+    "daotong": 240,
+    "role": "scout",
+    "rarity": "legendary",
+    "feed": "heshenHua",
+    "hungerLimit": 6,
+    "base": {
+      "power": 11,
+      "life": 210,
+      "speed": 9
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "art": "spirit_sp_50_black_panther"
+  },
+  {
+    "id": "sp_51_violet_salamander",
+    "name": "灵虫·青紫螈",
+    "turn": 3,
+    "daotong": 360,
+    "role": "combat",
+    "rarity": "legendary",
+    "feed": "yuhuaYu",
+    "hungerLimit": 7,
+    "base": {
+      "power": 14,
+      "life": 220,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "art": "spirit_sp_51_violet_salamander"
+  },
+  {
+    "id": "sp_52_snow_leopard",
+    "name": "灵虫·白雪豹",
+    "turn": 4,
+    "daotong": 480,
+    "role": "gather",
+    "rarity": "legendary",
+    "feed": "gulingHua",
+    "hungerLimit": 8,
+    "base": {
+      "power": 17,
+      "life": 60,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "art": "spirit_sp_52_snow_leopard"
+  },
+  {
+    "id": "sp_53_red_turtle",
+    "name": "灵虫·碧赤龟",
+    "turn": 5,
+    "daotong": 600,
+    "role": "support",
+    "rarity": "legendary",
+    "feed": "tianying",
+    "hungerLimit": 9,
+    "base": {
+      "power": 20,
+      "life": 70,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "art": "spirit_sp_53_red_turtle"
+  },
+  {
+    "id": "sp_54_mist_bird",
+    "name": "灵虫·金雾鸟",
+    "turn": 6,
+    "daotong": 720,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "feed": "jidaoGuo",
+    "hungerLimit": 10,
+    "base": {
+      "power": 23,
+      "life": 80,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.1,
+      "expedition": 0.55,
+      "ritual": 0.15
+    },
+    "art": "spirit_sp_54_mist_bird"
+  },
+  {
+    "id": "sp_55_copper_dog",
+    "name": "灵虫·银铜犬",
+    "turn": 1,
+    "daotong": 120,
+    "role": "scout",
+    "rarity": "legendary",
+    "feed": "wuxingling",
+    "hungerLimit": 11,
+    "base": {
+      "power": 26,
+      "life": 90,
+      "speed": 5
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.15,
+      "expedition": 0.15,
+      "ritual": 0.6
+    },
+    "art": "spirit_sp_55_copper_dog"
+  },
+  {
+    "id": "sp_56_iron_owl",
+    "name": "灵虫·绯铁鸮",
+    "turn": 2,
+    "daotong": 240,
+    "role": "combat",
+    "rarity": "legendary",
+    "feed": "starSand",
+    "hungerLimit": 12,
+    "base": {
+      "power": 29,
+      "life": 100,
+      "speed": 6
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "art": "spirit_sp_56_iron_owl"
+  },
+  {
+    "id": "sp_57_green_moth",
+    "name": "灵虫·雪青蛾",
+    "turn": 3,
+    "daotong": 360,
+    "role": "gather",
+    "rarity": "legendary",
+    "feed": "mudanYao",
+    "hungerLimit": 6,
+    "base": {
+      "power": 32,
+      "life": 110,
+      "speed": 7
+    },
+    "spirit_sources": {
+      "cave": 0.4,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.1
+    },
+    "art": "spirit_sp_57_green_moth"
+  },
+  {
+    "id": "sp_58_blue_snake",
+    "name": "灵虫·紫蓝蛇",
+    "turn": 4,
+    "daotong": 480,
+    "role": "support",
+    "rarity": "legendary",
+    "feed": "qunfangSui",
+    "hungerLimit": 7,
+    "base": {
+      "power": 35,
+      "life": 120,
+      "speed": 8
+    },
+    "spirit_sources": {
+      "cave": 0.15,
+      "market": 0.45,
+      "expedition": 0.2,
+      "ritual": 0.2
+    },
+    "art": "spirit_sp_58_blue_snake"
+  },
+  {
+    "id": "sp_59_void_moth",
+    "name": "灵虫·虚夜蛾",
+    "turn": 6,
+    "daotong": 720,
+    "role": "support",
+    "rarity": "legendary",
+    "feed": "wulianXue",
+    "hungerLimit": 12,
+    "base": {
+      "power": 44,
+      "life": 240,
+      "speed": 14
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.1,
+      "expedition": 0.2,
+      "ritual": 0.6
+    },
+    "art": "spirit_sp_59_void_moth"
+  },
+  {
+    "id": "sp_60_yin_yang_fish",
+    "name": "灵虫·阴阳鱼",
+    "turn": 6,
+    "daotong": 720,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "feed": "tianying",
+    "hungerLimit": 12,
+    "base": {
+      "power": 41,
+      "life": 230,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.25,
+      "market": 0.25,
+      "expedition": 0.25,
+      "ritual": 0.25
+    },
+    "art": "spirit_sp_60_yin_yang_fish"
+  }
+]

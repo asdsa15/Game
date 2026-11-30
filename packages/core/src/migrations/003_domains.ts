@@ -1,6 +1,6 @@
 import { CoreError } from '../errors.ts';
 import { DOMAIN_KEYS, isDomainRecord } from '../state/domains.ts';
-import { STATE_VERSION, type GameState } from '../state/types.ts';
+import type { GameState } from '../state/types.ts';
 import type { Migration } from './index.ts';
 
 /** 003 · v2 → v3：P2b/P2c 的剩余旧字段按十二域迁出。 */
@@ -30,7 +30,7 @@ export const m003Domains: Migration = {
     }
     nextDomains.legacy = remaining;
     const next: GameState = {
-      meta: { ...meta, stateVersion: STATE_VERSION } as GameState['meta'],
+      meta: { ...meta, stateVersion: 3 } as GameState['meta'],
       domains: nextDomains,
     };
     return next as unknown as Record<string, unknown>;

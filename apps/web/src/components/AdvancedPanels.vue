@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
+import CelestialGallery from './CelestialGallery.vue';
 import {
   buildAdvancedPanelsModel,
   type AdvancedAction,
@@ -143,6 +144,7 @@ function run(action: AdvancedAction | null | undefined): void {
       </section>
 
       <p v-if="activePage.footerNote" class="ap-footer-note">{{ activePage.footerNote }}</p>
+      <CelestialGallery v-if="tab === 'shinto'" />
     </div>
   </section>
 </template>

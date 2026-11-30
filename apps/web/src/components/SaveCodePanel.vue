@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useGame } from '../stores/game';
+
+const emit = defineEmits<{ imported: [] }>();
+const game = useGame();
+const code = ref('');
+const busy = ref(false);
+const message = ref('');
+const error = ref('');
+
+async function exportCode(): Promise<void> {
+  clear();
+  busy.value = true;
+  try {
+    const exported = await game.exportSaveCode();
+    if (!exported) throw new Error('当前没有可导出的进度');
+    code.value = exported;
+    message.value = '存档文本码已生成，请复制并妥善保管。';
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '存档文本码生成失败';
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function copyCode(): Promise<void> {
+  if (!code.value) return;
+  clear();
+  try {
+    await navigator.clipboard.writeText(code.value);
+    message.value = '已复制到剪贴板。';
+  } catch {
+    error.value = '浏览器未允许复制，请手动全选文本码复制。';
+  }
+}
+
+async function importCode(): Promise<void> {
+  clear();
+  if (!code.value.trim()) {
+    error.value = '请粘贴 WDS2 存档文本码。';
+    return;
+  }
+  if (
+    game.hasGame &&
+    !window.confirm('导入文本码会替换当前本地进度。已导出的云端和本地文件不会受影响，是否继续？')
+  )
+    return;
+  busy.value = true;
+  try {
+    await game.importSaveCode(code.value);
+    message.value = '导入成功，可以继续游戏。';
+    emit('imported');
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '存档文本码导入失败';
+  } finally {
+    busy.value = false;
+  }
+}
+
+function clear(): void {
+  message.value = '';
+  error.value = '';
+}
+</script>
+
+<template>
+  <section class="save-code" aria-labelledby="save-code-title">
+    <header>
+      <div>
+        <h3 id="save-code-title">签名备份码</h3>
+        <p>WDS2 文本码可跨设备复制，不依赖本地存储；签名用于发现意外篡改，不提供防伪造保证。</p>
+      </div>
+      <span class="save-code__limit">上限 12 MB</span>
+    </header>
+    <textarea
+      v-model="code"
+      aria-label="WDS2 存档文本码"
+      placeholder="点击导出生成，或在此粘贴存档文本码"
+      rows="3"
+      spellcheck="false"
+    ></textarea>
+    <div class="save-code__actions">
+      <button class="btn" type="button" :disabled="busy || !game.hasGame" @click="exportCode">
+        导出当前进度
+      </button>
+      <button class="btn ghost" type="button" :disabled="busy || !code" @click="copyCode">
+        复制
+      </button>
+      <button class="btn ghost" type="button" :disabled="busy" @click="importCode">
+        导入文本码
+      </button>
+    </div>
+    <p v-if="error" class="err" role="alert">{{ error }}</p>
+    <p v-else-if="message" class="ok" role="status">{{ message }}</p>
+  </section>
+</template>
+
+<style scoped>
+.save-code {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.save-code header,
+.save-code__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.save-code header {
+  justify-content: space-between;
+}
+.save-code h3 {
+  margin: 0;
+  font-family: var(--font-title);
+}
+.save-code p {
+  margin: 3px 0 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.save-code__limit {
+  color: var(--gold-dim);
+  font-size: 12px;
+}
+.save-code textarea {
+  width: 100%;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-soft);
+  background: var(--panel-raised);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+}
+.save-code__actions .btn {
+  padding: 7px 11px;
+  font-size: 12px;
+}
+</style>

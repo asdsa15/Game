@@ -1,5 +1,6 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { gameView } from '../state/view.ts';
+import { alignedNpcFavor } from './alignment.ts';
 import { clamp, num, sharedNum, stat, table } from './cultivate.ts';
 
 export type TimedChoice = 'go' | 'rush' | 'fate' | 'skip';
@@ -124,7 +125,7 @@ const DEFINITIONS: TimedDefinition[] = [
       if (!soul) return '你赶到时，席已经散了。';
       const npcs = rec(gameView(ctx.s).npcs);
       const npc = rec(npcs[soul.id]);
-      npc.fav = clamp(num(npc.fav) + 8, 0, 120);
+      npc.fav = clamp(num(npc.fav) + alignedNpcFavor(ctx, soul.id, 8), 0, 120);
       npcs[soul.id] = npc;
       set(ctx, 'npcs', npcs);
       return `你把礼物放下。${soul.name}看了一眼，没说什么，给你满了一杯。`;
@@ -134,7 +135,7 @@ const DEFINITIONS: TimedDefinition[] = [
       if (!soul) return '故人生辰，你没有去。';
       const npcs = rec(gameView(ctx.s).npcs);
       const npc = rec(npcs[soul.id]);
-      npc.fav = clamp(num(npc.fav) - 3, 0, 120);
+      npc.fav = clamp(num(npc.fav) + alignedNpcFavor(ctx, soul.id, -3), 0, 120);
       npcs[soul.id] = npc;
       set(ctx, 'npcs', npcs);
       return `${soul.name}的生辰过了。席上留了一个空位，后来被别人坐了。`;

@@ -15,16 +15,22 @@ const server = await createViteServer({
   appType: 'custom',
 });
 try {
-  const { generateGoldenFile, generateTacticalCombatGoldenFile } = (await server.ssrLoadModule(
-    '/src/golden.ts',
-  )) as typeof import('./golden.ts');
+  const { generateGoldenFile, generateTacticalCombatGoldenFile, runNewFixture } =
+    (await server.ssrLoadModule('/src/golden.ts')) as typeof import('./golden.ts');
   let golden: GoldenFile | TacticalCombatGoldenFile;
   if (name === 'combat-tactical-clock') {
     golden = generateTacticalCombatGoldenFile();
   } else {
     const fixturePath = fileURLToPath(new URL(`../fixtures/${name}.json`, import.meta.url));
     const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as LegacyFixture;
-    golden = generateGoldenFile(name, fixture);
+    golden = process.argv.includes('--new')
+      ? {
+          fixture: name,
+          seed: fixture.seed,
+          comparison: 'new',
+          frames: runNewFixture(fixture).frames,
+        }
+      : generateGoldenFile(name, fixture);
   }
   fs.mkdirSync(new URL('../golden/', import.meta.url), { recursive: true });
   fs.writeFileSync(output, `${JSON.stringify(golden, null, 2)}\n`, 'utf8');

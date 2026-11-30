@@ -1,0 +1,1225 @@
+{
+  "TITLES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "condition": {
+          "t": "object",
+          "fields": {
+            "type": {
+              "t": "string"
+            },
+            "target": {
+              "t": "string"
+            },
+            "value": {
+              "t": "integer"
+            }
+          }
+        },
+        "bonus": {
+          "t": "object",
+          "fields": {
+            "kind": {
+              "t": "string"
+            },
+            "value": {
+              "t": "number"
+            },
+            "flat": {
+              "t": "integer"
+            },
+            "pct": {
+              "t": "number"
+            }
+          },
+          "optional": [
+            "flat",
+            "pct"
+          ]
+        },
+        "cond": {
+          "t": "object",
+          "fields": {
+            "type": {
+              "t": "string"
+            },
+            "ref": {
+              "t": "string"
+            },
+            "n": {
+              "t": "integer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "CODEX": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "groupId": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "members": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "id": {
+                "t": "string"
+              }
+            }
+          }
+        },
+        "pointPer": {
+          "t": "integer"
+        },
+        "bonus": {
+          "t": "object",
+          "fields": {
+            "kind": {
+              "t": "string"
+            },
+            "value": {
+              "t": "number"
+            },
+            "pct": {
+              "t": "number"
+            }
+          }
+        },
+        "memberIds": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        }
+      }
+    }
+  },
+  "SPIRITS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "turn": {
+          "t": "integer"
+        },
+        "daotong": {
+          "t": "integer"
+        },
+        "role": {
+          "t": "string"
+        },
+        "rarity": {
+          "t": "string"
+        },
+        "feed": {
+          "t": "string"
+        },
+        "hungerLimit": {
+          "t": "integer"
+        },
+        "base": {
+          "t": "object",
+          "fields": {
+            "power": {
+              "t": "integer"
+            },
+            "life": {
+              "t": "integer"
+            },
+            "speed": {
+              "t": "integer"
+            }
+          }
+        },
+        "spirit_sources": {
+          "t": "object",
+          "fields": {
+            "cave": {
+              "t": "number"
+            },
+            "market": {
+              "t": "number"
+            },
+            "expedition": {
+              "t": "number"
+            },
+            "ritual": {
+              "t": "number"
+            }
+          }
+        },
+        "recipe": {
+          "t": "object",
+          "fields": {
+            "out": {
+              "t": "string"
+            },
+            "mats": {
+              "t": "object",
+              "fields": {
+                "buqiCao": {
+                  "t": "integer"
+                },
+                "jidaoGuo": {
+                  "t": "integer"
+                },
+                "heshenHua": {
+                  "t": "integer"
+                },
+                "fuZhi": {
+                  "t": "integer"
+                },
+                "yuhuaYu": {
+                  "t": "integer"
+                },
+                "zhuShu": {
+                  "t": "integer"
+                },
+                "gulingHua": {
+                  "t": "integer"
+                },
+                "tianying": {
+                  "t": "integer"
+                },
+                "qunfangSui": {
+                  "t": "integer"
+                },
+                "jinLing": {
+                  "t": "integer"
+                },
+                "wuxingling": {
+                  "t": "integer"
+                },
+                "hanYuanYu": {
+                  "t": "integer"
+                },
+                "starSand": {
+                  "t": "integer"
+                },
+                "mudanYao": {
+                  "t": "integer"
+                },
+                "zhuSha": {
+                  "t": "integer"
+                },
+                "yueYunZhi": {
+                  "t": "integer"
+                },
+                "wulianXue": {
+                  "t": "integer"
+                },
+                "lanyouCao": {
+                  "t": "integer"
+                },
+                "tieMu": {
+                  "t": "integer"
+                },
+                "zhenQi": {
+                  "t": "integer"
+                },
+                "huanShi": {
+                  "t": "integer"
+                },
+                "chiYangSha": {
+                  "t": "integer"
+                },
+                "longYan": {
+                  "t": "integer"
+                },
+                "liuShaJing": {
+                  "t": "integer"
+                }
+              },
+              "optional": [
+                "buqiCao",
+                "jidaoGuo",
+                "heshenHua",
+                "fuZhi",
+                "yuhuaYu",
+                "zhuShu",
+                "gulingHua",
+                "tianying",
+                "qunfangSui",
+                "jinLing",
+                "wuxingling",
+                "hanYuanYu",
+                "starSand",
+                "mudanYao",
+                "zhuSha",
+                "yueYunZhi",
+                "wulianXue",
+                "lanyouCao",
+                "tieMu",
+                "zhenQi",
+                "huanShi",
+                "chiYangSha",
+                "longYan",
+                "liuShaJing"
+              ]
+            },
+            "cost": {
+              "t": "integer"
+            }
+          }
+        },
+        "art": {
+          "t": "string"
+        },
+        "natal": {
+          "t": "boolean"
+        }
+      },
+      "optional": [
+        "recipe",
+        "natal"
+      ]
+    }
+  },
+  "SPIRITS_TEXTS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SPIRIT_COMBOS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "turn": {
+          "t": "integer"
+        },
+        "dao": {
+          "t": "integer"
+        },
+        "members": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "keep": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SKILL_ALLOWLIST": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "skill": {
+          "t": "string"
+        },
+        "turn": {
+          "t": "integer"
+        },
+        "daotong": {
+          "t": "integer"
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "CAVE": {
+    "t": "object",
+    "fields": {
+      "FOUNDATION_OUT": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "name": {
+              "t": "string"
+            },
+            "minFoundation": {
+              "t": "integer"
+            },
+            "yieldBonus": {
+              "t": "number"
+            },
+            "desc": {
+              "t": "string"
+            },
+            "kind": {
+              "t": "string"
+            },
+            "art": {
+              "t": "string"
+            },
+            "max_lv": {
+              "t": "integer"
+            },
+            "out": {
+              "t": "string"
+            },
+            "per_year": {
+              "t": "integer"
+            },
+            "need": {
+              "t": "object",
+              "fields": {
+                "stones": {
+                  "t": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FACILITIES": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "name": {
+              "t": "string"
+            },
+            "output": {
+              "t": "integer"
+            },
+            "monthlyOutput": {
+              "t": "integer"
+            },
+            "max_lv": {
+              "t": "integer"
+            },
+            "art": {
+              "t": "string"
+            },
+            "kind": {
+              "t": "string"
+            }
+          }
+        }
+      },
+      "PLANTS": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "name": {
+              "t": "string"
+            },
+            "seedId": {
+              "t": "string"
+            },
+            "output": {
+              "t": "integer"
+            },
+            "monthlyYield": {
+              "t": "integer"
+            },
+            "harvestItem": {
+              "t": "string"
+            },
+            "art": {
+              "t": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "DISASTER": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "severity": {
+          "t": "integer"
+        },
+        "lossRate": {
+          "t": "number"
+        },
+        "protection": {
+          "t": "integer"
+        },
+        "test": {
+          "t": "string"
+        },
+        "line": {
+          "t": "string"
+        },
+        "omen": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "dao": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        }
+      }
+    }
+  },
+  "DAOTRACE_CAP": {
+    "t": "object",
+    "fields": {
+      "lianqi": {
+        "t": "integer"
+      },
+      "zhuji": {
+        "t": "integer"
+      },
+      "zifu": {
+        "t": "integer"
+      },
+      "jindan": {
+        "t": "integer"
+      },
+      "daotai": {
+        "t": "integer"
+      }
+    }
+  },
+  "NPC_POOL": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "gender": {
+          "t": "string"
+        },
+        "role": {
+          "t": "string"
+        },
+        "age": {
+          "t": "integer"
+        },
+        "look": {
+          "t": "string"
+        },
+        "likes": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "approach": {
+          "t": "string"
+        },
+        "taboo": {
+          "t": "string"
+        },
+        "realm": {
+          "t": "integer"
+        },
+        "inner": {
+          "t": "string"
+        },
+        "meet": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "stages": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "min": {
+                "t": "integer"
+              },
+              "lines": {
+                "t": "array",
+                "of": {
+                  "t": "string"
+                }
+              }
+            }
+          }
+        },
+        "ctx": {
+          "t": "object",
+          "fields": {
+            "break": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "hurt": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "part": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "together": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "birthday": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            }
+          },
+          "optional": [
+            "birthday"
+          ]
+        },
+        "ask": {
+          "t": "object",
+          "fields": {
+            "q": {
+              "t": "string"
+            },
+            "opts": {
+              "t": "array",
+              "of": {
+                "t": "object",
+                "fields": {
+                  "t": {
+                    "t": "string"
+                  },
+                  "reply": {
+                    "t": "string"
+                  },
+                  "fav": {
+                    "t": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pref": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "zodiac": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "zodiac"
+      ]
+    }
+  },
+  "ENDINGS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "cond": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "after": {
+          "t": "string"
+        },
+        "verse": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SHOP": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "cat": {
+          "t": "string"
+        },
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "price": {
+          "t": "integer"
+        },
+        "tier": {
+          "t": "string"
+        },
+        "type": {
+          "t": "string"
+        },
+        "v": {
+          "t": "number"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "unit": {
+          "t": "string"
+        },
+        "bundle": {
+          "t": "integer"
+        },
+        "buyback": {
+          "t": "integer"
+        },
+        "turns": {
+          "t": "integer"
+        },
+        "combat": {
+          "t": "boolean"
+        },
+        "place": {
+          "t": "string"
+        },
+        "slot": {
+          "t": "string"
+        },
+        "bonus": {
+          "t": "object",
+          "fields": {
+            "move": {
+              "t": "number"
+            },
+            "body": {
+              "t": "number"
+            },
+            "atk": {
+              "t": "number"
+            },
+            "hpCost": {
+              "t": "integer"
+            },
+            "hit": {
+              "t": "number"
+            }
+          },
+          "optional": [
+            "move",
+            "body",
+            "atk",
+            "hpCost",
+            "hit"
+          ]
+        },
+        "eff": {
+          "t": "string"
+        },
+        "use": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "el": {
+          "t": "string"
+        },
+        "scale": {
+          "t": "string"
+        },
+        "effect": {
+          "t": "object",
+          "fields": {
+            "type": {
+              "t": "string"
+            },
+            "turns": {
+              "t": "integer"
+            },
+            "mul": {
+              "t": "integer"
+            },
+            "v": {
+              "t": "number"
+            },
+            "interrupt": {
+              "t": "boolean"
+            }
+          },
+          "optional": [
+            "turns",
+            "mul",
+            "v",
+            "interrupt"
+          ]
+        },
+        "talCat": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "tier",
+        "v",
+        "desc",
+        "turns",
+        "combat",
+        "place",
+        "slot",
+        "bonus",
+        "eff",
+        "use",
+        "kind",
+        "el",
+        "scale",
+        "effect",
+        "talCat"
+      ]
+    }
+  },
+  "MATERIAL_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "price": {
+          "t": "integer"
+        },
+        "tier": {
+          "t": "string"
+        },
+        "eff": {
+          "t": "string"
+        },
+        "unit": {
+          "t": "string"
+        },
+        "bundle": {
+          "t": "integer"
+        },
+        "buyback": {
+          "t": "integer"
+        },
+        "place": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "place"
+      ]
+    }
+  },
+  "PILL_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "price": {
+          "t": "integer"
+        },
+        "tier": {
+          "t": "string"
+        },
+        "type": {
+          "t": "string"
+        },
+        "v": {
+          "t": "number"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "unit": {
+          "t": "string"
+        },
+        "bundle": {
+          "t": "integer"
+        },
+        "buyback": {
+          "t": "integer"
+        },
+        "turns": {
+          "t": "integer"
+        },
+        "combat": {
+          "t": "boolean"
+        },
+        "place": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "v",
+        "turns",
+        "combat",
+        "place"
+      ]
+    }
+  },
+  "DUNGEONS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "entry": {
+          "t": "string"
+        },
+        "minRealm": {
+          "t": "integer"
+        },
+        "entryCost": {
+          "t": "integer"
+        },
+        "cooldown": {
+          "t": "integer"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "artKey": {
+          "t": "string"
+        },
+        "bossName": {
+          "t": "string"
+        },
+        "bossPower": {
+          "t": "integer"
+        },
+        "bossHp": {
+          "t": "integer"
+        },
+        "rooms": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "cond": {
+          "t": "string"
+        },
+        "lock": {
+          "t": "string"
+        },
+        "steps": {
+          "t": "integer"
+        },
+        "picks": {
+          "t": "object",
+          "fields": {
+            "farm": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "hunt": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "merch": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "office": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "army": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "fallen": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "orphan": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "scholar": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "monk": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "demon": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            }
+          }
+        },
+        "minPos": {
+          "t": "integer"
+        }
+      },
+      "optional": [
+        "minPos"
+      ]
+    }
+  },
+  "DUNGEON_ROOMS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "dungeonId": {
+          "t": "string"
+        },
+        "index": {
+          "t": "integer"
+        },
+        "type": {
+          "t": "string"
+        },
+        "title": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "options": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "key": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "note": {
+                "t": "string"
+              },
+              "effect": {
+                "t": "string"
+              },
+              "next": {
+                "t": "string"
+              },
+              "cost": {
+                "t": "integer"
+              },
+              "flag": {
+                "t": "string"
+              },
+              "rate": {
+                "t": "number"
+              },
+              "loot": {
+                "t": "string"
+              }
+            },
+            "optional": [
+              "next",
+              "cost",
+              "flag",
+              "rate",
+              "loot"
+            ]
+          }
+        },
+        "cond": {
+          "t": "string"
+        },
+        "lock": {
+          "t": "string"
+        },
+        "steps": {
+          "t": "integer"
+        },
+        "picks": {
+          "t": "object",
+          "fields": {}
+        },
+        "rewardPool": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "rewardPool"
+      ]
+    }
+  },
+  "DUNGEON_REWARDS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "dungeonId": {
+          "t": "string"
+        },
+        "rank": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "refId": {
+          "t": "string"
+        },
+        "count": {
+          "t": "integer"
+        },
+        "weight": {
+          "t": "integer"
+        },
+        "unique": {
+          "t": "boolean"
+        },
+        "cond": {
+          "t": "string"
+        },
+        "lock": {
+          "t": "string"
+        },
+        "steps": {
+          "t": "integer"
+        },
+        "picks": {
+          "t": "object",
+          "fields": {}
+        }
+      }
+    }
+  }
+}

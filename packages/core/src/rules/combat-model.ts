@@ -4,6 +4,11 @@ import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState, FoeState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
 import { clamp, GONGFA_EFFECTS, num, quenchBlock, table } from './cultivate.ts';
+import { wornTitleBonuses } from './bonus.ts';
+import { daotraceMultiplier } from './daotrace.ts';
+import { resonanceBonus } from './codex.ts';
+import { relicMultiplier } from './relics.ts';
+import { spiritCombatModifiers } from './spirits.ts';
 
 export interface Row {
   [key: string]: unknown;
@@ -325,7 +330,19 @@ export function computePower(ctx: CmdCtx): number {
     if (n(r.idx) >= 5) base = 6000;
     base *= state * sd * rootPowerMul(ctx);
   }
-  return Math.round(base * n(bodyDef(ctx).pow, 1));
+  const power = wornTitleBonuses(ctx).power;
+  const spirit = spiritCombatModifiers(ctx);
+  const daotrace = c.daotong ? daotraceMultiplier(ctx, c.daotong) : 1;
+  const resonance = 1 + resonanceBonus(ctx).power;
+  const relic = relicMultiplier(view(ctx).relics, 'dmg');
+  const multiplier = Math.min(
+    4,
+    daotrace * resonance * relic * Math.max(0, 1 + power.pct) * spirit.powerMultiplier,
+  );
+  return Math.max(
+    1,
+    Math.round((base * n(bodyDef(ctx).pow, 1) + power.flat + spirit.powerBonus) * multiplier),
+  );
 }
 export function randomCombatLine(ctx: CmdCtx, key: string): string {
   const rows = table<Record<string, string[]>>(ctx, 'COMBAT_TEXT');

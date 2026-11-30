@@ -186,7 +186,7 @@ export interface ReplayAsyncOptions {
   workerFactory?: (filename: URL, options?: WorkerOptions) => Worker;
 }
 
-export const DEFAULT_REPLAY_TIMEOUT_MS = 10_000;
+export const DEFAULT_REPLAY_TIMEOUT_MS = 30_000;
 
 function replayError(err: unknown): HttpError {
   if (err instanceof HttpError) return err;

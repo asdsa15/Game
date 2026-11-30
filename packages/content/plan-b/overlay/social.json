@@ -1,0 +1,23 @@
+{
+  "NPC_POOL": [
+    { "id": "guqingxuan", "pref": "zheng", "art": "npc_guqingxuan" },
+    { "id": "yunqi", "pref": "none", "art": "npc_yunqi" },
+    { "id": "xiewujiu", "pref": "mo", "art": "npc_xiewujiu" },
+    { "id": "bainingshuang", "pref": "zheng", "art": "npc_bainingshuang" },
+    { "id": "mochen", "pref": "none", "art": "npc_mochen" },
+    { "id": "luoqianqian", "pref": "mo", "art": "npc_luoqianqian" },
+    { "id": "shenqingheng", "pref": "zheng", "art": "npc_shenqingheng" },
+    { "id": "peizhao", "pref": "mo", "art": "npc_peizhao" },
+    { "id": "laomiao", "pref": "none", "art": "npc_laomiao" },
+    { "id": "fanshu", "pref": "none", "art": "npc_fanshu" },
+    { "id": "shenzhiyue", "pref": "zheng", "art": "npc_shenzhiyue" },
+    { "id": "luoyin", "pref": "mo", "art": "npc_luoyin" },
+    { "id": "laozuzhang", "pref": "zheng", "art": "npc_laozuzhang" },
+    { "id": "shenyanzi", "pref": "zheng", "art": "npc_shenyanzi" },
+    { "id": "laoshidui", "pref": "none", "art": "npc_laoshidui" },
+    { "id": "dengshi", "pref": "mo", "art": "npc_dengshi" },
+    { "id": "laodao", "pref": "none", "art": "npc_laodao" },
+    { "id": "fengkou", "pref": "none", "art": "npc_fengkou" },
+    { "id": "popo", "pref": "none", "art": "npc_popo" }
+  ]
+}

@@ -578,4 +578,35 @@ describe('game store', () => {
     expect(game.cloudVersion).toBe(7);
     expect(game.cloudStatus).toBe('success');
   });
+
+  it('签名文本码可恢复状态、命令历史与本地存档', async () => {
+    const game = useGame();
+    game.create({ name: '文本码备份', rootEls: ['water'] });
+    game.dispatch('cultivate');
+    const commands = JSON.parse(JSON.stringify(game.commands)) as typeof game.commands;
+    const name = (game.state?.domains.meta as { name: string }).name;
+    const code = await game.exportSaveCode();
+    expect(code).toMatch(/^WDS2\.[A-Za-z0-9+/]+={0,2}\.[0-9a-f]{64}$/);
+    game.reset();
+    expect(await game.importSaveCode(code!)).toBe(true);
+    expect((game.state?.domains.meta as { name: string }).name).toBe(name);
+    expect(game.commands).toEqual(commands);
+    expect(globalThis.localStorage.getItem(SAVE_KEY)).toBeTruthy();
+    expect(game.notice).toContain('存档文本码');
+  });
+
+  it('被篡改的文本码被拒绝且不覆盖当前进度', async () => {
+    const game = useGame();
+    game.create({ name: '保留进度', rootEls: ['water'] });
+    const before = JSON.stringify(game.state);
+    const code = await game.exportSaveCode();
+    const tampered = `${code![0] === 'A' ? 'B' : 'A'}${code!.slice(1)}`;
+    await expect(game.importSaveCode(tampered)).rejects.toThrow(/签名无效|格式无效/);
+    expect(JSON.stringify(game.state)).toBe(before);
+    expect(game.notice).toBe('');
+  });
+
+  it('无进度时导出文本码返回 null', async () => {
+    expect(await useGame().exportSaveCode()).toBeNull();
+  });
 });

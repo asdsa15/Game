@@ -1,0 +1,322 @@
+[
+  {
+    "id": "title_first_breath",
+    "name": "初入仙途",
+    "desc": "胎息初开，命火已燃。",
+    "condition": {
+      "type": "achieve",
+      "target": "dao_start",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "life_max",
+      "value": 20,
+      "flat": 20
+    },
+    "cond": {
+      "type": "achieve",
+      "ref": "dao_start",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_lianqi",
+    "name": "御气凌云",
+    "desc": "一气周流，渐知天地辽阔。",
+    "condition": {
+      "type": "achieve",
+      "target": "dao_lianqi",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "power",
+      "value": 12,
+      "flat": 12
+    },
+    "cond": {
+      "type": "achieve",
+      "ref": "dao_lianqi",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_zhuji",
+    "name": "仙基问道",
+    "desc": "仙基既筑，风雨不侵。",
+    "condition": {
+      "type": "achieve",
+      "target": "dao_zhuji",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "life_max",
+      "value": 80,
+      "flat": 80
+    },
+    "cond": {
+      "type": "achieve",
+      "ref": "dao_zhuji",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_four_seals",
+    "name": "四印归心",
+    "desc": "四境重光，炼制愈发顺手。",
+    "condition": {
+      "type": "achieve",
+      "target": "dao_4yin",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.08,
+      "pct": 0.08
+    },
+    "cond": {
+      "type": "achieve",
+      "ref": "dao_4yin",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_fate_awaken",
+    "name": "命数初醒",
+    "desc": "窥见命线一角，暗香浮动。",
+    "condition": {
+      "type": "fate",
+      "target": "fate_points",
+      "value": 8
+    },
+    "bonus": {
+      "kind": "luck",
+      "value": 0.05,
+      "pct": 0.05
+    },
+    "cond": {
+      "type": "fate",
+      "ref": "fate_points",
+      "n": 8
+    }
+  },
+  {
+    "id": "title_fate_master",
+    "name": "我命由我",
+    "desc": "不再问命，只问此心。",
+    "condition": {
+      "type": "fate",
+      "target": "fate_points",
+      "value": 30
+    },
+    "bonus": {
+      "kind": "power",
+      "value": 30,
+      "flat": 30
+    },
+    "cond": {
+      "type": "fate",
+      "ref": "fate_points",
+      "n": 30
+    }
+  },
+  {
+    "id": "title_ending_ascend",
+    "name": "云外登仙",
+    "desc": "仙路已尽，云外另有天地。",
+    "condition": {
+      "type": "ending",
+      "target": "ascend",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "life_max",
+      "value": 300,
+      "flat": 300
+    },
+    "cond": {
+      "type": "ending",
+      "ref": "ascend",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_ending_zhenjun",
+    "name": "法相归位",
+    "desc": "香火所钟，法相自明。",
+    "condition": {
+      "type": "ending",
+      "target": "zhenjun",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "fame_gain",
+      "value": 0.1,
+      "pct": 0.1
+    },
+    "cond": {
+      "type": "ending",
+      "ref": "zhenjun",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_realm_zifu",
+    "name": "紫府藏神",
+    "desc": "神归紫府，念动法生。",
+    "condition": {
+      "type": "realm",
+      "target": "zifu",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "power",
+      "value": 45,
+      "flat": 45
+    },
+    "cond": {
+      "type": "realm",
+      "ref": "zifu",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_realm_daotai",
+    "name": "道胎无瑕",
+    "desc": "以心代天，寿元自足。",
+    "condition": {
+      "type": "realm",
+      "target": "daotai",
+      "value": 1
+    },
+    "bonus": {
+      "kind": "life_max",
+      "value": 500,
+      "flat": 500
+    },
+    "cond": {
+      "type": "realm",
+      "ref": "daotai",
+      "n": 1
+    }
+  },
+  {
+    "id": "title_craft_dan",
+    "name": "丹道宗师",
+    "desc": "炉火纯青，丹成九转。",
+    "condition": {
+      "type": "craft",
+      "target": "dan",
+      "value": 9
+    },
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.15,
+      "pct": 0.15
+    },
+    "cond": {
+      "type": "craft",
+      "ref": "dan",
+      "n": 9
+    }
+  },
+  {
+    "id": "title_craft_zhen",
+    "name": "阵法通玄",
+    "desc": "阵纹入骨，万象随心。",
+    "condition": {
+      "type": "craft",
+      "target": "zhen",
+      "value": 9
+    },
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.12,
+      "pct": 0.12
+    },
+    "cond": {
+      "type": "craft",
+      "ref": "zhen",
+      "n": 9
+    }
+  },
+  {
+    "id": "title_fame_1000",
+    "name": "名动东洲",
+    "desc": "名声既是舟，也是风。",
+    "condition": {
+      "type": "fame",
+      "target": "fame",
+      "value": 1000
+    },
+    "bonus": {
+      "kind": "fame_gain",
+      "value": 0.08,
+      "pct": 0.08
+    },
+    "cond": {
+      "type": "fame",
+      "ref": "fame",
+      "n": 1000
+    }
+  },
+  {
+    "id": "title_fame_3000",
+    "name": "四海传闻",
+    "desc": "未到之处，已有传说。",
+    "condition": {
+      "type": "fame",
+      "target": "fame",
+      "value": 3000
+    },
+    "bonus": {
+      "kind": "luck",
+      "value": 0.08,
+      "pct": 0.08
+    },
+    "cond": {
+      "type": "fame",
+      "ref": "fame",
+      "n": 3000
+    }
+  },
+  {
+    "id": "title_kill_100",
+    "name": "百战淬锋",
+    "desc": "刃上血冷，心中剑热。",
+    "condition": {
+      "type": "kill",
+      "target": "kills",
+      "value": 100
+    },
+    "bonus": {
+      "kind": "power",
+      "value": 25,
+      "flat": 25
+    },
+    "cond": {
+      "type": "kill",
+      "ref": "kills",
+      "n": 100
+    }
+  },
+  {
+    "id": "title_age_120",
+    "name": "甲子修行",
+    "desc": "岁月磨道，愈久愈明。",
+    "condition": {
+      "type": "age",
+      "target": "age",
+      "value": 120
+    },
+    "bonus": {
+      "kind": "lifespan",
+      "value": 30,
+      "flat": 30
+    },
+    "cond": {
+      "type": "age",
+      "ref": "age",
+      "n": 120
+    }
+  }
+]

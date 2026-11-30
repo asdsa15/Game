@@ -9,8 +9,13 @@ import {
   type DungeonRun,
 } from '../state/dungeon.ts';
 import type { CombatState } from '../state/combat.ts';
+import { requireCultivate } from '../state/cultivate.ts';
+import { spiritsOf } from '../state/spirits.ts';
 import { gameView } from '../state/view.ts';
 import { clamp } from './cultivate.ts';
+import { recordCodexSeen } from './codex.ts';
+import { gainDungeonDaotrace } from './daotrace.ts';
+import { acquireSpirit } from './spirits.ts';
 import {
   addBag,
   addMat,
@@ -42,7 +47,12 @@ interface DungeonDefinition {
   bossName: string;
   bossPower: number;
   bossHp: number;
+  daotong?: string;
   rooms: unknown;
+  cond?: unknown;
+  lock?: unknown;
+  steps?: unknown;
+  picks?: unknown;
 }
 
 interface EffectSpec {
@@ -68,6 +78,7 @@ const EFFECTS = new Set([
   'artifact',
   'disk',
   'recipe',
+  'spirit',
   'insight',
   'beastBond',
   'natalXp',
@@ -362,6 +373,97 @@ function v(ctx: CmdCtx): Record<string, unknown> {
   return gameView(ctx.s);
 }
 
+function entryConditionMet(ctx: CmdCtx, expression: unknown): boolean {
+  if (expression === undefined || expression === null || expression === '') return true;
+  if (typeof expression === 'object' && !Array.isArray(expression)) {
+    return Object.entries(rec(expression)).every(([key, value]) => {
+      if (key === 'flag') {
+        const flags = rec(v(ctx).flags);
+        return (Array.isArray(value) ? value : [value]).every((id) => !!flags[String(id)]);
+      }
+      if (key === 'realm') return n(v(ctx).xRealm) >= n(value);
+      if (key === 'origin')
+        return String(rec(v(ctx).origin).id ?? v(ctx).origin ?? '') === String(value);
+      return entryConditionMet(ctx, `${key}:${String(value)}`);
+    });
+  }
+  if (Array.isArray(expression)) return expression.every((part) => entryConditionMet(ctx, part));
+  if (typeof expression !== 'string') return false;
+  const text = expression.trim();
+  if (!text) return true;
+  // 只解释受限的与/或/非表达式，不使用 eval。
+  for (const token of ['||', '&&']) {
+    const parts = text.split(token);
+    if (parts.length > 1) {
+      return parts
+        .map((part) => entryConditionMet(ctx, part))
+        .reduce((left, right) => (token === '&&' ? left && right : left || right));
+    }
+  }
+  if (text.startsWith('!')) return !entryConditionMet(ctx, text.slice(1));
+  if (text.startsWith('(') && text.endsWith(')')) return entryConditionMet(ctx, text.slice(1, -1));
+  const match = /^(flag|realm|origin)\s*(:|=|>=|<=|>|<)\s*(.+)$/.exec(text);
+  if (!match) throw new CoreError('SAVE_STATE_INVALID', `未知秘境解锁条件：${text}`);
+  const [, kind, operator, raw] = match;
+  const value = raw!.trim();
+  if (kind === 'flag') return !!rec(v(ctx).flags)[value];
+  if (kind === 'origin') return String(rec(v(ctx).origin).id ?? v(ctx).origin ?? '') === value;
+  const threshold = /^(\d+)$/.exec(value);
+  if (!threshold) throw new CoreError('SAVE_STATE_INVALID', `秘境境界条件无效：${text}`);
+  const realm = n(v(ctx).xRealm);
+  const required = Number(threshold[1]);
+  if (operator === '>') return realm > required;
+  if (operator === '<') return realm < required;
+  if (operator === '<=') return realm <= required;
+  if (operator === '=') return realm === required;
+  return realm >= required;
+}
+
+function validateDungeonSteps(dungeon: DungeonDefinition, roomCount: number): void {
+  if (dungeon.steps === undefined || dungeon.steps === null || dungeon.steps === '') return;
+  const steps = n(dungeon.steps);
+  if (!Number.isInteger(steps) || steps < 1 || steps !== roomCount) {
+    throw new CoreError('SAVE_STATE_INVALID', '秘境房间数与 steps 不一致');
+  }
+}
+
+function originPicks(ctx: CmdCtx, dungeon: DungeonDefinition): DungeonReward[] {
+  const picks = rec(dungeon.picks);
+  const origin = String(rec(v(ctx).origin).id ?? v(ctx).origin ?? '');
+  const ids = origin ? arr(picks[origin]).map(String).filter(Boolean) : [];
+  const kinds: Record<string, string> = {
+    MATERIAL_EXT: 'material',
+    PILL_EXT: 'pill',
+    TALISMANS: 'talisman',
+    ARTIFACT_EXT: 'artifact',
+    GONGFA: 'gongfa',
+    DAOSHU: 'book',
+    ARRAY_DISKS: 'disk',
+    RECIPES: 'recipe',
+  };
+  return ids.map((id, index) => {
+    const known = rewardRows(ctx, dungeon.id).find(
+      (reward) => reward.id === id || reward.refId === id,
+    );
+    if (known) return known;
+    for (const [key, kind] of Object.entries(kinds)) {
+      if (rows(ctx, key).some((row) => row.id === id)) {
+        return {
+          id: `${dungeon.id}:pick:${origin}:${index}`,
+          dungeonId: dungeon.id,
+          rank: 'A',
+          kind,
+          refId: id,
+          count: 1,
+          weight: 1,
+          unique: false,
+        };
+      }
+    }
+    throw new CoreError('SAVE_STATE_INVALID', `秘境出身奖励引用不存在：${id}`);
+  });
+}
+
 export function enterDungeon(
   ctx: CmdCtx,
   id: string,
@@ -386,14 +488,21 @@ export function enterDungeon(
   if (realm < n(dungeon.minRealm) || (dungeon.minPos !== undefined && pos < n(dungeon.minPos))) {
     throw new CoreError('COMMAND_PRECONDITION', '境界或神职未至');
   }
+  if (!entryConditionMet(ctx, dungeon.cond)) {
+    throw new CoreError(
+      'COMMAND_PRECONDITION',
+      dungeon.lock ? String(dungeon.lock) : '尚未满足秘境解锁条件',
+    );
+  }
   if (String(v(ctx).place ?? '') !== dungeon.region) {
     throw new CoreError('COMMAND_PRECONDITION', `须前往${dungeon.region}`);
   }
+  const rooms = roomsOf(ctx, id);
+  if (!rooms.length) throw new CoreError('SAVE_STATE_INVALID', '秘境没有房间');
+  validateDungeonSteps(dungeon, rooms.length);
   if (!spend(ctx, Math.max(0, n(dungeon.entryCost)), `进入${dungeon.name}`)) {
     throw new CoreError('COMMAND_PRECONDITION', '灵石不足');
   }
-  const rooms = roomsOf(ctx, id);
-  if (!rooms.length) throw new CoreError('SAVE_STATE_INVALID', '秘境没有房间');
   const run: DungeonRun = {
     id,
     difficulty,
@@ -471,6 +580,7 @@ export function chooseDungeon(ctx: CmdCtx, key: string): DungeonCombatRequest | 
         'artifact',
         'disk',
         'recipe',
+        'spirit',
       ].includes(spec.kind)
     ) {
       if (option.loot !== undefined && option.loot !== null && option.loot !== '') {
@@ -548,6 +658,11 @@ export function claimDungeon(ctx: CmdCtx, choice: unknown): void {
   const dungeon = definition(ctx, run.id);
   const snapshot = dungeonOf(ctx.s);
   const oldClear = snapshot.dungeonCleared[run.id];
+  if (n(oldClear?.count) === 0) {
+    const daotong = 'daotong' in dungeon ? dungeon.daotong : requireCultivate(ctx.s).daotong;
+    if (daotong) gainDungeonDaotrace(ctx, daotong);
+    for (const reward of originPicks(ctx, dungeon)) grantDungeonReward(ctx, reward);
+  }
   const cleared = {
     ...snapshot.dungeonCleared,
     [run.id]: {
@@ -584,6 +699,7 @@ function rewardName(ctx: CmdCtx, reward: DungeonReward): string {
     'ARTIFACT_EXT',
     'ARRAY_DISKS',
     'RECIPES',
+    'SPIRITS',
   ]) {
     const found = rows(ctx, key).find((row) => row.id === reward.refId);
     if (found) return String(found.name ?? reward.refId);
@@ -601,10 +717,16 @@ function ownsReward(ctx: CmdCtx, reward: DungeonReward): boolean {
     recipe: 'learnedRecipes',
   };
   const listKey = listKeys[reward.kind];
-  if (listKey) return arr(v(ctx)[listKey]).includes(reward.refId);
+  if (listKey) {
+    return arr(v(ctx)[listKey]).some((entry) => {
+      const id = typeof entry === 'string' ? entry : String(rec(entry).id ?? '');
+      return id === reward.refId;
+    });
+  }
   if (reward.kind === 'material') return n(rec(v(ctx).bagMat)[reward.refId]) > 0;
   if (reward.kind === 'pill') return n(rec(v(ctx).bag)[reward.refId]) > 0;
   if (reward.kind === 'talisman') return n(rec(v(ctx).talismans)[reward.refId]) > 0;
+  if (reward.kind === 'spirit') return n(spiritsOf(ctx.s).owned[reward.refId]?.count) > 0;
   return false;
 }
 
@@ -635,37 +757,49 @@ export function grantDungeonReward(ctx: CmdCtx, reward: DungeonReward): string {
       const relics = arr(v(ctx).relics);
       relics.push(reward.refId);
       set(ctx, 'relics', relics);
+      recordCodexSeen(ctx, reward.refId);
       return `得遗物「${name}」`;
     }
     case 'gongfa': {
       const owned = arr(v(ctx).ownedGongfa);
       owned.push(reward.refId);
       set(ctx, 'ownedGongfa', owned);
+      recordCodexSeen(ctx, reward.refId);
       return `得功法「${name}」`;
     }
     case 'book': {
       const books = arr(v(ctx).books);
       books.push(reward.refId);
       set(ctx, 'books', books);
+      recordCodexSeen(ctx, reward.refId);
       return `得道书「${name}」`;
     }
     case 'artifact': {
       const arts = arr(v(ctx).arts);
       arts.push(reward.refId);
       set(ctx, 'arts', arts);
+      recordCodexSeen(ctx, reward.refId);
       return `得法宝「${name}」`;
     }
     case 'disk': {
       const disks = arr(v(ctx).disks);
       disks.push(reward.refId);
       set(ctx, 'disks', disks);
+      recordCodexSeen(ctx, reward.refId);
       return `得阵盘「${name}」`;
     }
     case 'recipe': {
       const recipes = arr(v(ctx).learnedRecipes);
       recipes.push(reward.refId);
       set(ctx, 'learnedRecipes', recipes);
+      recordCodexSeen(ctx, reward.refId);
       return `得丹方「${name}」`;
+    }
+    case 'spirit': {
+      const spirit = acquireSpirit(ctx, reward.refId, count);
+      if (!spirit) throw new CoreError('SAVE_STATE_INVALID', `未知灵虫：${reward.refId}`);
+      recordCodexSeen(ctx, reward.refId, count);
+      return `得灵虫「${name}」×${count}`;
     }
     case 'natalXp': {
       const benming = rec(v(ctx).benming);

@@ -3,12 +3,14 @@ import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 const require = createRequire(import.meta.url);
 const { acquireBuildLock } = require('../../scripts/build-lock.cjs');
 const WEB_ROOT = fileURLToPath(new URL('.', import.meta.url));
+// 仅用于本地开箱即用的签名；会进入客户端 bundle，不能视为服务端机密。
+const LOCAL_SAVE_SIGN_KEY = 'wendao-local-save-sign-key-change-me';
 
 /**
  * 开发时把接口代理到本地服务端，浏览器只面对 5173 一个源。
@@ -143,9 +145,13 @@ function pwaBuild(releaseLock: (() => Promise<void>) | undefined = undefined): P
   };
 }
 
-export default defineConfig(async ({ command }) => {
+export default defineConfig(async ({ command, mode }) => {
+  const env = loadEnv(mode, WEB_ROOT, '');
   const config = {
     base: './',
+    define: {
+      __WENDAO_SAVE_SIGN_KEY__: JSON.stringify(env.WENDAO_SAVE_SIGN_KEY || LOCAL_SAVE_SIGN_KEY),
+    },
     server: {
       // 显式绑 IPv4：只写 localhost 时 Vite 可能只监听 ::1，脚本与手机预览都会连不上
       host: '127.0.0.1',

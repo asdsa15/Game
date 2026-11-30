@@ -28,6 +28,7 @@ import {
   vnum,
   view,
 } from './combat-model.ts';
+import { gainSkillDaotrace } from './combat-daotrace.ts';
 import {
   calcGap,
   resolveDamage,
@@ -66,6 +67,31 @@ export interface CombatActionResult {
   ended?: boolean;
   skillName?: string;
   combo?: boolean;
+}
+
+function skillAllowlistBlockReason(ctx: CmdCtx, skill: Record<string, unknown>): string | null {
+  if (ctx.isolateWorld) return null;
+  const raw = ctx.c.SKILL_ALLOWLIST;
+  const allowlist = Array.isArray(raw) ? raw : [];
+  if (!allowlist.length) return null;
+  const cultivate = requireCultivate(ctx.s);
+  const daotong = String(cultivate.daotong ?? '');
+  if (!daotong) return null;
+  const mentioned = allowlist.some((value) => {
+    const row = rec(value);
+    return [row.skill, row.id].some((id) => id === skill.id || id === skill.name);
+  });
+  if (skill.fromGongfa !== true && !mentioned) return null;
+  const turn = cultivate.xRealm + 1;
+  const allowed = allowlist.some((value) => {
+    const row = rec(value);
+    return (
+      [row.skill, row.id].some((id) => id === skill.id || id === skill.name) &&
+      n(row.turn) === turn &&
+      String(row.daotong ?? '') === daotong
+    );
+  });
+  return allowed ? null : `此术法尚不在 ${turn} 转·${daotong || '无道脉'} 的白名单中`;
 }
 
 function realmTalMul(ctx: CmdCtx, row: Record<string, unknown>): number {
@@ -240,6 +266,11 @@ export function executeCombatAction(
     const name = decodeURIComponent(String(arg ?? ''));
     const skill = skillSpec(ctx, name);
     if (!skill) return result;
+    const allowlistBlock = skillAllowlistBlockReason(ctx, skill);
+    if (allowlistBlock) {
+      notice(ctx, allowlistBlock);
+      return result;
+    }
     let cost = skill.cost;
     const saved = hasEffect(c, 'me', 'mpSave');
     if (saved) cost = Math.max(0, Math.round(cost * 0.5));
@@ -293,6 +324,7 @@ export function executeCombatAction(
       applyEffect(ctx, c, 'foe', ef as unknown as Record<string, unknown> & { type: string });
     }
     removeEffect(c, 'me', 'observed');
+    if (!ctx.isolateWorld) gainSkillDaotrace(ctx, c, name);
     result = {
       damage: resolved.damage,
       note: resolved.note + fireNote,
@@ -374,6 +406,7 @@ export function executeCombatAction(
     }
     const resolved = resolveShentong(common, name);
     removeEffect(c, 'me', 'observed');
+    if (!ctx.isolateWorld) gainSkillDaotrace(ctx, c, name);
     result = { damage: resolved.damage, note: resolved.note, accepted: true };
   } else if (sub === 'cast') {
     if (vnum(ctx, 'mp') < 30) {

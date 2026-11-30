@@ -72,7 +72,13 @@ function countRecords(value: unknown): number {
 
 /* ---------- 1. 类型快照 ---------- */
 function checkSchema(content: Dict, issues: Issue[]): void {
+  for (const table of Object.keys(content)) {
+    if (!(table in TABLE_SCHEMAS))
+      issues.push({ table, path: '(root)', message: '内容表没有对应类型快照' });
+  }
   for (const [table, schema] of Object.entries(TABLE_SCHEMAS)) {
+    if (!(table in content))
+      issues.push({ table, path: '(root)', message: '类型快照对应的内容表缺失' });
     const parsed = schema.safeParse(content[table]);
     if (parsed.success) continue;
     for (const err of parsed.error.issues.slice(0, 4)) {
@@ -499,6 +505,439 @@ function checkRefs(content: Dict, issues: Issue[]): void {
   });
 }
 
+/* ---------- 5. 方案 B：引用、唯一性、范围、配方与四源权重 ---------- */
+const PLAN_B_ID = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+const TITLE_CONDITION_KINDS = new Set([
+  'achieve',
+  'fate',
+  'ending',
+  'realm',
+  'craft',
+  'fame',
+  'kill',
+  'age',
+]);
+const TITLE_BONUS_KINDS = new Set([
+  'life_max',
+  'power',
+  'craft_speed',
+  'luck',
+  'fame_gain',
+  'lifespan',
+]);
+const CODEX_BONUS_KINDS = new Set(['insight', 'life_max', 'power', 'craft_speed']);
+const SPIRIT_ROLES = new Set(['combat', 'gather', 'support', 'alchemy', 'scout']);
+const SPIRIT_RARITIES = new Set(['common', 'rare', 'epic', 'legendary']);
+const SPIRIT_SOURCE_KEYS = ['cave', 'market', 'expedition', 'ritual'];
+const DAOTRACE_KEYS = ['lianqi', 'zhuji', 'zifu', 'jindan', 'daotai'];
+const CAVE_KINDS = new Set(['生产', '防御', '仓储']);
+const DISASTER_KINDS = new Set(['荒兽', '劫气']);
+
+function checkPlanB(content: Dict, issues: Issue[]): void {
+  const reject = (table: string, path: string, message: string): void => {
+    issues.push({ table, path, message });
+  };
+  const materials = idsOf(content, 'MATERIAL_EXT');
+  const craftables = new Set([
+    ...idsOf(content, 'PILL_EXT'),
+    ...idsOf(content, 'TALISMANS'),
+    ...idsOf(content, 'ARTIFACT_EXT'),
+    ...idsOf(content, 'ARRAY_DISKS'),
+  ]);
+  const itemRefs: Record<string, Set<string>> = {
+    material: materials,
+    pill: idsOf(content, 'PILL_EXT'),
+    talisman: idsOf(content, 'TALISMANS'),
+    artifact: idsOf(content, 'ARTIFACT_EXT'),
+    array: idsOf(content, 'ARRAY_DISKS'),
+  };
+  const spirits = asArray(content.SPIRITS);
+  const spiritIds = idsOf(content, 'SPIRITS');
+  const spiritTexts = asArray(content.SPIRITS_TEXTS);
+  const spiritCombos = asArray(content.SPIRIT_COMBOS);
+  const skillAllowlist = asArray(content.SKILL_ALLOWLIST);
+  const skillIds = idsOf(content, 'SKILLS');
+  const daotongIds = new Set(Object.keys(asDict(content.DAOTONG)));
+  const originIds = idsOf(content, 'ORIGINS');
+  const achievements = idsOf(content, 'ACHIEVEMENTS');
+  const endings = idsOf(content, 'ENDINGS');
+  const arts = idsOf(content, 'CRAFT_ARTS');
+  const isPositiveInt = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value > 0;
+  const isNonNegativeInt = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0;
+  const isProbability = (value: unknown): value is number =>
+    typeof value === 'number' && value >= 0 && value <= 1;
+  const checkId = (id: unknown, table: string, path: string): void => {
+    if (typeof id !== 'string' || !PLAN_B_ID.test(id))
+      reject(table, path, 'id 必须为 ASCII lower_snake');
+  };
+  const checkBonus = (bonus: unknown, allowed: Set<string>, table: string, path: string): void => {
+    const value = asDict(bonus);
+    if (!allowed.has(String(value.kind))) reject(table, `${path}.kind`, '加成类型非法');
+    if (!isProbability(value.value) && !isPositiveInt(value.value))
+      reject(table, `${path}.value`, '加成值必须为正数或 0~1 比率');
+    if (
+      ['craft_speed', 'luck', 'fame_gain'].includes(String(value.kind)) &&
+      !isProbability(value.value)
+    )
+      reject(table, `${path}.value`, '比率加成必须位于 0~1');
+  };
+
+  const titles = asArray(content.TITLES);
+  if (titles.length !== 16) reject('TITLES', '(root)', '必须恰好包含 16 条称号');
+  const titleKinds = new Set<string>();
+  const caps = asDict(content.DAOTRACE_CAP);
+  titles.forEach((row, i) => {
+    const at = `[${i}]`;
+    checkId(row.id, 'TITLES', `${at}.id`);
+    const condition = asDict(row.condition);
+    const kind = String(condition.type);
+    titleKinds.add(kind);
+    if (!TITLE_CONDITION_KINDS.has(kind)) reject('TITLES', `${at}.condition.type`, '条件类型非法');
+    if (typeof condition.target !== 'string' || !condition.target)
+      reject('TITLES', `${at}.condition.target`, '条件目标不能为空');
+    if (!isPositiveInt(condition.value))
+      reject('TITLES', `${at}.condition.value`, '条件值必须为正整数');
+    if (kind === 'achieve' && !achievements.has(String(condition.target)))
+      reject('TITLES', `${at}.condition.target`, '成就不存在');
+    if (kind === 'ending' && !endings.has(String(condition.target)))
+      reject('TITLES', `${at}.condition.target`, '结局不存在');
+    if (kind === 'craft' && !arts.has(String(condition.target)))
+      reject('TITLES', `${at}.condition.target`, '技艺不存在');
+    if (kind === 'realm' && !(String(condition.target) in caps))
+      reject('TITLES', `${at}.condition.target`, '境界不存在');
+    const cond = asDict(row.cond);
+    if (cond.type !== condition.type || cond.ref !== condition.target || cond.n !== condition.value)
+      reject('TITLES', `${at}.cond`, 'condition/cond 双契约不一致');
+    checkBonus(row.bonus, TITLE_BONUS_KINDS, 'TITLES', `${at}.bonus`);
+    const bonus = asDict(row.bonus);
+    const percent = ['craft_speed', 'luck', 'fame_gain'].includes(String(bonus.kind));
+    if (percent) {
+      if (bonus.pct !== bonus.value || !isProbability(bonus.pct))
+        reject('TITLES', `${at}.bonus.pct`, '比率加成 pct 必须位于 0~1 且等于 value');
+      if ('flat' in bonus) reject('TITLES', `${at}.bonus.flat`, '比率加成不得声明 flat');
+    } else {
+      if (bonus.flat !== bonus.value || !isPositiveInt(bonus.flat))
+        reject('TITLES', `${at}.bonus.flat`, '固定加成 flat 必须为正整数且等于 value');
+      if ('pct' in bonus) reject('TITLES', `${at}.bonus.pct`, '固定加成不得声明 pct');
+    }
+  });
+  for (const kind of TITLE_CONDITION_KINDS)
+    if (!titleKinds.has(kind)) reject('TITLES', '[*].condition.type', `缺少 ${kind} 条件`);
+
+  if (
+    Object.keys(caps).length !== DAOTRACE_KEYS.length ||
+    DAOTRACE_KEYS.some((key) => !(key in caps))
+  ) {
+    reject('DAOTRACE_CAP', '(root)', '必须且只能包含练气至道胎五个境界');
+  }
+  let lastCap = 0;
+  for (const key of DAOTRACE_KEYS) {
+    const value = caps[key];
+    if (!isPositiveInt(value) || value <= lastCap)
+      reject('DAOTRACE_CAP', key, '道途上限必须为严格递增正整数');
+    if (typeof value === 'number') lastCap = value;
+  }
+
+  const npcs = asArray(asDict(content.social).NPC_POOL);
+  npcs.forEach((npc, i) => {
+    if (!['zheng', 'mo', 'none'].includes(String(npc.pref)))
+      reject('social', `NPC_POOL[${i}].pref`, '阵营偏好仅支持 zheng/mo/none');
+  });
+
+  const codex = asArray(content.CODEX);
+  if (codex.length !== 12) reject('CODEX', '(root)', '必须恰好包含 12 组图鉴');
+  const groupIds = new Set<string>();
+  const codexKinds = new Set<string>();
+  codex.forEach((group, i) => {
+    const at = `[${i}]`;
+    const groupId = String(group.groupId);
+    checkId(group.groupId, 'CODEX', `${at}.groupId`);
+    if (groupIds.has(groupId)) reject('CODEX', `${at}.groupId`, 'groupId 重复');
+    groupIds.add(groupId);
+    if (!['turn', 'daotong'].includes(String(group.kind)))
+      reject('CODEX', `${at}.kind`, 'kind 仅支持 turn/daotong');
+    codexKinds.add(String(group.kind));
+    const members = asArray(group.members);
+    if (!members.length) reject('CODEX', `${at}.members`, '成员不能为空');
+    const seen = new Set<string>();
+    members.forEach((member, j) => {
+      const kind = String(member.kind);
+      const id = String(member.id);
+      const refs = kind === 'spirit' ? spiritIds : itemRefs[kind];
+      if (!refs?.has(id)) reject('CODEX', `${at}.members[${j}]`, `成员引用不存在：${kind}:${id}`);
+      const key = `${kind}:${id}`;
+      if (seen.has(key)) reject('CODEX', `${at}.members[${j}]`, '成员重复');
+      seen.add(key);
+    });
+    if (JSON.stringify(group.memberIds) !== JSON.stringify(members.map((member) => member.id)))
+      reject('CODEX', `${at}.memberIds`, 'members/memberIds 双契约不一致');
+    if (!isPositiveInt(group.pointPer)) reject('CODEX', `${at}.pointPer`, 'pointPer 必须为正整数');
+    checkBonus(group.bonus, CODEX_BONUS_KINDS, 'CODEX', `${at}.bonus`);
+    const bonus = asDict(group.bonus);
+    if (typeof bonus.value !== 'number' || bonus.pct !== bonus.value / 100)
+      reject('CODEX', `${at}.bonus.pct`, 'bonus.pct 必须等于 value/100');
+  });
+  for (const kind of ['turn', 'daotong'])
+    if (!codexKinds.has(kind)) reject('CODEX', '[*].kind', `缺少 ${kind} 图鉴组`);
+
+  if (spirits.length !== 60) reject('SPIRITS', '(root)', '必须恰好包含 60 只灵虫');
+  let recipeCount = 0;
+  spirits.forEach((spirit, i) => {
+    const at = `[${i}]`;
+    checkId(spirit.id, 'SPIRITS', `${at}.id`);
+    if (typeof spirit.art !== 'string' || !spirit.art.trim())
+      reject('SPIRITS', `${at}.art`, '美术键不能为空');
+    if (!String(spirit.id).startsWith('sp_'))
+      reject('SPIRITS', `${at}.id`, '灵虫 id 必须以 sp_ 开头');
+    if (!Number.isInteger(spirit.turn) || Number(spirit.turn) < 1 || Number(spirit.turn) > 6)
+      reject('SPIRITS', `${at}.turn`, 'turn 必须位于 1~6');
+    if (!isPositiveInt(spirit.daotong)) reject('SPIRITS', `${at}.daotong`, 'daotong 必须为正整数');
+    if (!SPIRIT_ROLES.has(String(spirit.role))) reject('SPIRITS', `${at}.role`, 'role 非法');
+    if (!SPIRIT_RARITIES.has(String(spirit.rarity)))
+      reject('SPIRITS', `${at}.rarity`, 'rarity 非法');
+    if (!materials.has(String(spirit.feed)))
+      reject('SPIRITS', `${at}.feed`, `饲料不存在：${spirit.feed}`);
+    if (!isNonNegativeInt(spirit.hungerLimit) || Number(spirit.hungerLimit) < 6)
+      reject('SPIRITS', `${at}.hungerLimit`, 'hungerLimit 必须为 ≥6 的整数');
+    const base = asDict(spirit.base);
+    for (const field of ['power', 'life', 'speed'])
+      if (typeof base[field] !== 'number' || !(base[field] > 0))
+        reject('SPIRITS', `${at}.base.${field}`, '基础属性必须为正数');
+    const sources = asDict(spirit.spirit_sources);
+    if (
+      Object.keys(sources).length !== SPIRIT_SOURCE_KEYS.length ||
+      SPIRIT_SOURCE_KEYS.some((key) => !(key in sources))
+    ) {
+      reject('SPIRITS', `${at}.spirit_sources`, '必须且只能包含四源权重');
+    }
+    let weight = 0;
+    for (const key of SPIRIT_SOURCE_KEYS) {
+      if (!isProbability(sources[key]))
+        reject('SPIRITS', `${at}.spirit_sources.${key}`, '权重必须位于 0~1');
+      else weight += sources[key];
+    }
+    if (Math.abs(weight - 1) > 1e-9)
+      reject('SPIRITS', `${at}.spirit_sources`, `四源权重和应为 1，实际 ${weight}`);
+    if (spirit.recipe !== undefined) {
+      recipeCount += 1;
+      const recipe = asDict(spirit.recipe);
+      if (!craftables.has(String(recipe.out)))
+        reject('SPIRITS', `${at}.recipe.out`, `产物不存在：${recipe.out}`);
+      if (!isPositiveInt(recipe.cost))
+        reject('SPIRITS', `${at}.recipe.cost`, '配方花费必须为正整数');
+      const mats = asDict(recipe.mats);
+      if (!Object.keys(mats).length) reject('SPIRITS', `${at}.recipe.mats`, '配方材料不能为空');
+      for (const [material, count] of Object.entries(mats)) {
+        if (!materials.has(material))
+          reject('SPIRITS', `${at}.recipe.mats.${material}`, '材料不存在');
+        if (!isPositiveInt(count))
+          reject('SPIRITS', `${at}.recipe.mats.${material}`, '材料数量必须为正整数');
+      }
+    }
+  });
+  if (recipeCount !== 40) reject('SPIRITS', '[*].recipe', '必须恰好包含 40 个内嵌配方');
+
+  if (spiritTexts.length !== 60) reject('SPIRITS_TEXTS', '(root)', '必须恰好包含 60 条灵虫文案');
+  if (
+    JSON.stringify(spiritTexts.map((row) => row.id)) !==
+    JSON.stringify(spirits.map((row) => row.id))
+  )
+    reject('SPIRITS_TEXTS', '[*].id', '必须按 SPIRITS 顺序逐只对应');
+  spiritTexts.forEach((row, i) => {
+    const at = `[${i}]`;
+    checkId(row.id, 'SPIRITS_TEXTS', `${at}.id`);
+    if (typeof row.name !== 'string' || !row.name.trim())
+      reject('SPIRITS_TEXTS', `${at}.name`, '名称不能为空');
+    if (typeof row.desc !== 'string' || !row.desc.trim())
+      reject('SPIRITS_TEXTS', `${at}.desc`, '描述不能为空');
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('SPIRITS_TEXTS', `${at}.art`, '美术键不能为空');
+    if (row.name !== spirits[i]?.name || row.art !== spirits[i]?.art)
+      reject('SPIRITS_TEXTS', at, '名称/美术键必须与 SPIRITS 一致');
+  });
+
+  if (spiritCombos.length !== 24) reject('SPIRIT_COMBOS', '(root)', '必须恰好包含 24 组连招');
+  spiritCombos.forEach((row, i) => {
+    const at = `[${i}]`;
+    checkId(row.id, 'SPIRIT_COMBOS', `${at}.id`);
+    if (typeof row.name !== 'string' || !row.name.trim())
+      reject('SPIRIT_COMBOS', `${at}.name`, '名称不能为空');
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('SPIRIT_COMBOS', `${at}.art`, '美术键不能为空');
+    if (!Number.isInteger(row.turn) || Number(row.turn) < 1 || Number(row.turn) > 6)
+      reject('SPIRIT_COMBOS', `${at}.turn`, 'turn 必须位于 1~6');
+    if (!isPositiveInt(row.dao)) reject('SPIRIT_COMBOS', `${at}.dao`, '道途值必须为正整数');
+    const members = Array.isArray(row.members) ? row.members.map(String) : [];
+    const keep = Array.isArray(row.keep) ? row.keep.map(String) : [];
+    if (members.length < 2) reject('SPIRIT_COMBOS', `${at}.members`, '至少需要两只灵虫');
+    if (!keep.length) reject('SPIRIT_COMBOS', `${at}.keep`, '保留灵虫不能为空');
+    if (new Set(members).size !== members.length)
+      reject('SPIRIT_COMBOS', `${at}.members`, '成员不得重复');
+    if (new Set(keep).size !== keep.length)
+      reject('SPIRIT_COMBOS', `${at}.keep`, '保留灵虫不得重复');
+    let dao = 0;
+    for (const id of members) {
+      const spirit = spirits.find((candidate) => candidate.id === id);
+      if (!spirit) reject('SPIRIT_COMBOS', `${at}.members`, `灵虫不存在：${id}`);
+      else {
+        if (spirit.turn !== row.turn)
+          reject('SPIRIT_COMBOS', `${at}.members`, `灵虫转数不一致：${id}`);
+        dao += Number(spirit.daotong);
+      }
+    }
+    for (const id of keep)
+      if (!members.includes(id)) reject('SPIRIT_COMBOS', `${at}.keep`, `保留灵虫不在成员中：${id}`);
+    if (row.dao !== dao) reject('SPIRIT_COMBOS', `${at}.dao`, '必须等于成员道途值之和');
+  });
+
+  if (skillAllowlist.length !== 60)
+    reject('SKILL_ALLOWLIST', '(root)', '必须恰好包含 60 条按转白名单');
+  const skillGates = new Set<string>();
+  skillAllowlist.forEach((row, i) => {
+    const at = `[${i}]`;
+    checkId(row.id, 'SKILL_ALLOWLIST', `${at}.id`);
+    if (!skillIds.has(String(row.skill)))
+      reject('SKILL_ALLOWLIST', `${at}.skill`, `技能不存在：${row.skill}`);
+    if (!Number.isInteger(row.turn) || Number(row.turn) < 1 || Number(row.turn) > 6)
+      reject('SKILL_ALLOWLIST', `${at}.turn`, 'turn 必须位于 1~6');
+    if (!isPositiveInt(row.daotong))
+      reject('SKILL_ALLOWLIST', `${at}.daotong`, '道途门槛必须为正整数');
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('SKILL_ALLOWLIST', `${at}.art`, '美术键不能为空');
+    const gate = `${row.skill}:${row.turn}`;
+    if (skillGates.has(gate)) reject('SKILL_ALLOWLIST', at, '技能转数门禁重复');
+    skillGates.add(gate);
+  });
+
+  const foundation = asArray(asDict(content.CAVE).FOUNDATION_OUT);
+  if (foundation.length !== 8) reject('CAVE', 'FOUNDATION_OUT', '必须恰好包含 8 条洞府阶段');
+  const foundationIds = new Set<string>();
+  let lastFoundation = -1;
+  foundation.forEach((row, i) => {
+    const at = `FOUNDATION_OUT[${i}]`;
+    checkId(row.id, 'CAVE', `${at}.id`);
+    if (!CAVE_KINDS.has(String(row.kind))) reject('CAVE', `${at}.kind`, '类型非法');
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('CAVE', `${at}.art`, '美术键不能为空');
+    if (row.max_lv !== 5) reject('CAVE', `${at}.max_lv`, '设施上限必须为 5');
+    if (row.out !== '@主道' && !materials.has(String(row.out)))
+      reject('CAVE', `${at}.out`, `产出物品不存在：${row.out}`);
+    if (!isNonNegativeInt(row.per_year)) reject('CAVE', `${at}.per_year`, '年产出必须为非负整数');
+    const need = asDict(row.need);
+    if (!isNonNegativeInt(need.stones))
+      reject('CAVE', `${at}.need.stones`, '建设灵石必须为非负整数');
+    if (foundationIds.has(String(row.id))) reject('CAVE', `${at}.id`, 'id 重复');
+    foundationIds.add(String(row.id));
+    if (!isNonNegativeInt(row.minFoundation) || Number(row.minFoundation) <= lastFoundation)
+      reject('CAVE', `${at}.minFoundation`, '建设门槛必须严格递增且为非负整数');
+    if (typeof row.minFoundation === 'number') lastFoundation = row.minFoundation;
+    if (!isProbability(row.yieldBonus)) reject('CAVE', `${at}.yieldBonus`, '产出加成必须位于 0~1');
+  });
+
+  const facilities = asArray(asDict(content.CAVE).FACILITIES);
+  if (facilities.length < 4 || facilities.length > 6)
+    reject('CAVE', 'FACILITIES', '必须包含 4~6 条设施');
+  const facilityIds = new Set<string>();
+  facilities.forEach((row, i) => {
+    const at = `FACILITIES[${i}]`;
+    checkId(row.id, 'CAVE', `${at}.id`);
+    if (!CAVE_KINDS.has(String(row.kind))) reject('CAVE', `${at}.kind`, '类型非法');
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('CAVE', `${at}.art`, '美术键不能为空');
+    if (row.max_lv !== 5) reject('CAVE', `${at}.max_lv`, '设施上限必须为 5');
+    if (facilityIds.has(String(row.id))) reject('CAVE', `${at}.id`, 'id 重复');
+    facilityIds.add(String(row.id));
+    if (!isPositiveInt(row.output) || !isPositiveInt(row.monthlyOutput))
+      reject('CAVE', `${at}`, 'output/monthlyOutput 必须为正整数');
+  });
+
+  const plants = asArray(asDict(content.CAVE).PLANTS);
+  if (plants.length !== 4) reject('CAVE', 'PLANTS', '必须恰好包含 4 条灵植');
+  const plantIds = new Set<string>();
+  plants.forEach((row, i) => {
+    const at = `PLANTS[${i}]`;
+    checkId(row.id, 'CAVE', `${at}.id`);
+    if (typeof row.art !== 'string' || !row.art.trim())
+      reject('CAVE', `${at}.art`, '美术键不能为空');
+    if (plantIds.has(String(row.id))) reject('CAVE', `${at}.id`, 'id 重复');
+    plantIds.add(String(row.id));
+    if (!materials.has(String(row.seedId))) reject('CAVE', `${at}.seedId`, '种源材料不存在');
+    if (!isPositiveInt(row.output) || !isPositiveInt(row.monthlyYield))
+      reject('CAVE', `${at}`, 'output/monthlyYield 必须为正整数');
+    if (!materials.has(String(row.harvestItem)))
+      reject('CAVE', `${at}.harvestItem`, '收获材料不存在');
+  });
+
+  const disasters = asArray(content.DISASTER);
+  const severities = new Set<number>();
+  disasters.forEach((row, i) => {
+    const at = `[${i}]`;
+    checkId(row.id, 'DISASTER', `${at}.id`);
+    if (typeof row.omen !== 'string' || !row.omen.trim())
+      reject('DISASTER', `${at}.omen`, '灾兆不能为空');
+    if (!DISASTER_KINDS.has(String(row.kind))) reject('DISASTER', `${at}.kind`, '灾种类型非法');
+    const dao = Array.isArray(row.dao) ? row.dao.map(String) : [];
+    if (!dao.length) reject('DISASTER', `${at}.dao`, '道途归属不能为空');
+    if (new Set(dao).size !== dao.length) reject('DISASTER', `${at}.dao`, '道途归属不得重复');
+    for (const id of dao)
+      if (!daotongIds.has(id)) reject('DISASTER', `${at}.dao`, `道途不存在：${id}`);
+    if (!Number.isInteger(row.severity) || Number(row.severity) < 1 || Number(row.severity) > 4)
+      reject('DISASTER', `${at}.severity`, 'severity 必须位于 1~4');
+    if (typeof row.severity === 'number') {
+      if (severities.has(row.severity)) reject('DISASTER', `${at}.severity`, 'severity 重复');
+      severities.add(row.severity);
+    }
+    if (!isProbability(row.lossRate)) reject('DISASTER', `${at}.lossRate`, '损失率必须位于 0~1');
+    if (!isNonNegativeInt(row.protection))
+      reject('DISASTER', `${at}.protection`, '防护值必须为非负整数');
+    if (typeof row.test !== 'string' || !row.test.trim())
+      reject('DISASTER', `${at}.test`, '渡灾试炼不能为空');
+    if (typeof row.line !== 'string' || !row.line.trim())
+      reject('DISASTER', `${at}.line`, '灾厄台词不能为空');
+  });
+  for (const table of ['SHOP', 'MATERIAL_EXT', 'PILL_EXT']) {
+    asArray(content[table]).forEach((row, i) => {
+      const at = `[${i}]`;
+      if (typeof row.unit !== 'string' || !row.unit.trim())
+        reject(table, `${at}.unit`, '计量单位不能为空');
+      if (!isPositiveInt(row.bundle)) reject(table, `${at}.bundle`, '捆数必须为正整数');
+      if (!isNonNegativeInt(row.buyback) || Number(row.buyback) > Number(row.price))
+        reject(table, `${at}.buyback`, '回收价必须为非负整数且不高于售价');
+    });
+  }
+
+  const pickItemIds = new Set(Object.values(itemRefs).flatMap((ids) => [...ids]));
+  for (const table of ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS']) {
+    asArray(content[table]).forEach((row, i) => {
+      const at = `[${i}]`;
+      if (typeof row.cond !== 'string') reject(table, `${at}.cond`, '解锁条件必须为字符串');
+      if (typeof row.lock !== 'string') reject(table, `${at}.lock`, '锁定原因必须为字符串');
+      if (!isPositiveInt(row.steps)) reject(table, `${at}.steps`, '步数必须为正整数');
+      const picks = asDict(row.picks);
+      if (!row.cond && Object.keys(picks).length)
+        reject(table, `${at}.picks`, '无条件时出身 picks 必须为空');
+      for (const [origin, itemIds] of Object.entries(picks)) {
+        if (!originIds.has(origin)) reject(table, `${at}.picks`, `出身不存在：${origin}`);
+        if (!Array.isArray(itemIds) || !itemIds.length)
+          reject(table, `${at}.picks.${origin}`, '物品列表不能为空');
+        else {
+          if (new Set(itemIds.map(String)).size !== itemIds.length)
+            reject(table, `${at}.picks.${origin}`, '物品不得重复');
+          for (const item of itemIds.map(String))
+            if (!pickItemIds.has(item))
+              reject(table, `${at}.picks.${origin}`, `物品不存在：${item}`);
+        }
+      }
+      if (table === 'DUNGEONS' && Array.isArray(row.rooms) && row.steps !== row.rooms.length)
+        reject(table, `${at}.steps`, '步数必须与房间数一致');
+    });
+  }
+  if ('DISASTER' in asDict(content.COMBAT) || 'DISASTER' in asDict(content.CAVE))
+    reject('DISASTER', '(root)', 'DISASTER 必须是唯一表名，不得嵌入 combat/cave');
+}
+
 /* ---------- 汇总 ---------- */
 export function validateContent(content: Readonly<Record<string, unknown>> = CONTENT): {
   issues: Issue[];
@@ -521,6 +960,7 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkNumbers(dict, issues);
   checkDungeons(dict, issues);
   checkRefs(dict, issues);
+  checkPlanB(dict, issues);
 
   return { issues, stats: { tables: Object.keys(dict).length, records, textChars } };
 }

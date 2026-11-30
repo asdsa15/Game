@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { api } from '../api';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
-import { toLegacyView } from '@wendao/core';
+import { deriveGoal, seasonOf, toLegacyView } from '@wendao/core';
 import { endingName } from '../endings';
 import CombatView from './CombatView.vue';
 import GamePanels from '../components/GamePanels.vue';
@@ -16,6 +16,8 @@ import CompanionPanel from '../components/CompanionPanel.vue';
 import RuinPanel from '../components/RuinPanel.vue';
 import DungeonPanel from '../components/DungeonPanel.vue';
 import AuctionPanel from '../components/AuctionPanel.vue';
+import PlanBPanel from '../components/PlanBPanel.vue';
+import SaveCodePanel from '../components/SaveCodePanel.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
@@ -76,6 +78,7 @@ type PlayTab =
   | 'ruin'
   | 'dungeon'
   | 'auction'
+  | 'expansion'
   | 'advanced'
   | 'chronicle'
   | 'ledger'
@@ -88,6 +91,7 @@ const navGroups: { name: string; items: { id: PlayTab; label: string }[] }[] = [
       { id: 'actions', label: '行事' },
       { id: 'foundation', label: '道基' },
       { id: 'advanced', label: '仙途' },
+      { id: 'expansion', label: '道藏' },
     ],
   },
   {
@@ -194,6 +198,26 @@ const cultivate = computed<CultivateState | null>(() => {
   return value as CultivateState;
 });
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
+const currentGoal = computed(() =>
+  game.state
+    ? deriveGoal(game.state, CONTENT)
+    : { text: '踏上仙途', cta: { kind: 'dispatch', ref: '' } },
+);
+const currentSeason = computed(() => (game.state ? seasonOf(game.state.meta) : ''));
+const caveAlert = computed(() => {
+  const cave = record(game.state?.domains.cave);
+  const disaster = record(cave.disaster);
+  const activeId = typeof disaster.activeId === 'string' ? disaster.activeId : '';
+  const rows = Array.isArray(CONTENT.DISASTER)
+    ? (CONTENT.DISASTER as Record<string, unknown>[])
+    : [];
+  const active = rows.find((row) => row.id === activeId);
+  if (active)
+    return `${String(active.name ?? '地灾')}已爆发：${String(active.omen ?? '请尽快应对')}`;
+  if (disaster.warned === true)
+    return `福地灾兆已现，约 ${Math.max(0, num(disaster.dueYear) - num(game.state?.meta.year))} 年后地灾来临。`;
+  return '';
+});
 const logs = computed(() => {
   const all = (
     Array.isArray(record(game.state?.domains.meta).log) ? record(game.state?.domains.meta).log : []
@@ -250,6 +274,16 @@ const calendar = computed(() => {
   ];
   return `天玄历 ${m.year} 年 · ${months[m.month - 1] ?? m.month} ${['上旬', '中旬', '下旬'][m.xun] ?? ''}`;
 });
+function followGoal(): void {
+  if (!game.state) return;
+  const { kind, ref } = currentGoal.value.cta;
+  if (kind === 'modal' && ref === 'break') modals.open('break');
+  else if (kind === 'tab' && ref.startsWith('trial·')) {
+    const target = ref.slice('trial·'.length);
+    if (['actions', 'timed', 'dungeon'].includes(target)) tab.value = target as PlayTab;
+  }
+}
+
 const ending = computed(() => {
   if (game.phase !== 'over') return '';
   const id = legacy.value.endingId;
@@ -559,7 +593,7 @@ onMounted(() => {
                 <dd>{{ mp[0] }} / {{ mp[1] }}</dd>
               </div>
             </dl>
-            <p class="note">{{ calendar }}</p>
+            <p class="note">{{ calendar }} · {{ currentSeason }}季</p>
             <span class="seed">种 {{ game.state?.meta.seed.slice(0, 8) }}</span>
           </section>
           <nav class="game-nav" aria-label="游戏页面">
@@ -608,6 +642,7 @@ onMounted(() => {
             </template>
             <RouterLink v-else class="btn ghost sm" to="/login">登录</RouterLink>
           </div>
+          <SaveCodePanel />
           <p class="note save-state" :class="{ err: game.saving === 'error' }">{{ saveLabel }}</p>
           <p
             v-if="session.user"
@@ -646,6 +681,11 @@ onMounted(() => {
             </div>
           </div>
           <template v-else>
+            <button v-if="game.phase === 'play'" class="goal-bar" type="button" @click="followGoal">
+              <span class="eyebrow">当前目标</span>
+              <b>{{ currentGoal.text }}</b>
+              <span class="goal-cta">前往 <i aria-hidden="true">→</i></span>
+            </button>
             <div v-if="game.phase === 'combat'" class="combat-embed">
               <CombatView />
             </div>
@@ -793,6 +833,10 @@ onMounted(() => {
               <AuctionPanel />
             </section>
 
+            <section v-else-if="tab === 'expansion'" class="tab-page">
+              <PlanBPanel />
+            </section>
+
             <section v-else-if="tab === 'advanced'" class="tab-page">
               <div class="tab-scene" aria-hidden="true">
                 <SceneImage asset-key="front_scene_leijie_jing" alt="雷劫境" />
@@ -907,6 +951,8 @@ onMounted(() => {
                 <dd>{{ bodyName }}</dd>
                 <dt>功德 / 业障</dt>
                 <dd>{{ round(legacy.merit) }} / {{ round(legacy.karma) }}</dd>
+                <dt>正魔倾向</dt>
+                <dd>{{ Math.max(-999, Math.min(999, num(legacy.merit) - num(legacy.karma))) }}</dd>
               </dl>
             </section>
           </template>
@@ -971,7 +1017,18 @@ onMounted(() => {
                 天劫临身：{{ record(cultivate.trib).name }}
               </p>
               <p v-if="cultivate?.prep" class="note">破境准备已备</p>
-              <p v-if="!cultivate?.trib && !cultivate?.prep" class="note">气机平稳，无异状。</p>
+              <p v-if="caveAlert" class="danger">{{ caveAlert }}</p>
+              <button
+                v-if="caveAlert"
+                class="btn ghost sm"
+                type="button"
+                @click="tab = 'expansion'"
+              >
+                查看福地
+              </button>
+              <p v-if="!cultivate?.trib && !cultivate?.prep && !caveAlert" class="note">
+                气机平稳，无异状。
+              </p>
             </div>
           </section>
         </aside>
@@ -1067,6 +1124,29 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.goal-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.goal-bar b {
+  font-family: var(--font-title);
+  font-size: 16px;
+}
+.goal-cta {
+  margin-left: auto;
+  color: var(--gold-dim);
+  font-size: 12px;
+}
 .play {
   max-width: 1480px;
   margin: 0 auto;

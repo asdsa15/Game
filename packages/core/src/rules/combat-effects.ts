@@ -2,6 +2,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, EffectState, FoeState, IntentState } from '../state/combat.ts';
 import { advanceCultivationTime, table } from './cultivate.ts';
 import { companionGuard } from './companions.ts';
+import { seasonFactors } from './season.ts';
 import {
   arr,
   combatGap,
@@ -272,7 +273,11 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
     advanceCultivationTime(ctx, 1);
     return;
   }
-  const loot = Math.round((100 + foe.rank * 200) * fateMul(ctx, 'loot'));
+  const loot = Math.round(
+    (100 + foe.rank * 200) *
+      fateMul(ctx, 'loot') *
+      (ctx.isolateWorld ? 1 : seasonFactors(ctx.s.meta).drop),
+  );
   setv(ctx, 'stones', vnum(ctx, 'stones') + loot);
   setv(ctx, 'fame', vnum(ctx, 'fame') + 5);
   const ledger = rec(view(ctx).ledger);
@@ -289,8 +294,9 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   const pools = table<Record<string, { mats: string[]; w: number[] } | string[]>>(ctx, 'FOE_LOOT');
   const poolValue = pools[foe.style] ?? pools.sword;
   const pool = poolValue && !Array.isArray(poolValue) ? poolValue : undefined;
+  const drop = ctx.isolateWorld ? 1 : seasonFactors(ctx.s.meta).drop;
   const vengeance = !!c.isVengeance;
-  if (pool && (vengeance || ctx.rng.next() < 0.45)) {
+  if (pool && (vengeance || ctx.rng.next() < 0.45 * drop)) {
     let roll = ctx.rng.next() * pool.w.reduce((a, b) => a + b, 0);
     let id = pool.mats[0] ?? 'tieMu';
     for (let i = 0; i < pool.mats.length; i++) {
@@ -304,7 +310,7 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
     log(ctx, `搜其遗物，得「${id}」×1。`, 'good');
   }
   const basicRows = pools.basic;
-  const basic = Array.isArray(basicRows) && !vengeance && ctx.rng.next() < 0.12;
+  const basic = Array.isArray(basicRows) && !vengeance && ctx.rng.next() < 0.12 * drop;
   if (basic) {
     const id = pick(basicRows, ctx.rng.next);
     if (String(id).startsWith('fu')) {

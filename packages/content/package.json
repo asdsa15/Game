@@ -1,9 +1,9 @@
 {
   "name": "@wendao/content",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "问道长生 · 内容包：119 张表（JSON）+ 类型快照 + zod 校验 + 交叉引用检查",
+  "description": "问道长生 · 内容包：128 张表（JSON）+ 类型快照 + zod 校验 + 交叉引用检查",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -11,9 +11,10 @@
     "./tables/*": "./tables/*"
   },
   "scripts": {
-    "build": "node ../../tools/extract-content.mjs && node scripts/generate-dungeons.mjs && tsc -p tsconfig.json --noEmit",
+    "build": "node ../../tools/extract-content.mjs && node scripts/generate-dungeons.mjs && node scripts/generate-plan-b.mjs && tsc -p tsconfig.json --noEmit",
     "generate:dungeons": "node scripts/generate-dungeons.mjs",
-    "check:fresh": "node ../../tools/extract-content.mjs --check && node scripts/generate-dungeons.mjs --check",
+    "generate:plan-b": "node scripts/generate-plan-b.mjs",
+    "check:fresh": "node ../../tools/extract-content.mjs --check && node scripts/generate-dungeons.mjs --check && node scripts/generate-plan-b.mjs --check",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "validate": "node src/cli-validate.ts",
     "test": "vitest run"

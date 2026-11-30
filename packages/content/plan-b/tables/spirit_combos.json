@@ -1,0 +1,218 @@
+[
+  {
+    "id": "combo_wood_grove",
+    "name": "青枝和鸣",
+    "turn": 1,
+    "dao": 240,
+    "members": ["sp_01_green_wood", "sp_07_jade_snake"],
+    "keep": ["sp_01_green_wood"],
+    "art": "spirit_combo_wood_grove"
+  },
+  {
+    "id": "combo_copper_reed",
+    "name": "铜蝉探幽",
+    "turn": 1,
+    "dao": 240,
+    "members": ["sp_13_copper_cicada", "sp_19_red_lizard"],
+    "keep": ["sp_13_copper_cicada"],
+    "art": "spirit_combo_copper_reed"
+  },
+  {
+    "id": "combo_carp_rooster",
+    "name": "锦鲤迎潮",
+    "turn": 1,
+    "dao": 240,
+    "members": ["sp_25_red_carp", "sp_31_golden_rooster"],
+    "keep": ["sp_25_red_carp"],
+    "art": "spirit_combo_carp_rooster"
+  },
+  {
+    "id": "combo_gecko_finch",
+    "name": "碧影逐风",
+    "turn": 1,
+    "dao": 240,
+    "members": ["sp_37_violet_gecko", "sp_43_green_finch"],
+    "keep": ["sp_37_violet_gecko"],
+    "art": "spirit_combo_gecko_finch"
+  },
+  {
+    "id": "combo_crane_turtle",
+    "name": "白鹤玄龟",
+    "turn": 2,
+    "dao": 480,
+    "members": ["sp_02_white_crane", "sp_08_black_turtle"],
+    "keep": ["sp_02_white_crane", "sp_08_black_turtle"],
+    "art": "spirit_combo_crane_turtle"
+  },
+  {
+    "id": "combo_hedgehog_moth",
+    "name": "金猬引星",
+    "turn": 2,
+    "dao": 480,
+    "members": ["sp_14_iron_hedgehog", "sp_20_star_moth"],
+    "keep": ["sp_14_iron_hedgehog"],
+    "art": "spirit_combo_hedgehog_moth"
+  },
+  {
+    "id": "combo_crab_weasel",
+    "name": "雾蟹拾光",
+    "turn": 2,
+    "dao": 480,
+    "members": ["sp_26_mist_crab", "sp_32_white_weasel"],
+    "keep": ["sp_26_mist_crab"],
+    "art": "spirit_combo_crab_weasel"
+  },
+  {
+    "id": "combo_cat_dragonfly",
+    "name": "雪猫点水",
+    "turn": 2,
+    "dao": 480,
+    "members": ["sp_38_snow_cat", "sp_44_blue_dragonfly"],
+    "keep": ["sp_38_snow_cat"],
+    "art": "spirit_combo_cat_dragonfly"
+  },
+  {
+    "id": "combo_frog_bat",
+    "name": "碧蛙听炉",
+    "turn": 3,
+    "dao": 720,
+    "members": ["sp_03_blue_frog", "sp_09_violet_bat"],
+    "keep": ["sp_03_blue_frog"],
+    "art": "spirit_combo_frog_bat"
+  },
+  {
+    "id": "combo_parrot_ant",
+    "name": "翠羽传讯",
+    "turn": 3,
+    "dao": 720,
+    "members": ["sp_15_green_parrot", "sp_33_red_ant"],
+    "keep": ["sp_15_green_parrot"],
+    "art": "spirit_combo_parrot_ant"
+  },
+  {
+    "id": "combo_spider_wolf",
+    "name": "玉丝织界",
+    "turn": 3,
+    "dao": 720,
+    "members": ["sp_21_jade_spider", "sp_57_green_moth"],
+    "keep": ["sp_21_jade_spider"],
+    "art": "spirit_combo_spider_wolf"
+  },
+  {
+    "id": "combo_monkey_pheasant",
+    "name": "紫螈照影",
+    "turn": 3,
+    "dao": 720,
+    "members": ["sp_51_violet_salamander", "sp_39_red_pheasant"],
+    "keep": ["sp_51_violet_salamander"],
+    "art": "spirit_combo_monkey_pheasant"
+  },
+  {
+    "id": "combo_beetle_snow_rabbit",
+    "name": "金甲踏雪",
+    "turn": 4,
+    "dao": 960,
+    "members": ["sp_04_golden_beetle", "sp_10_snow_rabbit"],
+    "keep": ["sp_04_golden_beetle"],
+    "art": "spirit_combo_beetle_snow_rabbit"
+  },
+  {
+    "id": "combo_otter_mantis",
+    "name": "蓝獭金甲",
+    "turn": 4,
+    "dao": 960,
+    "members": ["sp_16_blue_otter", "sp_34_star_beetle"],
+    "keep": ["sp_16_blue_otter"],
+    "art": "spirit_combo_otter_mantis"
+  },
+  {
+    "id": "combo_bear_lizard",
+    "name": "铁熊理脉",
+    "turn": 4,
+    "dao": 960,
+    "members": ["sp_28_iron_bear", "sp_58_blue_snake"],
+    "keep": ["sp_28_iron_bear"],
+    "art": "spirit_combo_bear_lizard"
+  },
+  {
+    "id": "combo_butterfly_turtle",
+    "name": "白猴负雾",
+    "turn": 4,
+    "dao": 960,
+    "members": ["sp_46_white_monkey", "sp_40_mist_turtle"],
+    "keep": ["sp_46_white_monkey"],
+    "art": "spirit_combo_butterfly_turtle"
+  },
+  {
+    "id": "combo_fox_maple",
+    "name": "银狐扫叶",
+    "turn": 5,
+    "dao": 1200,
+    "members": ["sp_05_silver_fox", "sp_11_red_maple"],
+    "keep": ["sp_05_silver_fox"],
+    "art": "spirit_combo_fox_maple"
+  },
+  {
+    "id": "combo_martin_deer",
+    "name": "紫燕赤龟",
+    "turn": 5,
+    "dao": 1200,
+    "members": ["sp_23_violet_martin", "sp_53_red_turtle"],
+    "keep": ["sp_23_violet_martin"],
+    "art": "spirit_combo_martin_deer"
+  },
+  {
+    "id": "combo_rooster_horse",
+    "name": "金螳青驹",
+    "turn": 5,
+    "dao": 1200,
+    "members": ["sp_17_golden_mantis", "sp_41_copper_horse"],
+    "keep": ["sp_17_golden_mantis"],
+    "art": "spirit_combo_rooster_horse"
+  },
+  {
+    "id": "combo_badger_leopard",
+    "name": "赤蝎赤龟",
+    "turn": 5,
+    "dao": 1200,
+    "members": ["sp_47_red_scorpion", "sp_53_red_turtle"],
+    "keep": ["sp_47_red_scorpion"],
+    "art": "spirit_combo_badger_leopard"
+  },
+  {
+    "id": "combo_firefly_owl",
+    "name": "绯灯夜守",
+    "turn": 6,
+    "dao": 1440,
+    "members": ["sp_06_red_firefly", "sp_24_snow_owl"],
+    "keep": ["sp_06_red_firefly"],
+    "art": "spirit_combo_firefly_owl"
+  },
+  {
+    "id": "combo_toad_eagle",
+    "name": "雾蟾铁翼",
+    "turn": 6,
+    "dao": 1440,
+    "members": ["sp_12_mist_toad", "sp_42_iron_eagle"],
+    "keep": ["sp_12_mist_toad"],
+    "art": "spirit_combo_toad_eagle"
+  },
+  {
+    "id": "combo_crow_cricket",
+    "name": "墨鸦星弦",
+    "turn": 6,
+    "dao": 1440,
+    "members": ["sp_36_black_crow", "sp_48_star_cricket"],
+    "keep": ["sp_36_black_crow"],
+    "art": "spirit_combo_crow_cricket"
+  },
+  {
+    "id": "combo_void_yin_yang",
+    "name": "虚夜双鱼",
+    "turn": 6,
+    "dao": 1440,
+    "members": ["sp_59_void_moth", "sp_60_yin_yang_fish"],
+    "keep": ["sp_59_void_moth", "sp_60_yin_yang_fish"],
+    "art": "spirit_combo_void_yin_yang"
+  }
+]

@@ -37,12 +37,15 @@ export async function prepareGuest(page: Page): Promise<void> {
 
 /** 用真实迁移链构造 v3 本地存档，覆盖普通 UI 难以到达的后期状态。 */
 export async function seedGame(page: Page, overrides: Record<string, unknown>): Promise<void> {
-  const { rngState, ...legacyOverrides } = overrides;
+  const { rngState, domains, ...legacyOverrides } = overrides;
   const state = migrateState(
     { ...(fixture.state as Record<string, unknown>), ...legacyOverrides },
     { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: 'e2e-seed' },
   );
   if (typeof rngState === 'number') state.meta.rngState = rngState >>> 0;
+  if (domains && typeof domains === 'object' && !Array.isArray(domains)) {
+    Object.assign(state.domains, domains);
+  }
   await page.addInitScript((nextState) => {
     if (sessionStorage.getItem('wendao.e2e.seeded')) return;
     sessionStorage.setItem('wendao.e2e.seeded', '1');

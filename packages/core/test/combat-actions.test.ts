@@ -388,6 +388,48 @@ describe('P1 动态行动实例', () => {
     },
   );
 
+  it('术法按转数与道脉白名单拒绝时不扣蓝、不推进，命中后放行', () => {
+    const allowlist = {
+      ...CONTENT,
+      SKILL_ALLOWLIST: [
+        { id: 'allow-liehuo', skill: '焚山掌', turn: 2, daotong: 'fire', art: 'fire-art' },
+      ],
+    };
+    const base = { mp: 100, skillsEquip: ['liehuo'], xRealm: 1, daotong: 'fire' };
+    for (const overrides of [{ xRealm: 0 }, { daotong: 'water' }]) {
+      const state = start({ ...base, ...overrides });
+      const beforeHash = hashState(state);
+      const result = apply(
+        state,
+        cmdCombatAction,
+        { sub: 'skill', arg: '焚山掌' },
+        { content: allowlist, now: () => 0 },
+      );
+      expect(hashState(result.state)).toBe(beforeHash);
+      expect(combatOf(result.state)).toMatchObject({ clock: 0, phase: 'player' });
+      expect((result.state.domains.meta as Record<string, unknown>).mp).toBe(100);
+      expect(result.events).toContainEqual(
+        expect.objectContaining({ type: 'notice', text: expect.stringContaining('白名单') }),
+      );
+    }
+    const allowed = apply(
+      start(base),
+      cmdCombatAction,
+      { sub: 'skill', arg: '焚山掌' },
+      { content: allowlist, now: () => 0 },
+    );
+    expect((allowed.state.domains.meta as Record<string, unknown>).mp).toBe(75);
+    expect(combatOf(allowed.state).clock).toBeGreaterThan(0);
+
+    const empty = apply(
+      start({ ...base, daotong: 'water' }),
+      cmdCombatAction,
+      { sub: 'skill', arg: '焚山掌' },
+      { content: { ...CONTENT, SKILL_ALLOWLIST: [] }, now: () => 0 },
+    );
+    expect((empty.state.domains.meta as Record<string, unknown>).mp).toBe(75);
+  });
+
   it('火云符只增强一次火系术法，非火系术法不消费', () => {
     const plain = start({ mp: 1000, skillsEquip: ['liehuo'] });
     const boosted = start({ mp: 1000, skillsEquip: ['liehuo'], preBuff: { fire: 0.6 } });

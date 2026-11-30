@@ -1,6 +1,11 @@
 import type { CmdCtx, Command } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
 import { CULTIVATE_DEFAULTS, type CultivateState } from '../state/cultivate.ts';
+import { CAVE_DEFAULTS } from '../state/cave.ts';
+import { CODEX_DEFAULTS } from '../state/codex.ts';
+import { DAOTRACE_DEFAULTS } from '../state/daotrace.ts';
+import { SPIRITS_DEFAULTS } from '../state/spirits.ts';
+import { TITLES_DEFAULTS } from '../state/titles.ts';
 import { DUNGEON_DEFAULTS } from '../state/dungeon.ts';
 import { domainOf, isDomainRecord } from '../state/domains.ts';
 import { gameView } from '../state/view.ts';
@@ -147,7 +152,14 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     dishes: { dan: 0, qi: 0, fu: 0, zhen: 0 },
     gainQueue: [],
     txScroll: null,
-    cave: { facilities: {} },
+    cave: {
+      ...structuredClone(CAVE_DEFAULTS),
+      disaster: { dueYear: ctx.s.meta.year + 10, warned: false, activeId: null },
+    },
+    daotrace: structuredClone(DAOTRACE_DEFAULTS),
+    codex: structuredClone(CODEX_DEFAULTS),
+    spirits: structuredClone(SPIRITS_DEFAULTS),
+    titles: structuredClone(TITLES_DEFAULTS),
     npcs: {},
     favorPending: null,
     hookPending: null,
@@ -240,6 +252,10 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
   cultivate.anchors = { wu: 1, ren: 1, shi: 1, yi: 1 };
   for (const [key, value] of Object.entries(shared)) {
     const domain = domainOf(key) ?? 'legacy';
+    if (domain === key) {
+      ctx.s.domains[domain] = value;
+      continue;
+    }
     const current = ctx.s.domains[domain];
     const target = isDomainRecord(current) ? current : (ctx.s.domains[domain] = {});
     target[key] = value;

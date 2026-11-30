@@ -53,6 +53,35 @@ test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) 
   await expectNoHorizontalOverflow(page);
 });
 
+test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => {
+  await seedGame(page, {
+    domains: {
+      spirits: {
+        owned: {
+          sp_01_green_wood: { count: 1, hunger: 2, refined: false, equipped: true, xp: 30 },
+        },
+        natalOwned: null,
+      },
+    },
+  });
+  await page.goto('/play');
+  await gameNav(page, '道藏').click();
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '灵虫' })
+    .click();
+  await expect(page.locator('.pb-card img')).toHaveCount(1);
+  await expectNoHorizontalOverflow(page);
+
+  await gameNav(page, '仙途').click();
+  await page
+    .getByRole('navigation', { name: '进阶玩法分类' })
+    .getByRole('button', { name: '神道' })
+    .click();
+  await expect(page.locator('.celestial-gallery img')).toHaveCount(22);
+  await expectNoHorizontalOverflow(page);
+});
+
 test('390px 闭关提示与重开确认保持单层模态且无横向溢出', async ({ page }) => {
   await createCharacter(page);
   await page.getByLabel('年', { exact: true }).fill('100');

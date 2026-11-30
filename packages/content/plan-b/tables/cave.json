@@ -1,0 +1,209 @@
+{
+  "FOUNDATION_OUT": [
+    {
+      "id": "foundation_01",
+      "name": "引灵地眼",
+      "minFoundation": 0,
+      "yieldBonus": 0,
+      "desc": "开辟第一眼灵泉，灵虫得以栖身。",
+      "kind": "生产",
+      "art": "foundation_foundation_01",
+      "max_lv": 5,
+      "out": "@主道",
+      "per_year": 120,
+      "need": {
+        "stones": 0
+      }
+    },
+    {
+      "id": "foundation_02",
+      "name": "聚气灵田",
+      "minFoundation": 500,
+      "yieldBonus": 0.05,
+      "desc": "灵田初成，草木生长更快。",
+      "kind": "生产",
+      "art": "foundation_foundation_02",
+      "max_lv": 5,
+      "out": "buqiCao",
+      "per_year": 48,
+      "need": {
+        "stones": 500
+      }
+    },
+    {
+      "id": "foundation_03",
+      "name": "三光洞府",
+      "minFoundation": 1500,
+      "yieldBonus": 0.1,
+      "desc": "三光交汇，洞府渐聚地脉。",
+      "kind": "防御",
+      "art": "foundation_foundation_03",
+      "max_lv": 5,
+      "out": "@主道",
+      "per_year": 0,
+      "need": {
+        "stones": 1500
+      }
+    },
+    {
+      "id": "foundation_04",
+      "name": "五行法坛",
+      "minFoundation": 4000,
+      "yieldBonus": 0.16,
+      "desc": "五行相生，供养灵虫。",
+      "kind": "生产",
+      "art": "foundation_foundation_04",
+      "max_lv": 5,
+      "out": "heshenHua",
+      "per_year": 36,
+      "need": {
+        "stones": 4000
+      }
+    },
+    {
+      "id": "foundation_05",
+      "name": "七星灵脉",
+      "minFoundation": 9000,
+      "yieldBonus": 0.22,
+      "desc": "七星归位，灵机外溢。",
+      "kind": "仓储",
+      "art": "foundation_foundation_05",
+      "max_lv": 5,
+      "out": "gulingHua",
+      "per_year": 24,
+      "need": {
+        "stones": 9000
+      }
+    },
+    {
+      "id": "foundation_06",
+      "name": "云海仙府",
+      "minFoundation": 18000,
+      "yieldBonus": 0.3,
+      "desc": "云海托举，仙府已成。",
+      "kind": "防御",
+      "art": "foundation_foundation_06",
+      "max_lv": 5,
+      "out": "@主道",
+      "per_year": 0,
+      "need": {
+        "stones": 18000
+      }
+    },
+    {
+      "id": "foundation_07",
+      "name": "洞天小界",
+      "minFoundation": 35000,
+      "yieldBonus": 0.4,
+      "desc": "一界初开，万物自养。",
+      "kind": "生产",
+      "art": "foundation_foundation_07",
+      "max_lv": 5,
+      "out": "jidaoGuo",
+      "per_year": 48,
+      "need": {
+        "stones": 35000
+      }
+    },
+    {
+      "id": "foundation_08",
+      "name": "太虚福地",
+      "minFoundation": 60000,
+      "yieldBonus": 0.5,
+      "desc": "太虚凝实，福地长存。",
+      "kind": "仓储",
+      "art": "foundation_foundation_08",
+      "max_lv": 5,
+      "out": "@主道",
+      "per_year": 0,
+      "need": {
+        "stones": 60000
+      }
+    }
+  ],
+  "FACILITIES": [
+    {
+      "id": "lingquan",
+      "name": "引灵泉",
+      "output": 12,
+      "monthlyOutput": 12,
+      "max_lv": 5,
+      "art": "cave_lingquan",
+      "kind": "生产"
+    },
+    {
+      "id": "julingtian",
+      "name": "聚灵田",
+      "output": 18,
+      "monthlyOutput": 18,
+      "max_lv": 5,
+      "art": "cave_julingtian",
+      "kind": "生产"
+    },
+    {
+      "id": "danyao",
+      "name": "丹火房",
+      "output": 24,
+      "monthlyOutput": 24,
+      "max_lv": 5,
+      "art": "cave_danyao",
+      "kind": "生产"
+    },
+    {
+      "id": "zhenfa",
+      "name": "护府阵坛",
+      "output": 30,
+      "monthlyOutput": 30,
+      "max_lv": 5,
+      "art": "cave_zhenfa",
+      "kind": "防御"
+    },
+    {
+      "id": "xingxiang",
+      "name": "观星台",
+      "output": 36,
+      "monthlyOutput": 36,
+      "max_lv": 5,
+      "art": "cave_xingxiang",
+      "kind": "仓储"
+    }
+  ],
+  "PLANTS": [
+    {
+      "id": "plant_buqi_cao",
+      "name": "补气草",
+      "seedId": "buqiCao",
+      "output": 4,
+      "monthlyYield": 4,
+      "harvestItem": "buqiCao",
+      "art": "plant_plant_buqi_cao"
+    },
+    {
+      "id": "plant_yuhua_yu",
+      "name": "玉华芋",
+      "seedId": "yuhuaYu",
+      "output": 5,
+      "monthlyYield": 5,
+      "harvestItem": "yuhuaYu",
+      "art": "plant_plant_yuhua_yu"
+    },
+    {
+      "id": "plant_jidao_guo",
+      "name": "九道果",
+      "seedId": "jidaoGuo",
+      "output": 6,
+      "monthlyYield": 6,
+      "harvestItem": "jidaoGuo",
+      "art": "plant_plant_jidao_guo"
+    },
+    {
+      "id": "plant_guling_hua",
+      "name": "古灵花",
+      "seedId": "gulingHua",
+      "output": 7,
+      "monthlyYield": 7,
+      "harvestItem": "gulingHua",
+      "art": "plant_plant_guling_hua"
+    }
+  ]
+}

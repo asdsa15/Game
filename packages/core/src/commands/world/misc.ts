@@ -4,6 +4,7 @@ import { requirePlay } from '../cultivate/shared.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { consumeQuality } from '../cultivate/shared.ts';
 import { advance, log, n, rec, set, stat, v, vn } from '../../rules/world.ts';
+import { seasonFactors } from '../../rules/season.ts';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
 
@@ -89,11 +90,15 @@ export const cmdExplore: Command<{ where: string }> = (ctx, args) => {
     const gain = 30 + realm * 45;
     set(ctx, 'stones', vn(ctx, 'stones') + gain);
     log(ctx, `拾得散修遗落的灵石 ${gain}。`, '', 'story');
-  } else if (roll <= 82) {
-    const gain = 6 + 1 + Math.floor(ctx.rng.next() * 6) + realm * 4;
-    const need = n((Array.isArray(ctx.c.XIAN_REALMS) ? ctx.c.XIAN_REALMS : [])[realm]?.need);
-    set(ctx, 'xiuwei', Math.min(need, vn(ctx, 'xiuwei') + gain));
-    log(ctx, `偶遇同门切磋，修为 +${gain}`, '', 'cult');
+  } else if (roll <= 100 - 18 * (ctx.isolateWorld ? 1 : seasonFactors(ctx.s.meta).encounter)) {
+    if (roll <= 82) {
+      const gain = 6 + 1 + Math.floor(ctx.rng.next() * 6) + realm * 4;
+      const need = n((Array.isArray(ctx.c.XIAN_REALMS) ? ctx.c.XIAN_REALMS : [])[realm]?.need);
+      set(ctx, 'xiuwei', Math.min(need, vn(ctx, 'xiuwei') + gain));
+      log(ctx, `偶遇同门切磋，修为 +${gain}`, '', 'cult');
+    } else {
+      log(ctx, '山风掠过，你平安归来。', '', 'story');
+    }
   } else {
     cmdStartCombat(ctx, undefined);
   }

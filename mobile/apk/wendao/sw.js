@@ -2,7 +2,7 @@
  * 缓存版本与预缓存清单由 vite.config.ts 在构建时注入。
  * 静态产物缓存优先；页面导航网络优先；API 与开发资源不接管。
  */
-const CACHE_NAME = 'wendao-web-e9a086a2491a';
+const CACHE_NAME = 'wendao-web-69149f5e96eb';
 const PRECACHE_ASSETS = ["./","./index.html","./build-info.json","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./icons/apple-touch-icon.png"];
 const SCOPE_URL = new URL('./', self.registration.scope);
 const INDEX_URL = new URL('./index.html', SCOPE_URL).href;

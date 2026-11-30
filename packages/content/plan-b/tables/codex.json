@@ -1,0 +1,452 @@
+[
+  {
+    "groupId": "codex_01",
+    "name": "灵草初识",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "material",
+        "id": "buqiCao"
+      },
+      {
+        "kind": "material",
+        "id": "heshenHua"
+      },
+      {
+        "kind": "material",
+        "id": "yuhuaYu"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_01_green_wood"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_06_red_firefly"
+      }
+    ],
+    "pointPer": 10,
+    "bonus": {
+      "kind": "insight",
+      "value": 5,
+      "pct": 0.05
+    },
+    "memberIds": ["buqiCao", "heshenHua", "yuhuaYu", "sp_01_green_wood", "sp_06_red_firefly"]
+  },
+  {
+    "groupId": "codex_02",
+    "name": "丹香入鼻",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "pill",
+        "id": "pillHp"
+      },
+      {
+        "kind": "pill",
+        "id": "huiLing"
+      },
+      {
+        "kind": "pill",
+        "id": "ningShen"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_02_white_crane"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_07_jade_snake"
+      }
+    ],
+    "pointPer": 15,
+    "bonus": {
+      "kind": "life_max",
+      "value": 6,
+      "pct": 0.06
+    },
+    "memberIds": ["pillHp", "huiLing", "ningShen", "sp_02_white_crane", "sp_07_jade_snake"]
+  },
+  {
+    "groupId": "codex_03",
+    "name": "符纸藏火",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "talisman",
+        "id": "fuHuo"
+      },
+      {
+        "kind": "talisman",
+        "id": "fuDun"
+      },
+      {
+        "kind": "talisman",
+        "id": "fuJing"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_11_red_maple"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_12_mist_toad"
+      }
+    ],
+    "pointPer": 20,
+    "bonus": {
+      "kind": "power",
+      "value": 7,
+      "pct": 0.07
+    },
+    "memberIds": ["fuHuo", "fuDun", "fuJing", "sp_11_red_maple", "sp_12_mist_toad"]
+  },
+  {
+    "groupId": "codex_04",
+    "name": "法器有灵",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "artifact",
+        "id": "qingyezhou"
+      },
+      {
+        "kind": "artifact",
+        "id": "guixibao"
+      },
+      {
+        "kind": "artifact",
+        "id": "duzuo"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_16_blue_otter"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_17_golden_mantis"
+      }
+    ],
+    "pointPer": 10,
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.03,
+      "pct": 0.0003
+    },
+    "memberIds": ["qingyezhou", "guixibao", "duzuo", "sp_16_blue_otter", "sp_17_golden_mantis"]
+  },
+  {
+    "groupId": "codex_05",
+    "name": "阵纹通幽",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "array",
+        "id": "zhenJuLing"
+      },
+      {
+        "kind": "array",
+        "id": "zhenMiZong"
+      },
+      {
+        "kind": "array",
+        "id": "zhenSuoLing"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_21_jade_spider"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_22_black_wolf"
+      }
+    ],
+    "pointPer": 15,
+    "bonus": {
+      "kind": "insight",
+      "value": 9,
+      "pct": 0.09
+    },
+    "memberIds": [
+      "zhenJuLing",
+      "zhenMiZong",
+      "zhenSuoLing",
+      "sp_21_jade_spider",
+      "sp_22_black_wolf"
+    ]
+  },
+  {
+    "groupId": "codex_06",
+    "name": "星砂拾遗",
+    "kind": "turn",
+    "members": [
+      {
+        "kind": "material",
+        "id": "starSand"
+      },
+      {
+        "kind": "material",
+        "id": "zhenQi"
+      },
+      {
+        "kind": "pill",
+        "id": "xuming"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_26_mist_crab"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_27_copper_goat"
+      }
+    ],
+    "pointPer": 20,
+    "bonus": {
+      "kind": "life_max",
+      "value": 10,
+      "pct": 0.1
+    },
+    "memberIds": ["starSand", "zhenQi", "xuming", "sp_26_mist_crab", "sp_27_copper_goat"]
+  },
+  {
+    "groupId": "codex_07",
+    "name": "灵虫·春",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_01_green_wood"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_06_red_firefly"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_11_red_maple"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_16_blue_otter"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_21_jade_spider"
+      }
+    ],
+    "pointPer": 10,
+    "bonus": {
+      "kind": "power",
+      "value": 11,
+      "pct": 0.11
+    },
+    "memberIds": [
+      "sp_01_green_wood",
+      "sp_06_red_firefly",
+      "sp_11_red_maple",
+      "sp_16_blue_otter",
+      "sp_21_jade_spider"
+    ]
+  },
+  {
+    "groupId": "codex_08",
+    "name": "灵虫·夏",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_02_white_crane"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_07_jade_snake"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_12_mist_toad"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_17_golden_mantis"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_22_black_wolf"
+      }
+    ],
+    "pointPer": 15,
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.03,
+      "pct": 0.0003
+    },
+    "memberIds": [
+      "sp_02_white_crane",
+      "sp_07_jade_snake",
+      "sp_12_mist_toad",
+      "sp_17_golden_mantis",
+      "sp_22_black_wolf"
+    ]
+  },
+  {
+    "groupId": "codex_09",
+    "name": "灵虫·秋",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_03_blue_frog"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_08_black_turtle"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_13_copper_cicada"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_18_white_deer"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_23_violet_martin"
+      }
+    ],
+    "pointPer": 20,
+    "bonus": {
+      "kind": "insight",
+      "value": 13,
+      "pct": 0.13
+    },
+    "memberIds": [
+      "sp_03_blue_frog",
+      "sp_08_black_turtle",
+      "sp_13_copper_cicada",
+      "sp_18_white_deer",
+      "sp_23_violet_martin"
+    ]
+  },
+  {
+    "groupId": "codex_10",
+    "name": "灵虫·冬",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_04_golden_beetle"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_09_violet_bat"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_14_iron_hedgehog"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_19_red_lizard"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_24_snow_owl"
+      }
+    ],
+    "pointPer": 10,
+    "bonus": {
+      "kind": "life_max",
+      "value": 14,
+      "pct": 0.14
+    },
+    "memberIds": [
+      "sp_04_golden_beetle",
+      "sp_09_violet_bat",
+      "sp_14_iron_hedgehog",
+      "sp_19_red_lizard",
+      "sp_24_snow_owl"
+    ]
+  },
+  {
+    "groupId": "codex_11",
+    "name": "灵虫·阴阳",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_05_silver_fox"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_10_snow_rabbit"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_15_green_parrot"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_20_star_moth"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_25_red_carp"
+      }
+    ],
+    "pointPer": 15,
+    "bonus": {
+      "kind": "power",
+      "value": 15,
+      "pct": 0.15
+    },
+    "memberIds": [
+      "sp_05_silver_fox",
+      "sp_10_snow_rabbit",
+      "sp_15_green_parrot",
+      "sp_20_star_moth",
+      "sp_25_red_carp"
+    ]
+  },
+  {
+    "groupId": "codex_12",
+    "name": "灵虫·万象",
+    "kind": "daotong",
+    "members": [
+      {
+        "kind": "spirit",
+        "id": "sp_30_blue_butterfly"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_35_jade_monkey"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_40_mist_turtle"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_45_golden_toad"
+      },
+      {
+        "kind": "spirit",
+        "id": "sp_50_black_panther"
+      }
+    ],
+    "pointPer": 20,
+    "bonus": {
+      "kind": "craft_speed",
+      "value": 0.03,
+      "pct": 0.0003
+    },
+    "memberIds": [
+      "sp_30_blue_butterfly",
+      "sp_35_jade_monkey",
+      "sp_40_mist_turtle",
+      "sp_45_golden_toad",
+      "sp_50_black_panther"
+    ]
+  }
+]

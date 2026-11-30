@@ -7,6 +7,11 @@ import { relationMaintenanceCosts } from './relations.ts';
 import { companionMaintenanceCosts } from './companions.ts';
 import { fateMul } from './fate.ts';
 import { XUN_PER_MONTH } from '../state/types.ts';
+import { settleCaveMonth, settleCaveYear } from './cave.ts';
+import { gainCultivationYearDaotrace } from './daotrace.ts';
+import { seasonFactors } from './season.ts';
+import { syncTitleLifeBonus } from './bonus.ts';
+import { settleSpiritsXun } from './spirits.ts';
 
 export { legacyOf, requireCultivate, type CultivateState };
 
@@ -303,6 +308,7 @@ export function monthXiuwei(ctx: CmdCtx, c = requireCultivate(ctx.s)): number {
   if (arrears) value *= Math.max(fixed.arrearsFloor, 1 - fixed.arrearsStep * arrears);
   if (hasDebuff(ctx, 'borrowed_luck')) value *= 1.2;
   value *= xiuweiGongfaMul(ctx, c, health);
+  if (c.meditate && !ctx.isolateWorld) value *= seasonFactors(ctx.s.meta).secludedCultivation;
   return value;
 }
 
@@ -444,6 +450,7 @@ export function recalcCaps(ctx: CmdCtx, keepRatio: boolean, c = requireCultivate
   legacy.mpMax = Math.max(10, Math.round((base('mp') + num(legacy.mpFlatBonus)) * mpMul));
   legacy.mpGfMul = 1 + clamp(num(effect.mpCap), 0, 0.5);
   legacy.hpGfMul = 1;
+  syncTitleLifeBonus(ctx);
   if (keepRatio) {
     legacy.hp = clamp(
       Math.round((num(legacy.hp) * num(legacy.hpMax)) / oldHp),
@@ -491,7 +498,7 @@ export function followLimit(ctx: CmdCtx, c: CultivateState): number {
   return Math.round(a * Math.pow(b / a, t - lo));
 }
 
-function monthlyHeal(ctx: CmdCtx, c: CultivateState): number {
+export function monthlyHeal(ctx: CmdCtx, c = requireCultivate(ctx.s)): number {
   const hp = sharedNum(ctx, 'hp');
   const hpMax = sharedNum(ctx, 'hpMax');
   if (hp <= 0) return 0;
@@ -506,6 +513,7 @@ function monthlyHeal(ctx: CmdCtx, c: CultivateState): number {
   if (legacyOf(ctx.s).yuluHulu) value = Math.round(value * 1.4);
   if (c.body === 'dao') value = Math.round(value * 1.15);
   if (quenchBlock(ctx, c) > 0) value = Math.round(value * (1 + quenchBlock(ctx, c) * 2));
+  if (!ctx.isolateWorld) value = Math.round(value * seasonFactors(ctx.s.meta).heal);
   return Math.max(1, value);
 }
 
@@ -651,9 +659,14 @@ export function settleMonth(ctx: CmdCtx): void {
   ctx.emit({ type: 'month', year: meta.year, month: meta.month, turn: meta.turn });
   if (ctx.s.domains.cultivate === undefined) return;
   const c = requireCultivate(ctx.s);
+  if (!ctx.isolateWorld && meta.month === 1 && c.meditate) gainCultivationYearDaotrace(ctx);
   const legacy = legacyOf(ctx.s);
   legacy.ledger = { income: [], expense: [] };
   settleWorldMonth(ctx);
+  if (!ctx.isolateWorld) {
+    if (meta.month === 1) settleCaveYear(ctx);
+    settleCaveMonth(ctx);
+  }
 
   if (hasXianLine(c)) c.lastGain = Math.round(monthXiuwei(ctx, c) * 10) / 10;
   if (hasShenLine(c) && sharedNum(ctx, 'followers') > 0) {
@@ -728,6 +741,7 @@ export function advanceCultivationTime(ctx: CmdCtx, count: number): void {
       }
     }
     ctx.s.meta.xun += 1;
+    if (!ctx.isolateWorld) settleSpiritsXun(ctx);
     if (ctx.s.meta.xun >= XUN_PER_MONTH) {
       ctx.s.meta.xun = 0;
       settleMonth(ctx);

@@ -186,6 +186,22 @@ function run(state: GameState, name: string, args: unknown[] = []) {
   return apply(state, cmdWorldAction, { name, args }, { content: MOCK_CONTENT, now: () => 0 });
 }
 
+function runWith(
+  state: GameState,
+  content: Record<string, unknown>,
+  name: string,
+  args: unknown[] = [],
+) {
+  return apply(state, cmdWorldAction, { name, args }, { content, now: () => 0 });
+}
+
+function dungeonContent(overrides: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...MOCK_CONTENT,
+    DUNGEONS: [{ ...MOCK_CONTENT.DUNGEONS[0], ...overrides }],
+  };
+}
+
 function active(room = 0, extra: Record<string, unknown> = {}): GameState {
   const state = fresh({
     place: 'qingyue',
@@ -257,6 +273,98 @@ describe('秘境 P0 核心', () => {
       run(fresh({ place: 'qingyue', stones: 0 }), 'do_dungeonenter', [DUNGEON_ID]),
     ).toThrow();
     expect(() => run(entered.state, 'do_dungeonenter', [DUNGEON_ID])).toThrow('已有一处秘境');
+  });
+
+  it('进入解释 flag/realm/origin 条件、lock 文案并仅校验展示 steps', () => {
+    const content = dungeonContent({
+      cond: 'flag:ready && realm:1 && origin:farm',
+      lock: '山口封印尚未解开',
+      steps: 5,
+    });
+    expect(getDungeonInfo(fresh(), content).dungeons[0]).toMatchObject({ steps: 5 });
+    expect(() =>
+      runWith(
+        fresh({ place: 'qingyue', stones: 100, flags: {}, xRealm: 1, origin: 'farm' }),
+        content,
+        'do_dungeonenter',
+        [DUNGEON_ID],
+      ),
+    ).toThrow('山口封印尚未解开');
+    expect(() =>
+      runWith(
+        fresh({ place: 'qingyue', stones: 100, flags: { ready: true }, xRealm: 0, origin: 'farm' }),
+        content,
+        'do_dungeonenter',
+        [DUNGEON_ID],
+      ),
+    ).toThrow('山口封印');
+    expect(() =>
+      runWith(
+        fresh({ place: 'qingyue', stones: 100, flags: { ready: true }, xRealm: 1, origin: 'hunt' }),
+        content,
+        'do_dungeonenter',
+        [DUNGEON_ID],
+      ),
+    ).toThrow('山口封印');
+    const entered = runWith(
+      fresh({
+        place: 'qingyue',
+        stones: 100,
+        flags: { ready: true },
+        xRealm: 1,
+        origin: { id: 'farm' },
+      }),
+      content,
+      'do_dungeonenter',
+      [DUNGEON_ID],
+    );
+    expect(requireDungeon(entered.state).id).toBe(DUNGEON_ID);
+    const before = fresh({ place: 'qingyue', stones: 100 });
+    expect(() =>
+      runWith(before, dungeonContent({ steps: 4 }), 'do_dungeonenter', [DUNGEON_ID]),
+    ).toThrow('steps');
+    expect(toLegacyView(before).stones).toBe(100);
+  });
+
+  it('首通 claim 按当前出身追加真实物品 picks，重复首通与换出身均不重复', () => {
+    const content = {
+      ...dungeonContent({ picks: { farm: ['originHerb'], hunt: ['pillHp'] } }),
+      MATERIAL_EXT: [
+        ...MOCK_CONTENT.MATERIAL_EXT,
+        { id: 'originHerb', name: '出身灵草', eff: '首通出身奖励' },
+      ],
+    };
+    const firstState = active(4, { pendingReward: [rewards[2]] });
+    firstState.domains.meta = {
+      ...(firstState.domains.meta as Record<string, unknown>),
+      origin: 'farm',
+    };
+    const first = runWith(firstState, content, 'do_dungeonclaim', [0]);
+    expect((toLegacyView(first.state).bagMat as Record<string, number>).originHerb).toBe(1);
+    expect(dungeonOf(first.state).dungeonCleared[DUNGEON_ID]?.count).toBe(1);
+    const repeatedState = structuredClone(first.state);
+    repeatedState.domains.encounter = {
+      ...(repeatedState.domains.encounter as Record<string, unknown>),
+      dungeon: requireDungeon(active(4, { pendingReward: [rewards[2]] })),
+      dungeonCleared: dungeonOf(first.state).dungeonCleared,
+    };
+    const repeated = runWith(repeatedState, content, 'do_dungeonclaim', [0]);
+    expect((toLegacyView(repeated.state).bagMat as Record<string, number>).originHerb).toBe(1);
+    const switchedState = active(4, { pendingReward: [rewards[2]] });
+    switchedState.domains.encounter = {
+      ...(switchedState.domains.encounter as Record<string, unknown>),
+      dungeonCleared: dungeonOf(first.state).dungeonCleared,
+    };
+    switchedState.domains.meta = {
+      ...(switchedState.domains.meta as Record<string, unknown>),
+      origin: 'hunt',
+    };
+    const pillsBefore = (toLegacyView(switchedState).bag as Record<string, number>).pillHp ?? 0;
+    const switchedClaim = runWith(switchedState, content, 'do_dungeonclaim', [0]);
+    expect(dungeonOf(switchedClaim.state).dungeonCleared[DUNGEON_ID]?.count).toBe(2);
+    expect((toLegacyView(switchedClaim.state).bag as Record<string, number>).pillHp ?? 0).toBe(
+      pillsBefore,
+    );
   });
 
   it('房间选择校验选项、资源与条件，并记录 route/flags', () => {

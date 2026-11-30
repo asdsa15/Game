@@ -225,7 +225,7 @@ describe('存档规整', () => {
     expect(isGameState(out.save.state)).toBe(true);
     if (!isGameState(out.save.state)) throw new Error('迁移后不是 GameState');
     expect(out.save.state.meta).toMatchObject({
-      stateVersion: 3,
+      stateVersion: 4,
       contentVersion: CONTENT_VERSION,
       importedFrom: 'legacy/10.2',
     });

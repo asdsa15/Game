@@ -26,6 +26,7 @@ import {
   cmdUseTalisman,
   cmdWorldAction,
   createGame,
+  importSave,
   isGameState,
   type Command,
   type CreateGameArgs,
@@ -34,6 +35,7 @@ import {
   type HeartDemonChoice,
 } from '@wendao/core';
 import { getRuntimeContentVersion, runtimeContent as CONTENT } from '@wendao/content';
+import { decodeSaveCode, encodeSaveCode } from '../save-code';
 
 export const SAVE_KEY = 'wendao.play.v1';
 export const CLOUD_SLOT = 0;
@@ -265,6 +267,31 @@ export const useGame = defineStore('game', () => {
     } catch {
       // 隐私模式下存储不可用，内存重开仍然可用
     }
+  }
+
+  async function exportSaveCode(): Promise<string | null> {
+    const envelope = buildCloudSave();
+    return envelope ? encodeSaveCode(envelope) : null;
+  }
+
+  async function importSaveCode(code: string): Promise<boolean> {
+    const envelope = await decodeSaveCode(code.trim());
+    const restored = importSave(envelope);
+    // 文本码是明确的替换动作：先让在途云同步失效，避免旧请求覆盖刚导入的进度。
+    generation += 1;
+    clearTimeout(cloudTimer);
+    cloudPending = false;
+    cloudRunning = false;
+    cloudBootstrapping = false;
+    forceVersion = null;
+    cloudVersion.value = null;
+    cloudStatus.value = 'idle';
+    cloudError.value = '';
+    applyLoaded(restored.state, readCommands(envelope.meta?.commands));
+    notice.value = '已从存档文本码恢复进度';
+    error.value = '';
+    saveLocal();
+    return true;
   }
 
   function buildCloudSave(): SaveEnvelopeV2 | null {
@@ -628,6 +655,8 @@ export const useGame = defineStore('game', () => {
     reset,
     loadLocal,
     saveLocal,
+    exportSaveCode,
+    importSaveCode,
     syncNow,
     overwriteCloud,
     loadCloud,

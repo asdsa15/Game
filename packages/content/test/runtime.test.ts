@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONTENT,
+  CONTENT_TABLE_NAMES,
   getRuntimeContentVersion,
   replaceRuntimeContent,
   runtimeContent,
@@ -9,6 +10,8 @@ import {
 describe('运行时内容替换', () => {
   it('完整快照替换运行时内容且不污染静态构建内容', () => {
     const tables = JSON.parse(JSON.stringify(CONTENT)) as Record<string, unknown>;
+    expect(Object.keys(tables)).toHaveLength(128);
+    expect(CONTENT_TABLE_NAMES).toHaveLength(128);
     (tables.NPC_POOL as Record<string, unknown>[])[0]!.name = '运行时故人';
     replaceRuntimeContent(tables, 'runtime-test');
     expect(getRuntimeContentVersion()).toBe('runtime-test');
@@ -19,7 +22,9 @@ describe('运行时内容替换', () => {
 
   it('拒绝缺表快照并保留当前运行时内容', () => {
     const before = runtimeContent.NPC_POOL;
-    expect(() => replaceRuntimeContent({ NPC_POOL: [] }, 'bad')).toThrow();
+    const incomplete = JSON.parse(JSON.stringify(CONTENT)) as Record<string, unknown>;
+    delete incomplete.DAOTRACE_CAP;
+    expect(() => replaceRuntimeContent(incomplete, 'bad')).toThrow(/完整的 128 张表/);
     expect(runtimeContent.NPC_POOL).toBe(before);
   });
 });

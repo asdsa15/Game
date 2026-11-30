@@ -5,6 +5,9 @@ import { advanceCultivationTime, clamp, monthXiuwei, num, table } from './cultiv
 import { settleTimedMonth } from './timed.ts';
 import { settleRelationsMonth } from './relations.ts';
 import { settleCompanionsMonth } from './companions.ts';
+import { alignedFavorDelta, alignmentAxis } from './alignment.ts';
+import { recordCodexSeen } from './codex.ts';
+import { acquireSpirit } from './spirits.ts';
 
 export function rec(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -59,6 +62,7 @@ export function addMat(ctx: CmdCtx, id: string, count: number): void {
   const was = n(bag[id]);
   bag[id] = was + count;
   set(ctx, 'bagMat', bag);
+  recordCodexSeen(ctx, id, count);
   const item = table<Record<string, unknown>[]>(ctx, 'MATERIAL_EXT').find((row) => row.id === id);
   const queue = arr(v(ctx).gainQueue);
   queue.push({
@@ -73,11 +77,13 @@ export function addBag(ctx: CmdCtx, id: string, count: number): void {
   const bag = rec(v(ctx).bag);
   bag[id] = n(bag[id]) + count;
   set(ctx, 'bag', bag);
+  recordCodexSeen(ctx, id, count);
 }
 export function addTalisman(ctx: CmdCtx, id: string, count: number): void {
   const bag = rec(v(ctx).talismans);
   bag[id] = n(bag[id]) + count;
   set(ctx, 'talismans', bag);
+  recordCodexSeen(ctx, id, count);
 }
 export function bump(ctx: CmdCtx, key: string, count = 1): void {
   const tally = rec(v(ctx).tally);
@@ -182,22 +188,61 @@ export function applyEffect(ctx: CmdCtx, eff: Record<string, unknown>): string[]
     if (ids.length) {
       const id = pick(ids, ctx.rng.next);
       const npc = rec(npcs[id]);
-      npc.fav = clamp(n(npc.fav) + n(eff.fav), -100, 120);
+      const npcDef = table<Record<string, unknown>[]>(ctx, 'NPC_POOL').find((row) => row.id === id);
+      const preference = String(npcDef?.pref ?? 'none') as 'zheng' | 'mo' | 'none';
+      const delta = alignedFavorDelta(
+        alignmentAxis(vn(ctx, 'merit'), vn(ctx, 'karma')),
+        preference,
+        n(eff.fav),
+      );
+      npc.fav = clamp(n(npc.fav) + delta, -100, 120);
       npcs[id] = npc;
       set(ctx, 'npcs', npcs);
-      out.push(`故人好感 ${n(eff.fav) > 0 ? '+' : ''}${n(eff.fav)}`);
+      out.push(`故人好感 ${delta > 0 ? '+' : ''}${delta}`);
     }
   }
-  if (eff.art) {
-    const id = String(eff.art);
-    if (table<Record<string, unknown>[]>(ctx, 'ARTIFACT_EXT').some((a) => a.id === id)) {
-      const arts = arr(v(ctx).arts);
-      arts.push(id);
-      set(ctx, 'arts', arts);
-      out.push(`得${id}`);
-    } else if (table<Record<string, unknown>[]>(ctx, 'TALISMANS').some((a) => a.id === id)) {
+  const effectId = (value: unknown): string => {
+    if (Array.isArray(value)) return String(value[0] ?? '');
+    if (value && typeof value === 'object') return String(rec(value).id ?? '');
+    return String(value ?? '');
+  };
+  const addCollection = (key: string, contentKey: string, value: unknown): boolean => {
+    const id = effectId(value);
+    if (!id || !table<Record<string, unknown>[]>(ctx, contentKey).some((row) => row.id === id))
+      return false;
+    const current = arr(v(ctx)[key]);
+    const owned = current.some((entry) => {
+      const ownedId = typeof entry === 'string' ? entry : String(rec(entry).id ?? '');
+      return ownedId === id;
+    });
+    if (owned) return true;
+    current.push(key === 'disks' ? { id } : id);
+    set(ctx, key, current);
+    recordCodexSeen(ctx, id);
+    out.push(`得${id}`);
+    return true;
+  };
+  const artifact = eff.artifact ?? eff.art;
+  if (artifact) {
+    const id = effectId(artifact);
+    if (
+      !addCollection('arts', 'ARTIFACT_EXT', artifact) &&
+      table<Record<string, unknown>[]>(ctx, 'TALISMANS').some((row) => row.id === id)
+    ) {
       addTalisman(ctx, id, 1);
       out.push(`得${id}`);
+    }
+  }
+  if (eff.gongfa) addCollection('ownedGongfa', 'GONGFA_EXT', eff.gongfa);
+  if (eff.book) addCollection('books', 'DAOSHU', eff.book);
+  if (eff.disk) addCollection('disks', 'ARRAY_DISKS', eff.disk);
+  if (eff.recipe) addCollection('learnedRecipes', 'RECIPES', eff.recipe);
+  if (eff.spirit) {
+    const id = effectId(eff.spirit);
+    const count = Array.isArray(eff.spirit) ? n(eff.spirit[1], 1) : n(rec(eff.spirit).count, 1);
+    if (id && count > 0 && acquireSpirit(ctx, id, count)) {
+      recordCodexSeen(ctx, id, count);
+      out.push(`得${id}×${count}`);
     }
   }
   if (eff.flag) {

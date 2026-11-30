@@ -5,6 +5,27 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_MANIFEST } from '../src/index.ts';
 import legacyManifest from '../tables/manifest.json' with { type: 'json' };
+import dungeonBase from '../tables/dungeons.json' with { type: 'json' };
+import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
+import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
+import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
+import itemsOverlay from '../plan-b/overlay/items.json' with { type: 'json' };
+import dungeonsOverlay from '../plan-b/overlay/dungeons.json' with { type: 'json' };
+
+const NEW_TABLES = [
+  'DAOTRACE_CAP',
+  'DISASTER',
+  'DUNGEONS',
+  'DUNGEON_REWARDS',
+  'DUNGEON_ROOMS',
+  'TITLES',
+  'CODEX',
+  'SPIRITS',
+  'SPIRITS_TEXTS',
+  'SPIRIT_COMBOS',
+  'SKILL_ALLOWLIST',
+  'CAVE',
+].sort();
 
 /**
  * 旧版对照：把 `wxcs3-data.js` 在 vm 里重新跑一遍，逐表深比对。
@@ -46,27 +67,83 @@ function loadLegacy(): Record<string, unknown> {
 describe('与旧版 wxcs3-data.js 的逐表对照', () => {
   const legacy = loadLegacy();
 
-  it('旧版表名完整保留，仅新增三张秘境表', () => {
-    const dungeonTables = new Set(['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS']);
+  it('旧版表名完整保留，仅新增秘境、方案 B 与道途上限表', () => {
     expect(Object.keys(legacy).sort()).toEqual(
       Object.keys(CONTENT)
-        .filter((name) => !dungeonTables.has(name))
+        .filter((name) => !NEW_TABLES.includes(name))
         .sort(),
     );
     expect(
       Object.keys(CONTENT)
         .filter((name) => !(name in legacy))
         .sort(),
-    ).toEqual(['DUNGEONS', 'DUNGEON_REWARDS', 'DUNGEON_ROOMS']);
+    ).toEqual(NEW_TABLES);
     expect(CONTENT_MANIFEST.legacyDigest).toBe(legacyManifest.digest);
   });
 
-  it('每张表的深层内容与旧版完全相同', () => {
+  it('每张旧表保持 deepEqual，仅精确豁免 NPC_POOL[].pref/art 与末尾追加结局', () => {
     for (const [name, value] of Object.entries(legacy)) {
-      // 两边都过一遍 JSON：旧数据来自 vm 里的另一个 realm，直接 deepStrictEqual
-      // 会因为 Object.prototype 不同而假失败；顺带也证明这些表全是纯 JSON（无函数/undefined）
       const expected = JSON.parse(JSON.stringify(value)) as unknown;
-      assert.deepEqual(CONTENT[name], expected, `表 ${name} 与旧版不一致`);
+      if (name === 'NPC_POOL') {
+        const expectedRows = expected as Record<string, unknown>[];
+        const actual = (CONTENT[name] as Record<string, unknown>[]).map((row, index) => {
+          assert.deepEqual(
+            Object.keys(row).filter((key) => !['pref', 'art'].includes(key)),
+            Object.keys(expectedRows[index]!),
+          );
+          const { pref, art, ...oldFields } = row;
+          assert.ok(['zheng', 'mo', 'none'].includes(String(pref)));
+          assert.equal(art, `npc_${String(row.id)}`);
+          return oldFields;
+        });
+        assert.deepEqual(actual, expected, `表 ${name} 除 pref/art 外与旧版不一致`);
+      } else if (['SHOP', 'MATERIAL_EXT', 'PILL_EXT'].includes(name)) {
+        const added = ['unit', 'bundle', 'buyback'];
+        const actual = (CONTENT[name] as Record<string, unknown>[]).map((row) =>
+          Object.fromEntries(Object.entries(row).filter(([key]) => !added.includes(key))),
+        );
+        assert.deepEqual(actual, expected, `表 ${name} 除物品 overlay 字段外与旧版不一致`);
+      } else if (name === 'ENDINGS') {
+        const expectedRows = expected as Record<string, unknown>[];
+        const actual = CONTENT[name] as Record<string, unknown>[];
+        assert.deepEqual(actual.slice(0, expectedRows.length), expectedRows);
+        assert.deepEqual(actual.slice(expectedRows.length), metaOverlay.ENDINGS);
+        assert.deepEqual(
+          actual.slice(expectedRows.length).map((row) => row.id),
+          ['zhengjue', 'mojue'],
+        );
+      } else {
+        assert.deepEqual(CONTENT[name], expected, `表 ${name} 与旧版不一致`);
+      }
+    }
+  });
+
+  it('overlay 值与真源逐字一致且未扩大白名单', () => {
+    assert.deepEqual(CONTENT.DAOTRACE_CAP, realmOverlay.DAOTRACE_CAP);
+    const actualNpcPatches = (CONTENT.NPC_POOL as { id: string; pref: string; art: string }[]).map(
+      ({ id, pref, art }) => ({ id, pref, art }),
+    );
+    assert.deepEqual(actualNpcPatches, socialOverlay.NPC_POOL);
+    for (const group of [itemsOverlay, dungeonsOverlay]) {
+      for (const [table, patches] of Object.entries(group)) {
+        const fields = Object.keys(patches[0]!).filter((key) => key !== 'id');
+        const actual = (CONTENT[table] as Record<string, unknown>[]).map((row) =>
+          Object.fromEntries([['id', row.id], ...fields.map((key) => [key, row[key]])]),
+        );
+        assert.deepEqual(actual, patches, `${table} overlay 与真源不一致`);
+      }
+    }
+    expect(CONTENT).not.toHaveProperty('realm');
+    expect(CONTENT).not.toHaveProperty('social');
+  });
+
+  it('秘境三表除 v1.1 overlay 字段外保持原产物逐字一致', () => {
+    const added = ['cond', 'lock', 'steps', 'picks'];
+    for (const table of ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS'] as const) {
+      const actual = (CONTENT[table] as Record<string, unknown>[]).map((row) =>
+        Object.fromEntries(Object.entries(row).filter(([key]) => !added.includes(key))),
+      );
+      assert.deepEqual(actual, dungeonBase[table], `秘境表 ${table} 旧字段被改写`);
     }
   });
 

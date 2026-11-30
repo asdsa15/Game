@@ -1,0 +1,362 @@
+[
+  {
+    "id": "sp_01_green_wood",
+    "name": "灵虫·青木雀",
+    "desc": "衔一粒青籽便能唤醒枯枝，鸣声清亮，最喜跟在采药人身后寻新芽。",
+    "art": "spirit_sp_01_green_wood"
+  },
+  {
+    "id": "sp_02_white_crane",
+    "name": "灵虫·白灵鹤",
+    "desc": "白羽藏风，振翅时能把散落的灵气聚成细流，性稳而念旧。",
+    "art": "spirit_sp_02_white_crane"
+  },
+  {
+    "id": "sp_03_blue_frog",
+    "name": "灵虫·碧青蛙",
+    "desc": "碧背映水，腹鸣可安神定气，常在雷雨前替虫巢示警。",
+    "art": "spirit_sp_03_blue_frog"
+  },
+  {
+    "id": "sp_04_golden_beetle",
+    "name": "灵虫·金金甲",
+    "desc": "甲壳如铸，喜以丹火烘背，壳纹会随炼制次数渐渐变亮。",
+    "art": "spirit_sp_04_golden_beetle"
+  },
+  {
+    "id": "sp_05_silver_fox",
+    "name": "灵虫·银银狐",
+    "desc": "尾尖银焰不灼人，能嗅出隐藏路径，遇险时先护住同伴。",
+    "art": "spirit_sp_05_silver_fox"
+  },
+  {
+    "id": "sp_06_red_firefly",
+    "name": "灵虫·绯萤火",
+    "desc": "绯光照夜而不引虫，飞行轨迹像一笔未写完的符，是本命灵虫的灵感。",
+    "art": "spirit_sp_06_red_firefly"
+  },
+  {
+    "id": "sp_07_jade_snake",
+    "name": "灵虫·雪玉蛇",
+    "desc": "鳞色温润如玉，盘卧药圃可辨草性，受惊时只化作一段雪影。",
+    "art": "spirit_sp_07_jade_snake"
+  },
+  {
+    "id": "sp_08_black_turtle",
+    "name": "灵虫·紫玄龟",
+    "desc": "玄甲刻着细密星路，行动迟缓，却能把躁动灵气压回丹田。",
+    "art": "spirit_sp_08_black_turtle"
+  },
+  {
+    "id": "sp_09_violet_bat",
+    "name": "灵虫·墨紫蝠",
+    "desc": "耳翼能听丹炉内里，擅辨火候；日暮后常在丹房梁间倒悬。",
+    "art": "spirit_sp_09_violet_bat"
+  },
+  {
+    "id": "sp_10_snow_rabbit",
+    "name": "灵虫·星雪兔",
+    "desc": "奔跑时足下绽开星屑，雪地不留痕，偏爱带露的清甜草叶。",
+    "art": "spirit_sp_10_snow_rabbit"
+  },
+  {
+    "id": "sp_11_red_maple",
+    "name": "灵虫·青枫蝶",
+    "desc": "双翼叠着枫叶细脉，掠过花田便留下淡淡清香，能引蜂群归巢。",
+    "art": "spirit_sp_11_red_maple"
+  },
+  {
+    "id": "sp_12_mist_toad",
+    "name": "灵虫·白雾蟾",
+    "desc": "张口只吐薄雾，不伤人，月圆时会把收集的灵露分给同伴。",
+    "art": "spirit_sp_12_mist_toad"
+  },
+  {
+    "id": "sp_13_copper_cicada",
+    "name": "灵虫·碧铜蝉",
+    "desc": "薄翅含铜声，蛰伏多年只为一夏长鸣，鸣声可助人澄明杂念。",
+    "art": "spirit_sp_13_copper_cicada"
+  },
+  {
+    "id": "sp_14_iron_hedgehog",
+    "name": "灵虫·金铁猬",
+    "desc": "棘刺坚硬却不外露，蜷成一团时像个小小盾牌，守巢极有耐心。",
+    "art": "spirit_sp_14_iron_hedgehog"
+  },
+  {
+    "id": "sp_15_green_parrot",
+    "name": "灵虫·银翠鹦鹉",
+    "desc": "翠羽银喙，学人言只学短句，常把主人的叮嘱重复给来访者。",
+    "art": "spirit_sp_15_green_parrot"
+  },
+  {
+    "id": "sp_16_blue_otter",
+    "name": "灵虫·绯蓝獭",
+    "desc": "蓝毛泛绯，能在急流中稳住身形，捕鱼前先以爪试水温。",
+    "art": "spirit_sp_16_blue_otter"
+  },
+  {
+    "id": "sp_17_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "desc": "金臂轻捷如收刀，静候时与雪地枯枝无异，出招却极少落空。",
+    "art": "spirit_sp_17_golden_mantis"
+  },
+  {
+    "id": "sp_18_white_deer",
+    "name": "灵虫·紫白鹿",
+    "desc": "鹿角承紫光，踏过之处杂草伏低，性情温和，善为伤者寻药。",
+    "art": "spirit_sp_18_white_deer"
+  },
+  {
+    "id": "sp_19_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "desc": "赤尾藏在墨色背甲下，晒背时吸收日精，受冷便会寻找暖石。",
+    "art": "spirit_sp_19_red_lizard"
+  },
+  {
+    "id": "sp_20_star_moth",
+    "name": "灵虫·星星蛾",
+    "desc": "翅面星点随月相明灭，夜间飞行不散灵力，是可靠的引路虫。",
+    "art": "spirit_sp_20_star_moth"
+  },
+  {
+    "id": "sp_21_jade_spider",
+    "name": "灵虫·青玉蛛",
+    "desc": "吐丝细如青玉线，只织透气虫巢，绝不缠住同伴的翅膀。",
+    "art": "spirit_sp_21_jade_spider"
+  },
+  {
+    "id": "sp_22_black_wolf",
+    "name": "灵虫·白黑狼",
+    "desc": "黑背白胸，鼻息带霜，结伴出行时总走在队伍外侧警戒。",
+    "art": "spirit_sp_22_black_wolf"
+  },
+  {
+    "id": "sp_23_violet_martin",
+    "name": "灵虫·碧紫燕",
+    "desc": "掠水剪风，尾羽划出紫线，能把远处气味带回巢中。",
+    "art": "spirit_sp_23_violet_martin"
+  },
+  {
+    "id": "sp_24_snow_owl",
+    "name": "灵虫·金雪鸮",
+    "desc": "金瞳映雪，无声巡守洞府，听见异响会以三短一长鸣声报讯。",
+    "art": "spirit_sp_24_snow_owl"
+  },
+  {
+    "id": "sp_25_red_carp",
+    "name": "灵虫·银红鲤",
+    "desc": "银鳞覆着绯红边，跃出水面时抖落一串光点，可聚拢水汽。",
+    "art": "spirit_sp_25_red_carp"
+  },
+  {
+    "id": "sp_26_mist_crab",
+    "name": "灵虫·绯雾蟹",
+    "desc": "双螯夹得住雾气，横行时留下绯色水痕，遇潮便格外活跃。",
+    "art": "spirit_sp_26_mist_crab"
+  },
+  {
+    "id": "sp_27_copper_goat",
+    "name": "灵虫·雪铜羊",
+    "desc": "角如铜枝，毛色似雪，能以蹄声震散沉积在药根上的浊气。",
+    "art": "spirit_sp_27_copper_goat"
+  },
+  {
+    "id": "sp_28_iron_bear",
+    "name": "灵虫·紫铁熊",
+    "desc": "身形不大却沉稳如山，常用背脊替虫巢挡住塌落的碎石。",
+    "art": "spirit_sp_28_iron_bear"
+  },
+  {
+    "id": "sp_29_green_lizard",
+    "name": "灵虫·墨青蜥",
+    "desc": "青纹藏在墨皮下，能沿湿滑岩壁行走，断尾后仍记得归巢路。",
+    "art": "spirit_sp_29_green_lizard"
+  },
+  {
+    "id": "sp_30_blue_butterfly",
+    "name": "灵虫·星蓝蝶",
+    "desc": "蓝翼洒落星尘，所停之花会提前开放，怕风也不喜喧闹。",
+    "art": "spirit_sp_30_blue_butterfly"
+  },
+  {
+    "id": "sp_31_golden_rooster",
+    "name": "灵虫·青金鸡",
+    "desc": "冠羽青金相间，报晓不依时辰而依灵潮，潮起时啼声最亮。",
+    "art": "spirit_sp_31_golden_rooster"
+  },
+  {
+    "id": "sp_32_white_weasel",
+    "name": "灵虫·白白鼬",
+    "desc": "白裘柔软，身法灵巧，能把滚落的丹果一一接住而不留爪痕。",
+    "art": "spirit_sp_32_white_weasel"
+  },
+  {
+    "id": "sp_33_red_ant",
+    "name": "灵虫·碧赤蚁",
+    "desc": "赤腹碧甲，搬物成群而不乱，能在细土中排出淡碧色灵路。",
+    "art": "spirit_sp_33_red_ant"
+  },
+  {
+    "id": "sp_34_star_beetle",
+    "name": "灵虫·金星甲",
+    "desc": "甲背金星成列，夜里能映出星图，常被用作虫巢的方位标。",
+    "art": "spirit_sp_34_star_beetle"
+  },
+  {
+    "id": "sp_35_jade_monkey",
+    "name": "灵虫·银玉猴",
+    "desc": "玉色手脚，银尾灵活，爱模仿炼器手法，学得快也忘得快。",
+    "art": "spirit_sp_35_jade_monkey"
+  },
+  {
+    "id": "sp_36_black_crow",
+    "name": "灵虫·绯墨鸦",
+    "desc": "墨羽映绯光，能记住复杂山路，却常把亮晶晶的灵石藏错地方。",
+    "art": "spirit_sp_36_black_crow"
+  },
+  {
+    "id": "sp_37_violet_gecko",
+    "name": "灵虫·雪紫壁虎",
+    "desc": "紫斑落在雪白背脊，断肢能缓慢再生，静伏时像一段古阵纹。",
+    "art": "spirit_sp_37_violet_gecko"
+  },
+  {
+    "id": "sp_38_snow_cat",
+    "name": "灵虫·紫雪猫",
+    "desc": "雪足紫瞳，走路无声，喜欢卧在温丹炉旁，取暖时发出细响。",
+    "art": "spirit_sp_38_snow_cat"
+  },
+  {
+    "id": "sp_39_red_pheasant",
+    "name": "灵虫·墨绯雉",
+    "desc": "绯尾从墨绿翅下展开，像一簇小火，开屏时能照见隐藏灵脉。",
+    "art": "spirit_sp_39_red_pheasant"
+  },
+  {
+    "id": "sp_40_mist_turtle",
+    "name": "灵虫·星雾龟",
+    "desc": "壳上雾纹缓缓流转，背甲能存住晨露，干旱时慢慢润湿虫巢。",
+    "art": "spirit_sp_40_mist_turtle"
+  },
+  {
+    "id": "sp_41_copper_horse",
+    "name": "灵虫·青铜马",
+    "desc": "体小如驹，鬃毛铜青，负重远行不倦，识得返程的旧蹄印。",
+    "art": "spirit_sp_41_copper_horse"
+  },
+  {
+    "id": "sp_42_iron_eagle",
+    "name": "灵虫·白铁鹰",
+    "desc": "白翼铁喙，能迎风悬停，目光锐利，最先发现远处的灵兽踪迹。",
+    "art": "spirit_sp_42_iron_eagle"
+  },
+  {
+    "id": "sp_43_green_finch",
+    "name": "灵虫·碧青雀",
+    "desc": "青羽细碎如新叶，群飞时能汇成轻风，把虫巢里的闷气吹散。",
+    "art": "spirit_sp_43_green_finch"
+  },
+  {
+    "id": "sp_44_blue_dragonfly",
+    "name": "灵虫·金蓝蜻",
+    "desc": "蓝翅金脉，点水不起涟漪，常在午后追着光斑练习急转。",
+    "art": "spirit_sp_44_blue_dragonfly"
+  },
+  {
+    "id": "sp_45_golden_toad",
+    "name": "灵虫·银金蟾",
+    "desc": "金皮银斑，吸气时肚腹微鼓，能把浑浊灵气滤成清润灵露。",
+    "art": "spirit_sp_45_golden_toad"
+  },
+  {
+    "id": "sp_46_white_monkey",
+    "name": "灵虫·绯白猴",
+    "desc": "白毛绯面，手脚极巧，会替同伴整理虫巢，也会偷藏一枚丹果。",
+    "art": "spirit_sp_46_white_monkey"
+  },
+  {
+    "id": "sp_47_red_scorpion",
+    "name": "灵虫·雪赤蝎",
+    "desc": "赤螯映雪，尾针含暖意而不带毒，常替受伤灵虫封住细小裂口。",
+    "art": "spirit_sp_47_red_scorpion"
+  },
+  {
+    "id": "sp_48_star_cricket",
+    "name": "灵虫·紫星蟋",
+    "desc": "夜鸣如星点连成旋律，听见和弦便会安静，是虫巢的晚钟。",
+    "art": "spirit_sp_48_star_cricket"
+  },
+  {
+    "id": "sp_49_jade_badger",
+    "name": "灵虫·墨玉獾",
+    "desc": "玉色利爪善于掘土，能找到被落叶盖住的菌圃，洞道修得宽敞。",
+    "art": "spirit_sp_49_jade_badger"
+  },
+  {
+    "id": "sp_50_black_panther",
+    "name": "灵虫·星黑豹",
+    "desc": "黑毛布满星斑，奔跑时像一段移动夜色，侦察归来会轻叩巢门。",
+    "art": "spirit_sp_50_black_panther"
+  },
+  {
+    "id": "sp_51_violet_salamander",
+    "name": "灵虫·青紫螈",
+    "desc": "青背紫腹，能在浅泉中恢复精神，雨后会爬到暖石上梳理外鳃。",
+    "art": "spirit_sp_51_violet_salamander"
+  },
+  {
+    "id": "sp_52_snow_leopard",
+    "name": "灵虫·白雪豹",
+    "desc": "雪斑隐在长毛里，跃上高岩也不惊动猎物，护巢时气息冷峻。",
+    "art": "spirit_sp_52_snow_leopard"
+  },
+  {
+    "id": "sp_53_red_turtle",
+    "name": "灵虫·碧赤龟",
+    "desc": "碧甲赤缘，背负小火纹，能把炎热气息收进壳中慢慢释放。",
+    "art": "spirit_sp_53_red_turtle"
+  },
+  {
+    "id": "sp_54_mist_bird",
+    "name": "灵虫·金雾鸟",
+    "desc": "金羽沾雾，飞过枯田便降下细润水珠，叫声像远处风铃。",
+    "art": "spirit_sp_54_mist_bird"
+  },
+  {
+    "id": "sp_55_copper_dog",
+    "name": "灵虫·银铜犬",
+    "desc": "铜爪银耳，忠诚而好奇，能循着主人留下的灵气找到归途。",
+    "art": "spirit_sp_55_copper_dog"
+  },
+  {
+    "id": "sp_56_iron_owl",
+    "name": "灵虫·绯铁鸮",
+    "desc": "铁灰羽缘泛绯，转动脑袋便能辨出风中灵气，守夜从不合眼。",
+    "art": "spirit_sp_56_iron_owl"
+  },
+  {
+    "id": "sp_57_green_moth",
+    "name": "灵虫·雪青蛾",
+    "desc": "雪翅青纹，触角能感知药香，停落时轻得像一片落雪。",
+    "art": "spirit_sp_57_green_moth"
+  },
+  {
+    "id": "sp_58_blue_snake",
+    "name": "灵虫·紫蓝蛇",
+    "desc": "蓝鳞紫斑，沿灵脉游走如行水，蜕下的薄皮会留下清灵气。",
+    "art": "spirit_sp_58_blue_snake"
+  },
+  {
+    "id": "sp_59_void_moth",
+    "name": "灵虫·虚夜蛾",
+    "desc": "翅面像一小片夜空，能吞食紊乱残念，夜行时只留淡淡银迹。",
+    "art": "spirit_sp_59_void_moth"
+  },
+  {
+    "id": "sp_60_yin_yang_fish",
+    "name": "灵虫·阴阳鱼",
+    "desc": "一阴一阳首尾相逐，游动时灵气自成循环，是调匀虫巢气息的珍品。",
+    "art": "spirit_sp_60_yin_yang_fish"
+  }
+]

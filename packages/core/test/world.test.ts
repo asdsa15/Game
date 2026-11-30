@@ -6,6 +6,7 @@ import {
   cmdWorldAction,
   migrateState,
   requireCultivate,
+  STATE_VERSION,
   toLegacyView,
   WORLD_ACTIONS,
   type GameState,
@@ -20,8 +21,13 @@ function fresh(overrides: Record<string, unknown> = {}): GameState {
     seed: '42',
   });
 }
-function run(state: GameState, name: string, args: unknown[] = []) {
-  return apply(state, cmdWorldAction, { name, args }, { content: CONTENT, now: () => 0 });
+function run(
+  state: GameState,
+  name: string,
+  args: unknown[] = [],
+  content: Record<string, unknown> = CONTENT,
+) {
+  return apply(state, cmdWorldAction, { name, args }, { content, now: () => 0 });
 }
 
 describe('P2c 世界域命令', () => {
@@ -35,7 +41,7 @@ describe('P2c 世界域命令', () => {
     const result = run(before, 'do_buy', ['pillHp']);
     const view = toLegacyView(result.state);
     expect(view.stones).toBe(950);
-    expect((view.bag as Record<string, number>).pillHp).toBe(1);
+    expect((view.bag as Record<string, number>).pillHp).toBe(3);
     expect((view.ledger as { expense: { label: string; amount: number }[] }).expense[0]).toEqual({
       label: '购 回春丹',
       amount: 50,
@@ -45,9 +51,61 @@ describe('P2c 世界域命令', () => {
   it('材料出售按六成回收且不写纪事', () => {
     const result = run(fresh({ stones: 0, bagMat: { lanyouCao: 2 } }), 'do_sellmat', ['lanyouCao']);
     const view = toLegacyView(result.state);
-    expect(view.stones).toBe(84);
+    expect(view.stones).toBe(56);
     expect((view.bagMat as Record<string, number>).lanyouCao).toBe(1);
     expect(result.events.filter((event) => event.type === 'log')).toHaveLength(0);
+  });
+
+  it('buyback 优先于旧回收价，unit 透传账目与日志；缺省仍走旧价', () => {
+    const content = {
+      ...CONTENT,
+      MATERIAL_EXT: (CONTENT.MATERIAL_EXT as Record<string, unknown>[]).map((row) =>
+        row.id === 'lanyouCao' ? { ...row, buyback: 7, unit: '片' } : row,
+      ),
+      PILL_EXT: (CONTENT.PILL_EXT as Record<string, unknown>[]).map((row) =>
+        row.id === 'pillHp' ? { ...row, buyback: 11, unit: '丸' } : row,
+      ),
+      TALISMANS: (CONTENT.TALISMANS as Record<string, unknown>[]).map((row) =>
+        row.id === 'fuHuo' ? { ...row, buyback: 13, unit: '张' } : row,
+      ),
+    };
+    const mat = run(
+      fresh({ stones: 0, bagMat: { lanyouCao: 1 } }),
+      'do_sellmat',
+      ['lanyouCao'],
+      content,
+    );
+    expect(toLegacyView(mat.state).stones).toBe(7);
+    expect(toLegacyView(mat.state).ledger).toMatchObject({
+      income: [{ label: '卖 蓝幽草（片）', amount: 7 }],
+    });
+    const pill = run(fresh({ stones: 0, bag: { pillHp: 1 } }), 'do_selldan', ['pillHp'], content);
+    expect(toLegacyView(pill.state).stones).toBe(11);
+    expect(pill.events).toContainEqual(
+      expect.objectContaining({ type: 'log', text: expect.stringContaining('回春丹（丸）') }),
+    );
+    const tal = run(
+      fresh({ stones: 0, talismans: { fuHuo: 1 } }),
+      'do_selltal',
+      ['fuHuo'],
+      content,
+    );
+    expect(toLegacyView(tal.state).stones).toBe(13);
+  });
+
+  it('买入一单位按 bundle 入包并日志展示 unit，不改变旧价格', () => {
+    const content = {
+      ...CONTENT,
+      SHOP: (CONTENT.SHOP as Record<string, unknown>[]).map((row) =>
+        row.id === 'pillHp' ? { ...row, bundle: 3, unit: '丸' } : row,
+      ),
+    };
+    const result = run(fresh({ stones: 1000, bag: {} }), 'do_buy', ['pillHp'], content);
+    expect(toLegacyView(result.state).stones).toBe(950);
+    expect((toLegacyView(result.state).bag as Record<string, number>).pillHp).toBe(3);
+    expect(result.events).toContainEqual(
+      expect.objectContaining({ type: 'log', text: '购得「回春丹」 ×3（丸）。' }),
+    );
   });
 
   it('符箓出售写摊位额度与最高售价', () => {
@@ -123,6 +181,30 @@ describe('P2c 世界域命令', () => {
     expect(toLegacyView(result.state).endingId).toBe('shizun');
   });
 
+  it('正道阵营旗标触发正道结局', () => {
+    const result = run(
+      fresh({ cultivation: 'shen', pillar: 7, merit: 300, flags: { zhengjue: 1 } }),
+      'do_zhenjun',
+    );
+    expect(toLegacyView(result.state).endingId).toBe('zhengjue');
+  });
+
+  it('正道阵营商铺价降低 5%', () => {
+    const result = run(fresh({ stones: 1000, bag: {}, merit: 100, karma: 0 }), 'do_buy', [
+      'pillHp',
+    ]);
+    expect(toLegacyView(result.state).stones).toBe(952);
+  });
+
+  it('魔道阵营旗标触发魔道结局', () => {
+    const result = run(
+      fresh({ cultivation: 'shen', pillar: 7, merit: 0, karma: 300, flags: { mojue: 1 } }),
+      'do_zhenjun',
+    );
+    expect(result.state.meta.phase).toBe('over');
+    expect(toLegacyView(result.state).endingId).toBe('mojue');
+  });
+
   it('宗门兑换按指定物品库存校验与扣除，其他物品不能补位', () => {
     const dan = run(
       fresh({ sect: { rank: 0, contrib: 0 }, bag: { pillHp: 3, pillMp: 5 } }),
@@ -152,9 +234,9 @@ describe('P2c 世界域命令', () => {
     expect(toLegacyView(fu.state).sect).toMatchObject({ contrib: 144 });
   });
 
-  it('v3 迁移把经济、战斗、宗门字段放入对应域', () => {
+  it('当前迁移链把经济、战斗、宗门字段放入对应域', () => {
     const state = fresh({ stones: 123, combat: { foe: { hp: 1 } }, sect: { rank: 1 } });
-    expect(state.meta.stateVersion).toBe(3);
+    expect(state.meta.stateVersion).toBe(STATE_VERSION);
     expect(state.domains.economy).toMatchObject({ stones: 123 });
     expect(state.domains.combat).toMatchObject({ combat: { foe: { hp: 1 } } });
     expect(state.domains.sect).toMatchObject({ sect: { rank: 1 } });

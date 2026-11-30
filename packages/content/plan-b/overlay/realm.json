@@ -1,0 +1,9 @@
+{
+  "DAOTRACE_CAP": {
+    "lianqi": 1000,
+    "zhuji": 3000,
+    "zifu": 8000,
+    "jindan": 20000,
+    "daotai": 50000
+  }
+}

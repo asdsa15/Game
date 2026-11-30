@@ -14,7 +14,7 @@ import { z } from 'zod';
  */
 
 export const STATE_FORMAT = 'wendao-state';
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export const PHASES = ['create', 'play', 'combat', 'dying', 'over'] as const;
 export const PhaseSchema = z.enum(PHASES);

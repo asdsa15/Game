@@ -1,41 +1,42 @@
 {
   "fixture": "economy-heavy",
   "seed": 20261203,
+  "comparison": "new",
   "frames": [
     {
       "step": 1,
       "cmd": "do_buy",
       "args": ["pillHp"],
-      "stateHash": "b0068496a75bdb9a",
-      "rngState": 20261203,
-      "logTail": ["购得「回春丹」。"]
+      "stateHash": "257949bd2be27a18",
+      "rngState": 1851827016,
+      "logTail": ["购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 2,
       "cmd": "do_sellmat",
       "args": ["lanyouCao"],
-      "stateHash": "f4fa7cf69b259c02",
-      "rngState": 20261203,
-      "logTail": ["购得「回春丹」。"]
+      "stateHash": "644c98f2cde94b0c",
+      "rngState": 1851827016,
+      "logTail": ["购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 3,
       "cmd": "do_selltal",
       "args": ["fuHuo"],
-      "stateHash": "331d6ba91ca37e0f",
-      "rngState": 20261203,
-      "logTail": ["在坊市摆摊卖出 火符（中品），得灵石 66。", "购得「回春丹」。"]
+      "stateHash": "226629d76361fca5",
+      "rngState": 1851827016,
+      "logTail": ["在坊市摆摊卖出 火符（中品），得灵石 66。", "购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 4,
       "cmd": "do_buybook",
       "args": ["bailian"],
-      "stateHash": "cd20316f81b629c3",
-      "rngState": 20261203,
+      "stateHash": "db2d13a22c5207f7",
+      "rngState": 1851827016,
       "logTail": [
         "购得 《百炼成仙道法·凡本》。",
         "在坊市摆摊卖出 火符（中品），得灵石 66。",
-        "购得「回春丹」。"
+        "购得「回春丹」 ×3（丸）。"
       ]
     }
   ]

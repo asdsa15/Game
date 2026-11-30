@@ -13,6 +13,7 @@ import { useSession } from '../stores/session';
 import { CLOUD_SLOT, useGame } from '../stores/game';
 import { BOARD_LABEL, endingName } from '../endings';
 import SceneImage from '../components/SceneImage.vue';
+import SaveCodePanel from '../components/SaveCodePanel.vue';
 
 const session = useSession();
 const game = useGame();
@@ -290,6 +291,7 @@ const metaText = (m: Record<string, unknown>): string => {
             </div>
           </div>
           <p class="note">导入会<strong>覆盖</strong>目标槽位。想保留原档，先导出。</p>
+          <SaveCodePanel @imported="router.push('/play')" />
         </div>
       </section>
 

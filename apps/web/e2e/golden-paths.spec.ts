@@ -120,11 +120,101 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
     )
     .toBeGreaterThan(0);
   await expect(page.getByRole('heading', { name: '存档洞天', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '签名备份码', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '前世今生', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '群仙谱', exact: true })).toBeVisible();
   await expect(
     page.getByText('尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。'),
   ).toBeVisible();
+});
+
+test('道藏面板可查看目标、道号、道痕、共鸣、灵虫和福地', async ({ page }) => {
+  await createCharacter(page);
+  await expect(page.locator('.goal-bar')).toContainText('当前目标');
+  await gameNav(page, '道藏').click();
+  await expect(page.getByRole('heading', { name: '道号', exact: true })).toBeVisible();
+  for (const [name, heading] of [
+    ['道痕', '道痕'],
+    ['共鸣', '共鸣图鉴'],
+    ['灵虫', '灵虫灵兽'],
+    ['福地', '仙窍福地'],
+  ] as const) {
+    await page.getByRole('navigation', { name: '仙途分类' }).getByRole('button', { name }).click();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  }
+  await expect(page.locator('.pb-cards')).toBeVisible();
+});
+
+test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
+  await seedGame(page, {
+    domains: {
+      spirits: {
+        owned: {
+          sp_01_green_wood: { count: 1, hunger: 0, refined: false, equipped: true, xp: 0 },
+        },
+        natalOwned: null,
+      },
+    },
+  });
+  await page.goto('/play');
+  await gameNav(page, '道藏').click();
+  await page
+    .getByRole('navigation', { name: '仙途分类' })
+    .getByRole('button', { name: '灵虫' })
+    .click();
+  const art = page.locator('.pb-card img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('人情关系卡按 NPC ID 显示对应立绘', async ({ page }) => {
+  await seedGame(page, { npcs: { guqingxuan: { met: true, alive: true, fav: 10 } } });
+  await page.goto('/play');
+  await actionCard(page, '人情关系').click();
+  const card = page
+    .getByRole('region', { name: '人情关系', exact: true })
+    .getByRole('article')
+    .filter({
+      has: page.getByText('顾清玄', { exact: true }),
+    });
+  const art = card.locator('img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
+  await seedGame(page, {});
+  await page.goto('/play');
+  await gameNav(page, '仙途').click();
+  await page
+    .getByRole('navigation', { name: '进阶玩法分类' })
+    .getByRole('button', { name: '神道' })
+    .click();
+  await expect(page.getByRole('heading', { name: '天将地煞', exact: true })).toBeVisible();
+  const art = page.locator('.celestial-gallery img');
+  await expect(art).toHaveCount(22);
+  await expect
+    .poll(() =>
+      art.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+});
+
+test('存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {
+  await createCharacter(page, { name: '文本码守卫' });
+  await page.getByRole('button', { name: '导出当前进度', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'WDS2 存档文本码' });
+  await expect(input).toHaveValue(/^WDS2\./);
+  const code = await input.inputValue();
+  await input.fill(`${code[0] === 'A' ? 'B' : 'A'}${code.slice(1)}`);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: '导入文本码', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(/签名无效|格式无效/);
+  await expect(page.getByRole('heading', { name: '文本码守卫', exact: true })).toBeVisible();
 });
 
 test('打坐后修为增加且纪事记录收益', async ({ page }) => {
@@ -304,10 +394,16 @@ test('百工坊市购买回春丹后灵石减少', async ({ page }) => {
     has: page.getByText('回春丹', { exact: true }),
   });
   await expect(pill.getByRole('button', { name: '购入', exact: true })).toBeEnabled();
+  const owned = pill.getByText(/^持有 \d+$/);
+  await expect(owned).toBeVisible();
+  const before = Number((await owned.textContent())?.replaceAll(/\D/g, ''));
+  const bundle = Number(CONTENT.SHOP.find((row) => row.name === '回春丹')?.bundle ?? 1);
   await pill.getByRole('button', { name: '购入', exact: true }).click();
 
   await expect(statusValue(page, '灵石')).toHaveText('150');
-  await expect(pill.getByText('持有 2', { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => Number((await owned.textContent())?.replaceAll(/\D/g, '')))
+    .toBe(before + bundle);
 });
 
 test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {

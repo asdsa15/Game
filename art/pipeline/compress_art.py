@@ -93,7 +93,7 @@ BACKDROP_KEYS = {"dying", "over", "map"} | {
     "end_daotai", "end_ascend", "end_xiaoyao", "end_xianzun", "end_modao", "end_shizun",
 }
 
-# ===== 图标类（《图形体系规格_20261118.md》§3.2 / §3.3）=====
+# ===== 图标类（《视觉体系总纲》§二 / §三）=====
 # 基础图标：按语义类别归并，覆盖全部 ≈285 个条目级资产
 ICON_BASE_KEYS = [
     # A 元素意象（8）

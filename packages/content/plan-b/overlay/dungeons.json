@@ -1,0 +1,279 @@
+{
+  "DUNGEONS": [
+    {
+      "id": "yaowang_gu",
+      "cond": "realm>=0",
+      "lock": "尚需达到第 1 重境界",
+      "steps": 5,
+      "picks": {
+        "farm": ["buqiCao", "pillHp"],
+        "hunt": ["gulingHua", "jieDu"],
+        "merch": ["qunfangSui", "jieDu"],
+        "office": ["zhuShu", "jieDu"],
+        "army": ["gulingHua", "pillHp"],
+        "fallen": ["zhuShu", "ningShen"],
+        "orphan": ["fuZhi", "jieDu"],
+        "scholar": ["zhuShu", "ningShen"],
+        "monk": ["heshenHua", "jieDu"],
+        "demon": ["mudanYao", "gulingHua"]
+      }
+    },
+    {
+      "id": "jianzhong",
+      "cond": "realm>=1",
+      "lock": "尚需达到第 2 重境界",
+      "steps": 5,
+      "picks": {
+        "farm": ["jidaoGuo", "tieMu"],
+        "hunt": ["jinLing", "jidaoGuo"],
+        "merch": ["jinLing", "tianQueJin"],
+        "office": ["longYan", "jidaoGuo"],
+        "army": ["jinLing", "longYan"],
+        "fallen": ["zhuShu", "jidaoGuo"],
+        "orphan": ["tieMu", "jinLing"],
+        "scholar": ["zhuShu", "jidaoGuo"],
+        "monk": ["starSand", "jinLing"],
+        "demon": ["wulianXue", "jinLing"]
+      }
+    },
+    {
+      "id": "guixu",
+      "cond": "realm>=2",
+      "lock": "尚需达到第 3 重境界",
+      "steps": 6,
+      "picks": {
+        "farm": ["hanYuanYu", "liuShaJing"],
+        "hunt": ["liuShaJing", "fuDun"],
+        "merch": ["liuShaJing", "hanYuanYu"],
+        "office": ["zhuShu", "fuDun"],
+        "army": ["hanYuanYu", "liuShaJing"],
+        "fallen": ["zhuShu", "hanYuanYu"],
+        "orphan": ["fuZhi", "fuDun"],
+        "scholar": ["zhuShu", "liuShaJing"],
+        "monk": ["starSand", "fuDun"],
+        "demon": ["huanShi", "liuShaJing"]
+      }
+    }
+  ],
+  "DUNGEON_ROOMS": [
+    {
+      "id": "yw_0",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_1",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_2",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_3",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_4",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_0",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_1",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_2",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_3",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_4",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_0",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_1",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_2",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_3",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_4",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_5",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    }
+  ],
+  "DUNGEON_REWARDS": [
+    {
+      "id": "yw_guling",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_fragrance",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_jiedu",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_zaohua",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "yw_relic",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_jidao",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_gold",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_xuanyuan",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_tianhe",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "jz_relic",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_liusha",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_hanyuan",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_fudun",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_tunhai",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    },
+    {
+      "id": "gx_relic",
+      "cond": "",
+      "lock": "",
+      "steps": 1,
+      "picks": {}
+    }
+  ]
+}

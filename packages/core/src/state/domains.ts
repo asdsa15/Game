@@ -1,4 +1,4 @@
-/** P2 的十二域字段索引。值仍保持旧存档形状，迁移只移动归属，不改数据。 */
+/** 领域字段索引。值仍保持旧存档形状，迁移只移动归属，不改数据。 */
 export const DOMAIN_KEYS = {
   combat: [
     'combat',
@@ -44,8 +44,11 @@ export const DOMAIN_KEYS = {
     'dishes',
     'gainQueue',
     'txScroll',
-    'cave',
   ],
+  cave: ['cave'],
+  daotrace: ['daotrace'],
+  codex: ['codex'],
+  spirits: ['spirits'],
   craft: ['craft', 'craftLv', 'craftedQ', 'learnedRecipes', 'books', 'dArt', 'dArtIdle'],
   sect: ['sect', 'school', 'sectArrears', 'masterId', 'peak'],
   clan: ['clan', 'disciples'],
@@ -122,6 +125,7 @@ export const DOMAIN_KEYS = {
     'chronicle',
     'goals',
     'ach',
+    'titles',
     'achTab',
     'flags',
     'tally',

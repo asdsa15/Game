@@ -55,6 +55,10 @@ import {
   startAuction,
 } from '../../rules/auction.ts';
 import { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './timed.ts';
+import { seasonFactors } from '../../rules/season.ts';
+import { craftSpeedBonus, craftSpeedMultiplier } from '../../rules/bonus.ts';
+import { batchNoticeText, batchResult, type BatchResult } from '../../rules/batch.ts';
+import { cmdTitleWear } from '../../rules/titles.ts';
 import {
   cmdBeastFeed,
   cmdBeastOfficer,
@@ -66,6 +70,8 @@ import {
   cmdBenmingPre,
   cmdBenmingRefine,
   cmdBenmingRepair,
+  cmdEquipSwap,
+  cmdFeedBatch,
 } from './companions.ts';
 import {
   cmdDiscipleAdd,
@@ -80,6 +86,31 @@ import {
   cmdSchoolMove,
   cmdSchoolRule,
 } from './relations.ts';
+import { cmdCaveHarvest, cmdCavePlant, cmdCavePromote, cmdCaveUpgradeFacility } from './cave.ts';
+import {
+  cmdEquipSpirit,
+  cmdFeed,
+  cmdNatalBind,
+  cmdRefineSpirit,
+  cmdTryRefine,
+  cmdUnequipSpirit,
+  feedSpiritBatch,
+} from './spirits.ts';
+import { spiritDefinition } from '../../rules/spirits.ts';
+import { settleCaveDisaster } from '../../rules/cave.ts';
+import {
+  daotraceMultiplier,
+  gainCraftDaotrace,
+  setDaotraceMain,
+  setDaotraceSub,
+} from '../../rules/daotrace.ts';
+import { recordCodexSeen, resonanceBonus } from '../../rules/codex.ts';
+import { acquireSpirit, drawSpirit, spiritName } from '../../rules/spirits.ts';
+import {
+  alignmentAxis,
+  alignmentEndingId,
+  alignmentShopMultiplier,
+} from '../../rules/alignment.ts';
 
 export interface WorldActionArgs {
   name: string;
@@ -91,6 +122,31 @@ const rows = <T>(ctx: CmdCtx, key: string): T[] => table<T[]>(ctx, key);
 const arg = (args: unknown[], index = 0): string => String(args[index] ?? '');
 const integer = (args: unknown[], index = 0, fallback = 0): number =>
   Math.trunc(n(args[index], fallback));
+function maybeAcquireSpirit(
+  ctx: CmdCtx,
+  source: 'drop' | 'shop' | 'auction' | 'refine',
+  chance: number,
+): void {
+  if (ctx.isolateWorld || ctx.rng.next() >= chance) return;
+  const id = drawSpirit(ctx, source);
+  if (!id) return;
+  acquireSpirit(ctx, id);
+  log(ctx, `灵虫「${spiritName(ctx, id)}」回应了你的机缘。`, 'good', 'story');
+}
+
+function craftDaotong(ctx: CmdCtx, recipe: Rows[number], out: string): string | null {
+  if (typeof recipe.daotong === 'string' && recipe.daotong) return recipe.daotong;
+  for (const key of ['PILL_EXT', 'TALISMANS', 'ARTIFACT_EXT', 'ARRAY_DISKS']) {
+    const item = rows<Rows[number]>(ctx, key).find((row) => row.id === out);
+    if (typeof item?.daotong === 'string' && item.daotong) return item.daotong;
+    if (typeof item?.el === 'string' && item.el) {
+      const groups = table<Record<string, string[]>>(ctx, 'DAOTONG');
+      if (groups[item.el]) return item.el;
+    }
+  }
+  return requireCultivate(ctx.s).daotong;
+}
+
 function itemName(ctx: CmdCtx, id: string): string {
   for (const key of [
     'SHOP',
@@ -111,10 +167,23 @@ function buyPrice(ctx: CmdCtx, row: Rows[number]): number {
   let price = n(row.price);
   const fate = rec(v(ctx).fate);
   if (fate.id === 'fuxin') price += 15;
-  return Math.round(price * (vn(ctx, 'fame') >= 1000 ? 0.95 : 1));
+  const material = row.cat === 'mat' || row.type === 'mat';
+  const season = !ctx.isolateWorld && material ? seasonFactors(ctx.s.meta).materialPrice : 1;
+  const alignment = alignmentShopMultiplier(alignmentAxis(vn(ctx, 'merit'), vn(ctx, 'karma')));
+  return Math.round(price * (vn(ctx, 'fame') >= 1000 ? 0.95 : 1) * season * alignment);
 }
 function sellPrice(ctx: CmdCtx, base: number): number {
   return Math.max(1, Math.round(base * 0.6));
+}
+function itemUnit(row: Rows[number] | undefined): string {
+  return String(row?.unit ?? '').trim();
+}
+function itemBundle(row: Rows[number]): number {
+  return Math.max(1, Math.trunc(n(row.bundle, 1)));
+}
+function unitText(row: Rows[number] | undefined): string {
+  const unit = itemUnit(row);
+  return unit ? `（${unit}）` : '';
 }
 function learnGongfa(ctx: CmdCtx, id: string): void {
   const owned = arr(v(ctx).ownedGongfa);
@@ -208,40 +277,48 @@ function doBuy(ctx: CmdCtx, args: unknown[]): void {
     notice(ctx, '灵石不足');
     return;
   }
+  const bundle = ctx.isolateWorld ? 1 : itemBundle(row);
   if (row.cat === 'art') {
     const arts = arr(v(ctx).arts);
     arts.push(id);
     set(ctx, 'arts', arts);
   } else if (rows<Rows[number]>(ctx, 'TALISMANS').some((item) => item.id === id))
-    addTalisman(ctx, id, 1);
-  else addBag(ctx, id, 1);
-  log(ctx, `购得「${row.name}」。`, 'good', 'trade');
+    addTalisman(ctx, id, bundle);
+  else addBag(ctx, id, bundle);
+  const metadata = bundle > 1 || itemUnit(row) ? ` ×${bundle}${unitText(row)}` : '';
+  log(ctx, `购得「${row.name}」${metadata}。`, 'good', 'trade');
+  maybeAcquireSpirit(ctx, 'shop', 0.08);
 }
 function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
   const id = arg(args);
   let base = 0;
   let name = id;
   let bagKey = 'bag';
+  let source: Rows[number] | undefined;
   if (kind === 'pill') {
     const row = rows<Rows[number]>(ctx, 'PILL_EXT').find((item) => item.id === id);
     if (!row) return;
+    source = row;
     base = n(row.price);
     name = String(row.name);
   } else if (kind === 'tal') {
     const row = rows<Rows[number]>(ctx, 'TALISMANS').find((item) => item.id === id);
     if (!row) return;
+    source = row;
     base = n(row.price);
     name = String(row.name);
     bagKey = 'talismans';
   } else if (kind === 'mat') {
     const row = rows<Rows[number]>(ctx, 'MATERIAL_EXT').find((item) => item.id === id);
     if (!row) return;
+    source = row;
     base = n(row.price);
     name = String(row.name);
     bagKey = 'bagMat';
   } else {
     const row = rows<Rows[number]>(ctx, 'SHOP').find((item) => item.id === id);
     if (!row) return;
+    source = row;
     base = n(row.price);
     name = String(row.name);
   }
@@ -252,9 +329,16 @@ function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
   }
   bag[id] = n(bag[id]) - 1;
   set(ctx, bagKey, bag);
-  const price = sellPrice(ctx, base);
+  const price =
+    ctx.isolateWorld ||
+    source?.buyback === undefined ||
+    source.buyback === null ||
+    source.buyback === ''
+      ? sellPrice(ctx, base)
+      : Math.max(0, Math.trunc(n(source.buyback)));
+  const unit = unitText(source);
   set(ctx, 'stones', vn(ctx, 'stones') + price);
-  ledger(ctx, 'in', `卖 ${name}${kind === 'mat' ? '' : '（中品）'}`, price);
+  ledger(ctx, 'in', `卖 ${name}${unit}${kind === 'mat' ? '' : '（中品）'}`, price);
   const tally = rec(v(ctx).tally);
   tally.sell = n(tally.sell) + 1;
   tally.sellMax = Math.max(n(tally.sellMax), price);
@@ -263,7 +347,7 @@ function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
   month.market = n(month.market) + 1;
   set(ctx, 'sellMonth', month);
   if (kind !== 'mat')
-    log(ctx, `在坊市摆摊卖出 ${name}（中品），得灵石 ${price}。`, 'good', 'trade');
+    log(ctx, `在坊市摆摊卖出 ${name}${unit}（中品），得灵石 ${price}。`, 'good', 'trade');
 }
 function doBook(ctx: CmdCtx, args: unknown[], read: boolean): void {
   const id = arg(args);
@@ -381,11 +465,19 @@ function doGather(ctx: CmdCtx, args: unknown[]): void {
   for (let i = 0; i < want; i++) {
     advance(ctx);
     if (ctx.s.meta.phase !== 'play') break;
-    const count = 2 + Math.floor(ctx.rng.next() * 2) + (stat(ctx, 'sense') >= 15 ? 1 : 0);
+    const count = Math.max(
+      1,
+      Math.round(
+        (2 + Math.floor(ctx.rng.next() * 2) + (stat(ctx, 'sense') >= 15 ? 1 : 0)) *
+          (ctx.isolateWorld ? 1 : seasonFactors(ctx.s.meta).gather),
+      ),
+    );
     for (let j = 0; j < count; j++)
       addMat(ctx, pool[Math.floor(ctx.rng.next() * pool.length)] ?? pool[0] ?? '', 1);
     if (
-      ctx.rng.next() < 0.1 + requireCultivate(ctx.s).xRealm * 0.05 + vn(ctx, 'lingqi') * 0.04 &&
+      ctx.rng.next() <
+        (0.1 + requireCultivate(ctx.s).xRealm * 0.05 + vn(ctx, 'lingqi') * 0.04) *
+          seasonFactors(ctx.s.meta).gather &&
       pool.length > 1
     )
       addMat(ctx, pool[pool.length - 1] ?? '', 1);
@@ -395,59 +487,139 @@ function doGather(ctx: CmdCtx, args: unknown[]): void {
       '',
       'craft',
     );
+    maybeAcquireSpirit(ctx, 'drop', 0.08);
   }
 }
-function doCraft(ctx: CmdCtx, args: unknown[]): void {
-  const id = arg(args);
+function craftMaterialFailure(recipe: Rows[number], bag: Record<string, unknown>): string | null {
+  for (const [key, count] of Object.entries(rec(recipe.mats)))
+    if (n(bag[key]) < n(count)) return '材料不足';
+  return null;
+}
+
+function recordCraftQuality(ctx: CmdCtx, out: string, count: number, chance: number): void {
+  if (chance <= 0) return;
+  const quality = ctx.rng.next() < chance ? 'shang' : 'zhong';
+  const crafted = rec(v(ctx).craftedQ);
+  const list = arr(crafted[out]).map(rec);
+  const row = list.find((item) => item.q === quality);
+  if (row) row.n = n(row.n) + count;
+  else list.push({ q: quality, n: count });
+  crafted[out] = list;
+  set(ctx, 'craftedQ', crafted);
+}
+
+/** 单次炼制只做一次完整预校验；批量与单条共用同一执行口。 */
+function craftOnce(ctx: CmdCtx, id: string): string | null {
   const recipe = rows<Rows[number]>(ctx, 'RECIPES').find((row) => row.id === id);
-  if (!recipe) return;
-  const mats = rec(recipe.mats);
-  for (const [key, count] of Object.entries(mats))
-    if (n(rec(v(ctx).bagMat)[key]) < n(count)) {
-      notice(ctx, '材料不足');
-      return;
-    }
+  if (!recipe) return '丹方不存在';
+  const failure = craftMaterialFailure(recipe, rec(v(ctx).bagMat));
+  if (failure) return failure;
   const bag = rec(v(ctx).bagMat);
-  for (const [key, count] of Object.entries(mats)) bag[key] = n(bag[key]) - n(count);
+  for (const [key, count] of Object.entries(rec(recipe.mats))) bag[key] = n(bag[key]) - n(count);
   set(ctx, 'bagMat', bag);
+  const kind = String(recipe.kind);
+  const speed = { ...craftSpeedBonus(ctx, kind) };
+  speed.pct += resonanceBonus(ctx).craft;
+  const traceId = craftDaotong(ctx, recipe, String(recipe.out));
+  const traceMul = traceId ? daotraceMultiplier(ctx, traceId) : 1;
   const rate = clamp(
-    n(recipe.base, 0.5) +
+    (n(recipe.base, 0.5) +
       n(
-        rows<Rows[number]>(ctx, 'CRAFT_LEVELS')[
-          Math.max(0, n(rec(v(ctx).craftLv)[String(recipe.kind)], 1) - 1)
-        ]?.rate,
+        rows<Rows[number]>(ctx, 'CRAFT_LEVELS')[Math.max(0, n(rec(v(ctx).craftLv)[kind], 1) - 1)]
+          ?.rate,
       ) +
       (stat(
         ctx,
-        String(rec(rows<Rows[number]>(ctx, 'CRAFT_ARTS').find((a) => a.id === recipe.kind)).stat),
+        String(rec(rows<Rows[number]>(ctx, 'CRAFT_ARTS').find((a) => a.id === kind)).stat),
         10,
       ) -
         10) *
-        0.012,
+        0.012) *
+      craftSpeedMultiplier(ctx, kind) *
+      traceMul +
+      speed.flat,
     0.15,
     0.95,
   );
   const success = ctx.rng.next() < rate;
   const craft = rec(v(ctx).craft);
-  craft[String(recipe.kind)] = n(craft[String(recipe.kind)]) + (success ? 8 : 3);
+  const progress = Math.max(1, Math.round((success ? 8 : 3) * (1 + speed.pct) + speed.flat));
+  craft[kind] = n(craft[kind]) + progress;
   set(ctx, 'craft', craft);
   if (success) {
     const out = String(recipe.out);
     const count = n(recipe.need, 1);
-    if (recipe.kind === 'dan') addBag(ctx, out, count);
-    else if (recipe.kind === 'fu') addTalisman(ctx, out, count);
-    else if (recipe.kind === 'qi') {
+    if (kind === 'dan') addBag(ctx, out, count);
+    else if (kind === 'fu') addTalisman(ctx, out, count);
+    else if (kind === 'qi') {
       const arts = arr(v(ctx).arts);
       arts.push(out);
       set(ctx, 'arts', arts);
+      recordCodexSeen(ctx, out, count);
     } else {
       const disks = arr(v(ctx).disks);
       disks.push({ id: out });
       set(ctx, 'disks', disks);
+      recordCodexSeen(ctx, out, count);
+    }
+    if (traceId) gainCraftDaotrace(ctx, traceId);
+    maybeAcquireSpirit(ctx, 'refine', 0.08);
+    if (kind === 'dan' || kind === 'fu') {
+      recordCraftQuality(ctx, out, count, clamp(speed.pct + speed.flat, 0, 1));
     }
     log(ctx, `制成${itemName(ctx, out)} ×${count}。`, 'good', 'craft');
   } else log(ctx, '火候失常，这一炉废了。', 'danger', 'craft');
   advance(ctx);
+  return null;
+}
+
+function doCraft(ctx: CmdCtx, args: unknown[]): void {
+  requirePlay(ctx);
+  const id = arg(args);
+  if (!rows<Rows[number]>(ctx, 'RECIPES').some((row) => row.id === id)) return;
+  const failure = craftOnce(ctx, id);
+  if (failure) notice(ctx, failure);
+}
+
+export interface RefineBatchArgs {
+  recipeId: string;
+  n: number;
+}
+
+export function cmdRefineBatch(ctx: CmdCtx, args: RefineBatchArgs): BatchResult {
+  requirePlay(ctx);
+  const recipeId = String(args?.recipeId ?? '');
+  const rawCount = Number(args?.n ?? 0);
+  const count = Math.trunc(rawCount);
+  const recipe = rows<Rows[number]>(ctx, 'RECIPES').find((row) => row.id === recipeId);
+  if (!recipe) return batchResult(0, [{ id: recipeId, reason: '丹方不存在' }]);
+  if (!Number.isInteger(rawCount) || count < 1) {
+    return batchResult(0, [{ id: recipeId, reason: '数量须为正整数' }]);
+  }
+  const available = { ...rec(v(ctx).bagMat) };
+  let feasible = 0;
+  while (feasible < count && !craftMaterialFailure(recipe, available)) {
+    for (const [key, amount] of Object.entries(rec(recipe.mats)))
+      available[key] = n(available[key]) - n(amount);
+    feasible += 1;
+  }
+  let ok = 0;
+  for (; ok < feasible; ok++) {
+    if (ctx.s.meta.phase !== 'play') {
+      return batchResult(ok, [{ id: recipeId, reason: '当前不可炼制' }]);
+    }
+    const failure = craftOnce(ctx, recipeId);
+    if (failure) return batchResult(ok, [{ id: recipeId, reason: failure }]);
+  }
+  return batchResult(ok, feasible < count ? [{ id: recipeId, reason: '材料不足' }] : []);
+}
+
+function emitBatchNotice(ctx: CmdCtx, label: string, result: BatchResult): void {
+  ctx.emit({
+    type: 'notice',
+    text: batchNoticeText(label, result),
+    cls: result.fail.length ? 'danger' : 'good',
+  });
 }
 function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
   const sect = rec(v(ctx).sect);
@@ -1029,25 +1201,42 @@ function doShinto(ctx: CmdCtx, args: unknown[], action: string): void {
     log(ctx, `得神通：${short}（${kindName}）—— 战力上升，交手时「术」里可用。`, 'good', 'cult');
     advance(ctx);
   } else if (action === 'zhenjun') {
-    if (vn(ctx, 'merit') < 300 && ctx.rng.next() < 0.35) {
+    const flags = rec(v(ctx).flags);
+    const factionEnding =
+      flags.zhengjue || flags.mojue
+        ? alignmentEndingId(
+            alignmentAxis(vn(ctx, 'merit'), vn(ctx, 'karma')),
+            vn(ctx, 'merit'),
+            vn(ctx, 'karma'),
+          )
+        : null;
+    if (!factionEnding && vn(ctx, 'merit') < 300 && ctx.rng.next() < 0.35) {
       set(ctx, 'merit', vn(ctx, 'merit') + 50);
       log(ctx, '法相未认你——神位空了一夜。功德 +50。', 'danger', 'story');
       return;
     }
-    const ending = vn(ctx, 'merit') >= 300 ? 'shizun' : 'zhenjun';
+    const ending = factionEnding ?? (vn(ctx, 'merit') >= 300 ? 'shizun' : 'zhenjun');
     set(ctx, 'endingId', ending);
     ctx.s.meta.phase = 'over';
+    const factionText =
+      ending === 'zhengjue'
+        ? '正气贯霄，你以凡心立下正道果位。'
+        : ending === 'mojue'
+          ? '魔业大成，你以自身为薪点燃魔道。'
+          : '';
     set(
       ctx,
       'deathReason',
-      ending === 'shizun'
-        ? '万民愿力洗净神胎。你不受封，不列真君，自成世尊。'
-        : '法相归位。十二真君之中，有了你一个。',
+      factionText ||
+        (ending === 'shizun'
+          ? '万民愿力洗净神胎。你不受封，不列真君，自成世尊。'
+          : '法相归位。十二真君之中，有了你一个。'),
     );
     set(ctx, 'combat', null);
     log(
       ctx,
-      ending === 'shizun' ? '功德圆满，你成了世尊。' : '法相归位，你成了第十二真君之一。',
+      factionText ||
+        (ending === 'shizun' ? '功德圆满，你成了世尊。' : '法相归位，你成了第十二真君之一。'),
       'good',
       'misc',
     );
@@ -1186,6 +1375,24 @@ export const WORLD_ACTIONS = [
   'do_tmfate',
   'do_tmskip',
   'do_beastfeed',
+  'do_feed_batch',
+  'do_spirit_feed_batch',
+  'do_feed',
+  'do_refine_spirit',
+  'do_try_refine',
+  'do_equip_spirit',
+  'do_unequip_spirit',
+  'do_natal_bind',
+  'do_cave_promote',
+  'do_cave_upgrade',
+  'do_plant',
+  'do_harvest',
+  'do_cave_disaster',
+  'do_daotrace_main',
+  'do_daotrace_sub',
+  'do_refine_batch',
+  'do_equip_swap',
+  'do_title_wear',
   'do_beasttrain',
   'do_beastwar',
   'do_beastofficer',
@@ -1288,6 +1495,79 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
     case 'do_beastfeed':
       cmdBeastFeed(ctx);
       return;
+    case 'do_feed_batch': {
+      const ids = values.map(String);
+      const result = ids.some((id) => spiritDefinition(ctx, id))
+        ? feedSpiritBatch(ctx, ids)
+        : cmdFeedBatch(ctx, { ids });
+      emitBatchNotice(ctx, '批量喂养', result);
+      return;
+    }
+    case 'do_spirit_feed_batch':
+      emitBatchNotice(ctx, '灵虫批量喂养', feedSpiritBatch(ctx, values.map(String)));
+      return;
+    case 'do_feed':
+      cmdFeed(ctx, { id: arg(values), n: integer(values, 1, 1) });
+      return;
+    case 'do_refine_spirit':
+      cmdRefineSpirit(ctx, { id: arg(values) });
+      return;
+    case 'do_try_refine':
+      cmdTryRefine(ctx, { mats: (values[0] ?? {}) as Record<string, number> });
+      return;
+    case 'do_equip_spirit':
+      cmdEquipSpirit(ctx, { id: arg(values) });
+      return;
+    case 'do_unequip_spirit':
+      cmdUnequipSpirit(ctx, { id: arg(values) });
+      return;
+    case 'do_natal_bind':
+      cmdNatalBind(ctx, { id: arg(values) });
+      return;
+    case 'do_cave_promote':
+      cmdCavePromote(ctx);
+      return;
+    case 'do_cave_upgrade':
+      cmdCaveUpgradeFacility(ctx, { id: arg(values) });
+      return;
+    case 'do_plant':
+      cmdCavePlant(ctx, { plantId: arg(values), n: integer(values, 1, 1) });
+      return;
+    case 'do_harvest':
+      cmdCaveHarvest(ctx);
+      return;
+    case 'do_cave_disaster':
+      settleCaveDisaster(ctx);
+      return;
+    case 'do_daotrace_main':
+      setDaotraceMain(ctx, arg(values));
+      return;
+    case 'do_daotrace_sub':
+      setDaotraceSub(ctx, arg(values));
+      return;
+    case 'do_refine_batch':
+      emitBatchNotice(
+        ctx,
+        '批量炼制',
+        cmdRefineBatch(ctx, {
+          recipeId: arg(values),
+          n: Number(values[1] ?? 0),
+        }),
+      );
+      return;
+    case 'do_equip_swap':
+      emitBatchNotice(
+        ctx,
+        '法宝换位',
+        cmdEquipSwap(ctx, {
+          slot: arg(values),
+          id: arg(values, 1),
+        }),
+      );
+      return;
+    case 'do_title_wear':
+      cmdTitleWear(ctx, arg(values));
+      return;
     case 'do_beasttrain':
       cmdBeastTrain(ctx);
       return;
@@ -1378,6 +1658,7 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       return;
     case 'do_aucgo':
       startAuction(ctx);
+      if (!ctx.isolateWorld) maybeAcquireSpirit(ctx, 'auction', 0.1);
       return;
     case 'do_buy':
       doBuy(ctx, values);

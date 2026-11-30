@@ -3,6 +3,7 @@ import { isGameState, parseGameState, STATE_VERSION, type GameState } from '../s
 import { m001FromLegacy } from './001_from_legacy.ts';
 import { m002Cultivate } from './002_cultivate.ts';
 import { m003Domains } from './003_domains.ts';
+import { m004Expansion } from './004_expansion.ts';
 
 /**
  * 迁移链。
@@ -34,7 +35,12 @@ export interface Migration {
   up: (input: Record<string, unknown>, ctx: MigrateContext) => Record<string, unknown>;
 }
 
-export const MIGRATIONS: readonly Migration[] = [m001FromLegacy, m002Cultivate, m003Domains];
+export const MIGRATIONS: readonly Migration[] = [
+  m001FromLegacy,
+  m002Cultivate,
+  m003Domains,
+  m004Expansion,
+];
 
 function versionOf(input: unknown): number {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return 0;

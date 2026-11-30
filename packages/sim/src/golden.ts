@@ -57,6 +57,7 @@ export interface GoldenFrame {
 export interface GoldenFile {
   fixture: string;
   seed: number;
+  comparison?: 'legacy' | 'new';
   frames: GoldenFrame[];
 }
 
@@ -82,6 +83,8 @@ export interface GoldenMismatch {
   expectedLogTail: string[];
   actualLogTail: string[];
 }
+
+const PLAN_B_STATE_KEYS = new Set(['titles', 'daotrace', 'codex', 'spirits']);
 
 const SHARED_KEYS = [
   ...new Set([
@@ -126,7 +129,9 @@ const SHARED_KEYS = [
     'pendingVengeance',
     'enemy',
     'enemyName',
-    ...Object.values(DOMAIN_KEYS).flat(),
+    ...Object.values(DOMAIN_KEYS)
+      .flat()
+      .filter((key) => !PLAN_B_STATE_KEYS.has(key)),
   ]),
 ];
 
@@ -150,7 +155,22 @@ export function canonicalLegacyState(state: Record<string, unknown>): Record<str
   }
   for (const key of CULTIVATE_KEYS)
     result[key] = state[key] === undefined ? CULTIVATE_DEFAULTS[key] : state[key];
-  for (const key of SHARED_KEYS) result[key] = state[key];
+  for (const key of SHARED_KEYS) {
+    if (key === 'cave') {
+      const cave = state.cave;
+      if (cave && typeof cave === 'object' && !Array.isArray(cave)) {
+        const {
+          grade: _grade,
+          foundation: _foundation,
+          plants: _plants,
+          disaster: _disaster,
+          disastersSurvived: _disastersSurvived,
+          ...legacyCave
+        } = cave as Record<string, unknown>;
+        result.cave = legacyCave;
+      } else result.cave = cave;
+    } else result[key] = state[key];
+  }
   return compact(result) as Record<string, unknown>;
 }
 
@@ -437,7 +457,7 @@ function recordOf(value: unknown): Record<string, unknown> {
 }
 
 function applyTacticalCombatCommand(state: GameState, step: TacticalCombatCommand): ApplyResult {
-  const options = { content: CONTENT, now: () => 0 };
+  const options = { content: CONTENT, now: () => 0, isolateWorld: true };
   switch (step.command) {
     case 'start-combat':
       return apply(state, cmdStartCombat, step.args, options);
@@ -446,6 +466,18 @@ function applyTacticalCombatCommand(state: GameState, step: TacticalCombatComman
     case 'combat-wait':
       return apply(state, cmdCombatWait, undefined, options);
   }
+}
+
+function tacticalStateHash(state: GameState): string {
+  const compatible = structuredClone(state);
+  compatible.meta.stateVersion = 3;
+  delete compatible.domains.daotrace;
+  delete compatible.domains.codex;
+  delete compatible.domains.spirits;
+  delete compatible.domains.cave;
+  const meta = recordOf(compatible.domains.meta);
+  delete meta.titles;
+  return hashState(compatible);
 }
 
 function tacticalCombatFrame(
@@ -464,7 +496,7 @@ function tacticalCombatFrame(
     command: command.command,
     args: compact(command.args),
     // 完整状态哈希覆盖伤害、资源、行动实例、冷却、意图、效果、日志与命令副作用。
-    stateHash: hashState(state),
+    stateHash: tacticalStateHash(state),
     rngState: state.meta.rngState,
     rngDraws: state.meta.rngDraws,
     logTail: logs.slice(0, 8),
@@ -606,6 +638,16 @@ export function compareGoldenRuns(expected: GoldenRun, actual: GoldenRun): Golde
 }
 
 export function verifyGoldenFile(fixture: LegacyFixture, golden: GoldenFile): GoldenMismatch[] {
+  if (golden.comparison === 'new') {
+    const current = runNewFixture(fixture);
+    const repeat = runNewFixture(fixture);
+    const mismatches = compareGoldenRuns(current, repeat);
+    const baselineMismatch = firstFieldDiffs(golden.frames, current.frames);
+    if (baselineMismatch.length) {
+      throw new Error(`新引擎黄金基线已漂移：${stableStringify(baselineMismatch)}`);
+    }
+    return mismatches;
+  }
   const legacy = runLegacyGolden(fixture);
   const current = runNewFixture(fixture, legacy);
   const mismatches = compareGoldenRuns(legacy, current);

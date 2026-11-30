@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { runtimeContent } from '@wendao/content';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { buildSocialModel } from '../modal-model';
+import { npcArtKey } from '../../plan-b-art';
+import PlanBArt from '../PlanBArt.vue';
 import { runModalAction } from './useModalActions';
 
 const game = useGame();
@@ -10,6 +13,15 @@ const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildSocialModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
 const activeNpcs = computed(() => model.value.npcs.filter((npc) => npc.met && npc.alive));
+const npcArt = computed(
+  () =>
+    new Map(
+      (Array.isArray(runtimeContent.NPC_POOL) ? runtimeContent.NPC_POOL : []).map((row) => {
+        const npc = row as { id?: unknown; art?: unknown };
+        return [String(npc.id ?? ''), typeof npc.art === 'string' ? npc.art : null];
+      }),
+    ),
+);
 
 function run(action: Parameters<typeof runModalAction>[0]): void {
   runModalAction(action);
@@ -41,7 +53,8 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
       <div v-if="activeNpcs.length" class="modal-card-grid">
         <article v-for="npc in activeNpcs" :key="npc.id" class="modal-card npc-card">
-          <div class="modal-card-title">
+          <div class="modal-card-title npc-card-title">
+            <PlanBArt :art-key="npcArt.get(npc.id) ?? npcArtKey(npc.id)" :label="npc.name" />
             <b>{{ npc.name }}</b>
             <span class="modal-tag">好感 {{ npc.favor }}</span>
           </div>
@@ -116,3 +129,12 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
     </section>
   </section>
 </template>
+
+<style scoped>
+.npc-card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+</style>

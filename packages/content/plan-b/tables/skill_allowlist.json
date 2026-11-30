@@ -1,0 +1,422 @@
+[
+  {
+    "id": "allow_zhiquan_t1",
+    "skill": "zhiquan",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_zhiquan_t2",
+    "skill": "zhiquan",
+    "turn": 2,
+    "daotong": 240,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_zhiquan_t3",
+    "skill": "zhiquan",
+    "turn": 3,
+    "daotong": 360,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_zhiquan_t4",
+    "skill": "zhiquan",
+    "turn": 4,
+    "daotong": 480,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_zhiquan_t5",
+    "skill": "zhiquan",
+    "turn": 5,
+    "daotong": 600,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_zhiquan_t6",
+    "skill": "zhiquan",
+    "turn": 6,
+    "daotong": 720,
+    "art": "skill_zhiquan"
+  },
+  {
+    "id": "allow_jianqi_t1",
+    "skill": "jianqi",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_jianqi"
+  },
+  {
+    "id": "allow_jianqi_t2",
+    "skill": "jianqi",
+    "turn": 2,
+    "daotong": 240,
+    "art": "skill_jianqi"
+  },
+  {
+    "id": "allow_jianqi_t3",
+    "skill": "jianqi",
+    "turn": 3,
+    "daotong": 360,
+    "art": "skill_jianqi"
+  },
+  {
+    "id": "allow_jianqi_t4",
+    "skill": "jianqi",
+    "turn": 4,
+    "daotong": 480,
+    "art": "skill_jianqi"
+  },
+  {
+    "id": "allow_jianqi_t5",
+    "skill": "jianqi",
+    "turn": 5,
+    "daotong": 600,
+    "art": "skill_jianqi"
+  },
+  {
+    "id": "allow_liehuo_t1",
+    "skill": "liehuo",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_liehuo"
+  },
+  {
+    "id": "allow_liehuo_t2",
+    "skill": "liehuo",
+    "turn": 2,
+    "daotong": 240,
+    "art": "skill_liehuo"
+  },
+  {
+    "id": "allow_liehuo_t3",
+    "skill": "liehuo",
+    "turn": 3,
+    "daotong": 360,
+    "art": "skill_liehuo"
+  },
+  {
+    "id": "allow_liehuo_t4",
+    "skill": "liehuo",
+    "turn": 4,
+    "daotong": 480,
+    "art": "skill_liehuo"
+  },
+  {
+    "id": "allow_liehuo_t5",
+    "skill": "liehuo",
+    "turn": 5,
+    "daotong": 600,
+    "art": "skill_liehuo"
+  },
+  {
+    "id": "allow_hanshui_t1",
+    "skill": "hanshui",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_hanshui"
+  },
+  {
+    "id": "allow_hanshui_t2",
+    "skill": "hanshui",
+    "turn": 2,
+    "daotong": 240,
+    "art": "skill_hanshui"
+  },
+  {
+    "id": "allow_hanshui_t3",
+    "skill": "hanshui",
+    "turn": 3,
+    "daotong": 360,
+    "art": "skill_hanshui"
+  },
+  {
+    "id": "allow_hanshui_t4",
+    "skill": "hanshui",
+    "turn": 4,
+    "daotong": 480,
+    "art": "skill_hanshui"
+  },
+  {
+    "id": "allow_hanshui_t5",
+    "skill": "hanshui",
+    "turn": 5,
+    "daotong": 600,
+    "art": "skill_hanshui"
+  },
+  {
+    "id": "allow_mumin_t2",
+    "skill": "mumin",
+    "turn": 2,
+    "daotong": 300,
+    "art": "skill_mumin"
+  },
+  {
+    "id": "allow_mumin_t3",
+    "skill": "mumin",
+    "turn": 3,
+    "daotong": 420,
+    "art": "skill_mumin"
+  },
+  {
+    "id": "allow_mumin_t4",
+    "skill": "mumin",
+    "turn": 4,
+    "daotong": 540,
+    "art": "skill_mumin"
+  },
+  {
+    "id": "allow_mumin_t5",
+    "skill": "mumin",
+    "turn": 5,
+    "daotong": 660,
+    "art": "skill_mumin"
+  },
+  {
+    "id": "allow_mumin_t6",
+    "skill": "mumin",
+    "turn": 6,
+    "daotong": 780,
+    "art": "skill_mumin"
+  },
+  {
+    "id": "allow_luoshi_t2",
+    "skill": "luoshi",
+    "turn": 2,
+    "daotong": 300,
+    "art": "skill_luoshi"
+  },
+  {
+    "id": "allow_luoshi_t3",
+    "skill": "luoshi",
+    "turn": 3,
+    "daotong": 420,
+    "art": "skill_luoshi"
+  },
+  {
+    "id": "allow_luoshi_t4",
+    "skill": "luoshi",
+    "turn": 4,
+    "daotong": 540,
+    "art": "skill_luoshi"
+  },
+  {
+    "id": "allow_luoshi_t5",
+    "skill": "luoshi",
+    "turn": 5,
+    "daotong": 660,
+    "art": "skill_luoshi"
+  },
+  {
+    "id": "allow_luoshi_t6",
+    "skill": "luoshi",
+    "turn": 6,
+    "daotong": 780,
+    "art": "skill_luoshi"
+  },
+  {
+    "id": "allow_dugu_t2",
+    "skill": "dugu",
+    "turn": 2,
+    "daotong": 300,
+    "art": "skill_dugu"
+  },
+  {
+    "id": "allow_dugu_t3",
+    "skill": "dugu",
+    "turn": 3,
+    "daotong": 420,
+    "art": "skill_dugu"
+  },
+  {
+    "id": "allow_dugu_t4",
+    "skill": "dugu",
+    "turn": 4,
+    "daotong": 540,
+    "art": "skill_dugu"
+  },
+  {
+    "id": "allow_dugu_t5",
+    "skill": "dugu",
+    "turn": 5,
+    "daotong": 660,
+    "art": "skill_dugu"
+  },
+  {
+    "id": "allow_dugu_t6",
+    "skill": "dugu",
+    "turn": 6,
+    "daotong": 780,
+    "art": "skill_dugu"
+  },
+  {
+    "id": "allow_zhentian_t3",
+    "skill": "zhentian",
+    "turn": 3,
+    "daotong": 420,
+    "art": "skill_zhentian"
+  },
+  {
+    "id": "allow_zhentian_t4",
+    "skill": "zhentian",
+    "turn": 4,
+    "daotong": 540,
+    "art": "skill_zhentian"
+  },
+  {
+    "id": "allow_zhentian_t5",
+    "skill": "zhentian",
+    "turn": 5,
+    "daotong": 660,
+    "art": "skill_zhentian"
+  },
+  {
+    "id": "allow_zhentian_t6",
+    "skill": "zhentian",
+    "turn": 6,
+    "daotong": 780,
+    "art": "skill_zhentian"
+  },
+  {
+    "id": "allow_liu_jian_t3",
+    "skill": "liuJian",
+    "turn": 3,
+    "daotong": 420,
+    "art": "skill_liu_jian"
+  },
+  {
+    "id": "allow_liu_jian_t4",
+    "skill": "liuJian",
+    "turn": 4,
+    "daotong": 540,
+    "art": "skill_liu_jian"
+  },
+  {
+    "id": "allow_liu_jian_t5",
+    "skill": "liuJian",
+    "turn": 5,
+    "daotong": 660,
+    "art": "skill_liu_jian"
+  },
+  {
+    "id": "allow_liu_jian_t6",
+    "skill": "liuJian",
+    "turn": 6,
+    "daotong": 780,
+    "art": "skill_liu_jian"
+  },
+  {
+    "id": "allow_leiming_t3",
+    "skill": "leiming",
+    "turn": 3,
+    "daotong": 480,
+    "art": "skill_leiming"
+  },
+  {
+    "id": "allow_leiming_t4",
+    "skill": "leiming",
+    "turn": 4,
+    "daotong": 600,
+    "art": "skill_leiming"
+  },
+  {
+    "id": "allow_leiming_t5",
+    "skill": "leiming",
+    "turn": 5,
+    "daotong": 720,
+    "art": "skill_leiming"
+  },
+  {
+    "id": "allow_leiming_t6",
+    "skill": "leiming",
+    "turn": 6,
+    "daotong": 840,
+    "art": "skill_leiming"
+  },
+  {
+    "id": "allow_baigu_t4",
+    "skill": "baigu",
+    "turn": 4,
+    "daotong": 600,
+    "art": "skill_baigu"
+  },
+  {
+    "id": "allow_baigu_t5",
+    "skill": "baigu",
+    "turn": 5,
+    "daotong": 720,
+    "art": "skill_baigu"
+  },
+  {
+    "id": "allow_baigu_t6",
+    "skill": "baigu",
+    "turn": 6,
+    "daotong": 840,
+    "art": "skill_baigu"
+  },
+  {
+    "id": "allow_xue_lian_t4",
+    "skill": "xueLian",
+    "turn": 4,
+    "daotong": 600,
+    "art": "skill_xue_lian"
+  },
+  {
+    "id": "allow_xue_lian_t5",
+    "skill": "xueLian",
+    "turn": 5,
+    "daotong": 720,
+    "art": "skill_xue_lian"
+  },
+  {
+    "id": "allow_xue_lian_t6",
+    "skill": "xueLian",
+    "turn": 6,
+    "daotong": 840,
+    "art": "skill_xue_lian"
+  },
+  {
+    "id": "allow_xuan_zhu_t4",
+    "skill": "xuanZhu",
+    "turn": 4,
+    "daotong": 600,
+    "art": "skill_xuan_zhu"
+  },
+  {
+    "id": "allow_xuan_zhu_t5",
+    "skill": "xuanZhu",
+    "turn": 5,
+    "daotong": 720,
+    "art": "skill_xuan_zhu"
+  },
+  {
+    "id": "allow_xuan_zhu_t6",
+    "skill": "xuanZhu",
+    "turn": 6,
+    "daotong": 840,
+    "art": "skill_xuan_zhu"
+  },
+  {
+    "id": "allow_shenying_t4",
+    "skill": "shenying",
+    "turn": 4,
+    "daotong": 600,
+    "art": "skill_shenying"
+  },
+  {
+    "id": "allow_shenying_t5",
+    "skill": "shenying",
+    "turn": 5,
+    "daotong": 720,
+    "art": "skill_shenying"
+  },
+  {
+    "id": "allow_shenying_t6",
+    "skill": "shenying",
+    "turn": 6,
+    "daotong": 840,
+    "art": "skill_shenying"
+  }
+]

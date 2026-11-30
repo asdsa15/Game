@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import combatDomain from '../tables/combat.json' with { type: 'json' };
 import {
   CONTENT,
+  CONTENT_DIGEST,
   CONTENT_MANIFEST,
   CONTENT_TABLE_NAMES,
+  CONTENT_VERSION,
   TABLE_SCHEMAS,
   validateContent,
 } from '../src/index.ts';
@@ -11,11 +14,16 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('119 张表，与清单一致', () => {
-    expect(CONTENT_TABLE_NAMES.length).toBe(119);
-    expect(Object.keys(CONTENT).length).toBe(119);
-    expect(CONTENT_MANIFEST.tables).toBe(119);
+  it('128 张表，与清单一致', () => {
+    expect(CONTENT_VERSION).toBe('0.3.0');
+    expect(CONTENT_TABLE_NAMES.length).toBe(128);
+    expect(Object.keys(CONTENT).length).toBe(128);
+    expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
+    expect(CONTENT_MANIFEST.tables).toBe(128);
+    expect(CONTENT_MANIFEST.records).toBe(1366);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
+    expect(CONTENT_MANIFEST.domains.realm).toBe(18);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(8);
   });
 
   it('每张表都有 schema，且表名集合与 schema 集合一致', () => {
@@ -38,10 +46,12 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 119 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 128 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
+    expect(CONTENT_DIGEST).toBe('2106725984f854d2');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
     expect(CONTENT_MANIFEST.legacyDigest).toBe('ce7cca50c29007f7');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('fb1e11e71fc1433c');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -149,5 +159,306 @@ describe('秘境 P0 内容契约', () => {
     expect(
       issues.some((issue) => issue.table === 'DUNGEON_REWARDS' && issue.path.endsWith('refId')),
     ).toBe(true);
+  });
+});
+
+describe('方案 B 内容契约', () => {
+  it('16 个称号覆盖八类条件与生命、战力、炼制加成', () => {
+    const titles = asArray(CONTENT.TITLES);
+    expect(titles).toHaveLength(16);
+    expect(new Set(titles.map((row) => (row.condition as Record<string, unknown>).type))).toEqual(
+      new Set(['achieve', 'fate', 'ending', 'realm', 'craft', 'fame', 'kill', 'age']),
+    );
+    const bonuses = new Set(titles.map((row) => (row.bonus as Record<string, unknown>).kind));
+    expect(bonuses.has('life_max')).toBe(true);
+    expect(bonuses.has('power')).toBe(true);
+    expect(bonuses.has('craft_speed')).toBe(true);
+    for (const row of titles) expect(row.id).toMatch(/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/);
+  });
+
+  it('12 组图鉴覆盖 turn/daotong，成员只引用真实物品或灵虫', () => {
+    const codex = asArray(CONTENT.CODEX);
+    const spirits = new Set(asArray(CONTENT.SPIRITS).map((row) => row.id));
+    const refs: Record<string, Set<unknown>> = {
+      material: new Set(asArray(CONTENT.MATERIAL_EXT).map((row) => row.id)),
+      pill: new Set(asArray(CONTENT.PILL_EXT).map((row) => row.id)),
+      talisman: new Set(asArray(CONTENT.TALISMANS).map((row) => row.id)),
+      artifact: new Set(asArray(CONTENT.ARTIFACT_EXT).map((row) => row.id)),
+      array: new Set(asArray(CONTENT.ARRAY_DISKS).map((row) => row.id)),
+      spirit: spirits,
+    };
+    expect(codex).toHaveLength(12);
+    expect(new Set(codex.map((row) => row.kind))).toEqual(new Set(['turn', 'daotong']));
+    expect(new Set(codex.map((row) => row.groupId)).size).toBe(12);
+    for (const group of codex) {
+      expect(Number(group.pointPer)).toBeGreaterThan(0);
+      for (const member of asArray(group.members)) {
+        expect(refs[String(member.kind)]?.has(member.id)).toBe(true);
+      }
+    }
+  });
+
+  it('称号与图鉴双契约等价，设施灵植引用真实材料且灾厄文本完整', () => {
+    const pctKinds = new Set(['craft_speed', 'luck', 'fame_gain']);
+    for (const row of asArray(CONTENT.TITLES)) {
+      const condition = row.condition as Record<string, unknown>;
+      expect(row.cond).toEqual({
+        type: condition.type,
+        ref: condition.target,
+        n: condition.value,
+      });
+      const bonus = row.bonus as Record<string, unknown>;
+      if (pctKinds.has(String(bonus.kind))) {
+        expect(bonus.pct).toBe(bonus.value);
+        expect(bonus).not.toHaveProperty('flat');
+      } else {
+        expect(bonus.flat).toBe(bonus.value);
+        expect(bonus).not.toHaveProperty('pct');
+      }
+    }
+    for (const group of asArray(CONTENT.CODEX)) {
+      expect(group.memberIds).toEqual(asArray(group.members).map((member) => member.id));
+      expect((group.bonus as Record<string, unknown>).pct).toBe(
+        Number((group.bonus as Record<string, unknown>).value) / 100,
+      );
+    }
+    const cave = CONTENT.CAVE as {
+      FACILITIES: Record<string, unknown>[];
+      PLANTS: Record<string, unknown>[];
+    };
+    const materials = new Set(asArray(CONTENT.MATERIAL_EXT).map((row) => row.id));
+    expect(cave.FACILITIES).toHaveLength(5);
+    expect(cave.PLANTS).toHaveLength(4);
+    for (const facility of cave.FACILITIES) {
+      expect(Number(facility.output)).toBeGreaterThan(0);
+      expect(Number(facility.monthlyOutput)).toBeGreaterThan(0);
+    }
+    for (const plant of cave.PLANTS) {
+      expect(materials.has(String(plant.seedId))).toBe(true);
+      expect(materials.has(String(plant.harvestItem))).toBe(true);
+      expect(Number(plant.output)).toBeGreaterThan(0);
+      expect(Number(plant.monthlyYield)).toBeGreaterThan(0);
+    }
+    for (const disaster of asArray(CONTENT.DISASTER)) {
+      expect(String(disaster.test).trim()).not.toBe('');
+      expect(String(disaster.line).trim()).not.toBe('');
+    }
+    expect(
+      asArray(CONTENT.ENDINGS)
+        .slice(-2)
+        .map((row) => row.id),
+    ).toEqual(['zhengjue', 'mojue']);
+  });
+
+  it('60 只灵虫含 40 个配方，四源权重逐只归一', () => {
+    const spirits = asArray(CONTENT.SPIRITS);
+    const materials = new Set(asArray(CONTENT.MATERIAL_EXT).map((row) => row.id));
+    const outputs = new Set(
+      ['PILL_EXT', 'TALISMANS', 'ARTIFACT_EXT', 'ARRAY_DISKS'].flatMap((table) =>
+        asArray(CONTENT[table]).map((row) => row.id),
+      ),
+    );
+    expect(spirits).toHaveLength(60);
+    expect(new Set(spirits.map((row) => row.id)).size).toBe(60);
+    expect(spirits.every((row) => String(row.id).startsWith('sp_'))).toBe(true);
+    expect(new Set(spirits.map((row) => row.turn))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+    expect(spirits.filter((row) => row.recipe !== undefined)).toHaveLength(40);
+    for (const spirit of spirits) {
+      expect(Number(spirit.hungerLimit)).toBeGreaterThanOrEqual(6);
+      expect(materials.has(String(spirit.feed))).toBe(true);
+      const sources = spirit.spirit_sources as Record<string, number>;
+      expect(Object.keys(sources).sort()).toEqual(['cave', 'expedition', 'market', 'ritual']);
+      expect(Object.values(sources).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 9);
+      if (spirit.recipe) {
+        const recipe = spirit.recipe as { out: string; mats: Record<string, number> };
+        expect(outputs.has(recipe.out)).toBe(true);
+        for (const material of Object.keys(recipe.mats)) expect(materials.has(material)).toBe(true);
+      }
+    }
+  });
+
+  it('洞府八阶段、四条唯一灾厄及 overlay 白名单字段完整', () => {
+    const foundation = (CONTENT.CAVE as { FOUNDATION_OUT: Record<string, unknown>[] })
+      .FOUNDATION_OUT;
+    expect(foundation).toHaveLength(8);
+    expect(foundation.map((row) => row.minFoundation)).toEqual([
+      0, 500, 1500, 4000, 9000, 18000, 35000, 60000,
+    ]);
+    expect(asArray(CONTENT.DISASTER)).toHaveLength(4);
+    expect(new Set(asArray(CONTENT.DISASTER).map((row) => row.id)).size).toBe(4);
+    expect(combatDomain).not.toHaveProperty('DISASTER');
+    expect(CONTENT.CAVE).not.toHaveProperty('DISASTER');
+    expect(CONTENT.DAOTRACE_CAP).toEqual({
+      lianqi: 1000,
+      zhuji: 3000,
+      zifu: 8000,
+      jindan: 20000,
+      daotai: 50000,
+    });
+    const npcs = asArray(CONTENT.NPC_POOL);
+    expect(npcs).toHaveLength(19);
+    expect(npcs.every((row) => ['zheng', 'mo', 'none'].includes(String(row.pref)))).toBe(true);
+    expect(npcs.every((row) => row.art === `npc_${String(row.id)}`)).toBe(true);
+  });
+
+  it('v1.1 双表、连招、按转白名单与 items/dungeons overlay 全部接入', () => {
+    const spirits = asArray(CONTENT.SPIRITS);
+    const spiritById = new Map(spirits.map((row) => [row.id, row]));
+    const texts = asArray(CONTENT.SPIRITS_TEXTS);
+    expect(texts).toHaveLength(60);
+    expect(texts.map((row) => row.id)).toEqual(spirits.map((row) => row.id));
+    for (const [index, text] of texts.entries()) {
+      expect(text.name).toBe(spirits[index]!.name);
+      expect(text.art).toBe(spirits[index]!.art);
+      expect(String(text.desc).trim()).not.toBe('');
+      expect(String(spirits[index]!.art).trim()).not.toBe('');
+    }
+
+    const combos = asArray(CONTENT.SPIRIT_COMBOS);
+    expect(combos).toHaveLength(24);
+    for (const combo of combos) {
+      const members = Array.isArray(combo.members) ? combo.members.map(String) : [];
+      const keep = Array.isArray(combo.keep) ? combo.keep.map(String) : [];
+      expect(new Set(members).size).toBe(members.length);
+      expect(keep.every((id) => members.includes(id))).toBe(true);
+      expect(members.reduce((sum, id) => sum + Number(spiritById.get(id)?.daotong), 0)).toBe(
+        combo.dao,
+      );
+      expect(members.every((id) => spiritById.get(id)?.turn === combo.turn)).toBe(true);
+    }
+
+    const skillIds = new Set(asArray(CONTENT.SKILLS).map((row) => row.id));
+    const allowlist = asArray(CONTENT.SKILL_ALLOWLIST);
+    expect(allowlist).toHaveLength(60);
+    expect(new Set(allowlist.map((row) => `${row.skill}:${row.turn}`)).size).toBe(60);
+    for (const row of allowlist) {
+      expect(skillIds.has(String(row.skill))).toBe(true);
+      expect(Number(row.turn)).toBeGreaterThanOrEqual(1);
+      expect(Number(row.turn)).toBeLessThanOrEqual(6);
+      expect(Number(row.daotong)).toBeGreaterThan(0);
+      expect(String(row.art).trim()).not.toBe('');
+    }
+    for (const table of ['SPIRITS_TEXTS', 'SPIRIT_COMBOS', 'SKILL_ALLOWLIST']) {
+      for (const row of asArray(CONTENT[table]))
+        expect(row.id).toMatch(/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/);
+    }
+
+    const cave = CONTENT.CAVE as {
+      FOUNDATION_OUT: Record<string, unknown>[];
+      FACILITIES: Record<string, unknown>[];
+      PLANTS: Record<string, unknown>[];
+    };
+    const materials = new Set(asArray(CONTENT.MATERIAL_EXT).map((row) => row.id));
+    for (const row of cave.FOUNDATION_OUT) {
+      expect(['生产', '防御', '仓储']).toContain(row.kind);
+      expect(row.max_lv).toBe(5);
+      expect(row.out === '@主道' || materials.has(String(row.out))).toBe(true);
+      expect(Number(row.per_year)).toBeGreaterThanOrEqual(0);
+      expect(row.need).toEqual({ stones: expect.any(Number) });
+    }
+    for (const row of [...cave.FACILITIES, ...cave.PLANTS]) expect(String(row.art)).not.toBe('');
+    for (const row of cave.FACILITIES) {
+      expect(['生产', '防御', '仓储']).toContain(row.kind);
+      expect(row.max_lv).toBe(5);
+    }
+
+    const daotongIds = new Set(Object.keys(CONTENT.DAOTONG as Record<string, unknown>));
+    for (const row of asArray(CONTENT.DISASTER)) {
+      expect(String(row.omen).trim()).not.toBe('');
+      expect(['荒兽', '劫气']).toContain(row.kind);
+      for (const id of Array.isArray(row.dao) ? row.dao.map(String) : [])
+        expect(daotongIds.has(id)).toBe(true);
+    }
+
+    for (const table of ['SHOP', 'MATERIAL_EXT', 'PILL_EXT']) {
+      for (const row of asArray(CONTENT[table])) {
+        expect(String(row.unit).trim()).not.toBe('');
+        expect(Number(row.bundle)).toBeGreaterThan(0);
+        expect(Number(row.buyback)).toBeGreaterThanOrEqual(0);
+        expect(Number(row.buyback)).toBeLessThanOrEqual(Number(row.price));
+      }
+    }
+    const origins = new Set(asArray(CONTENT.ORIGINS).map((row) => row.id));
+    const itemIds = new Set(
+      ['MATERIAL_EXT', 'PILL_EXT', 'TALISMANS', 'ARTIFACT_EXT', 'ARRAY_DISKS'].flatMap((table) =>
+        asArray(CONTENT[table]).map((row) => row.id),
+      ),
+    );
+    for (const table of ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS']) {
+      for (const row of asArray(CONTENT[table])) {
+        expect(typeof row.cond).toBe('string');
+        expect(typeof row.lock).toBe('string');
+        expect(Number(row.steps)).toBeGreaterThan(0);
+        for (const [origin, items] of Object.entries(
+          (row.picks ?? {}) as Record<string, string[]>,
+        )) {
+          expect(origins.has(origin)).toBe(true);
+          for (const item of items) expect(itemIds.has(item)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('校验器能抓住方案 B 的错引、重复、越界、配方与权重错误', () => {
+    const spirits = structuredClone(asArray(CONTENT.SPIRITS));
+    spirits[0]!.id = 'sp_Bad_ID';
+    spirits[0]!.hungerLimit = 5;
+    spirits[0]!.spirit_sources = { cave: 0.9, market: 0.2, expedition: 0.1, ritual: 0.1 };
+    spirits[0]!.recipe = { out: 'missing_output', mats: { missing_material: 1 }, cost: 10 };
+    const codex = structuredClone(asArray(CONTENT.CODEX));
+    codex[1]!.groupId = codex[0]!.groupId;
+    codex[0]!.members = [{ kind: 'spirit', id: 'sp_missing' }];
+    codex[0]!.memberIds = ['sp_missing'];
+    (codex[0]!.bonus as Record<string, unknown>).pct = 1;
+    const titles = structuredClone(asArray(CONTENT.TITLES));
+    titles[0]!.condition = { type: 'achieve', target: 'missing_achievement', value: 1 };
+    titles[0]!.cond = { type: 'achieve', ref: 'missing_achievement', n: 2 };
+    (titles[0]!.bonus as Record<string, unknown>).flat = 1;
+    const cave = structuredClone(CONTENT.CAVE) as {
+      PLANTS: Record<string, unknown>[];
+    };
+    cave.PLANTS[0]!.seedId = 'missing_seed';
+    const disasters = structuredClone(asArray(CONTENT.DISASTER));
+    disasters[0]!.test = '';
+    const spiritTexts = structuredClone(asArray(CONTENT.SPIRITS_TEXTS));
+    spiritTexts[0]!.name = '不一致';
+    const spiritCombos = structuredClone(asArray(CONTENT.SPIRIT_COMBOS));
+    spiritCombos[0]!.members = ['sp_missing'];
+    spiritCombos[0]!.keep = ['sp_missing'];
+    const skillAllowlist = structuredClone(asArray(CONTENT.SKILL_ALLOWLIST));
+    skillAllowlist[0]!.skill = 'missing_skill';
+    const shop = structuredClone(asArray(CONTENT.SHOP));
+    shop[0]!.bundle = 0;
+    const dungeonRooms = structuredClone(asArray(CONTENT.DUNGEON_ROOMS));
+    dungeonRooms[0]!.cond = 'origin=farm';
+    dungeonRooms[0]!.picks = { farm: ['missing_item'] };
+    const { issues } = validateContent({
+      ...CONTENT,
+      TITLES: titles,
+      CODEX: codex,
+      SPIRITS: spirits,
+      SPIRITS_TEXTS: spiritTexts,
+      SPIRIT_COMBOS: spiritCombos,
+      SKILL_ALLOWLIST: skillAllowlist,
+      SHOP: shop,
+      DUNGEON_ROOMS: dungeonRooms,
+      CAVE: cave,
+      DISASTER: disasters,
+      DAOTRACE_CAP: { lianqi: 0 },
+    });
+    for (const table of [
+      'TITLES',
+      'CODEX',
+      'SPIRITS',
+      'SPIRITS_TEXTS',
+      'SPIRIT_COMBOS',
+      'SKILL_ALLOWLIST',
+      'SHOP',
+      'DUNGEON_ROOMS',
+      'CAVE',
+      'DISASTER',
+      'DAOTRACE_CAP',
+    ])
+      expect(issues.some((issue) => issue.table === table)).toBe(true);
   });
 });
