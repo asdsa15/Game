@@ -290,7 +290,9 @@ const logs = computed(() => {
   const all = (
     Array.isArray(record(game.state?.domains.meta).log) ? record(game.state?.domains.meta).log : []
   ) as Record<string, unknown>[];
-  return logFilter.value === 'all' ? all : all.filter((item) => item.cat === logFilter.value);
+  return logFilter.value === 'all'
+    ? all
+    : all.filter((item) => matchesFilter(item.cat as LogCategory));
 });
 const ledger = computed(() => record(legacy.value.ledger));
 const income = computed(() =>
@@ -381,17 +383,36 @@ const npcs = computed(() =>
 const railRelationLimit = 4;
 /** 账目段不再内嵌行囊清单，只留一行入口（方案 B3）。 */
 const bagCount = computed(() => Object.keys(record(legacy.value.bag)).length);
+/** §2.5：9 枚筛选收敛为 4 主 + 更多下拉；映射把次要类目归并进主类目。 */
 const categories: { id: LogCategory | 'all'; name: string }[] = [
   { id: 'all', name: '全部' },
-  { id: 'cult', name: '修炼' },
+  { id: 'cult', name: '修行' },
+  { id: 'npc', name: '红尘' },
+  { id: 'enc', name: '异变' },
+];
+const moreCategories: { id: LogCategory; name: string }[] = [
   { id: 'story', name: '奇遇' },
   { id: 'combat', name: '斗法' },
   { id: 'trade', name: '财货' },
-  { id: 'npc', name: '人情' },
   { id: 'craft', name: '技艺' },
-  { id: 'enc', name: '见闻' },
   { id: 'misc', name: '杂记' },
 ];
+const moreOpen = ref(false);
+/** 「修行/红尘/异变」是归并视图：cult 之外还要把 combat/story 等并入。 */
+const categoryAlias: Record<LogCategory, LogCategory> = {
+  cult: 'cult',
+  story: 'enc',
+  combat: 'cult',
+  trade: 'npc',
+  npc: 'npc',
+  craft: 'cult',
+  enc: 'enc',
+  misc: 'npc',
+};
+function matchesFilter(cat: LogCategory): boolean {
+  if (logFilter.value === 'all') return true;
+  return categoryAlias[cat] === logFilter.value;
+}
 type CultivateSpanId = 'xun' | 'month' | 'full';
 const cultivateSpans: { id: CultivateSpanId; label: string; hint: string }[] = [
   { id: 'xun', label: '一旬', hint: '静候时节流转' },
@@ -955,10 +976,28 @@ onMounted(() => {
                       v-for="c in categories"
                       :key="c.id"
                       :class="{ on: logFilter === c.id }"
-                      @click="logFilter = c.id"
+                      @click="logFilter = c.id; moreOpen = false"
                     >
                       {{ c.name }}
                     </button>
+                    <!-- §2.5：更多下拉收纳 5 个次要类目。 -->
+                    <span
+                      class="log-more"
+                      :class="{ open: moreOpen, on: moreCategories.some((c) => c.id === logFilter) }"
+                      @click.stop="moreOpen = !moreOpen"
+                    >
+                      <button type="button">更多 ▾</button>
+                      <span v-if="moreOpen" class="log-more-menu">
+                        <button
+                          v-for="c in moreCategories"
+                          :key="c.id"
+                          :class="{ on: logFilter === c.id }"
+                          @click.stop="logFilter = c.id; moreOpen = false"
+                        >
+                          {{ c.name }}
+                        </button>
+                      </span>
+                    </span>
                   </div>
                   <ol v-if="logs.length" class="chronicle">
                     <li
@@ -1858,6 +1897,56 @@ onMounted(() => {
   border-radius: 4px;
 }
 .log-filter button.on {
+  color: var(--jade-deep);
+  background: var(--paper2);
+}
+/* §2.5：更多下拉。 */
+.log-more {
+  position: relative;
+  display: inline-flex;
+}
+.log-more > button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 7px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.log-more.open > button,
+.log-more.on > button {
+  color: var(--jade-deep);
+  background: var(--paper2);
+}
+.log-more-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 72px;
+  padding: 4px;
+  gap: 2px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+}
+.log-more-menu button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 8px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.log-more-menu button.on,
+.log-more-menu button:hover {
   color: var(--jade-deep);
   background: var(--paper2);
 }

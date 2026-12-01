@@ -6,13 +6,11 @@ const BASE = 'http://127.0.0.1:4173';
 const OUT = path.join(__dirname, '_shots');
 
 const pages = [
-  { file: 'p2-nav-nest.png', main: '蛊巢', sub: null },
-  { file: 'p2-nav-nest-combo.png', main: '蛊巢', sub: '合击' },
-  { file: 'p2-nav-expansion.png', main: '仙窍', sub: '道藏' },
-  { file: 'p2-nav-base.png', main: '据点', sub: '构筑' },
-  { file: 'p2-nav-foundation.png', main: '人物', sub: '道基' },
-  { file: 'p2-nav-titles.png', main: '人物', sub: '道号' },
-  { file: 'p2-nav-shinto.png', main: '仙窍', sub: '神道' },
+  { file: 'p2e-companion.png', main: '仙窍', sub: '伴生' },
+  { file: 'p2e-auction.png', main: '历练', sub: '拍卖' },
+  { file: 'p2e-gather.png', main: '炼艺', sub: '百工', gp: '四艺' },
+  { file: 'p2e-clanluck.png', main: '人物', sub: '家族' },
+  { file: 'p2e-chronicle.png', main: '据点', sub: '纪事' },
 ];
 
 (async () => {
@@ -37,11 +35,40 @@ const pages = [
     if (item.sub) {
       const outer = page.getByRole('navigation', { name: '当前分类' });
       const inner = page.getByRole('navigation', { name: '仙途分类' });
-      const chips = (await outer.count()) ? outer : inner;
-      await chips.getByRole('button', { name: item.sub, exact: true }).click();
-      await page.waitForTimeout(600);
+      // 只有一个子页签时不渲染子导航，直接视为已在目标页。
+      if (await outer.count()) {
+        const chip = outer.getByRole('button', { name: item.sub, exact: true });
+        if (await chip.count()) {
+          await chip.click();
+          await page.waitForTimeout(600);
+        }
+      } else {
+        console.log(`[skip-sub] ${item.sub}（无子导航，当前页即目标）`);
+      }
     }
-    await page.screenshot({ path: path.join(OUT, item.file) });
+    if (item.gp) {
+      const gpTabs = page.getByRole('navigation', { name: '玩法分类' });
+      const chip = gpTabs.getByRole('button', { name: item.gp, exact: true });
+      if (await chip.count()) {
+        await chip.click();
+        await page.waitForTimeout(600);
+      }
+      const spots = page.locator('#gp-spots-title');
+      if (await spots.count()) {
+        await spots.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+      }
+    }
+    if (item.file === 'p2e-auction.png') {
+      const guest = page.locator('.au-guest, .au-item').filter({ hasText: '客籍' }).first();
+      const fallback = page.getByText('客籍拍品', { exact: false }).first();
+      const target = (await guest.count()) ? guest : fallback;
+      if (await target.count()) {
+        await target.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+      }
+    }
+    await page.screenshot({ path: path.join(OUT, item.file), fullPage: true });
     console.log(item.file, await page.locator('main.center-col').boundingBox());
   }
   await browser.close();

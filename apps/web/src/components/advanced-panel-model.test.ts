@@ -109,10 +109,12 @@ describe('advanced panel model', () => {
       expect.arrayContaining([
         expect.objectContaining({ name: 'do_clanup', args: [] }),
         expect.objectContaining({ name: 'do_clanabsorb', args: [] }),
-        expect.objectContaining({ name: 'do_clanluck', args: ['xiuwei'] }),
-        expect.objectContaining({ name: 'do_clanluck', args: ['shen'] }),
       ]),
     );
+    // B10：族运两键不再并入 actions，改由 luckActions 分段二选一。
+    expect(model.actions.some((action) => action.name === 'do_clanluck')).toBe(false);
+    expect(model.luckActions?.xiuwei).toMatchObject({ name: 'do_clanluck', args: ['xiuwei'] });
+    expect(model.luckActions?.shen).toMatchObject({ name: 'do_clanluck', args: ['shen'] });
   });
 
   it('神道展示香火柱位，买香/宣道/化香火使用内容参数并禁用不足项', () => {

@@ -16,6 +16,10 @@ const tab = ref<'benming' | 'beast'>('benming');
 const form = ref('sword');
 const element = ref('metal');
 const name = ref('');
+/** B7：祭炼/进阶/修器收进一个流程弹层，弹层内分步选动作再确认。 */
+const refineOpen = ref(false);
+/** B7：喂养/调教合为「照料」分段；shen 道另有封兽官，保持独立键。 */
+const careAction = ref<'feed' | 'train'>('feed');
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -65,6 +69,54 @@ function can(action: string): boolean {
 }
 function run(action: string, args: unknown[] = []): void {
   if (can(action)) game.dispatch('world-action', { name: action, args });
+}
+
+/** 祭炼流程里三步各自的可执行态；disabledReason 直接做键上说明。 */
+const refineSteps = computed(() => {
+  const xp = Number(benming.value.xp ?? 0);
+  const dmg = Number(benming.value.dmg ?? 0);
+  const tier = Number(benming.value.tier ?? 1);
+  return [
+    {
+      id: 'refine',
+      label: '祭炼 · 15 石 · 一旬',
+      action: 'do_bmrefine',
+      disabledReason: can('do_bmrefine') ? '' : '当前不可祭炼',
+    },
+    {
+      id: 'advance',
+      label: '进阶',
+      action: 'do_bmadv',
+      disabledReason: !can('do_bmadv')
+        ? '当前不可进阶'
+        : xp < 100
+          ? '祭炼未满 100'
+          : tier >= 4
+            ? '已至四阶圆满'
+            : '',
+    },
+    {
+      id: 'repair',
+      label: '修器 · 30 石 · 一旬',
+      action: 'do_bmrepair',
+      disabledReason: !can('do_bmrepair')
+        ? '当前不可修器'
+        : dmg <= 0
+          ? '器身无损'
+          : '',
+    },
+  ];
+});
+const refineChoice = ref('');
+const refineStep = computed(
+  () => refineSteps.value.find((step) => step.id === refineChoice.value) ?? null,
+);
+function confirmRefine(): void {
+  if (refineStep.value && !refineStep.value.disabledReason) {
+    run(refineStep.value.action);
+    refineOpen.value = false;
+    refineChoice.value = '';
+  }
 }
 </script>
 
@@ -130,32 +182,35 @@ function run(action: string, args: unknown[] = []): void {
               法技：{{ activeForm?.skill }} · 灵力 {{ activeForm?.skillCost }} · 器损 +6
             </p>
             <div class="cp-actions">
-              <button
-                type="button"
-                class="btn sm"
-                :disabled="!can('do_bmrefine')"
-                @click="run('do_bmrefine')"
-              >
-                祭炼 · 15 石 · 一旬
-              </button>
-              <button
-                type="button"
-                class="btn ghost sm"
-                :disabled="
-                  !can('do_bmadv') || Number(benming.xp ?? 0) < 100 || Number(benming.tier) >= 4
-                "
-                @click="run('do_bmadv')"
-              >
-                进阶
-              </button>
-              <button
-                type="button"
-                class="btn ghost sm"
-                :disabled="!can('do_bmrepair') || Number(benming.dmg ?? 0) <= 0"
-                @click="run('do_bmrepair')"
-              >
-                修器 · 30 石 · 一旬
-              </button>
+              <button type="button" class="btn sm" @click="refineOpen = true">祭炼</button>
+            </div>
+            <div v-if="refineOpen" class="cp-refine" role="group" aria-label="祭炼流程">
+              <div class="cp-refine-steps">
+                <button
+                  v-for="step in refineSteps"
+                  :key="step.id"
+                  type="button"
+                  class="btn ghost sm"
+                  :class="{ on: refineChoice === step.id }"
+                  :disabled="!!step.disabledReason"
+                  :title="step.disabledReason || undefined"
+                  :aria-pressed="refineChoice === step.id"
+                  @click="refineChoice = step.id"
+                >
+                  {{ step.label }}
+                </button>
+              </div>
+              <p v-if="refineStep" class="note">
+                {{ refineStep.disabledReason || '确认后即执行，占一旬。' }}
+              </p>
+              <div class="cp-refine-run">
+                <button type="button" class="btn sm" :disabled="!refineStep?.id || !!refineStep?.disabledReason" @click="confirmRefine">
+                  确认{{ refineStep ? ` · ${refineStep.label.split(' · ')[0]}` : '' }}
+                </button>
+                <button type="button" class="btn ghost sm" @click="refineOpen = false; refineChoice = ''">
+                  收起
+                </button>
+              </div>
             </div>
             <label
               >正名
@@ -279,18 +334,10 @@ function run(action: string, args: unknown[] = []): void {
           <button
             type="button"
             class="btn sm"
-            :disabled="!can('do_beastfeed') || !beasts.length"
-            @click="run('do_beastfeed')"
+            :disabled="!can(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain') || !beasts.length"
+            @click="run(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain')"
           >
-            喂养 · 120 石 · 亲密 +6
-          </button>
-          <button
-            type="button"
-            class="btn ghost sm"
-            :disabled="!can('do_beasttrain') || !beasts.length"
-            @click="run('do_beasttrain')"
-          >
-            调教 · 一旬 · 妖力 +6%
+            照料 · {{ careAction === 'feed' ? '喂养 120 石，亲密 +6' : '调教一旬，妖力 +6%' }}
           </button>
           <button
             v-if="legacy.cultivation === 'shen'"
@@ -300,6 +347,28 @@ function run(action: string, args: unknown[] = []): void {
             @click="run('do_beastofficer')"
           >
             封兽官 · 香火 30
+          </button>
+        </div>
+        <div class="cp-care" role="radiogroup" aria-label="照料方式">
+          <button
+            type="button"
+            class="btn ghost sm"
+            :class="{ on: careAction === 'feed' }"
+            role="radio"
+            :aria-checked="careAction === 'feed'"
+            @click="careAction = 'feed'"
+          >
+            喂养
+          </button>
+          <button
+            type="button"
+            class="btn ghost sm"
+            :class="{ on: careAction === 'train' }"
+            role="radio"
+            :aria-checked="careAction === 'train'"
+            @click="careAction = 'train'"
+          >
+            调教
           </button>
         </div>
       </section>
@@ -388,6 +457,33 @@ input {
 }
 .cp-empty {
   margin-top: 12px;
+}
+/* B7：祭炼流程与照料分段的内嵌样式。 */
+.cp-refine {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.cp-refine-steps,
+.cp-refine-run,
+.cp-care {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cp-refine-run {
+  margin-top: 8px;
+}
+.cp-refine .note {
+  margin: 6px 0 0;
+}
+.cp-refine-steps .btn.on,
+.cp-care .btn.on {
+  border-color: var(--gold);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
 }
 @media (max-width: 560px) {
   .cp-forge-layout {

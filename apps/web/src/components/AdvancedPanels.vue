@@ -57,6 +57,10 @@ function run(action: AdvancedAction | null | undefined): void {
   if (!action || action.disabledReason) return;
   game.dispatch('world-action', { name: action.name, args: [...action.args] });
 }
+
+// B10：族运分配二选一（助修 / 泽信），选中即执行，替代原两枚独立键。
+const luckMode = ref<'xiuwei' | 'shen'>('xiuwei');
+const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value] ?? null);
 </script>
 
 <template>
@@ -115,6 +119,33 @@ function run(action: AdvancedAction | null | undefined): void {
           </button>
           <small v-if="action.hint" class="note">{{ action.hint }}</small>
         </div>
+      </div>
+
+      <!-- B10：族运分配分段（家族页）。 -->
+      <div v-if="activePage.luckActions" class="ap-luck" role="radiogroup" aria-label="族运分配">
+        <button
+          v-for="(action, mode) in activePage.luckActions"
+          :key="mode"
+          type="button"
+          class="btn ghost sm"
+          :class="{ on: luckMode === mode }"
+          role="radio"
+          :aria-checked="luckMode === mode"
+          :disabled="!action"
+          @click="luckMode = mode as 'xiuwei' | 'shen'"
+        >
+          {{ action ? action.label : '未开放' }}
+        </button>
+        <button
+          class="btn sm"
+          type="button"
+          :disabled="!luckCurrent || !!luckCurrent.disabledReason"
+          :title="luckCurrent?.disabledReason ?? luckCurrent?.hint"
+          @click="run(luckCurrent)"
+        >
+          分配族运
+        </button>
+        <small v-if="luckCurrent?.hint" class="note">{{ luckCurrent.hint }}</small>
       </div>
 
       <section
@@ -267,6 +298,19 @@ function run(action: AdvancedAction | null | undefined): void {
   flex: 1 1 150px;
   min-width: 0;
   gap: 4px;
+}
+/* B10：族运分配分段。 */
+.ap-luck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.ap-luck .btn.on {
+  border-color: var(--gold);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
 }
 .ap-section {
   min-width: 0;

@@ -8,6 +8,8 @@ import ItemIcon from './ItemIcon.vue';
 
 const game = useGame();
 const expanded = ref<Record<string, boolean>>({});
+/** B8：出价 3 键 → 倍率选择 + 单键出价。 */
+const bidMul = ref<1 | 1.25 | 1.55>(1);
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const info = computed(() => auctionInfoView(legacy.value, game.state?.meta.year ?? 387, CONTENT));
 const floorKey = computed(() => legacy.value.aucFloor ?? 'mid');
@@ -194,15 +196,28 @@ onMounted(() => {
           <p>{{ info.lot.desc }}</p>
           <p class="ok">起拍 {{ info.lot.base }} 石 · {{ info.lot.eff }}</p>
           <div class="au-actions wd-actionbar-actions">
+            <div class="au-mul-chips" role="radiogroup" aria-label="出价倍率">
+              <button
+                v-for="mul in ([1, 1.25, 1.55] as const)"
+                :key="mul"
+                type="button"
+                class="tab wd-chip"
+                :class="{ on: bidMul === mul }"
+                :disabled="!can('do_aucbid')"
+                role="radio"
+                :aria-checked="bidMul === mul"
+                @click="bidMul = mul"
+              >
+                ×{{ mul }}
+              </button>
+            </div>
             <button
-              v-for="mul in [1, 1.25, 1.55]"
-              :key="mul"
               type="button"
               class="btn"
               :disabled="!can('do_aucbid')"
-              @click="run('do_aucbid', [Math.round(info.lot.base * mul)])"
+              @click="run('do_aucbid', [Math.round(info.lot.base * bidMul)])"
             >
-              出价 {{ Math.round(info.lot.base * mul) }}
+              出价 {{ Math.round(info.lot.base * bidMul) }} 石
             </button>
           </div>
         </div>
@@ -270,7 +285,14 @@ onMounted(() => {
 .au-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+}
+/* B8：倍率 chips 与出价单键并排。 */
+.au-mul-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .au-item-grid {
   gap: 10px;

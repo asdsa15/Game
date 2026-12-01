@@ -93,6 +93,23 @@ function run(action: PanelAction | null): void {
   game.dispatch('world-action', { name: action.name, args: [...action.args] });
 }
 
+/** B9：采集趟数步进，每点独立计数；拉到上限即「采尽本月」（do_gather max）。 */
+const GATHER_MAX = 5;
+const gatherCounts = ref<Record<string, number>>({});
+const gatherMax = GATHER_MAX;
+function gatherCount(spotId: string): number {
+  return Math.min(GATHER_MAX, Math.max(1, gatherCounts.value[spotId] ?? 1));
+}
+function setGatherCount(spotId: string, value: number): void {
+  gatherCounts.value[spotId] = Math.min(GATHER_MAX, Math.max(1, Math.trunc(value) || 1));
+}
+function runGather(spot: { id: string; action: PanelAction | null }): void {
+  if (!spot.action || !canAct.value) return;
+  const count = gatherCount(spot.id);
+  const args = count >= GATHER_MAX ? [spot.id, 'max'] : [spot.id, count];
+  game.dispatch('world-action', { name: spot.action.name, args: args as unknown[] });
+}
+
 onBeforeUnmount(() => {
   if (furnaceTimer) clearTimeout(furnaceTimer);
 });
@@ -480,22 +497,48 @@ onBeforeUnmount(() => {
                     <b class="wd-item-name">{{ spot.name }}</b>
                   </div>
                   <p class="gp-desc note">可采：{{ spot.drops.join('、') }}</p>
-                  <div class="gp-actions">
+                  <!-- B9：单键 + 数量步进，默认 1，拉满即全采。 -->
+                  <div class="gp-gather">
+                    <span class="gp-gather-count">
+                      <button
+                        class="gp-gather-step btn ghost sm"
+                        type="button"
+                        aria-label="减一趟"
+                        :disabled="!canAct || gatherCount(spot.id) <= 1"
+                        @click="setGatherCount(spot.id, gatherCount(spot.id) - 1)"
+                      >
+                        −
+                      </button>
+                      <input
+                        class="gp-gather-input"
+                        type="number"
+                        min="1"
+                        :value="gatherCount(spot.id)"
+                        :aria-label="`${spot.name} 采集趟数`"
+                        @change="
+                          setGatherCount(
+                            spot.id,
+                            Number(($event.target as HTMLInputElement).value),
+                          )
+                        "
+                      />
+                      <button
+                        class="gp-gather-step btn ghost sm"
+                        type="button"
+                        aria-label="加一趟"
+                        :disabled="!canAct"
+                        @click="setGatherCount(spot.id, gatherCount(spot.id) + 1)"
+                      >
+                        +
+                      </button>
+                    </span>
                     <button
                       class="gp-button btn"
                       type="button"
-                      :disabled="!canAct || !spot.once"
-                      @click="run(spot.once)"
+                      :disabled="!canAct || !spot.action"
+                      @click="runGather(spot)"
                     >
-                      {{ spot.once?.label ?? '暂不可用' }}
-                    </button>
-                    <button
-                      class="gp-button btn ghost"
-                      type="button"
-                      :disabled="!canAct || !spot.all"
-                      @click="run(spot.all)"
-                    >
-                      {{ spot.all?.label ?? '暂不可用' }}
+                      {{ gatherCount(spot.id) >= gatherMax ? '采尽本月' : `采集 ${gatherCount(spot.id)} 趟` }}
                     </button>
                   </div>
                 </div>
@@ -853,6 +896,31 @@ onBeforeUnmount(() => {
 }
 .gp-actions .gp-button {
   flex: 1 1 120px;
+}
+/* B9：采集步进器 + 单键。 */
+.gp-gather {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gp-gather .gp-button {
+  flex: 1 1 140px;
+}
+.gp-gather-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.gp-gather-step {
+  min-width: 34px;
+  padding-inline: 8px;
+}
+.gp-gather-input {
+  width: 56px;
+  min-height: 30px;
+  padding: 3px 6px;
+  text-align: center;
 }
 .gp-subtitle {
   display: flex;
