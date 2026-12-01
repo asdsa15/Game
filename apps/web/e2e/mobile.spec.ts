@@ -5,6 +5,7 @@ import {
   expectNoHorizontalOverflow,
   gameNav,
   openBreakPreparation,
+  openEncounterPanel,
   prepareGuest,
   seedGame,
 } from './support';
@@ -41,13 +42,12 @@ test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) 
   await page.goto('/play');
   await expectNoHorizontalOverflow(page);
 
-  await actionCard(page, '行囊装备').click();
-  const bag = page.getByRole('dialog', { name: '行囊与装备', exact: true });
+  await gameNav(page, '行囊');
+  const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.locator('.artifact-card img')).toHaveCount(3);
   await expectNoHorizontalOverflow(page);
-  await bag.getByRole('button', { name: '关闭弹窗', exact: true }).click();
 
-  await actionCard(page, '奇遇事件').click();
+  await openEncounterPanel(page);
   const encounter = page.getByRole('dialog', { name: '奇遇与事件', exact: true });
   await expect(encounter).toBeVisible();
   await expectNoHorizontalOverflow(page);

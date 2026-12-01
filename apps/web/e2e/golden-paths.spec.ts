@@ -6,8 +6,11 @@ import {
   cultivate,
   gameNav,
   numericValue,
+  openArtsPanel,
   openBreakPreparation,
+  openEncounterPanel,
   openSavePanel,
+  openSocialPanel,
   prepareGuest,
   seedFailedBreak,
   seedGame,
@@ -232,7 +235,7 @@ test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => 
     domains: { combat: { skillsEquip: ['zhiquan'], skillsKnown: ['zhiquan'] } },
   });
   await page.goto('/play');
-  await actionCard(page, '术法神通').click();
+  await openArtsPanel(page);
   const dialog = page.getByRole('dialog', { name: '术法与神通', exact: true });
   await expect(dialog.locator('.art-row img')).toHaveCount(1);
   await dialog.getByRole('button', { name: /^神通/ }).click();
@@ -394,7 +397,7 @@ test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
 test('人情关系卡按 NPC ID 显示对应立绘', async ({ page }) => {
   await seedGame(page, { npcs: { guqingxuan: { met: true, alive: true, fav: 10 } } });
   await page.goto('/play');
-  await actionCard(page, '人情关系').click();
+  await openSocialPanel(page);
   const card = page
     .getByRole('region', { name: '人情关系', exact: true })
     .getByRole('article')
@@ -768,8 +771,8 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
   });
   await page.goto('/play');
 
-  await actionCard(page, '行囊装备').click();
-  const bag = page.getByRole('dialog', { name: '行囊与装备', exact: true });
+  await gameNav(page, '行囊');
+  const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.getByRole('heading', { name: '核心法宝', exact: true })).toBeVisible();
   const artifacts = bag.locator('.artifact-card img');
   await expect(artifacts).toHaveCount(3);
@@ -778,9 +781,8 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
       .poll(() => artifacts.nth(index).evaluate((img) => (img as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
   }
-  await bag.getByRole('button', { name: '关闭弹窗', exact: true }).click();
 
-  await actionCard(page, '奇遇事件').click();
+  await openEncounterPanel(page);
   const encounter = page.getByRole('dialog', { name: '奇遇与事件', exact: true });
   await expect(encounter.getByRole('heading', { name: '雪中授剑', exact: true })).toBeVisible();
   const banner = encounter.getByRole('img', { name: '雪中授剑', exact: true });
@@ -887,12 +889,12 @@ test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹
   await expect(meditate).toBeFocused();
 
   // 模拟旧缺陷中背景行动被触发：业务弹窗必须让位给唯一的强制流程提示。
-  await actionCard(page, '行囊装备').click();
-  await expect(page.getByRole('dialog', { name: '行囊与装备', exact: true })).toBeVisible();
+  const backup = await openSavePanel(page);
+  await expect(backup).toBeVisible();
   await meditate.evaluate((button: HTMLButtonElement) => button.click());
   await expect(prompt).toBeVisible();
   await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
-  await expect(page.getByRole('dialog', { name: '行囊与装备', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '存档与备份', exact: true })).toHaveCount(0);
   await acknowledge.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

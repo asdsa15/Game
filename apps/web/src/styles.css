@@ -338,7 +338,8 @@ code {
   color: var(--muted);
 }
 .panel-body {
-  padding: 14px 16px 16px;
+  /* 紧凑化：14/16/16 → 10/12/12，同屏多容一行信息（方案 §6）。 */
+  padding: 10px 12px 12px;
 }
 
 /* —— 表单元件 —— */
@@ -425,7 +426,9 @@ select:focus {
   box-shadow: none;
 }
 .btn.sm {
-  padding: 4px 10px;
+  /* 次级键降高：40 → 30，与主键 40 拉开层级（方案 §6）。 */
+  min-height: 30px;
+  padding: 3px 10px;
   font-size: 12.5px;
   letter-spacing: 0;
 }
@@ -927,8 +930,9 @@ td.num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 5px 13px;
+  /* 子 tab 降高 4px：两层 tab 后更轻（方案 §6）；触屏仍由 pointer: coarse 兜到 44px。 */
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px solid var(--edge-faint);
   border-radius: 999px;
   background: var(--panel-surface);
@@ -2060,6 +2064,11 @@ td.num {
   .wd-chip,
   .wd-cell {
     min-height: 44px;
+  }
+
+  /* 触屏不降次级键高度，保可点面积。 */
+  .btn.sm {
+    min-height: 40px;
   }
 
   .wd-fab {

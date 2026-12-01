@@ -15,7 +15,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
 import { deriveGoal, seasonOf, toLegacyView } from '@wendao/core';
 import { endingName } from '../endings';
-import { formatItemQuantity, npcDisplayName } from '../content-name';
+import { npcDisplayName } from '../content-name';
 import BagPanel from '../components/modals/BagPanel.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -355,6 +355,10 @@ const npcs = computed(() =>
     .filter(([, v]) => record(v).met)
     .map(([id, v]): ContentRow => ({ id, ...record(v) })),
 );
+/** 右栏关系段只留摘要，余量走「查看全部」跳人事（方案 §2.2 / B4）。 */
+const railRelationLimit = 4;
+/** 账目段不再内嵌行囊清单，只留一行入口（方案 B3）。 */
+const bagCount = computed(() => Object.keys(record(legacy.value.bag)).length);
 const categories: { id: LogCategory | 'all'; name: string }[] = [
   { id: 'all', name: '全部' },
   { id: 'cult', name: '修炼' },
@@ -723,6 +727,11 @@ onMounted(() => {
                   </div>
                   <p v-if="game.error" class="err">{{ game.error }}</p>
                   <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
+                  <div class="page-links">
+                    <button class="page-link" type="button" @click="modals.open('encounter')">
+                      奇遇事件 · 眼前机缘 →
+                    </button>
+                  </div>
                   <section class="cultivate-card" :class="{ 'is-goal': cultivateHighlight }">
                     <header class="cultivate-head">
                       <div class="cultivate-copy">
@@ -830,30 +839,17 @@ onMounted(() => {
                       <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
                     </button>
                   </div>
-                  <div class="section-title world-title">
-                    <h2>详览</h2>
-                    <span class="hint">弹窗与快捷操作</span>
-                  </div>
-                  <div class="action-grid">
-                    <button class="action-card" @click="modals.open('bag')">
-                      <b>行囊装备</b><span>清点物品 · 装卸术法神通</span>
-                    </button>
-                    <button class="action-card" @click="modals.open('arts')">
-                      <b>术法神通</b><span>查看所学与装配</span>
-                    </button>
-                    <button class="action-card" @click="modals.open('social')">
-                      <b>人情关系</b><span>故人 · 牵绊 · 未了之事</span>
-                    </button>
-                    <button class="action-card" @click="modals.open('encounter')">
-                      <b>奇遇事件</b><span>眼前机缘 · 旧日因果</span>
-                    </button>
-                  </div>
                 </section>
 
                 <section v-else-if="tab === 'craft'" class="tab-page">
                   <div class="tab-scene" aria-hidden="true">
                     <SceneImage asset-key="front_scene_fangshi" alt="修真坊市" />
                     <span>坊市</span>
+                  </div>
+                  <div class="page-links">
+                    <button class="page-link" type="button" @click="modals.open('arts')">
+                      术法神通 · 查看所学与装配 →
+                    </button>
                   </div>
                   <GamePanels />
                 </section>
@@ -871,6 +867,11 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'relations'" class="tab-page">
+                  <div class="page-links">
+                    <button class="page-link" type="button" @click="modals.open('social')">
+                      故人名册 · 牵绊与旧约 →
+                    </button>
+                  </div>
                   <RelationsPanel />
                 </section>
 
@@ -969,15 +970,10 @@ onMounted(() => {
                   <p v-if="!income.length && !expense.length" class="empty">
                     <b>账上清白</b><br />尚无往来。
                   </p>
-                  <div class="section-title world-title"><h2>行囊</h2></div>
-                  <div class="bag">
-                    <span
-                      v-for="(count, id) in record(legacy.bag)"
-                      :key="id"
-                      :title="`item.id: ${id}`"
-                    >
-                      {{ formatItemQuantity(id, count) }}
-                    </span>
+                  <div class="page-links">
+                    <button class="page-link" type="button" @click="selectTab('bag')">
+                      查看行囊 {{ bagCount }} 项 →
+                    </button>
                   </div>
                 </section>
 
@@ -1052,82 +1048,104 @@ onMounted(() => {
           </main>
 
           <aside class="right-col">
+            <!-- 三卡合一（方案 §2.2）：状态 / 关系 / 异常 收进一张卡，靠分隔线分段，省两套 head 与 padding。 -->
             <section class="panel status-panel">
               <div class="panel-head status-head">
-                <h2>状态</h2>
+                <h2>道况</h2>
                 <SeasonWeather :season="currentSeason" />
               </div>
-              <div class="panel-body">
-                <div class="meter">
-                  <span>气血</span><b>{{ hp[0] }} / {{ hp[1] }}</b
-                  ><i
-                    ><em
-                      :style="{
-                        width: `${Math.min(100, (num(legacy.hp) / Math.max(1, num(legacy.hpMax))) * 100)}%`,
-                      }"
-                  /></i>
+              <div class="panel-body rail-body">
+                <div class="rail-block">
+                  <div class="meter">
+                    <span>气血</span><b>{{ hp[0] }} / {{ hp[1] }}</b
+                    ><i
+                      ><em
+                        :style="{
+                          width: `${Math.min(100, (num(legacy.hp) / Math.max(1, num(legacy.hpMax))) * 100)}%`,
+                        }"
+                    /></i>
+                  </div>
+                  <div class="meter">
+                    <span>法力</span><b>{{ mp[0] }} / {{ mp[1] }}</b
+                    ><i
+                      ><em
+                        class="mana"
+                        :style="{
+                          width: `${Math.min(100, (num(legacy.mp) / Math.max(1, num(legacy.mpMax))) * 100)}%`,
+                        }"
+                    /></i>
+                  </div>
+                  <dl class="status-list">
+                    <dt>寿元</dt>
+                    <dd>{{ life[0] }} / {{ life[1] }}</dd>
+                    <dt>修为</dt>
+                    <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                    <dt>灵石</dt>
+                    <dd>{{ round(legacy.stones) }}</dd>
+                    <dt>声望</dt>
+                    <dd>{{ round(legacy.fame) }}</dd>
+                    <dt>灵气</dt>
+                    <dd>
+                      {{
+                        record(CONTENT.LINGQI)[String(legacy.lingqi)]
+                          ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
+                          : legacy.lingqi
+                      }}
+                    </dd>
+                  </dl>
                 </div>
-                <div class="meter">
-                  <span>法力</span><b>{{ mp[0] }} / {{ mp[1] }}</b
-                  ><i
-                    ><em
-                      class="mana"
-                      :style="{
-                        width: `${Math.min(100, (num(legacy.mp) / Math.max(1, num(legacy.mpMax))) * 100)}%`,
-                      }"
-                  /></i>
+                <div class="rail-block">
+                  <div class="rail-block-head">
+                    <h3>关系</h3>
+                    <button
+                      v-if="npcs.length > railRelationLimit"
+                      class="rail-link"
+                      type="button"
+                      @click="selectTab('relations')"
+                    >
+                      查看全部 {{ npcs.length }} 人
+                    </button>
+                    <button
+                      v-else-if="npcs.length"
+                      class="rail-link"
+                      type="button"
+                      @click="selectTab('relations')"
+                    >
+                      入人事
+                    </button>
+                  </div>
+                  <p v-if="!npcs.length" class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
+                  <p
+                    v-for="n in npcs.slice(0, railRelationLimit)"
+                    :key="n.id"
+                    class="relation"
+                    :title="`npc.id: ${n.id}`"
+                  >
+                    {{ npcDisplayName(n.name) }} <span>好感 {{ round(n.fav) }}</span>
+                  </p>
                 </div>
-                <dl class="status-list">
-                  <dt>寿元</dt>
-                  <dd>{{ life[0] }} / {{ life[1] }}</dd>
-                  <dt>修为</dt>
-                  <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-                  <dt>灵石</dt>
-                  <dd>{{ round(legacy.stones) }}</dd>
-                  <dt>声望</dt>
-                  <dd>{{ round(legacy.fame) }}</dd>
-                  <dt>灵气</dt>
-                  <dd>
-                    {{
-                      record(CONTENT.LINGQI)[String(legacy.lingqi)]
-                        ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
-                        : legacy.lingqi
-                    }}
-                  </dd>
-                </dl>
-              </div>
-            </section>
-            <section class="panel status-panel">
-              <div class="panel-head"><h2>关系</h2></div>
-              <div class="panel-body">
-                <p v-if="!npcs.length" class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
-                <p v-for="n in npcs" :key="n.id" class="relation" :title="`npc.id: ${n.id}`">
-                  {{ npcDisplayName(n.name) }} <span>好感 {{ round(n.fav) }}</span>
-                </p>
-              </div>
-            </section>
-            <section class="panel status-panel">
-              <div class="panel-head"><h2>异常</h2></div>
-              <div class="panel-body">
-                <p v-if="cultivate?.trib" class="danger">
-                  天劫临身：{{ record(cultivate.trib).name }}
-                </p>
-                <p v-if="cultivate?.prep" class="note">破境准备已备</p>
-                <p v-if="caveAlert" class="danger">
-                  <BrushStroke tone="cinnabar" class="alert-brush" />
-                  {{ caveAlert }}
-                </p>
-                <button
-                  v-if="caveAlert"
-                  class="btn ghost sm"
-                  type="button"
-                  @click="selectTab('expansion')"
-                >
-                  查看福地
-                </button>
-                <p v-if="!cultivate?.trib && !cultivate?.prep && !caveAlert" class="note">
-                  气机平稳，无异状。
-                </p>
+                <div class="rail-block">
+                  <div class="rail-block-head"><h3>异常</h3></div>
+                  <p v-if="cultivate?.trib" class="danger">
+                    天劫临身：{{ record(cultivate.trib).name }}
+                  </p>
+                  <p v-if="cultivate?.prep" class="note">破境准备已备</p>
+                  <p v-if="caveAlert" class="danger">
+                    <BrushStroke tone="cinnabar" class="alert-brush" />
+                    {{ caveAlert }}
+                  </p>
+                  <button
+                    v-if="caveAlert"
+                    class="btn ghost sm"
+                    type="button"
+                    @click="selectTab('expansion')"
+                  >
+                    查看福地
+                  </button>
+                  <p v-if="!cultivate?.trib && !cultivate?.prep && !caveAlert" class="note">
+                    气机平稳，无异状。
+                  </p>
+                </div>
               </div>
             </section>
           </aside>
@@ -1483,9 +1501,10 @@ onMounted(() => {
 }
 .game-grid {
   display: grid;
-  grid-template-columns: 72px minmax(0, 720px) 320px;
+  /* 中栏改弹性：固定 720px → minmax(600px, 1fr)，右栏 320 → 300（方案 §2.1）。 */
+  grid-template-columns: 72px minmax(600px, 1fr) 300px;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
   flex: 1;
   min-height: 0;
@@ -1639,7 +1658,13 @@ onMounted(() => {
 .action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
+}
+/* 宽屏多放卡，不放宽卡：≥1280px 一排放得下 3 张；卡片不足 3 张时自动撑满，不留空槽（方案 §2.1）。 */
+@media (min-width: 1280px) {
+  .action-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
 }
 .action-card {
   display: flex;
@@ -1803,10 +1828,13 @@ onMounted(() => {
 }
 .chronicle li {
   border-bottom: 1px dotted var(--edge);
-  padding: 8px 0;
+  padding: 6px 0;
 }
 .chronicle p {
   margin: 2px 0;
+  /* 日志密度：行高 1.75 → 1.55、字号 15 → 14，同屏多 3-4 条（方案 §6）。 */
+  font-size: 14px;
+  line-height: 1.55;
 }
 .chronicle .good p {
   color: var(--jade-deep);
@@ -1831,22 +1859,78 @@ onMounted(() => {
 .facts-grid dd {
   margin: 0;
 }
-.bag {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.bag span {
-  padding: 3px 8px;
-  background: var(--paper2);
-  border-radius: 4px;
-  font-size: 12px;
-}
-.status-panel + .status-panel {
-  margin-top: 12px;
-}
 .status-panel .panel-body {
   padding: 12px;
+}
+/* 三卡合一后的段：段间用细线分隔，不再各自起一张卡。 */
+.rail-body {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+.rail-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rail-block + .rail-block {
+  padding-top: 9px;
+  border-top: 1px solid var(--edge-faint);
+}
+.rail-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rail-block-head h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+.rail-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 1px;
+  color: var(--jade-deep);
+  cursor: pointer;
+}
+.rail-link:hover {
+  color: var(--strong);
+}
+/* 页内文字链：替代原来的弹窗入口卡，只留「去哪」不占卡位（方案 B3/B4/B6）。 */
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0 2px;
+}
+.page-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  letter-spacing: 1px;
+  color: var(--jade-deep);
+  cursor: pointer;
+  border-bottom: 1px dotted color-mix(in srgb, var(--jade) 48%, transparent);
+}
+.page-link:hover {
+  color: var(--strong);
+  border-bottom-color: var(--gold);
+}
+.rail-block .meter:last-of-type,
+.rail-block .status-list {
+  margin-bottom: 0;
+}
+.rail-block .meter {
+  margin-bottom: 8px;
 }
 .meter {
   display: grid;
@@ -2001,11 +2085,8 @@ onMounted(() => {
   .right-col {
     grid-column: auto;
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-  .status-panel + .status-panel {
-    margin-top: 0;
   }
 }
 @media (max-width: 720px) {

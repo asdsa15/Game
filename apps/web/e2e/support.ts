@@ -177,9 +177,36 @@ export async function openSavePanel(page: Page): Promise<Locator> {
 
 export function statusValue(page: Page, label: string): Locator {
   const status = page.getByRole('complementary').filter({
-    has: page.getByRole('heading', { name: '状态', exact: true }),
+    has: page.getByRole('heading', { name: '道况', exact: true }),
   });
   return status.getByText(label, { exact: true }).locator('xpath=following-sibling::dd[1]');
+}
+
+/** 行囊只留主导航一处（方案 B3）：账目里改文字链，弹窗入口已撤。 */
+export async function openBagPanel(page: Page): Promise<Locator> {
+  await gameNav(page, '行囊');
+  return page.locator('main.center-col .bag-tab');
+}
+
+/** 术法神通改到炼艺页文字链（原行事「详览」卡已撤，方案 B6）。 */
+export async function openArtsPanel(page: Page): Promise<Locator> {
+  await gameNav(page, '百工');
+  await page.locator('main.center-col .page-link').filter({ hasText: '术法神通' }).click();
+  return page.getByRole('dialog', { name: '术法与神通', exact: true });
+}
+
+/** 人情关系改到人事页文字链（方案 B4：右栏只做摘要并跳人事）。 */
+export async function openSocialPanel(page: Page): Promise<Locator> {
+  await gameNav(page, '人事');
+  await page.locator('main.center-col .page-link').filter({ hasText: '故人名册' }).click();
+  return page.getByRole('dialog', { name: '人情关系', exact: true });
+}
+
+/** 奇遇事件改到行事页文字链（原「详览」卡已撤，方案 B6）。 */
+export async function openEncounterPanel(page: Page): Promise<Locator> {
+  await gameNav(page, '行事');
+  await page.locator('main.center-col .page-link').filter({ hasText: '奇遇事件' }).click();
+  return page.getByRole('dialog', { name: '奇遇与事件', exact: true });
 }
 
 export async function numericValue(locator: Locator): Promise<number> {
