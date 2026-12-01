@@ -660,35 +660,7 @@ onUnmounted(() => {
     </section>
 
     <aside class="combat-command-rail" aria-label="战斗指挥">
-      <section class="panel rail-intent" aria-label="敌方意图竖时间轴">
-        <div class="panel-head">
-          <h2>敌意</h2>
-          <span class="hint">意图竖时序</span>
-        </div>
-        <div class="panel-body">
-          <ol class="intent-rail">
-            <li
-              v-for="(beat, index) in intentQueue"
-              :key="`${beat.at}-${beat.type}-${index}`"
-              :class="{
-                current: index === 0,
-                charge: beat.type === 'charge' || beat.type === 'burst',
-              }"
-            >
-              <span class="intent-rail__node"><InkIcon :name="beat.icon" :size="16" /></span>
-              <div>
-                <b>{{ beat.name }}</b>
-                <small
-                  >{{ index === 0 ? '少顷' : '随后'
-                  }}{{ beat.interruptible ? ' · 可打断' : '' }}</small
-                >
-              </div>
-            </li>
-          </ol>
-          <p v-if="!intentQueue.length" class="note">敌方意图未定</p>
-        </div>
-      </section>
-
+      <!-- §8：敌方意图只留战场横滑时间轴一处（原右栏竖时序已删）。 -->
       <section class="panel combat-side action-card rail-actions" aria-label="战斗行动">
         <div class="panel-head">
           <h2>行动</h2>
@@ -1305,70 +1277,13 @@ onUnmounted(() => {
   font-size: 11px;
   font-style: normal;
 }
-.intent-rail {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0 0 0 18px;
-  list-style: none;
-}
-.intent-rail::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 7px;
-  width: 1px;
-  background: var(--edge);
-}
-.intent-rail li {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.intent-rail__node {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-left: -21px;
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  background: var(--panel-surface);
-  color: var(--cinnabar);
-}
-.intent-rail li.current .intent-rail__node,
-.intent-rail li.charge .intent-rail__node {
-  border-color: var(--gold);
-  color: var(--gold-bright);
-}
-.intent-rail b {
-  display: block;
-  color: var(--strong);
-  font-size: 12px;
-}
-.intent-rail small {
-  display: block;
-  margin-top: 1px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
-}
 .combat-command-rail {
   display: grid;
   gap: 14px;
   min-width: 0;
   align-content: start;
 }
-.rail-intent {
-  display: none;
-}
+/* §8：敌方意图只留战场横滑时间轴，右栏竖时序已删。 */
 .rail-actions {
   order: 3;
 }

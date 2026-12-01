@@ -6,13 +6,8 @@ const BASE = 'http://127.0.0.1:4173';
 const OUT = path.join(__dirname, '_shots');
 
 const pages = [
-  { file: 'p3-actions.png', main: '历练', sub: '行事' },
-  { file: 'p3-craft.png', main: '炼艺', sub: '百工' },
-  { file: 'p3-build.png', main: '据点', sub: '构筑' },
-  { file: 'p3-cave.png', main: '据点', sub: '福地' },
-  { file: 'p3-relations.png', main: '据点', sub: '人事' },
-  { file: 'p3-dungeon.png', main: '历练', sub: '秘境' },
-  { file: 'p3-chronicle.png', main: '据点', sub: '纪事' },
+  { file: 'p4-alignment.png', main: '人物', sub: '道基' },
+  { file: 'p4-combat.png', main: '历练', sub: '行事', combat: true },
 ];
 
 (async () => {
@@ -46,6 +41,15 @@ const pages = [
         }
       } else {
         console.log(`[skip-sub] ${item.sub}（无子导航，当前页即目标）`);
+      }
+    }
+    if (item.combat) {
+      // 行事页「主动斗法」开战，截战斗页去重后布局。
+      const duel = page.getByRole('button', { name: /主动斗法/ }).first();
+      if (await duel.count()) {
+        await duel.scrollIntoViewIfNeeded();
+        await duel.click();
+        await page.waitForTimeout(4000);
       }
     }
     if (item.gp) {

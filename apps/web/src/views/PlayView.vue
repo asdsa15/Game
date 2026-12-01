@@ -13,7 +13,13 @@ import { useRouter } from 'vue-router';
 import { api, ApiError } from '../api';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import type { CultivateState, LogCategory } from '@wendao/core';
-import { deriveGoal, seasonOf, toLegacyView } from '@wendao/core';
+import {
+  alignmentEndingId,
+  alignmentLabel,
+  deriveGoal,
+  seasonOf,
+  toLegacyView,
+} from '@wendao/core';
 import { endingName } from '../endings';
 import { npcDisplayName } from '../content-name';
 import BagPanel from '../components/modals/BagPanel.vue';
@@ -34,6 +40,7 @@ import TopStatusBar from '../components/ui/TopStatusBar.vue';
 import SectionCard from '../components/ui/SectionCard.vue';
 import { npcArtKey, realmArtKey } from '../plan-b-art';
 import { endingSceneKey, wuxingSceneKey, type SceneAssetKey } from '../scene-assets';
+import { endingText as endingTextOf } from '../ending-texts';
 
 const AsyncPanelLoading = {
   render: () => h('div', { class: 'async-panel-state', role: 'status' }, '卷宗展开中…'),
@@ -369,6 +376,14 @@ const endingScene = computed<SceneAssetKey>(() => {
   const id = game.phase === 'over' ? legacy.value.endingId : '';
   return endingSceneKey(id) ?? 'over';
 });
+/** §5：当前结局长文本（题诗 + 留白 + 正文四段）。 */
+const endingText = computed(() =>
+  game.phase === 'over' ? endingTextOf(legacy.value.endingId) : null,
+);
+/** §5 / 方案 A §4.3：正魔轴（merit−karma，±999 封顶）。 */
+const alignmentAxisValue = computed(() =>
+  Math.max(-999, Math.min(999, num(legacy.value.merit) - num(legacy.value.karma))),
+);
 const hp = computed<[string, string]>(() => [round(legacy.value.hp), round(legacy.value.hpMax)]);
 const mp = computed<[string, string]>(() => [round(legacy.value.mp), round(legacy.value.mpMax)]);
 const life = computed<[number | string, number | string]>(() => [
@@ -539,7 +554,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="play" :class="{ 'is-create': !game.hasGame }">
+  <div
+    class="play"
+    :class="[
+      { 'is-create': !game.hasGame },
+      /* P4（方案 A §4.3）：karma 强调色偏移——魔道暗朱、正道偏青。 */
+      alignmentAxisValue <= -100 ? 'alignment-mo' : alignmentAxisValue >= 100 ? 'alignment-zheng' : '',
+    ]"
+  >
     <template v-if="!game.hasGame">
       <section class="create-intro">
         <div class="create-scene" aria-hidden="true">
@@ -732,6 +754,17 @@ onMounted(() => {
                 <span class="eyebrow">此世落幕</span>
                 <h2>{{ ending }}</h2>
                 <p>{{ legacy.deathReason || '一生修行，至此落笔。' }}</p>
+                <!-- §5：结局长文本，图上文下；默认只显题诗与留白，正文可展开。 -->
+                <template v-if="endingText">
+                  <blockquote class="ending-poem">
+                    <span v-for="line in endingText.poem" :key="line">{{ line }}</span>
+                    <footer>{{ endingText.epigraph }}</footer>
+                  </blockquote>
+                  <details class="ending-full">
+                    <summary>展开此世长文</summary>
+                    <p v-for="(para, index) in endingText.paragraphs" :key="index">{{ para }}</p>
+                  </details>
+                </template>
                 <p>
                   寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
                 </p>
@@ -1139,6 +1172,36 @@ onMounted(() => {
                         {{ Math.max(-999, Math.min(999, num(legacy.merit) - num(legacy.karma))) }}
                       </dd>
                     </dl>
+                  </SectionCard>
+                  <!-- §5 / 方案 A §4.3：正魔轴双进度（±100 入道，±300 且功德/业障满 300 触发誓·决结局）。 -->
+                  <SectionCard title="正魔轴" :hint="alignmentLabel(alignmentAxisValue)">
+                    <div class="alignment-track" aria-label="正魔轴双进度">
+                      <div class="alignment-row">
+                        <span class="alignment-side is-zheng">正道 {{ round(legacy.merit) }}</span>
+                        <i class="alignment-bar">
+                          <em
+                            class="is-zheng"
+                            :style="{ width: `${Math.min(100, (num(legacy.merit) / 300) * 100)}%` }"
+                          ></em>
+                        </i>
+                      </div>
+                      <div class="alignment-row">
+                        <span class="alignment-side is-mo">魔道 {{ round(legacy.karma) }}</span>
+                        <i class="alignment-bar">
+                          <em
+                            class="is-mo"
+                            :style="{ width: `${Math.min(100, (num(legacy.karma) / 300) * 100)}%` }"
+                          ></em>
+                        </i>
+                      </div>
+                      <p class="note alignment-note">
+                        {{
+                          alignmentEndingId(alignmentAxisValue, num(legacy.merit), num(legacy.karma))
+                            ? '誓·决之门已开：此世结局将由轴向裁定。'
+                            : '轴至 ±100 入道；至 ±300 且功德或业障满 300，可得正道誓或魔道决。'
+                        }}
+                      </p>
+                    </div>
                   </SectionCard>
                 </section>
               </template>
@@ -2213,7 +2276,105 @@ onMounted(() => {
 .ending-card .btn {
   margin-top: 20px;
 }
-.dying-card {
+/* §5：结局长文本——题诗 + 留白 + 可展开正文。 */
+.ending-poem {
+  display: grid;
+  gap: 2px;
+  max-width: 420px;
+  margin: 0 auto 14px;
+  color: var(--strong);
+  font-size: 13px;
+  line-height: 1.9;
+  letter-spacing: 2px;
+}
+.ending-poem footer {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.ending-full {
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: left;
+}
+.ending-full summary {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.ending-full p {
+  margin: 8px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.9;
+  text-indent: 2em;
+}
+/* §5：正魔轴双进度。 */
+.alignment-track {
+  display: grid;
+  gap: 8px;
+}
+.alignment-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.alignment-side {
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.alignment-side.is-zheng {
+  color: var(--jade, #3f7d5c);
+}
+.alignment-side.is-mo {
+  color: var(--cinnabar);
+}
+.alignment-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--edge-faint);
+  border-radius: 4px;
+  background: var(--paper2);
+}
+.alignment-bar em {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  transition: width 400ms ease;
+}
+.alignment-bar em.is-zheng {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--jade, #3f7d5c) 55%, transparent), var(--jade, #3f7d5c));
+}
+.alignment-bar em.is-mo {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cinnabar) 55%, transparent), var(--cinnabar));
+}
+.alignment-note {
+  margin: 2px 0 0;
+}
+/* P4（方案 A §4.3）：karma 强调色偏移。轴至 ±100 起效：魔道鎏金向暗朱、正道向青金，
+   仅偏主强调 --gold，纸面与辅助色不动，避免大范围改主题。 */
+.play.alignment-mo {
+  --gold: #c9755a;
+  --gold-bright: #e09a7d;
+}
+.play.alignment-zheng {
+  --gold: #97a05e;
+  --gold-bright: #b9c07d;
+}
+:global(html[data-theme='dark']) .play.alignment-mo {
+  --gold: #d98d6e;
+  --gold-bright: #eeb598;
+}
+:global(html[data-theme='dark']) .play.alignment-zheng {
+  --gold: #b3bd78;
+  --gold-bright: #d6dc9c;
+}.dying-card {
   max-width: 620px;
   margin: 60px auto;
   padding: 48px 30px;

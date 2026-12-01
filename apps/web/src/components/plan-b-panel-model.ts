@@ -329,7 +329,8 @@ function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
       };
     });
   if (!model.cards.length)
-    model.empty = { title: '尚未收服灵虫', text: '历练、秘境、坊市与炼制均可能获得灵虫。' };
+    // T10：空态口径对齐方案 C 文案包。
+    model.empty = { title: '尚无伴生', text: '秘境、坊市与炉中皆可结缘。' };
   return model;
 }
 
