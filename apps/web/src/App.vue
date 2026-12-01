@@ -93,8 +93,6 @@ onUnmounted(() => {
       <RouterView />
     </main>
 
-    <footer class="foot">
-      本地项目：数据落在 <code>apps/api/data/pg</code>，不联网、不依赖任何外部服务。
-    </footer>
+    <footer class="foot">单机道场 · 道籍与道途皆存于本机，不联网，不假外求。</footer>
   </div>
 </template>

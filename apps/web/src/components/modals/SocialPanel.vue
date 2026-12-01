@@ -38,103 +38,173 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
       <button
         type="button"
-        class="modal-button"
+        class="btn ghost sm"
         :disabled="!canAct || !model.meetAction"
+        :title="model.meetAction?.disabledReason"
         @click="run(model.meetAction)"
       >
-        {{ model.meetAction?.label ?? '暂不可用' }}
+        {{ model.meetAction?.disabledReason ?? model.meetAction?.label ?? '暂不可用' }}
       </button>
     </div>
 
-    <section class="modal-section">
-      <div class="modal-section-head">
-        <h3>故人</h3>
-        <span class="muted">相识 {{ activeNpcs.length }} 人</span>
+    <section class="wd-section social-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>故人</h2>
+          <span class="wd-section-hint">相识 {{ activeNpcs.length }} 人</span>
+        </div>
+        <div class="wd-section-head-right">
+          <span class="wd-badge ink">{{ activeNpcs.length }} 人</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div v-if="activeNpcs.length" class="wd-itemgrid">
+          <article
+            v-for="npc in activeNpcs"
+            :key="npc.id"
+            class="wd-item npc-card"
+            :title="`npc.id: ${npc.id}`"
+          >
+            <div class="wd-item-art">
+              <PlanBArt
+                :art-key="npcArt.get(npc.id) ?? npcArtKey(npc.id)"
+                :label="npc.name"
+                size="sm"
+              />
+            </div>
+            <div class="wd-item-copy">
+              <div class="npc-card-title">
+                <b class="wd-item-name">{{ npc.name }}</b>
+                <span class="wd-badge gold">好感 {{ npc.favor }}</span>
+              </div>
+              <p v-if="npc.role" class="wd-item-sub">{{ npc.role }}</p>
+              <div v-if="npc.asks.length" class="npc-asks">
+                <p class="modal-eyebrow">问心</p>
+                <button
+                  v-for="ask in npc.asks"
+                  :key="ask.index"
+                  type="button"
+                  class="modal-text-button"
+                  :disabled="!canAct || !!ask.action?.disabledReason"
+                  :title="ask.action?.disabledReason ?? ask.reply"
+                  @click="run(ask.action)"
+                >
+                  {{ ask.label }} <span>好感 +{{ ask.favor }}</span>
+                  <small v-if="ask.action?.disabledReason" class="wd-badge cinnabar">
+                    {{ ask.action.disabledReason }}
+                  </small>
+                </button>
+              </div>
+              <p v-else class="wd-item-sub muted">暂无可问之事。</p>
+            </div>
+          </article>
+        </div>
+        <div v-else class="empty">
+          <b>故人未至</b>
+          <p>多行世事，自会相识。</p>
+        </div>
       </div>
-      <div v-if="activeNpcs.length" class="modal-card-grid">
-        <article v-for="npc in activeNpcs" :key="npc.id" class="modal-card npc-card">
-          <div class="modal-card-title npc-card-title">
-            <PlanBArt :art-key="npcArt.get(npc.id) ?? npcArtKey(npc.id)" :label="npc.name" />
-            <b>{{ npc.name }}</b>
-            <span class="modal-tag">好感 {{ npc.favor }}</span>
-          </div>
-          <p v-if="npc.role" class="modal-description">{{ npc.role }}</p>
-          <div v-if="npc.asks.length" class="npc-asks">
-            <p class="modal-eyebrow">问心</p>
-            <button
-              v-for="ask in npc.asks"
-              :key="ask.index"
-              type="button"
-              class="modal-text-button"
-              :disabled="!canAct || !!ask.action?.disabledReason"
-              :title="ask.reply"
-              @click="run(ask.action)"
-            >
-              {{ ask.label }} <span>好感 +{{ ask.favor }}</span>
-            </button>
-          </div>
-          <p v-else class="modal-description muted">暂无可问之事。</p>
-        </article>
-      </div>
-      <p v-else class="modal-empty">尚无相识之人，可外出结识。</p>
     </section>
 
-    <section class="modal-section">
-      <div class="modal-section-head">
-        <h3>待办</h3>
-        <span class="muted">{{ model.todos.length }} 件</span>
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>待办</h2>
+          <span class="wd-section-hint">未了之事</span>
+        </div>
+        <div class="wd-section-head-right">
+          <span class="wd-badge ink">{{ model.todos.length }} 件</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div v-if="model.todos.length" class="wd-itemgrid">
+          <article v-for="todo in model.todos" :key="todo.id" class="wd-item todo-card">
+            <div class="wd-item-art" aria-hidden="true">事</div>
+            <div class="wd-item-copy">
+              <b class="wd-item-name">{{ todo.title }}</b>
+              <p class="wd-item-sub">{{ todo.description }}</p>
+              <div class="modal-inline-actions todo-actions">
+                <button
+                  v-for="(action, index) in todo.actions"
+                  :key="`${todo.id}:${index}`"
+                  type="button"
+                  class="btn ghost sm"
+                  :disabled="!canAct || !!action.disabledReason"
+                  :title="action.disabledReason"
+                  @click="run(action)"
+                >
+                  {{ action.disabledReason ?? action.label }}
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+        <p v-else class="empty">暂无未了之事。</p>
       </div>
-      <div v-if="model.todos.length" class="modal-action-list">
-        <article v-for="todo in model.todos" :key="todo.id" class="modal-card todo-card">
-          <div>
-            <b>{{ todo.title }}</b>
-            <p class="modal-description">{{ todo.description }}</p>
-          </div>
-          <div class="modal-inline-actions">
-            <button
-              v-for="(action, index) in todo.actions"
-              :key="`${todo.id}:${index}`"
-              type="button"
-              class="modal-button"
-              :disabled="!canAct || !!action.disabledReason"
-              :title="action.disabledReason"
-              @click="run(action)"
-            >
-              {{ action.disabledReason ?? action.label }}
-            </button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="modal-empty">暂无未了之事。</p>
     </section>
 
-    <section class="modal-section">
-      <h3>钩子</h3>
-      <div v-if="model.hooks.length" class="modal-action-list">
-        <article
-          v-for="hook in model.hooks"
-          :key="hook.id"
-          class="modal-card hook-card"
-          :class="{ done: hook.done }"
-        >
-          <div class="modal-card-title">
-            <b>{{ hook.from }}</b>
-            <span class="modal-tag">{{ hook.done ? '已了' : hook.due }}</span>
-          </div>
-          <p v-if="hook.given" class="modal-description">曾赠：{{ hook.given }}</p>
-          <p v-if="hook.hint" class="modal-description muted">{{ hook.hint }}</p>
-        </article>
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>钩子</h2>
+          <span class="wd-section-hint">未了之缘</span>
+        </div>
+        <div class="wd-section-head-right">
+          <span class="wd-badge ink">{{ model.hooks.length }} 件</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div v-if="model.hooks.length" class="wd-itemgrid">
+          <article
+            v-for="hook in model.hooks"
+            :key="hook.id"
+            class="wd-item hook-card"
+            :class="{ done: hook.done }"
+          >
+            <div class="wd-item-art" aria-hidden="true">缘</div>
+            <div class="wd-item-copy">
+              <div class="npc-card-title">
+                <b class="wd-item-name">{{ hook.from }}</b>
+                <span :class="hook.done ? 'wd-badge jade' : 'wd-badge gold'">
+                  {{ hook.done ? '已了' : hook.due }}
+                </span>
+              </div>
+              <p v-if="hook.given" class="wd-item-sub">曾赠：{{ hook.given }}</p>
+              <p v-if="hook.hint" class="wd-item-sub muted">{{ hook.hint }}</p>
+            </div>
+          </article>
+        </div>
+        <p v-else class="empty">眼下没有未了的钩子。</p>
       </div>
-      <p v-else class="modal-empty">眼下没有未了的钩子。</p>
     </section>
   </section>
 </template>
 
 <style scoped>
+.social-section {
+  margin-top: 0;
+}
 .npc-card-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  min-width: 0;
+}
+.npc-asks {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.npc-asks .modal-text-button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+.npc-asks .modal-text-button span {
+  float: none;
+}
+.todo-actions {
+  margin-top: 8px;
 }
 </style>

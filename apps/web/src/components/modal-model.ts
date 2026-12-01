@@ -1,5 +1,13 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
+import {
+  equippedShentongLabel,
+  equippedSkillLabel,
+  itemDisplayName,
+  npcDisplayName,
+  shentongDisplayName,
+  skillDisplayName,
+} from '../content-name';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
@@ -30,12 +38,19 @@ export interface EquippedItemModel {
   description: string;
 }
 
+export interface EquippedArtModel {
+  id: string;
+  name: string;
+  kind: '术法' | '神通' | '杀招';
+  label: string;
+}
+
 export interface BagModel {
   stones: number;
   items: BagItemModel[];
   equipped: EquippedItemModel[];
-  skillsEquip: string[];
-  stEquip: string[];
+  skillsEquip: EquippedArtModel[];
+  stEquip: EquippedArtModel[];
 }
 
 export interface ArtModel {
@@ -249,7 +264,7 @@ export function buildBagModel(legacy: LegacyView, content: ContentSource = CONTE
       const row = index.get(id) ?? {};
       items.push({
         id,
-        name: text(row.name, id),
+        name: itemDisplayName(id, content).name,
         description: description(row),
         count,
         category,
@@ -270,7 +285,7 @@ export function buildBagModel(legacy: LegacyView, content: ContentSource = CONTE
         slot,
         slotName: slotNames[slot] ?? slot,
         id,
-        name: text(row.name, id),
+        name: itemDisplayName(id, content).name,
         description: description(row),
       },
     ];
@@ -280,9 +295,32 @@ export function buildBagModel(legacy: LegacyView, content: ContentSource = CONTE
     stones: Math.max(0, num(legacy.stones)),
     items,
     equipped,
-    skillsEquip: stringList(legacy.skillsEquip),
-    stEquip: stringList(legacy.stEquip),
+    skillsEquip: stringList(legacy.skillsEquip).map((id) => ({
+      id,
+      name: skillDisplayName(id, content),
+      kind: '术法' as const,
+      label: equippedSkillLabel(id, content),
+    })),
+    stEquip: stringList(legacy.stEquip).map((id) => {
+      const shentong = shentongDisplayName(id, content);
+      return {
+        id,
+        name: shentong.name,
+        kind: shentong.kind,
+        label: equippedShentongLabel(id, content),
+      };
+    }),
   };
+}
+
+const SKILL_LEVEL_NAMES: Record<string, string> = { wai: '外门', nei: '内门', zhen: '真传' };
+
+function displayArtLevel(row: Record<string, unknown>, content: ContentSource): string {
+  const level = text(row.lvl);
+  if (SKILL_LEVEL_NAMES[level]) return SKILL_LEVEL_NAMES[level];
+  const tier = text(row.tier);
+  const tiers = record(content.GONGFA_TIERS);
+  return text(record(tiers[tier]).name) || tier;
 }
 
 export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONTENT): ArtsModel {
@@ -306,9 +344,9 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
     const disabledReason = equipped && id === 'zhiquan' ? '直取是最后的退路，不可卸下' : undefined;
     skills.push({
       id,
-      name: text(row.name, id),
+      name: skillDisplayName(id, content),
       description: description(row),
-      level: text(row.lvl) || text(row.tier),
+      level: displayArtLevel(row, content),
       learned: true,
       equipped,
       action: coreAction(
@@ -328,11 +366,12 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
   const equippedShentong = new Set(stringList(legacy.stEquip));
   const shentong = shentongNames.map((id): ArtModel => {
     const equipped = equippedShentong.has(id);
+    const display = shentongDisplayName(id, content);
     return {
       id,
-      name: id,
+      name: display.name,
       description: '已领悟的神通',
-      level: '神通',
+      level: display.kind,
       learned: true,
       equipped,
       action: coreAction('equip-shentong', [id], equipped ? '卸下' : '装配'),
@@ -474,8 +513,8 @@ export function buildBreakModel(legacy: LegacyView, content: ContentSource = CON
   };
 }
 
-function npcName(id: string, npcRows: Map<string, Record<string, unknown>>): string {
-  return text(npcRows.get(id)?.name, id || '无名之人');
+function npcName(_id: string, npcRows: Map<string, Record<string, unknown>>): string {
+  return npcDisplayName(npcRows.get(_id)?.name);
 }
 
 export function buildSocialModel(
@@ -496,7 +535,7 @@ export function buildSocialModel(
     }));
     return {
       id,
-      name: npcName(id, npcRows),
+      name: npcDisplayName(text(npc.name) || npcName(id, npcRows)),
       role: text(row.role) || text(npc.role, '故人'),
       favor: Math.max(0, num(npc.fav)),
       met: npc.met !== false,

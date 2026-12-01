@@ -14,6 +14,7 @@ import {
   type GameState,
 } from '@wendao/core';
 import { useModals } from '../stores/modals';
+import { formatItemQuantity } from '../content-name';
 import {
   buildArtsModel,
   buildBagModel,
@@ -48,6 +49,18 @@ describe('modal model', () => {
     });
   });
 
+  it('物品数量只读取内容表单位，未知物品不裸露 ID', () => {
+    const content = {
+      SHOP: [
+        { id: 'pill', name: '回春丹', unit: '丸' },
+        { id: 'core', name: '核心法宝' },
+      ],
+    };
+    expect(formatItemQuantity('pill', 3, content)).toBe('回春丹 ×3（丸）');
+    expect(formatItemQuantity('core', 1, content)).toBe('核心法宝 ×1');
+    expect(formatItemQuantity('missing', 2, content)).toBe('未名之物 ×2');
+  });
+
   it('行囊合并丹药、材料、符箓，并展示装备与已装术法神通', () => {
     const model = buildBagModel({
       ...startedLegacy(),
@@ -56,8 +69,8 @@ describe('modal model', () => {
       bagMat: { lanyouCao: 3 },
       talismans: { fuHuo: 1 },
       equipped: { move: 'qingyezhou' },
-      skillsEquip: ['zhiquan'],
-      stEquip: ['分阳钗（命）'],
+      skillsEquip: ['zhiquan', 'fa:liuhuo'],
+      stEquip: ['分阳钗（命）', 'fenshan'],
     });
     expect(model.stones).toBe(88);
     expect(model.items).toEqual(
@@ -68,8 +81,14 @@ describe('modal model', () => {
       ]),
     );
     expect(model.equipped[0]).toMatchObject({ slot: 'move', id: 'qingyezhou', name: '青叶舟' });
-    expect(model.skillsEquip).toEqual(['zhiquan']);
-    expect(model.stEquip).toEqual(['分阳钗（命）']);
+    expect(model.skillsEquip).toEqual([
+      { id: 'zhiquan', name: '直取', kind: '术法', label: '直取 · 术法' },
+      { id: 'fa:liuhuo', name: '流火剑诀', kind: '术法', label: '流火剑诀 · 术法' },
+    ]);
+    expect(model.stEquip).toEqual([
+      { id: '分阳钗（命）', name: '分阳钗', kind: '神通', label: '分阳钗 · 神通' },
+      { id: 'fenshan', name: '焚山煮海', kind: '杀招', label: '焚山煮海 · 杀招' },
+    ]);
   });
 
   it('术法与神通生成可逆装卸动作，直取不可卸下', () => {
@@ -81,6 +100,7 @@ describe('modal model', () => {
       stEquip: ['分阳钗（命）'],
     });
     expect(model.skills.find((art) => art.id === 'jianqi')?.artKey).toBe('skill_jianqi');
+    expect(model.shentong.find((art) => art.id === '分阳钗（命）')?.name).toBe('分阳钗');
     expect(model.shentong.find((art) => art.id === '郁仪文')?.artKey).toBe('st_solar');
     expect(model.skills.find((art) => art.id === 'jianqi')?.action).toMatchObject({
       kind: 'core',
@@ -120,13 +140,17 @@ describe('modal model', () => {
     const model = buildSocialModel({
       ...startedLegacy(),
       stones: 500,
-      npcs: { guqingxuan: { met: true, fav: 12, alive: true } },
+      npcs: {
+        guqingxuan: { met: true, fav: 12, alive: true },
+        missing_npc: { met: true, fav: 0, alive: true },
+      },
       favorPending: { to: 'guqingxuan' },
       hookPending: { from: '柳姓散修' },
       pendingTx: 'stele',
       hooks: [{ id: 'hook_umbrella', done: false }],
     });
     expect(model.npcs[0]).toMatchObject({ id: 'guqingxuan', name: '顾清玄', favor: 12 });
+    expect(model.npcs.find((npc) => npc.id === 'missing_npc')?.name).toBe('无名故人');
     expect(model.npcs[0]?.asks[0]?.action).toMatchObject({
       command: 'do_ia',
       args: ['guqingxuan', 0],

@@ -31,6 +31,23 @@ const progressPercent = computed(() => {
   const need = progress.value.need;
   return need && need > 0 ? Math.min(100, (progress.value.current / need) * 100) : 100;
 });
+const steps = computed(() => {
+  const flags = [
+    model.value.places.some((option) => option.selected),
+    model.value.pills.some((option) => option.selected),
+    model.value.guards.some((option) => option.selected),
+    !model.value.quenchNext,
+  ];
+  const current = flags.findIndex((done) => !done);
+  return ['择地', '备丹', '护法', '淬体'].map((label, index) => ({
+    label,
+    done: flags[index] ?? false,
+    on: index === current,
+  }));
+});
+const actionHint = computed(() =>
+  canAct.value ? model.value.breakAction.hint || '准备停当后，即可尝试破境。' : '当前不可破境。',
+);
 
 function run(action: Parameters<typeof runModalAction>[0]): void {
   runModalAction(action);
@@ -47,132 +64,224 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
     </div>
 
-    <section class="modal-section break-summary">
-      <div>
-        <span class="modal-eyebrow">当前境界</span>
-        <h3>
-          {{ model.realmName }}<small v-if="model.stageName"> · {{ model.stageName }}</small>
-        </h3>
-      </div>
-      <div class="break-progress">
-        <div class="break-progress-label">
-          <span>{{ progress.label }}</span>
-          <b
-            >{{ progress.current.toLocaleString('zh-CN') }} /
-            {{ progress.need?.toLocaleString('zh-CN') ?? '圆满' }}</b
-          >
+    <ol class="wd-steps break-steps" aria-label="破境准备步骤">
+      <li
+        v-for="(step, index) in steps"
+        :key="step.label"
+        class="wd-step"
+        :class="{ done: step.done, on: step.on }"
+      >
+        <span class="wd-step-dot" aria-hidden="true">{{ step.done ? '✓' : index + 1 }}</span>
+        <span class="wd-step-label">{{ step.label }}</span>
+      </li>
+    </ol>
+
+    <section class="wd-section break-summary-section">
+      <div class="wd-section-body break-summary-body">
+        <div>
+          <span class="modal-eyebrow">当前境界</span>
+          <h3>
+            {{ model.realmName }}<small v-if="model.stageName"> · {{ model.stageName }}</small>
+          </h3>
         </div>
         <div
-          class="break-progress-track"
+          class="wd-progress break-progress"
           role="progressbar"
+          aria-label="破境进度"
           :aria-valuenow="Math.round(progressPercent)"
           aria-valuemin="0"
           aria-valuemax="100"
         >
-          <span :style="{ width: `${progressPercent}%` }"></span>
+          <div class="wd-progress-head">
+            <span class="wd-progress-label">{{ progress.label }}</span>
+            <strong class="wd-progress-value">
+              {{ progress.current.toLocaleString('zh-CN') }} /
+              {{ progress.need?.toLocaleString('zh-CN') ?? '圆满' }}
+            </strong>
+          </div>
+          <div class="wd-progress-track" aria-hidden="true">
+            <span class="wd-progress-fill" :style="{ width: `${progressPercent}%` }"></span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section v-if="trib" class="modal-section trib-preview">
-      <h3>天劫 · {{ trib.name }}</h3>
-      <p>{{ trib.line }} · 验{{ trib.test }}</p>
-      <p>
-        克法：{{ trib.counter.text
-        }}<b v-if="trib.counter.bonus"> +{{ Math.round(trib.counter.bonus * 100) }}%</b>
-      </p>
-      <p v-if="trib.counter.gap" class="modal-description">缺口：{{ trib.counter.gap }}</p>
-      <p class="modal-description">
-        若败：气血落一成、修为跌三成、锁三旬；{{ trib.counter.failCost }}
-      </p>
-    </section>
-
-    <section class="modal-section">
-      <h3>地利</h3>
-      <div class="modal-option-grid">
-        <button
-          v-for="option in model.places"
-          :key="option.value"
-          type="button"
-          class="modal-option"
-          :class="{ on: option.selected }"
-          :disabled="!canAct || !!option.action?.disabledReason"
-          @click="run(option.action)"
-        >
-          <b>{{ option.label }}</b>
-          <span>{{ option.selected ? '已选择' : '点击准备' }}</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="modal-section">
-      <h3>丹药</h3>
-      <div class="modal-option-grid">
-        <button
-          v-for="option in model.pills"
-          :key="option.value"
-          type="button"
-          class="modal-option"
-          :class="{ on: option.selected }"
-          :disabled="!canAct || !!option.disabledReason"
-          :title="option.disabledReason"
-          @click="run(option.action)"
-        >
-          <b>{{ option.label }}</b>
-          <span>{{
-            option.disabledReason ?? (option.selected ? '已选择' : option.description || '点击准备')
-          }}</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="modal-section">
-      <h3>护法</h3>
-      <div class="modal-option-grid">
-        <button
-          v-for="option in model.guards"
-          :key="option.value"
-          type="button"
-          class="modal-option"
-          :class="{ on: option.selected }"
-          :disabled="!canAct || !!option.action?.disabledReason"
-          @click="run(option.action)"
-        >
-          <b>{{ option.label }}</b>
-          <span>{{ option.selected ? '已选择' : option.description || '点击准备' }}</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="modal-section quench-box">
-      <div>
-        <span class="modal-eyebrow">淬体 {{ model.quenchLevel }} 阶</span>
-        <h3>{{ model.quenchNext ? `下一阶 · ${model.quenchNext.name}` : '已至不漏' }}</h3>
-        <p v-if="model.quenchNext" class="modal-description">
-          灵石 {{ model.quenchNext.stones.toLocaleString('zh-CN') }} ·
-          {{ model.quenchNext.herbName }} {{ model.quenchNext.herbOwned }} /
-          {{ model.quenchNext.herbNeed }}
+    <section v-if="trib" class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>天劫 · {{ trib.name }}</h2>
+          <span class="wd-section-hint">验{{ trib.test }}</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <p>{{ trib.line }}</p>
+        <p>
+          克法：{{ trib.counter.text
+          }}<b v-if="trib.counter.bonus"> +{{ Math.round(trib.counter.bonus * 100) }}%</b>
         </p>
-        <p v-else class="modal-description">当前体魄已淬至尽头。</p>
+        <p v-if="trib.counter.gap" class="modal-description">缺口：{{ trib.counter.gap }}</p>
+        <p class="modal-description">
+          若败：气血落一成、修为跌三成、锁三旬；{{ trib.counter.failCost }}
+        </p>
       </div>
-      <button
-        type="button"
-        class="modal-button"
-        :disabled="!canAct || !!model.quenchAction.disabledReason"
-        :title="model.quenchAction.disabledReason"
-        @click="run(model.quenchAction)"
-      >
-        {{ model.quenchAction.disabledReason ?? model.quenchAction.label }}
-      </button>
     </section>
 
-    <button
-      type="button"
-      class="modal-button modal-primary-action"
-      :disabled="!canAct"
-      @click="run(model.breakAction)"
-    >
-      {{ model.breakAction.label }}
-    </button>
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>地利</h2>
+          <span class="wd-section-hint">择一处破境之地</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="modal-option-grid">
+          <button
+            v-for="option in model.places"
+            :key="option.value"
+            type="button"
+            class="modal-option"
+            :class="{ on: option.selected }"
+            :disabled="!canAct || !!option.action?.disabledReason"
+            :title="option.action?.disabledReason"
+            @click="run(option.action)"
+          >
+            <b>{{ option.label }}</b>
+            <span>{{ option.selected ? '已选择' : '点击准备' }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>备丹</h2>
+          <span class="wd-section-hint">丹药只作准备，不替代劫数</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="modal-option-grid">
+          <button
+            v-for="option in model.pills"
+            :key="option.value"
+            type="button"
+            class="modal-option"
+            :class="{ on: option.selected }"
+            :disabled="!canAct || !!option.disabledReason"
+            :title="option.disabledReason"
+            @click="run(option.action)"
+          >
+            <b>{{ option.label }}</b>
+            <span>{{
+              option.disabledReason ??
+              (option.selected ? '已选择' : option.description || '点击准备')
+            }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>护法</h2>
+          <span class="wd-section-hint">留一分照应</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="modal-option-grid">
+          <button
+            v-for="option in model.guards"
+            :key="option.value"
+            type="button"
+            class="modal-option"
+            :class="{ on: option.selected }"
+            :disabled="!canAct || !!option.action?.disabledReason"
+            :title="option.action?.disabledReason"
+            @click="run(option.action)"
+          >
+            <b>{{ option.label }}</b>
+            <span>{{
+              option.action?.disabledReason ??
+              (option.selected ? '已选择' : option.description || '点击准备')
+            }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>淬体</h2>
+          <span class="wd-section-hint">当前 {{ model.quenchLevel }} 阶</span>
+        </div>
+      </header>
+      <div class="wd-section-body break-quench">
+        <div>
+          <h3>{{ model.quenchNext ? `下一阶 · ${model.quenchNext.name}` : '已至不漏' }}</h3>
+          <p v-if="model.quenchNext" class="modal-description">
+            灵石 {{ model.quenchNext.stones.toLocaleString('zh-CN') }} ·
+            {{ model.quenchNext.herbName }} {{ model.quenchNext.herbOwned }} /
+            {{ model.quenchNext.herbNeed }}
+          </p>
+          <p v-else class="modal-description">当前体魄已淬至尽头。</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="wd-actionbar break-actionbar">
+      <p class="wd-actionbar-hint">{{ actionHint }}</p>
+      <div class="wd-actionbar-actions">
+        <button
+          type="button"
+          class="btn ghost"
+          :disabled="!canAct || !!model.quenchAction.disabledReason"
+          :title="model.quenchAction.disabledReason"
+          @click="run(model.quenchAction)"
+        >
+          {{ model.quenchAction.disabledReason ?? model.quenchAction.label }}
+        </button>
+        <button type="button" class="btn" :disabled="!canAct" @click="run(model.breakAction)">
+          {{ model.breakAction.label }}
+        </button>
+      </div>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.break-steps {
+  margin-bottom: 12px;
+}
+.break-summary-section {
+  margin-top: 0;
+}
+.break-summary-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  gap: 16px;
+  align-items: center;
+}
+.break-progress {
+  min-width: 0;
+}
+.break-quench {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.break-actionbar {
+  margin-top: 12px;
+}
+@media (max-width: 680px) {
+  .break-summary-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .break-quench {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+</style>

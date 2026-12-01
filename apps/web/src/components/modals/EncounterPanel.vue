@@ -66,92 +66,127 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
     </div>
 
     <template v-if="hasContent">
-      <section v-if="transmission && transmissionScene" class="modal-section transmission-story">
-        <span class="modal-eyebrow">碑前传道</span>
-        <h3>{{ transmission.name }}</h3>
-        <SceneImage :asset-key="transmissionScene" eager class="transmission-art" />
-        <p v-if="transmission.poem" class="encounter-poem">{{ transmission.poem }}</p>
-        <p class="encounter-text">{{ transmission.verse }}</p>
-        <p v-if="transmission.hint" class="muted">{{ transmission.hint }}</p>
-        <div v-if="transmissionOptions.length" class="modal-action-list">
-          <button
-            v-for="option in transmissionOptions"
-            :key="option.id"
-            type="button"
-            class="modal-choice"
-            :disabled="!canAct || !!option.action.disabledReason"
-            @click="run(option.action)"
-          >
-            <b>{{ option.label }}</b>
-            <span>{{ option.effect }}</span>
-          </button>
+      <section v-if="transmission && transmissionScene" class="wd-section transmission-story">
+        <div class="wd-section-body">
+          <span class="modal-eyebrow">碑前传道</span>
+          <h3>{{ transmission.name }}</h3>
+          <SceneImage :asset-key="transmissionScene" eager class="transmission-art" />
+          <p v-if="transmission.poem" class="encounter-poem">{{ transmission.poem }}</p>
+          <p class="encounter-text">{{ transmission.verse }}</p>
+          <p v-if="transmission.hint" class="muted">{{ transmission.hint }}</p>
+          <div v-if="transmissionOptions.length" class="modal-action-list">
+            <button
+              v-for="option in transmissionOptions"
+              :key="option.id"
+              type="button"
+              class="modal-choice"
+              :disabled="!canAct || !!option.action.disabledReason"
+              :title="option.action.disabledReason"
+              @click="run(option.action)"
+            >
+              <b>{{ option.label }}</b>
+              <span>{{ option.effect }}</span>
+              <small v-if="option.action.disabledReason" class="wd-badge cinnabar">
+                {{ option.action.disabledReason }}
+              </small>
+            </button>
+          </div>
         </div>
       </section>
 
-      <section v-if="model.pending" class="modal-section encounter-story">
-        <span class="modal-eyebrow">奇遇</span>
-        <h3>{{ model.title }}</h3>
-        <p v-if="model.poem" class="encounter-poem">{{ model.poem }}</p>
-        <p class="encounter-text">{{ model.description }}</p>
-        <div v-if="model.options.length" class="modal-action-list">
-          <button
-            v-for="option in model.options"
-            :key="option.id"
-            type="button"
-            class="modal-choice"
-            :disabled="!canAct || !option.action || !!option.action?.disabledReason"
-            @click="run(option.action)"
-          >
-            <b>{{ option.label }}</b>
-            <span>{{ option.effect || (option.action ? '回应此缘' : '未知动作，暂不可用') }}</span>
-          </button>
-        </div>
-        <p v-else class="modal-empty">此奇遇暂无可执行选项。</p>
-      </section>
-
-      <section v-if="model.vengeance" class="modal-section vengeance-box">
-        <span class="modal-eyebrow">旧怨</span>
-        <h3>{{ model.vengeanceSource }}寻上门来</h3>
-        <p class="modal-description">一战可雪旧恨，也可破财平息；取舍在你。</p>
-        <div class="modal-inline-actions">
-          <button
-            v-for="action in model.vengeanceActions"
-            :key="action.command + action.args[0]"
-            type="button"
-            class="modal-button"
-            :disabled="!canAct || !!action.disabledReason"
-            @click="run(action)"
-          >
-            {{ action.label }}
-          </button>
+      <section v-if="model.pending" class="wd-section encounter-story">
+        <div class="wd-section-body">
+          <span class="modal-eyebrow">奇遇</span>
+          <h3>{{ model.title }}</h3>
+          <p v-if="model.poem" class="encounter-poem">{{ model.poem }}</p>
+          <p class="encounter-text">{{ model.description }}</p>
+          <div v-if="model.options.length" class="modal-action-list">
+            <button
+              v-for="option in model.options"
+              :key="option.id"
+              type="button"
+              class="modal-choice"
+              :disabled="!canAct || !option.action || !!option.action?.disabledReason"
+              :title="option.action?.disabledReason"
+              @click="run(option.action)"
+            >
+              <b>{{ option.label }}</b>
+              <span>{{
+                option.effect || (option.action ? '回应此缘' : '未知动作，暂不可用')
+              }}</span>
+              <small v-if="option.action?.disabledReason" class="wd-badge cinnabar">
+                {{ option.action.disabledReason }}
+              </small>
+            </button>
+          </div>
+          <p v-else class="empty">此奇遇暂无可执行选项。</p>
         </div>
       </section>
 
-      <section v-if="model.eventTitle" class="modal-section">
-        <span class="modal-eyebrow">事件</span>
-        <h3>{{ model.eventTitle }}</h3>
-        <p v-if="model.eventDescription" class="encounter-text">{{ model.eventDescription }}</p>
-        <button
-          v-if="model.eventAction"
-          type="button"
-          class="modal-button"
-          :disabled="!canAct || !!model.eventAction.disabledReason"
-          @click="run(model.eventAction)"
-        >
-          {{ model.eventAction.label }}
-        </button>
+      <section v-if="model.vengeance" class="wd-section">
+        <div class="wd-section-body">
+          <span class="modal-eyebrow">旧怨</span>
+          <h3>{{ model.vengeanceSource }}寻上门来</h3>
+          <p class="modal-description">一战可雪旧恨，也可破财平息；取舍在你。</p>
+          <div class="modal-inline-actions">
+            <button
+              v-for="action in model.vengeanceActions"
+              :key="action.command + action.args[0]"
+              type="button"
+              class="btn ghost sm"
+              :disabled="!canAct || !!action.disabledReason"
+              :title="action.disabledReason"
+              @click="run(action)"
+            >
+              {{ action.label }}
+              <small v-if="action.disabledReason" class="wd-badge cinnabar">
+                {{ action.disabledReason }}
+              </small>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="model.eventTitle" class="wd-section">
+        <div class="wd-section-body">
+          <span class="modal-eyebrow">事件</span>
+          <h3>{{ model.eventTitle }}</h3>
+          <p v-if="model.eventDescription" class="encounter-text">{{ model.eventDescription }}</p>
+          <button
+            v-if="model.eventAction"
+            type="button"
+            class="btn ghost sm"
+            :disabled="!canAct || !!model.eventAction.disabledReason"
+            :title="model.eventAction.disabledReason"
+            @click="run(model.eventAction)"
+          >
+            {{ model.eventAction.label }}
+            <small v-if="model.eventAction.disabledReason" class="wd-badge cinnabar">
+              {{ model.eventAction.disabledReason }}
+            </small>
+          </button>
+        </div>
       </section>
 
       <p v-if="model.unknownAction" class="modal-message error" role="alert">
         未知事件动作「{{ model.unknownAction }}」已降级，不会发送给 core。
       </p>
     </template>
-    <p v-else class="modal-empty">此刻风平浪静，没有待处理的奇遇或事件。</p>
+    <p v-else class="empty">此刻风平浪静，没有待处理的奇遇或事件。</p>
   </section>
 </template>
 
 <style scoped>
+.encounter-modal .wd-section:first-of-type {
+  margin-top: 0;
+}
 .transmission-art {
   margin: 10px 0 14px;
+}
+.modal-choice small,
+.modal-inline-actions small,
+.wd-section-body > .btn small {
+  display: block;
+  margin-top: 4px;
 }
 </style>

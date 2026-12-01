@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { actionCard, prepareGuest, seedFailedBreak } from './support';
+import { actionCard, cultivate, openBreakPreparation, prepareGuest, seedFailedBreak } from './support';
 
 const webRoot = resolve(import.meta.dirname, '..');
 const launcher = pathToFileURL(resolve(import.meta.dirname, '../../../开始游戏.html')).href;
@@ -76,8 +76,7 @@ test('生产单文件可离线直开、创角并在刷新后恢复进度', async
 test('生产单文件破境失败后可关闭结果并继续行动', async ({ page }) => {
   await seedFailedBreak(page);
   await page.goto(launcher);
-  await actionCard(page, '破境准备').click();
-  const preparation = page.getByRole('dialog', { name: '破境准备', exact: true });
+  const preparation = await openBreakPreparation(page);
   await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
 
   const result = page.getByRole('dialog', { name: /^破境未成 · / });
@@ -86,7 +85,7 @@ test('生产单文件破境失败后可关闭结果并继续行动', async ({ pa
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
   await result.getByRole('button', { name: '继续', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await actionCard(page, '过一旬').click();
+  await cultivate(page, '一旬');
   await expect
     .poll(() =>
       page.evaluate(() => {

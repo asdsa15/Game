@@ -7,6 +7,7 @@ import BagPanel from './BagPanel.vue';
 import BreakPanel from './BreakPanel.vue';
 import EncounterPanel from './EncounterPanel.vue';
 import GameModal from './GameModal.vue';
+import SavePanel from './SavePanel.vue';
 import SocialPanel from './SocialPanel.vue';
 
 const modals = useModals();
@@ -25,6 +26,7 @@ const panels = {
   break: BreakPanel,
   social: SocialPanel,
   encounter: EncounterPanel,
+  save: SavePanel,
 };
 const meta: Record<ModalId, { title: string; description: string; size: 'medium' | 'large' }> = {
   bag: { title: '行囊与装备', description: '清点身外之物，装卸术法与神通。', size: 'large' },
@@ -36,6 +38,7 @@ const meta: Record<ModalId, { title: string; description: string; size: 'medium'
   break: { title: '破境准备', description: '择地、备丹、护法，再问天时。', size: 'large' },
   social: { title: '人情关系', description: '故人之恩、未了之约，皆在此册。', size: 'large' },
   encounter: { title: '奇遇与事件', description: '眼前机缘，旧日因果。', size: 'medium' },
+  save: { title: '存档与备份', description: '本机、云端与文本码，一处管全部。', size: 'medium' },
 };
 const activeMeta = computed(() => (modals.activeId ? meta[modals.activeId] : null));
 const activePanel = computed(() => (modals.activeId ? panels[modals.activeId] : null));

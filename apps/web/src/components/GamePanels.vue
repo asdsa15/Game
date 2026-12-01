@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import FurnaceAnimation from './FurnaceAnimation.vue';
+import InkIcon, { type InkIconName } from './InkIcon.vue';
+import ItemIcon from './ItemIcon.vue';
 import {
   buildCraftModel,
   buildMarketModel,
@@ -19,6 +21,7 @@ const tab = ref<PanelTab>('market');
 const marketFilter = ref<MarketFilter>('all');
 const craftArt = ref('dan');
 const furnaceOpen = ref(false);
+const expanded = ref<Record<string, boolean>>({});
 let furnaceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
@@ -56,6 +59,25 @@ function format(value: number): string {
   return Math.round(value).toLocaleString('zh-CN');
 }
 
+function marketIcon(category: MarketCategory | 'item'): InkIconName {
+  if (category === 'pill') return 'pill';
+  if (category === 'tal') return 'talisman';
+  if (category === 'mat') return 'gather';
+  return 'bag';
+}
+
+function isExpanded(key: string): boolean {
+  return expanded.value[key] === true;
+}
+
+function toggleExpanded(key: string): void {
+  expanded.value[key] = !expanded.value[key];
+}
+
+function visibleItems<T>(items: readonly T[], key: string): T[] {
+  return isExpanded(key) || items.length <= 8 ? [...items] : items.slice(0, 8);
+}
+
 function run(action: PanelAction | null): void {
   if (!action || action.disabledReason || !canAct.value) return;
   if (action.name === 'do_craftgo') {
@@ -78,11 +100,12 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="game-panels" aria-label="玩法面板">
-    <nav class="gp-tabs" aria-label="玩法分类">
+    <nav class="gp-tabs wd-chips" aria-label="玩法分类">
       <button
         v-for="item in tabs"
         :key="item.id"
         type="button"
+        class="tab wd-chip"
         :class="{ on: tab === item.id }"
         :aria-pressed="tab === item.id"
         @click="tab = item.id"
@@ -99,98 +122,162 @@ onBeforeUnmount(() => {
       <header class="gp-heading">
         <div>
           <h3>坊市</h3>
-          <p class="gp-note">明码标价，卖出按基准价六成折算。</p>
+          <p class="note">明码标价，卖出按基准价六成折算。</p>
         </div>
         <span class="gp-balance"
-          >灵石 <b>{{ format(market.stones) }}</b></span
+          >灵石 <b class="wd-badge gold">{{ format(market.stones) }}</b></span
         >
       </header>
 
-      <section class="gp-section" aria-labelledby="gp-buy-title">
-        <div class="gp-section-head">
-          <h4 id="gp-buy-title">购入</h4>
-          <div class="gp-filters" aria-label="购入分类">
+      <section class="gp-section wd-section" aria-labelledby="gp-buy-title">
+        <header class="gp-section-head wd-section-head">
+          <div class="wd-section-heading">
+            <h4 id="gp-buy-title">购入</h4>
+          </div>
+          <div class="gp-filters wd-chips" aria-label="购入分类">
             <button
               v-for="item in marketFilters"
               :key="item.id"
               type="button"
+              class="tab wd-chip"
               :class="{ on: marketFilter === item.id }"
+              :aria-pressed="marketFilter === item.id"
               @click="marketFilter = item.id"
             >
               {{ item.label }}
             </button>
           </div>
-        </div>
-        <div v-if="shownBuy.length" class="gp-card-grid">
-          <article v-for="item in shownBuy" :key="item.id" class="gp-card">
-            <div class="gp-card-title">
-              <b>{{ item.name }}</b>
-              <span class="gp-tag">{{ categoryNames[item.category] }}</span>
-            </div>
-            <p v-if="item.description" class="gp-desc">{{ item.description }}</p>
-            <p v-else class="gp-desc gp-note">暂无说明</p>
-            <div class="gp-card-foot">
-              <span
-                >售价 <b>{{ format(item.price) }}</b> 灵石</span
-              >
-              <span v-if="item.owned" class="gp-note">持有 {{ item.owned }}</span>
-            </div>
-            <button
-              class="gp-button"
-              type="button"
-              :disabled="!canAct || !!item.disabledReason"
-              :title="item.disabledReason"
-              @click="run({ name: 'do_buy', args: [item.id], label: `购买${item.name}`, hint: '' })"
+          <div class="wd-section-head-right">
+            <span class="wd-badge ink">{{ shownBuy.length }} 项</span>
+          </div>
+        </header>
+        <div class="wd-section-body">
+          <div v-if="shownBuy.length" id="gp-buy-grid" class="gp-card-grid wd-itemgrid">
+            <article
+              v-for="item in visibleItems(shownBuy, 'market-buy')"
+              :key="item.id"
+              class="gp-card wd-item"
             >
-              {{ item.disabledReason ?? '购入' }}
+              <div class="wd-item-art" aria-hidden="true">
+                <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+              </div>
+              <div class="wd-item-copy">
+                <div class="gp-card-title wd-item-heading">
+                  <b class="wd-item-name">{{ item.name }}</b>
+                  <span class="wd-item-tags">
+                    <span class="wd-badge ink">{{ categoryNames[item.category] }}</span>
+                  </span>
+                </div>
+                <p v-if="item.description" class="gp-desc note">{{ item.description }}</p>
+                <p v-else class="gp-desc note">暂无说明</p>
+                <div class="gp-card-foot wd-item-meta">
+                  <span class="wd-item-count"
+                    >售价 <b>{{ format(item.price) }}</b> 灵石</span
+                  >
+                  <span v-if="item.owned" class="note">持有 {{ item.owned }}</span>
+                </div>
+                <button
+                  class="gp-button btn"
+                  type="button"
+                  :disabled="!canAct || !!item.disabledReason"
+                  :title="item.disabledReason"
+                  @click="
+                    run({ name: 'do_buy', args: [item.id], label: `购买${item.name}`, hint: '' })
+                  "
+                >
+                  {{ item.disabledReason ?? '购入' }}
+                </button>
+              </div>
+            </article>
+          </div>
+          <div v-if="shownBuy.length > 8" class="gp-disclosure">
+            <button
+              class="gp-disclosure-button btn ghost sm"
+              type="button"
+              :aria-expanded="isExpanded('market-buy')"
+              aria-controls="gp-buy-grid"
+              @click="toggleExpanded('market-buy')"
+            >
+              {{ isExpanded('market-buy') ? '收起' : '展开全部' }}
             </button>
-          </article>
+          </div>
+          <p v-if="!shownBuy.length" class="gp-empty empty">此类货物暂未上架。</p>
         </div>
-        <p v-else class="gp-empty">此类货物暂未上架。</p>
       </section>
 
-      <section class="gp-section" aria-labelledby="gp-sell-title">
-        <div class="gp-section-head">
-          <h4 id="gp-sell-title">出售行囊</h4>
-          <span class="gp-note">每次一件</span>
-        </div>
-        <div v-if="market.sell.length" class="gp-card-grid">
-          <article v-for="item in market.sell" :key="`${item.category}:${item.id}`" class="gp-card">
-            <div class="gp-card-title">
-              <b>{{ item.name }}</b>
-              <span class="gp-tag">{{ categoryNames[item.category] }} ×{{ item.count }}</span>
-            </div>
-            <div class="gp-card-foot">
-              <span
-                >回收 <b>{{ format(item.unitPrice) }}</b> 灵石</span
-              >
-            </div>
-            <button
-              class="gp-button ghost"
-              type="button"
-              :disabled="!canAct || !!item.disabledReason"
-              :title="item.disabledReason"
-              @click="
-                run({
-                  name:
-                    item.category === 'pill'
-                      ? 'do_selldan'
-                      : item.category === 'tal'
-                        ? 'do_selltal'
-                        : item.category === 'mat'
-                          ? 'do_sellmat'
-                          : 'do_sellitem',
-                  args: [item.id],
-                  label: `出售${item.name}`,
-                  hint: '',
-                })
-              "
+      <section class="gp-section wd-section" aria-labelledby="gp-sell-title">
+        <header class="gp-section-head wd-section-head">
+          <div class="wd-section-heading">
+            <h4 id="gp-sell-title">出售行囊</h4>
+            <span class="note">每次一件</span>
+          </div>
+          <div class="wd-section-head-right">
+            <span class="wd-badge ink">{{ market.sell.length }} 项</span>
+          </div>
+        </header>
+        <div class="wd-section-body">
+          <div v-if="market.sell.length" id="gp-sell-grid" class="gp-card-grid wd-itemgrid">
+            <article
+              v-for="item in visibleItems(market.sell, 'market-sell')"
+              :key="`${item.category}:${item.id}`"
+              class="gp-card wd-item"
             >
-              卖出
+              <div class="wd-item-art" aria-hidden="true">
+                <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+              </div>
+              <div class="wd-item-copy">
+                <div class="gp-card-title wd-item-heading">
+                  <b class="wd-item-name">{{ item.name }}</b>
+                  <span class="wd-item-tags">
+                    <span class="wd-badge ink"
+                      >{{ categoryNames[item.category] }} ×{{ item.count }}</span
+                    >
+                  </span>
+                </div>
+                <div class="gp-card-foot wd-item-meta">
+                  <span class="wd-item-count"
+                    >回收 <b>{{ format(item.unitPrice) }}</b> 灵石</span
+                  >
+                </div>
+                <button
+                  class="gp-button btn ghost"
+                  type="button"
+                  :disabled="!canAct || !!item.disabledReason"
+                  :title="item.disabledReason"
+                  @click="
+                    run({
+                      name:
+                        item.category === 'pill'
+                          ? 'do_selldan'
+                          : item.category === 'tal'
+                            ? 'do_selltal'
+                            : item.category === 'mat'
+                              ? 'do_sellmat'
+                              : 'do_sellitem',
+                      args: [item.id],
+                      label: `出售${item.name}`,
+                      hint: '',
+                    })
+                  "
+                >
+                  卖出
+                </button>
+              </div>
+            </article>
+          </div>
+          <div v-if="market.sell.length > 8" class="gp-disclosure">
+            <button
+              class="gp-disclosure-button btn ghost sm"
+              type="button"
+              :aria-expanded="isExpanded('market-sell')"
+              aria-controls="gp-sell-grid"
+              @click="toggleExpanded('market-sell')"
+            >
+              {{ isExpanded('market-sell') ? '收起' : '展开全部' }}
             </button>
-          </article>
+          </div>
+          <p v-if="!market.sell.length" class="gp-empty empty">行囊中没有可出售的物品。</p>
         </div>
-        <p v-else class="gp-empty">行囊中没有可出售的物品。</p>
       </section>
     </div>
 
@@ -198,11 +285,11 @@ onBeforeUnmount(() => {
       <header class="gp-heading">
         <div>
           <h3>四艺</h3>
-          <p class="gp-note">研习技艺、开炉制作；每次制作推进一月。</p>
+          <p class="note">研习技艺、开炉制作；每次制作推进一月。</p>
         </div>
         <div class="gp-furnace-wrap">
           <button
-            class="gp-furnace"
+            class="gp-furnace btn ghost"
             type="button"
             :aria-pressed="furnaceOpen"
             :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
@@ -213,7 +300,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <span class="gp-balance"
-          >灵石 <b>{{ format(market.stones) }}</b></span
+          >灵石 <b class="wd-badge gold">{{ format(market.stones) }}</b></span
         >
       </header>
 
@@ -222,8 +309,9 @@ onBeforeUnmount(() => {
           v-for="art in craft.arts"
           :key="art.id"
           type="button"
-          class="gp-art-card"
+          class="gp-art-card panel tab"
           :class="{ on: activeArt?.id === art.id }"
+          :aria-pressed="activeArt?.id === art.id"
           @click="craftArt = art.id"
         >
           <b>{{ art.name }}</b>
@@ -231,108 +319,203 @@ onBeforeUnmount(() => {
           <small>{{ art.experience }} / {{ art.nextNeed ?? '圆满' }} 技艺</small>
         </button>
       </div>
-      <p v-else class="gp-empty">技艺内容尚未载入。</p>
+      <p v-else class="gp-empty empty">技艺内容尚未载入。</p>
 
       <template v-if="activeArt">
-        <section class="gp-section">
-          <div class="gp-section-head">
-            <h4>{{ activeArt.name }} · {{ activeArt.level }} 级</h4>
-            <span class="gp-note">
-              技艺 {{ activeArt.experience }} /
-              {{ activeArt.nextNeed ?? '圆满' }}
-            </span>
-          </div>
-          <p class="gp-note">
-            {{ activeArt.description }}
-            <span v-if="activeArt.statName">
-              · {{ activeArt.statName }} {{ activeArt.statValue }}
-            </span>
-          </p>
-
-          <h5 class="gp-subtitle">制作</h5>
-          <div v-if="activeArt.recipes.length" class="gp-recipe-list">
-            <article v-for="recipe in activeArt.recipes" :key="recipe.id" class="gp-recipe">
-              <div class="gp-card-title">
-                <b>{{ recipe.name }}</b>
-                <span class="gp-tag">参考 {{ recipe.level }} 级</span>
-              </div>
-              <p v-if="recipe.description" class="gp-desc">{{ recipe.description }}</p>
-              <p class="gp-note">基础成功率 {{ format(recipe.baseRate * 100) }}%</p>
-              <ul class="gp-materials">
-                <li
-                  v-for="material in recipe.materials"
-                  :key="material.id"
-                  :class="{ missing: material.owned < material.need }"
-                >
-                  {{ material.name }} {{ material.owned }} / {{ material.need }}
-                </li>
-              </ul>
-              <button
-                class="gp-button"
-                type="button"
-                :disabled="!canAct || !recipe.action || !!recipe.action?.disabledReason"
-                :title="recipe.action?.disabledReason"
-                @click="run(recipe.action)"
+        <section class="gp-section wd-section">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4>{{ activeArt.name }} · {{ activeArt.level }} 级</h4>
+              <span class="note"
+                >技艺 {{ activeArt.experience }} / {{ activeArt.nextNeed ?? '圆满' }}</span
               >
-                {{ recipe.action?.disabledReason ?? recipe.action?.label ?? '暂不可用' }}
-              </button>
-            </article>
-          </div>
-          <p v-else class="gp-empty">此艺尚无配方。</p>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge jade">{{ activeArt.recipes.length }} 方</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <p class="note">
+              {{ activeArt.description }}
+              <span v-if="activeArt.statName">
+                · {{ activeArt.statName }} {{ activeArt.statValue }}
+              </span>
+            </p>
 
-          <h5 class="gp-subtitle">研习</h5>
-          <div v-if="activeArt.books.length" class="gp-card-grid">
-            <article v-for="book in activeArt.books" :key="book.id" class="gp-card">
-              <div class="gp-card-title">
-                <b>{{ book.name }}</b>
-                <span class="gp-tag">{{ book.tier }}</span>
-              </div>
-              <div class="gp-card-foot">
-                <span>研习 {{ format(book.price) }} 灵石</span>
-              </div>
-              <button
-                class="gp-button ghost"
-                type="button"
-                :disabled="!canAct || !book.action || !!book.action?.disabledReason"
-                :title="book.action?.disabledReason"
-                @click="run(book.action)"
+            <h5 class="gp-subtitle">
+              制作
+              <span class="wd-badge ink">{{ activeArt.recipes.length }}</span>
+            </h5>
+            <div
+              v-if="activeArt.recipes.length"
+              :id="`gp-recipes-${activeArt.id}`"
+              class="gp-recipe-list wd-itemgrid"
+            >
+              <article
+                v-for="recipe in visibleItems(activeArt.recipes, `craft-recipes-${activeArt.id}`)"
+                :key="recipe.id"
+                class="gp-recipe wd-item"
               >
-                {{ book.action?.disabledReason ?? book.action?.label ?? '暂不可用' }}
+                <div class="wd-item-art" aria-hidden="true">
+                  <ItemIcon :id="recipe.id" :mark="recipe.name.slice(0, 1)" />
+                </div>
+                <div class="wd-item-copy">
+                  <div class="gp-card-title wd-item-heading">
+                    <b class="wd-item-name">{{ recipe.name }}</b>
+                    <span class="wd-item-tags">
+                      <span class="wd-badge gold">参考 {{ recipe.level }} 级</span>
+                    </span>
+                  </div>
+                  <p v-if="recipe.description" class="gp-desc note">{{ recipe.description }}</p>
+                  <p class="note">基础成功率 {{ format(recipe.baseRate * 100) }}%</p>
+                  <ul class="gp-materials note">
+                    <li
+                      v-for="material in recipe.materials"
+                      :key="material.id"
+                      :class="{ err: material.owned < material.need }"
+                    >
+                      {{ material.name }} {{ material.owned }} / {{ material.need }}
+                    </li>
+                  </ul>
+                  <button
+                    class="gp-button btn"
+                    type="button"
+                    :disabled="!canAct || !recipe.action || !!recipe.action?.disabledReason"
+                    :title="recipe.action?.disabledReason"
+                    @click="run(recipe.action)"
+                  >
+                    {{ recipe.action?.disabledReason ?? recipe.action?.label ?? '暂不可用' }}
+                  </button>
+                </div>
+              </article>
+            </div>
+            <div v-if="activeArt.recipes.length > 8" class="gp-disclosure">
+              <button
+                class="gp-disclosure-button btn ghost sm"
+                type="button"
+                :aria-expanded="isExpanded(`craft-recipes-${activeArt.id}`)"
+                :aria-controls="`gp-recipes-${activeArt.id}`"
+                @click="toggleExpanded(`craft-recipes-${activeArt.id}`)"
+              >
+                {{ isExpanded(`craft-recipes-${activeArt.id}`) ? '收起' : '展开全部' }}
               </button>
-            </article>
+            </div>
+            <p v-if="!activeArt.recipes.length" class="gp-empty empty">此艺尚无配方。</p>
+
+            <h5 class="gp-subtitle">
+              研习
+              <span class="wd-badge ink">{{ activeArt.books.length }}</span>
+            </h5>
+            <div
+              v-if="activeArt.books.length"
+              :id="`gp-books-${activeArt.id}`"
+              class="gp-card-grid wd-itemgrid"
+            >
+              <article
+                v-for="book in visibleItems(activeArt.books, `craft-books-${activeArt.id}`)"
+                :key="book.id"
+                class="gp-card wd-item"
+              >
+                <div class="wd-item-art" aria-hidden="true">
+                  <ItemIcon :id="book.id" :mark="book.name.slice(0, 1)" />
+                </div>
+                <div class="wd-item-copy">
+                  <div class="gp-card-title wd-item-heading">
+                    <b class="wd-item-name">{{ book.name }}</b>
+                    <span class="wd-item-tags">
+                      <span class="wd-badge ink">{{ book.tier }}</span>
+                    </span>
+                  </div>
+                  <div class="gp-card-foot wd-item-meta">
+                    <span class="wd-item-count">研习 {{ format(book.price) }} 灵石</span>
+                  </div>
+                  <button
+                    class="gp-button btn ghost"
+                    type="button"
+                    :disabled="!canAct || !book.action || !!book.action?.disabledReason"
+                    :title="book.action?.disabledReason"
+                    @click="run(book.action)"
+                  >
+                    {{ book.action?.disabledReason ?? book.action?.label ?? '暂不可用' }}
+                  </button>
+                </div>
+              </article>
+            </div>
+            <div v-if="activeArt.books.length > 8" class="gp-disclosure">
+              <button
+                class="gp-disclosure-button btn ghost sm"
+                type="button"
+                :aria-expanded="isExpanded(`craft-books-${activeArt.id}`)"
+                :aria-controls="`gp-books-${activeArt.id}`"
+                @click="toggleExpanded(`craft-books-${activeArt.id}`)"
+              >
+                {{ isExpanded(`craft-books-${activeArt.id}`) ? '收起' : '展开全部' }}
+              </button>
+            </div>
+            <p v-if="!activeArt.books.length" class="gp-empty empty">此艺尚无典籍。</p>
           </div>
-          <p v-else class="gp-empty">此艺尚无典籍。</p>
         </section>
 
-        <section class="gp-section">
-          <h4>采集</h4>
-          <div v-if="craft.spots.length" class="gp-card-grid">
-            <article v-for="spot in craft.spots" :key="spot.id" class="gp-card">
-              <div class="gp-card-title">
-                <b>{{ spot.name }}</b>
-              </div>
-              <p class="gp-desc">可采：{{ spot.drops.join('、') }}</p>
-              <div class="gp-actions">
-                <button
-                  class="gp-button"
-                  type="button"
-                  :disabled="!canAct || !spot.once"
-                  @click="run(spot.once)"
-                >
-                  {{ spot.once?.label ?? '暂不可用' }}
-                </button>
-                <button
-                  class="gp-button ghost"
-                  type="button"
-                  :disabled="!canAct || !spot.all"
-                  @click="run(spot.all)"
-                >
-                  {{ spot.all?.label ?? '暂不可用' }}
-                </button>
-              </div>
-            </article>
+        <section class="gp-section wd-section" aria-labelledby="gp-spots-title">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4 id="gp-spots-title">采集</h4>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge ink">{{ craft.spots.length }} 处</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <div v-if="craft.spots.length" id="gp-spots-grid" class="gp-card-grid wd-itemgrid">
+              <article
+                v-for="spot in visibleItems(craft.spots, 'craft-spots')"
+                :key="spot.id"
+                class="gp-card wd-item"
+              >
+                <div class="wd-item-art" aria-hidden="true">
+                  <InkIcon name="gather" :size="24" />
+                </div>
+                <div class="wd-item-copy">
+                  <div class="gp-card-title wd-item-heading">
+                    <b class="wd-item-name">{{ spot.name }}</b>
+                  </div>
+                  <p class="gp-desc note">可采：{{ spot.drops.join('、') }}</p>
+                  <div class="gp-actions">
+                    <button
+                      class="gp-button btn"
+                      type="button"
+                      :disabled="!canAct || !spot.once"
+                      @click="run(spot.once)"
+                    >
+                      {{ spot.once?.label ?? '暂不可用' }}
+                    </button>
+                    <button
+                      class="gp-button btn ghost"
+                      type="button"
+                      :disabled="!canAct || !spot.all"
+                      @click="run(spot.all)"
+                    >
+                      {{ spot.all?.label ?? '暂不可用' }}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div v-if="craft.spots.length > 8" class="gp-disclosure">
+              <button
+                class="gp-disclosure-button btn ghost sm"
+                type="button"
+                :aria-expanded="isExpanded('craft-spots')"
+                aria-controls="gp-spots-grid"
+                @click="toggleExpanded('craft-spots')"
+              >
+                {{ isExpanded('craft-spots') ? '收起' : '展开全部' }}
+              </button>
+            </div>
+            <p v-if="!craft.spots.length" class="gp-empty empty">
+              当前内容未开放采集地点，制作与研习不受影响。
+            </p>
           </div>
-          <p v-else class="gp-empty">当前内容未开放采集地点，制作与研习不受影响。</p>
         </section>
       </template>
     </div>
@@ -341,87 +524,159 @@ onBeforeUnmount(() => {
       <header class="gp-heading">
         <div>
           <h3>宗门</h3>
-          <p class="gp-note">领取差事积累贡献，换取术法或晋升职位。</p>
+          <p class="note">领取差事积累贡献，换取术法或晋升职位。</p>
         </div>
       </header>
 
       <template v-if="sect.joined">
-        <dl class="gp-facts">
-          <dt>宗门</dt>
-          <dd>{{ sect.name }}</dd>
-          <dt>职位</dt>
-          <dd>{{ sect.rankName }}</dd>
-          <dt>所属</dt>
-          <dd>
-            {{ sect.hallName }}<span v-if="sect.peakName !== '—'"> · {{ sect.peakName }}</span>
-          </dd>
-          <dt>贡献</dt>
-          <dd>{{ format(sect.contribution) }}</dd>
-          <dt v-if="sect.nextRankName">晋升</dt>
-          <dd v-if="sect.nextRankName">
-            {{ sect.nextRankName }} · 需 {{ sect.nextRankNeed }} 贡献
-          </dd>
-        </dl>
-        <p v-if="sect.rankDescription" class="gp-note">{{ sect.rankDescription }}</p>
-        <button
-          class="gp-button gp-wide"
-          type="button"
-          :disabled="!canAct || !sect.promotion || !!sect.promotion?.disabledReason"
-          :title="sect.promotion?.disabledReason"
-          @click="run(sect.promotion)"
-        >
-          {{ sect.promotion?.disabledReason ?? sect.promotion?.label ?? '暂不可用' }}
-        </button>
-
-        <section class="gp-section">
-          <h4>宗门差事</h4>
-          <div v-if="sect.tasks.length" class="gp-card-grid">
-            <article v-for="task in sect.tasks" :key="task.id" class="gp-card">
-              <div class="gp-card-title">
-                <b>{{ task.name }}</b>
-                <span class="gp-tag">贡献 +{{ task.contribution }}</span>
-              </div>
-              <p v-if="task.description" class="gp-desc">{{ task.description }}</p>
-              <p class="gp-note">受伤风险 {{ format(task.risk * 100) }}%</p>
-              <button
-                class="gp-button"
-                type="button"
-                :disabled="!canAct || !task.action"
-                @click="run(task.action)"
+        <section class="gp-section wd-section" aria-labelledby="gp-sect-name">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4 id="gp-sect-name">{{ sect.name }}</h4>
+              <span class="note"
+                >{{ sect.hallName
+                }}<span v-if="sect.peakName !== '—'"> · {{ sect.peakName }}</span></span
               >
-                {{ task.action?.label ?? '暂不可用' }}
-              </button>
-            </article>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge jade">{{ sect.rankName }}</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <dl class="gp-facts">
+              <dt>职位</dt>
+              <dd>{{ sect.rankName }}</dd>
+              <dt>贡献</dt>
+              <dd>{{ format(sect.contribution) }}</dd>
+              <dt v-if="sect.nextRankName">晋升</dt>
+              <dd v-if="sect.nextRankName">
+                {{ sect.nextRankName }} · 需 {{ sect.nextRankNeed }} 贡献
+              </dd>
+            </dl>
+            <p v-if="sect.rankDescription" class="note">{{ sect.rankDescription }}</p>
+            <button
+              class="gp-button btn gp-wide"
+              type="button"
+              :disabled="!canAct || !sect.promotion || !!sect.promotion?.disabledReason"
+              :title="sect.promotion?.disabledReason"
+              @click="run(sect.promotion)"
+            >
+              {{ sect.promotion?.disabledReason ?? sect.promotion?.label ?? '暂不可用' }}
+            </button>
           </div>
-          <p v-else class="gp-empty">宗门暂无可领取的差事。</p>
         </section>
 
-        <section class="gp-section">
-          <h4>贡献换术法</h4>
-          <div v-if="sect.skills.length" class="gp-card-grid">
-            <article v-for="skill in sect.skills" :key="skill.id" class="gp-card">
-              <div class="gp-card-title">
-                <b>{{ skill.name }}</b>
-                <span class="gp-tag">{{ skill.level }}</span>
-              </div>
-              <div class="gp-card-foot">
-                <span>需 {{ format(skill.price) }} 贡献</span>
-              </div>
-              <button
-                class="gp-button ghost"
-                type="button"
-                :disabled="!canAct || !skill.action || !!skill.action?.disabledReason"
-                :title="skill.action?.disabledReason"
-                @click="run(skill.action)"
+        <section class="gp-section wd-section" aria-labelledby="gp-tasks-title">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4 id="gp-tasks-title">宗门差事</h4>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge ink">{{ sect.tasks.length }} 项</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <div v-if="sect.tasks.length" id="gp-tasks-grid" class="gp-card-grid wd-itemgrid">
+              <article
+                v-for="task in visibleItems(sect.tasks, 'sect-tasks')"
+                :key="task.id"
+                class="gp-card wd-item"
               >
-                {{ skill.action?.disabledReason ?? skill.action?.label ?? '暂不可用' }}
+                <div class="wd-item-art" aria-hidden="true">
+                  <InkIcon name="authority" :size="24" />
+                </div>
+                <div class="wd-item-copy">
+                  <div class="gp-card-title wd-item-heading">
+                    <b class="wd-item-name">{{ task.name }}</b>
+                    <span class="wd-item-tags">
+                      <span class="wd-badge gold">贡献 +{{ task.contribution }}</span>
+                    </span>
+                  </div>
+                  <p v-if="task.description" class="gp-desc note">{{ task.description }}</p>
+                  <p class="note">受伤风险 {{ format(task.risk * 100) }}%</p>
+                  <button
+                    class="gp-button btn"
+                    type="button"
+                    :disabled="!canAct || !task.action"
+                    @click="run(task.action)"
+                  >
+                    {{ task.action?.label ?? '暂不可用' }}
+                  </button>
+                </div>
+              </article>
+            </div>
+            <div v-if="sect.tasks.length > 8" class="gp-disclosure">
+              <button
+                class="gp-disclosure-button btn ghost sm"
+                type="button"
+                :aria-expanded="isExpanded('sect-tasks')"
+                aria-controls="gp-tasks-grid"
+                @click="toggleExpanded('sect-tasks')"
+              >
+                {{ isExpanded('sect-tasks') ? '收起' : '展开全部' }}
               </button>
-            </article>
+            </div>
+            <p v-if="!sect.tasks.length" class="gp-empty empty">宗门暂无可领取的差事。</p>
           </div>
-          <p v-else class="gp-empty">藏经阁暂无可换取术法。</p>
+        </section>
+
+        <section class="gp-section wd-section" aria-labelledby="gp-skills-title">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4 id="gp-skills-title">贡献换术法</h4>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge ink">{{ sect.skills.length }} 项</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <div v-if="sect.skills.length" id="gp-skills-grid" class="gp-card-grid wd-itemgrid">
+              <article
+                v-for="skill in visibleItems(sect.skills, 'sect-skills')"
+                :key="skill.id"
+                class="gp-card wd-item"
+              >
+                <div class="wd-item-art" aria-hidden="true">
+                  <InkIcon name="shentong" :size="24" />
+                </div>
+                <div class="wd-item-copy">
+                  <div class="gp-card-title wd-item-heading">
+                    <b class="wd-item-name">{{ skill.name }}</b>
+                    <span class="wd-item-tags">
+                      <span class="wd-badge ink">{{ skill.level }}</span>
+                    </span>
+                  </div>
+                  <div class="gp-card-foot wd-item-meta">
+                    <span class="wd-item-count">需 {{ format(skill.price) }} 贡献</span>
+                  </div>
+                  <button
+                    class="gp-button btn ghost"
+                    type="button"
+                    :disabled="!canAct || !skill.action || !!skill.action?.disabledReason"
+                    :title="skill.action?.disabledReason"
+                    @click="run(skill.action)"
+                  >
+                    {{ skill.action?.disabledReason ?? skill.action?.label ?? '暂不可用' }}
+                  </button>
+                </div>
+              </article>
+            </div>
+            <div v-if="sect.skills.length > 8" class="gp-disclosure">
+              <button
+                class="gp-disclosure-button btn ghost sm"
+                type="button"
+                :aria-expanded="isExpanded('sect-skills')"
+                aria-controls="gp-skills-grid"
+                @click="toggleExpanded('sect-skills')"
+              >
+                {{ isExpanded('sect-skills') ? '收起' : '展开全部' }}
+              </button>
+            </div>
+            <p v-if="!sect.skills.length" class="gp-empty empty">藏经阁暂无可换取术法。</p>
+          </div>
         </section>
       </template>
-      <div v-else class="gp-empty gp-sect-empty">
+      <div v-else class="gp-empty empty gp-sect-empty">
         <b>尚未加入宗门</b>
         <p>当前以散修身份行走，宗门差事与藏经阁尚未开放。</p>
       </div>
@@ -433,7 +688,6 @@ onBeforeUnmount(() => {
 .game-panels {
   width: 100%;
   min-width: 0;
-  color: var(--ink);
 }
 .game-panels button {
   font: inherit;
@@ -445,24 +699,8 @@ onBeforeUnmount(() => {
   gap: 6px;
 }
 .gp-tabs {
-  border-bottom: 1px solid var(--edge);
   padding-bottom: 10px;
   margin-bottom: 14px;
-}
-.gp-tabs button,
-.gp-filters button {
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: #fffdf8;
-  color: var(--muted);
-  padding: 6px 15px;
-  cursor: pointer;
-}
-.gp-tabs button.on,
-.gp-filters button.on {
-  color: #fff;
-  border-color: var(--jade-deep);
-  background: var(--jade-deep);
 }
 .gp-page {
   min-width: 0;
@@ -478,11 +716,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 11px;
-  cursor: pointer;
 }
 .gp-heading,
 .gp-section-head,
@@ -497,10 +730,9 @@ onBeforeUnmount(() => {
   margin-bottom: 16px;
 }
 .gp-heading h3,
-.gp-section h4 {
+.gp-section h4,
+.gp-subtitle {
   margin: 0;
-  color: var(--jade-deep);
-  letter-spacing: 3px;
 }
 .gp-heading p,
 .gp-section p {
@@ -509,57 +741,91 @@ onBeforeUnmount(() => {
 .gp-balance {
   flex: none;
   padding: 4px 10px;
-  border-radius: 5px;
-  background: var(--paper2);
-  color: var(--muted);
-  font-size: 13px;
-}
-.gp-balance b {
-  color: var(--cinnabar);
+  font-variant-numeric: tabular-nums;
 }
 .gp-section {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--edge);
   min-width: 0;
+  margin-top: 16px;
 }
-.gp-section-head {
+.wd-section-head {
+  align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
-.gp-card-grid,
+.wd-section-heading {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.wd-section-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.wd-section-body {
+  padding: 14px 16px 16px;
+}
+.gp-card-grid {
+  gap: 10px;
+}
 .gp-art-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.gp-art-grid > .panel {
+  margin-top: 0;
+}
 .gp-card,
 .gp-recipe,
 .gp-art-card {
   min-width: 0;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: #fffdf8;
   padding: 12px;
+}
+.wd-item {
+  min-width: 0;
+  padding: 12px;
+}
+.wd-item-art {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+.wd-item-copy {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.wd-item-heading,
+.wd-item-tags,
+.wd-item-meta {
+  min-width: 0;
+}
+.wd-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.wd-item-count,
+.wd-item-meta,
+.gp-facts {
+  font-variant-numeric: tabular-nums;
 }
 .gp-art-card {
   display: grid;
   gap: 2px;
   text-align: left;
-  color: var(--ink);
-  cursor: pointer;
-}
-.gp-art-card.on {
-  border-color: var(--jade);
-  background: #f7fbf8;
 }
 .gp-art-card b {
-  color: var(--jade-deep);
+  overflow-wrap: anywhere;
 }
 .gp-art-card span,
 .gp-art-card small {
-  color: var(--muted);
-  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .gp-card-title {
   flex-wrap: wrap;
@@ -567,47 +833,14 @@ onBeforeUnmount(() => {
 .gp-card-title b {
   overflow-wrap: anywhere;
 }
-.gp-tag {
-  flex: none;
-  border-radius: 4px;
-  background: var(--paper2);
-  color: var(--muted);
-  padding: 0 6px;
-  font-size: 11px;
-}
-.gp-desc {
-  color: var(--muted);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
 .gp-card-foot {
   flex-wrap: wrap;
-  margin: 8px 0;
-  font-size: 13px;
-}
-.gp-card-foot b {
-  color: var(--cinnabar);
+  margin: 0;
 }
 .gp-button {
   width: 100%;
-  margin-top: 8px;
-  border: 1px solid var(--jade-deep);
-  border-radius: 5px;
-  background: var(--jade-deep);
-  color: #fff;
-  padding: 6px 10px;
-  cursor: pointer;
+  margin-top: 2px;
   overflow-wrap: anywhere;
-}
-.gp-button.ghost {
-  color: var(--jade-deep);
-  background: transparent;
-}
-.gp-button:disabled {
-  border-color: var(--edge);
-  background: var(--paper2);
-  color: var(--muted);
-  cursor: not-allowed;
 }
 .gp-wide {
   width: auto;
@@ -622,9 +855,10 @@ onBeforeUnmount(() => {
   flex: 1 1 120px;
 }
 .gp-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 16px 0 8px;
-  color: var(--muted);
-  letter-spacing: 2px;
 }
 .gp-recipe-list {
   display: grid;
@@ -634,14 +868,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--muted);
-  font-size: 12px;
-}
-.gp-materials .missing {
-  color: var(--cinnabar);
 }
 .gp-facts {
   display: grid;
@@ -650,7 +879,7 @@ onBeforeUnmount(() => {
   margin: 0 0 12px;
 }
 .gp-facts dt {
-  color: var(--muted);
+  min-width: 0;
 }
 .gp-facts dd {
   margin: 0;
@@ -659,35 +888,21 @@ onBeforeUnmount(() => {
 .gp-message {
   margin: 0 0 10px;
   padding: 7px 10px;
-  border-radius: 5px;
-  background: var(--paper2);
 }
-.gp-message.err {
-  color: var(--cinnabar);
+.gp-disclosure {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
 }
-.gp-message.ok {
-  color: var(--jade-deep);
-}
-.gp-empty {
-  border: 1px dashed var(--edge);
-  border-radius: 7px;
-  padding: 20px 14px;
-  color: var(--muted);
-  text-align: center;
+.gp-disclosure-button {
+  width: auto;
+  min-width: 96px;
 }
 .gp-sect-empty {
-  margin-top: 20px;
-}
-.gp-sect-empty b {
-  color: var(--jade-deep);
-  letter-spacing: 2px;
+  margin-top: 16px;
 }
 .gp-sect-empty p {
   margin-bottom: 0;
-}
-.gp-note {
-  color: var(--muted);
-  font-size: 12px;
 }
 @media (max-width: 680px) {
   .gp-card-grid,
@@ -700,6 +915,26 @@ onBeforeUnmount(() => {
   }
   .gp-heading {
     align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .wd-section-body {
+    padding: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .gp-tabs button,
+  .gp-filters button,
+  .gp-disclosure-button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-panels,
+  .game-panels .panel,
+  .game-panels .tab,
+  .game-panels .btn {
+    animation: none;
+    transition: none;
   }
 }
 </style>

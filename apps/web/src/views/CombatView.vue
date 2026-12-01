@@ -5,6 +5,8 @@ import { toLegacyView, type CombatState, type FoeState } from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from '../components/SceneImage.vue';
 import PlanBArt from '../components/PlanBArt.vue';
+import InkIcon, { type InkIconName } from '../components/InkIcon.vue';
+import { combatIntentVisual, foeArtKey } from '../combat-art';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 interface ContentRow {
@@ -40,10 +42,13 @@ interface CombatActionInstance {
 }
 
 interface IntentBeat {
+  id: string;
+  srcId: string;
   at: number;
   type: string;
   name: string;
   tell: string;
+  icon: InkIconName;
   interruptible: boolean;
 }
 
@@ -54,6 +59,10 @@ interface CombatEffect {
   startAt?: number;
   tickAt?: number;
   endAt?: number;
+  ticksLeft?: number;
+  turns?: number;
+  stacks?: number;
+  permanent?: boolean;
   value?: number;
   pct?: number;
   mul?: number;
@@ -96,11 +105,15 @@ const intentQueue = computed<IntentBeat[]>(() => {
     return value
       .map((item) => {
         const row = record(item);
+        const visual = combatIntentVisual(row);
         return {
+          id: String(row.id ?? ''),
+          srcId: String(row.srcId ?? ''),
           at: num(row.at),
           type: String(row.type ?? 'attack'),
-          name: String(row.name ?? '攻击'),
-          tell: String(row.tell ?? row.intent ?? '意图将至'),
+          name: visual.name,
+          tell: visual.gloss,
+          icon: visual.icon,
           interruptible: row.interruptible === true,
         };
       })
@@ -109,12 +122,16 @@ const intentQueue = computed<IntentBeat[]>(() => {
   const legacyIntent = combat.value?.foeIntent;
   if (!legacyIntent || typeof legacyIntent !== 'object' || Array.isArray(legacyIntent)) return [];
   const row = record(legacyIntent);
+  const visual = combatIntentVisual(row);
   return [
     {
+      id: String(row.id ?? ''),
+      srcId: String(row.srcId ?? ''),
       at: num(combat.value?.foeNextAt),
       type: String(row.type ?? 'attack'),
-      name: String(row.name ?? '攻击'),
-      tell: String(row.intent ?? row.tell ?? '意图将至'),
+      name: visual.name,
+      tell: visual.gloss,
+      icon: visual.icon,
       interruptible: row.interruptible === true || row.type === 'charge',
     },
   ];
@@ -128,8 +145,6 @@ const phaseLabels: Record<string, string> = {
   settle: '战斗结算',
 };
 const phaseLabel = computed(() => phaseLabels[phase.value] ?? '玩家可行动');
-const foeNextAt = computed(() => num(combat.value?.foeNextAt));
-const foeIn = computed(() => Math.max(0, foeNextAt.value - clock.value));
 const position = computed(() => {
   const value = record(combat.value?.position);
   return {
@@ -182,6 +197,14 @@ const combatLogs = computed(() => {
 const vitalCues = ref<VitalCue[]>([]);
 const cueTimers = new Map<number, ReturnType<typeof setTimeout>>();
 let cueSequence = 0;
+const foeArt = computed(() => foeArtKey(foe.value));
+const hitCue = computed(() => {
+  for (let index = vitalCues.value.length - 1; index >= 0; index -= 1) {
+    const cue = vitalCues.value[index];
+    if (cue?.resource === 'hp' && cue.delta < 0) return cue;
+  }
+  return undefined;
+});
 
 function latestVitalCue(
   side: VitalCue['side'],
@@ -322,48 +345,67 @@ const effectNames: Record<string, string> = {
   counter: '反击',
   mark: '标记',
 };
+const eventEffects = new Set(['defending', 'stun', 'moveUsed']);
+
+function effectCopy(effect: CombatEffect): { label: string; debug?: string } {
+  const name = effectNames[effect.type];
+  if (!name) return { label: '异状', debug: effect.type };
+  const stacks = num(effect.stacks ?? (effect.type === 'mark' ? effect.value : 0));
+  const ticksLeft = num(effect.ticksLeft);
+  const endTurns =
+    num(effect.endAt) > clock.value ? Math.ceil((num(effect.endAt) - clock.value) / 10) : 0;
+  const turns = ticksLeft > 0 ? ticksLeft : endTurns > 0 ? endTurns : num(effect.turns);
+  let suffix = '';
+  if (stacks > 0) suffix = ` · ${Math.round(stacks)} 层`;
+  else if (effect.permanent === true) suffix = ' · 持续';
+  else if (turns > 0 && !eventEffects.has(effect.type))
+    suffix = ` · ${Math.max(1, Math.round(turns))} 回合`;
+  return { label: `${name}${suffix}` };
+}
 
 function effectItems(side: 'me' | 'foe') {
   const value = record(combat.value?.effects)[side];
   if (Array.isArray(value) && value.length > 0) {
     return value.map((item, index) => {
       const effect = record(item) as unknown as CombatEffect;
-      const label = effect.label || effectNames[effect.type] || effect.type;
-      const tickIn = num(effect.tickAt) > clock.value ? num(effect.tickAt) - clock.value : 0;
-      const endIn = num(effect.endAt) > clock.value ? num(effect.endAt) - clock.value : 0;
-      const suffix = tickIn > 0 ? ` · ${tickIn}拍后跳伤` : endIn > 0 ? ` · 余${endIn}拍` : '';
+      const copy = effectCopy(effect);
       const tone = ['burn', 'poison', 'frail', 'stun'].includes(effect.type)
         ? 'danger'
         : ['guard', 'shield', 'dodge', 'meGuard', 'regen', 'mpSave'].includes(effect.type)
           ? 'good'
           : 'neutral';
-      return { id: effect.id || `${effect.type}-${index}`, label: `${label}${suffix}`, tone };
+      return {
+        id: effect.id || `${effect.type}-${index}`,
+        label: copy.label,
+        debug: copy.debug,
+        tone,
+      };
     });
   }
   const c = combat.value;
   if (!c) return [];
-  const status: { id: string; label: string; tone: string }[] = [];
+  const status: { id: string; label: string; tone: string; debug?: string }[] = [];
   const add = (id: string, label: string, tone = 'neutral') => status.push({ id, label, tone });
   if (side === 'me') {
-    if (num(c.mePoison) > 0) add('mePoison', `中毒 ${num(c.mePoison)}`, 'danger');
-    if (num(c.meBurn) > 0) add('meBurn', `灼烧 ${num(c.meBurn)}`, 'danger');
-    if (num(c.meSlow) > 0) add('meSlow', `迟滞 ${num(c.meSlow)}`);
-    if (num(c.meLock) > 0) add('meLock', `锁灵 ${num(c.meLock)}`);
+    if (num(c.mePoison) > 0) add('mePoison', `中毒 · ${num(c.mePoison)} 回合`, 'danger');
+    if (num(c.meBurn) > 0) add('meBurn', `灼烧 · ${num(c.meBurn)} 回合`, 'danger');
+    if (num(c.meSlow) > 0) add('meSlow', `迟滞 · ${num(c.meSlow)} 回合`);
+    if (num(c.meLock) > 0) add('meLock', `锁灵 · ${num(c.meLock)} 回合`);
     if (num(c.meGuard) > 0) add('meGuard', '护脉', 'good');
     if (num(c.talShield) > 0) add('talShield', '符盾', 'good');
     if (c.meDodge) add('meDodge', '神行', 'good');
     if (c.meBurst) add('meBurst', '搏命');
-    if (num(c.meRegen) > 0) add('meRegen', `生息 ${num(c.meRegen)}`, 'good');
+    if (num(c.meRegen) > 0) add('meRegen', `生息 · ${num(c.meRegen)} 回合`, 'good');
     if (c.defending) add('defending', '守势', 'good');
   } else {
-    if (num(c.foePoison) > 0) add('foePoison', `中毒 ${num(c.foePoison)}`, 'danger');
-    if (num(c.foeBurn) > 0) add('foeBurn', `灼烧 ${num(c.foeBurn)}`, 'danger');
-    if (num(c.foeWeaken) > 0) add('foeWeaken', `压制 ${num(c.foeWeaken)}`);
-    if (num(c.foeShred) > 0) add('foeShred', `破甲 ${num(c.foeShred)}`);
-    if (num(c.foeSlow) > 0) add('foeSlow', `迟滞 ${num(c.foeSlow)}`);
+    if (num(c.foePoison) > 0) add('foePoison', `中毒 · ${num(c.foePoison)} 回合`, 'danger');
+    if (num(c.foeBurn) > 0) add('foeBurn', `灼烧 · ${num(c.foeBurn)} 回合`, 'danger');
+    if (num(c.foeWeaken) > 0) add('foeWeaken', `压制 · ${num(c.foeWeaken)} 回合`);
+    if (num(c.foeShred) > 0) add('foeShred', `破甲 · ${num(c.foeShred)} 回合`);
+    if (num(c.foeSlow) > 0) add('foeSlow', `迟滞 · ${num(c.foeSlow)} 回合`);
     if (num(c.foeGuard) > 0) add('foeGuard', '守势', 'good');
     if (num(c.foeStun) > 0) add('foeStun', '镇压', 'danger');
-    if (num(c.foeCalm) > 0) add('foeCalm', `定神 ${num(c.foeCalm)}`);
+    if (num(c.foeCalm) > 0) add('foeCalm', `定神 · ${num(c.foeCalm)} 回合`);
   }
   return status;
 }
@@ -381,13 +423,13 @@ function actionKey(sub: string): string {
   return Object.entries(actionKeys).find(([, value]) => value === sub)?.[0] ?? '';
 }
 function actionHint(action: CombatActionInstance): string {
-  if (action.reason) return action.reason;
-  if (action.hint) return action.hint;
+  if (action.reason) return action.reason.replaceAll('拍', '回合');
+  if (action.hint) return action.hint.replaceAll('拍', '回合');
   const parts: string[] = [];
-  if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 拍`);
+  if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 回合`);
   if (num(action.cost?.mp) > 0) parts.push(`耗灵 ${num(action.cost?.mp)}`);
-  if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 拍`);
-  if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 拍`);
+  if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 回合`);
+  if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 回合`);
   if (action.requiredRange && action.requiredRange !== 'any')
     parts.push(`需${distanceNames[action.requiredRange] ?? action.requiredRange}距离`);
   if (action.rangeOk === false) parts.push('距离不符');
@@ -436,35 +478,19 @@ onUnmounted(() => {
       <div class="battlefield__backdrop" aria-hidden="true">
         <SceneImage asset-key="front_moment_combat" eager class="battlefield__art" />
       </div>
+      <div v-if="hitCue" :key="`hit-${hitCue.id}`" class="wd-vignette" aria-hidden="true"></div>
+      <div
+        class="wd-cutscene"
+        data-cutscene-slot="breakthrough-settlement"
+        aria-hidden="true"
+      ></div>
       <header class="panel combat-header">
         <div>
-          <span class="eyebrow">斗法 · 战术时钟 {{ clock }} · {{ phaseLabel }}</span>
+          <span class="eyebrow">斗法 · {{ phaseLabel }}</span>
           <h1>{{ foe?.name || '无名敌手' }}</h1>
           <p class="note">
             {{ styleName }} · {{ elementName }} · {{ traitNames[String(foe?.trait)] || '寻常' }}
           </p>
-        </div>
-        <div class="intent-card">
-          <span class="note">敌方意图时间轴 · 下一拍 {{ foeIn }} 拍后</span>
-          <ol class="intent-timeline">
-            <li
-              v-for="(beat, index) in intentQueue"
-              :key="`${beat.at}-${beat.type}-${index}`"
-              :class="{
-                current: index === 0,
-                charge: beat.type === 'charge',
-                interruptible: beat.interruptible,
-              }"
-            >
-              <span class="intent-at">{{ Math.max(0, beat.at - clock) }} 拍</span>
-              <div>
-                <b>{{ beat.name }}</b>
-                <small>{{ beat.tell }}</small>
-              </div>
-              <em v-if="beat.interruptible">可打断</em>
-            </li>
-          </ol>
-          <p v-if="!intentQueue.length" class="note">敌方意图未定</p>
         </div>
       </header>
 
@@ -489,7 +515,7 @@ onUnmounted(() => {
               <b>{{ playerName }}</b>
               <small>{{ playerRankLabel }}</small>
             </div>
-            <div class="meter meter--portrait">
+            <div class="wd-meter meter--portrait">
               <span>气血</span><b>{{ round(legacy.hp) }} / {{ round(legacy.hpMax) }}</b>
               <i
                 role="progressbar"
@@ -507,7 +533,7 @@ onUnmounted(() => {
                 ></span>
               </i>
             </div>
-            <div class="meter meter--portrait">
+            <div class="wd-meter meter--portrait">
               <span>灵力</span><b>{{ round(legacy.mp) }} / {{ round(legacy.mpMax) }}</b>
               <i
                 role="progressbar"
@@ -524,12 +550,6 @@ onUnmounted(() => {
                   :class="(latestVitalCue('me', 'mp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
                 ></span>
               </i>
-            </div>
-            <div class="chips combatant__status">
-              <span v-if="shiLayers">势 {{ shiLayers }} 层</span>
-              <span v-for="item in meStatus" :key="item.id" :class="item.tone">{{
-                item.label
-              }}</span>
             </div>
           </div>
           <span
@@ -552,7 +572,7 @@ onUnmounted(() => {
           }"
         >
           <SceneImage
-            asset-key="front_foe_demon"
+            :asset-key="foeArt"
             eager
             :alt="`${foe?.name || '无名敌手'}立绘`"
             class="combatant__art"
@@ -565,7 +585,7 @@ onUnmounted(() => {
               <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }}</small>
               <small class="combatant__power">战力 {{ round(foe?.power) }}</small>
             </div>
-            <div class="meter meter--portrait">
+            <div class="wd-meter meter--portrait">
               <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
               <i
                 role="progressbar"
@@ -583,11 +603,6 @@ onUnmounted(() => {
                 ></span>
               </i>
             </div>
-            <div class="chips combatant__status">
-              <span v-for="item in foeStatus" :key="item.id" :class="item.tone">{{
-                item.label
-              }}</span>
-            </div>
           </div>
           <span
             v-if="latestVitalCue('foe', 'hp')"
@@ -599,63 +614,82 @@ onUnmounted(() => {
           >
         </article>
       </section>
+
+      <div class="distance-strip" aria-label="敌我距离">
+        <span>距离</span>
+        <div class="distance-track">
+          <i
+            v-for="step in distanceSteps"
+            :key="step"
+            :class="{ active: position.me === step, foe: position.foe === step }"
+          >
+            <b>{{ distanceNames[step] }}</b><small>我</small><em>敌</em>
+          </i>
+        </div>
+        <small>我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small>
+      </div>
+
+      <section class="intent-card intent-card--stage" aria-label="敌方意图横滑时间轴">
+        <div class="intent-card__head">
+          <span class="note">敌方意图</span>
+          <span class="hint">横滑查看</span>
+        </div>
+        <ol class="intent-timeline">
+          <li
+            v-for="(beat, index) in intentQueue"
+            :key="`${beat.at}-${beat.type}-${index}`"
+            :class="{
+              current: index === 0,
+              charge: beat.type === 'charge' || beat.type === 'burst',
+              interruptible: beat.interruptible,
+            }"
+          >
+            <span class="intent-icon"><InkIcon :name="beat.icon" :size="18" /></span>
+            <div class="intent-chip__body">
+              <span class="intent-chip__top">
+                <b>{{ beat.name }}</b>
+                <small>{{ index === 0 ? '少顷' : '随后' }}</small>
+              </span>
+              <p>{{ beat.tell }}</p>
+            </div>
+            <em v-if="beat.interruptible">可打断</em>
+          </li>
+        </ol>
+        <p v-if="!intentQueue.length" class="note">敌方意图未定</p>
+      </section>
     </section>
 
-    <div class="combat-grid">
-      <main class="panel combat-main">
+    <aside class="combat-command-rail" aria-label="战斗指挥">
+      <section class="panel rail-intent" aria-label="敌方意图竖时间轴">
         <div class="panel-head">
-          <h2>战况</h2>
-          <span class="hint">最近 {{ combatLogs.length }} 条</span>
+          <h2>敌意</h2>
+          <span class="hint">意图竖时序</span>
         </div>
         <div class="panel-body">
-          <div class="distance-strip" aria-label="敌我距离">
-            <span>距离</span>
-            <div class="distance-track">
-              <i
-                v-for="step in distanceSteps"
-                :key="step"
-                :class="{ active: position.me === step, foe: position.foe === step }"
-              >
-                <b>{{ distanceNames[step] }}</b><small>我</small><em>敌</em>
-              </i>
-            </div>
-            <small
-              >我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small
-            >
-          </div>
-          <div class="chips me-chips">
-            <span v-if="shiLayers">势 {{ shiLayers }} 层</span
-            ><span v-for="item in meStatus" :key="item.id" :class="item.tone">{{
-              item.label
-            }}</span>
-          </div>
-          <p v-if="game.error" class="err">{{ game.error }}</p>
-          <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
-          <p
-            v-if="interruptNotice"
-            :key="interruptNotice.key"
-            class="interrupt-banner"
-            role="status"
-          >
-            {{ interruptNotice.text }}
-          </p>
-          <ol class="combat-log">
+          <ol class="intent-rail">
             <li
-              v-for="(log, index) in combatLogs"
-              :key="Number(log.seq ?? index)"
-              :class="[
-                String(log.cls ?? ''),
-                { 'is-latest-key': index === 0 && keyLogTones.has(String(log.cls ?? '')) },
-              ]"
+              v-for="(beat, index) in intentQueue"
+              :key="`${beat.at}-${beat.type}-${index}`"
+              :class="{
+                current: index === 0,
+                charge: beat.type === 'charge' || beat.type === 'burst',
+              }"
             >
-              <p>{{ log.txt }}</p>
+              <span class="intent-rail__node"><InkIcon :name="beat.icon" :size="16" /></span>
+              <div>
+                <b>{{ beat.name }}</b>
+                <small
+                  >{{ index === 0 ? '少顷' : '随后'
+                  }}{{ beat.interruptible ? ' · 可打断' : '' }}</small
+                >
+              </div>
             </li>
           </ol>
-          <p v-if="!combatLogs.length" class="empty">兵刃未动。先看敌人意图，再定进退。</p>
+          <p v-if="!intentQueue.length" class="note">敌方意图未定</p>
         </div>
-      </main>
+      </section>
 
-      <aside class="panel combat-side action-card">
+      <section class="panel combat-side action-card rail-actions" aria-label="战斗行动">
         <div class="panel-head">
           <h2>行动</h2>
           <span class="hint">数字键 1–6</span>
@@ -712,8 +746,76 @@ onUnmounted(() => {
           </section>
           <p v-if="!dynamicActions.length" class="empty">正在推演本局可用行动……</p>
         </div>
-      </aside>
-    </div>
+      </section>
+
+      <section class="panel rail-status" aria-label="战斗状态">
+        <div class="panel-head">
+          <h2>状态</h2>
+          <span class="hint">敌我异状</span>
+        </div>
+        <div class="panel-body status-grid">
+          <div class="status-group">
+            <h3>我方</h3>
+            <div class="chips">
+              <span v-if="shiLayers">势 · {{ shiLayers }} 层</span>
+              <span
+                v-for="item in meStatus"
+                :key="item.id"
+                :class="item.tone"
+                :title="item.debug ? `effect.type: ${item.debug}` : undefined"
+                >{{ item.label }}</span
+              >
+              <span v-if="!shiLayers && !meStatus.length" class="is-empty">无异状</span>
+            </div>
+          </div>
+          <div class="status-group">
+            <h3>敌方</h3>
+            <div class="chips">
+              <span
+                v-for="item in foeStatus"
+                :key="item.id"
+                :class="item.tone"
+                :title="item.debug ? `effect.type: ${item.debug}` : undefined"
+                >{{ item.label }}</span
+              >
+              <span v-if="!foeStatus.length" class="is-empty">无异状</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel combat-main rail-log" aria-label="战斗日志">
+        <div class="panel-head">
+          <h2>战况</h2>
+          <span class="hint">最近 {{ combatLogs.length }} 条</span>
+        </div>
+        <div class="panel-body">
+          <p v-if="game.error" class="err">{{ game.error }}</p>
+          <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
+          <p
+            v-if="interruptNotice"
+            :key="interruptNotice.key"
+            class="interrupt-banner"
+            role="status"
+          >
+            {{ interruptNotice.text }}
+          </p>
+          <ol class="combat-log">
+            <li
+              v-for="(log, index) in combatLogs"
+              :key="Number(log.seq ?? index)"
+              :class="[
+                String(log.cls ?? ''),
+                { 'is-latest-key': index === 0 && keyLogTones.has(String(log.cls ?? '')) },
+              ]"
+            >
+              <p>{{ log.txt }}</p>
+            </li>
+          </ol>
+          <p v-if="!combatLogs.length" class="empty">兵刃未动。先看敌人意图，再定进退。</p>
+        </div>
+      </section>
+    </aside>
   </div>
 </template>
 
@@ -734,6 +836,32 @@ onUnmounted(() => {
   border-radius: 8px;
   background: var(--paper2);
   box-shadow: var(--shadow-ink);
+}
+.wd-vignette,
+.wd-cutscene {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.wd-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 38%,
+    color-mix(in srgb, var(--cinnabar) 46%, transparent) 100%
+  );
+  animation: wd-hit-vignette 240ms ease-out both;
+}
+.wd-cutscene {
+  z-index: 7;
+}
+@keyframes wd-hit-vignette {
+  from {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+  }
 }
 .battlefield::before,
 .battlefield::after {
@@ -814,7 +942,7 @@ onUnmounted(() => {
 .combatant {
   position: relative;
   min-width: 0;
-  height: clamp(280px, 30vw, 350px);
+  height: clamp(280px, 46vh, 420px);
   overflow: hidden;
   border: 1px solid var(--gold-dim);
   border-radius: 8px;
@@ -929,19 +1057,13 @@ onUnmounted(() => {
 .meter--portrait {
   grid-template-columns: minmax(0, 1fr) auto;
   margin: 10px 0 0;
-  color: var(--paper);
   font-size: 11px;
 }
-.meter--portrait > span {
-  color: var(--paper);
-}
 .meter--portrait b {
-  color: var(--strong);
   font-variant-numeric: tabular-nums;
 }
 .meter--portrait i {
   height: 5px;
-  background: rgba(250, 246, 238, 0.2);
 }
 .combatant__status {
   max-height: 44px;
@@ -1010,21 +1132,34 @@ onUnmounted(() => {
 .combat-header p {
   margin: 2px 0;
 }
-.intent-card {
-  min-width: 260px;
-  max-width: 420px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--cinnabar);
-  background: var(--paper2);
-  border-radius: 0 6px 6px 0;
+.intent-card--stage {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
+}
+.intent-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.intent-card__head .hint {
+  color: var(--muted);
+  font-size: 11px;
 }
 .intent-card b {
   display: block;
   color: var(--cinnabar);
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 .intent-card p {
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .intent-timeline {
   list-style: none;
@@ -1033,20 +1168,23 @@ onUnmounted(() => {
   margin: 8px 0 0;
   padding: 0 0 4px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
 }
 .intent-timeline li {
   position: relative;
   isolation: isolate;
-  flex: 0 0 150px;
+  flex: 0 0 232px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 2px 8px;
   min-width: 0;
-  padding: 8px;
+  padding: 9px;
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: 6px;
   background: var(--panel-surface);
+  scroll-snap-align: start;
 }
 .intent-timeline li > * {
   position: relative;
@@ -1060,6 +1198,36 @@ onUnmounted(() => {
   background: radial-gradient(circle, var(--gold-dim), transparent 62%);
   pointer-events: none;
   animation: intent-condense 480ms ease-out both;
+}
+.intent-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--cinnabar);
+}
+.intent-chip__body {
+  min-width: 0;
+}
+.intent-chip__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.intent-chip__top small {
+  flex: none;
+  color: var(--gold);
+  font-size: 10px;
+}
+.intent-chip__body p {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .intent-timeline li.current {
   border-color: var(--cinnabar);
@@ -1086,7 +1254,7 @@ onUnmounted(() => {
     transparent 66%
   );
 }
-.intent-timeline li.charge .intent-at,
+.intent-timeline li.charge .intent-icon,
 .intent-timeline li.charge b,
 .intent-timeline li.charge em {
   color: var(--gold-bright);
@@ -1120,11 +1288,6 @@ onUnmounted(() => {
     box-shadow: inset 0 0 16px 0 color-mix(in srgb, var(--cinnabar) 20%, transparent);
   }
 }
-.intent-at {
-  color: var(--gold);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
 .intent-timeline b {
   display: block;
   color: var(--strong);
@@ -1132,7 +1295,6 @@ onUnmounted(() => {
 }
 .intent-timeline small {
   display: block;
-  grid-column: 1 / -1;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
@@ -1143,11 +1305,78 @@ onUnmounted(() => {
   font-size: 11px;
   font-style: normal;
 }
-.combat-grid {
+.intent-rail {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+.intent-rail::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 7px;
+  width: 1px;
+  background: var(--edge);
+}
+.intent-rail li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.intent-rail__node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -21px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--panel-surface);
+  color: var(--cinnabar);
+}
+.intent-rail li.current .intent-rail__node,
+.intent-rail li.charge .intent-rail__node {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+.intent-rail b {
+  display: block;
+  color: var(--strong);
+  font-size: 12px;
+}
+.intent-rail small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.combat-command-rail {
+  display: grid;
   gap: 14px;
-  align-items: start;
+  min-width: 0;
+  align-content: start;
+}
+.rail-intent {
+  display: none;
+}
+.rail-actions {
+  order: 3;
+}
+.rail-status {
+  order: 1;
+}
+.rail-log {
+  order: 2;
 }
 .combat-side,
 .combat-main {
@@ -1155,6 +1384,28 @@ onUnmounted(() => {
 }
 .combat-main .panel-body {
   padding: 12px 14px;
+}
+.status-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.status-group {
+  min-width: 0;
+}
+.status-group h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 2px;
+}
+.status-grid .chips {
+  margin-top: 6px;
+}
+.status-grid .chips span.is-empty {
+  color: var(--muted);
+  background: transparent;
 }
 .distance-strip {
   display: grid;
@@ -1206,7 +1457,7 @@ onUnmounted(() => {
   right: 4px;
   color: var(--cinnabar);
 }
-.meter {
+.wd-meter {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1215,29 +1466,23 @@ onUnmounted(() => {
   margin-bottom: 12px;
   font-size: 12px;
 }
-.meter > span:first-child,
-.meter > b {
+.wd-meter > span:first-child,
+.wd-meter > b {
   min-width: 0;
 }
-.meter > b {
+.wd-meter > b {
   font-variant-numeric: tabular-nums;
 }
-.meter i {
+.wd-meter i {
   position: relative;
   grid-column: 1 / -1;
   height: 6px;
-  background: var(--paper2);
-  border-radius: 4px;
   overflow: hidden;
 }
-.meter em {
+.wd-meter em {
   display: block;
   height: 100%;
-  background: var(--cinnabar);
   transition: width 360ms cubic-bezier(0.22, 0.75, 0.24, 1);
-}
-.meter em.mana {
-  background: var(--jade);
 }
 .meter-pulse {
   position: absolute;
@@ -1566,15 +1811,55 @@ onUnmounted(() => {
   font-size: 11px;
   line-height: 1.45;
 }
-@media (max-width: 1080px) {
-  .combat-grid {
+@media (min-width: 1081px) {
+  .combat-shell {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+  .battlefield {
+    display: flex;
+    flex-direction: column;
+  }
+  .combatant-stage {
+    flex: 1;
+    width: 100%;
+  }
+  .combat-command-rail {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    overflow: auto;
+    padding-right: 2px;
+  }
+  .rail-intent {
+    display: block;
+    order: 0;
+  }
+  .rail-actions {
+    order: 1;
+  }
+  .rail-status {
+    order: 2;
+  }
+  .rail-log {
+    order: 3;
+  }
+  .status-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .action-card {
-    grid-column: 1 / -1;
+  .dynamic-action-list {
+    max-height: 320px;
+  }
+  .rail-log .combat-log {
+    max-height: 220px;
+  }
+}
+@media (max-width: 1080px) {
+  .combat-command-rail {
+    grid-template-columns: minmax(0, 1fr);
   }
   .action-list {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 720px) {
@@ -1592,11 +1877,11 @@ onUnmounted(() => {
     font-size: 24px;
     letter-spacing: 3px;
   }
-  .intent-card {
-    min-width: 0;
-    width: 100%;
-    max-width: none;
-    padding: 10px;
+  .intent-card--stage {
+    padding: 8px;
+  }
+  .intent-timeline li {
+    flex-basis: 210px;
   }
   .combatant-stage {
     grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
@@ -1632,15 +1917,6 @@ onUnmounted(() => {
     margin-top: 8px;
     font-size: 10px;
   }
-  .combatant__status {
-    max-height: 38px;
-    gap: 3px;
-    margin-top: 6px;
-  }
-  .combatant__status span {
-    padding: 1px 5px;
-    font-size: 9px;
-  }
   .combatant > .vital-float {
     right: 8px;
     font-size: 12px;
@@ -1659,14 +1935,8 @@ onUnmounted(() => {
     font-size: 10px;
     letter-spacing: 2px;
   }
-  .combat-grid {
-    grid-template-columns: 1fr;
-  }
-  .action-card {
-    grid-column: auto;
-  }
   .action-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .combat-log {
     max-height: 300px;
@@ -1706,9 +1976,6 @@ onUnmounted(() => {
   .meter--portrait {
     font-size: 9px;
   }
-  .combatant__status {
-    max-height: 34px;
-  }
   .standoff-seal span {
     width: 25px;
     font-size: 16px;
@@ -1716,8 +1983,11 @@ onUnmounted(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .combatant,
-  .meter em {
+  .wd-meter em {
     transition: none;
+  }
+  .wd-vignette {
+    display: none;
   }
   .intent-timeline li::before,
   .intent-timeline li.current::after,

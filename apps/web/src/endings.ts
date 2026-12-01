@@ -13,6 +13,8 @@ export const ENDINGS: EndingOption[] = [
   { id: 'shizun', name: '世尊', kind: 'good' },
   { id: 'xianzun', name: '一代仙尊', kind: 'good' },
   { id: 'modao', name: '魔道至尊', kind: 'good' },
+  { id: 'zhengjue', name: '正道誓', kind: 'good' },
+  { id: 'mojue', name: '魔道决', kind: 'good' },
   { id: 'xiaoyao', name: '逍遥', kind: 'good' },
   { id: 'reinc', name: '百世书', kind: 'renew' },
   { id: 'sit', name: '坐化', kind: 'death' },
@@ -20,7 +22,8 @@ export const ENDINGS: EndingOption[] = [
   { id: 'fall', name: '陨落', kind: 'death' },
 ];
 
-export const endingName = (id: string): string => ENDINGS.find((e) => e.id === id)?.name ?? id;
+export const endingName = (id: string): string =>
+  ENDINGS.find((e) => e.id === id)?.name ?? '佚名结局';
 
 export const BOARD_LABEL: Record<string, string> = {
   score: '综合',

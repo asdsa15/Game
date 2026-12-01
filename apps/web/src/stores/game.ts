@@ -175,7 +175,7 @@ export const useGame = defineStore('game', () => {
       return true;
     } catch {
       saving.value = 'error';
-      error.value = '本地存档失败，可能是浏览器存储已满或被禁用';
+      error.value = '本机纸卷未落墨。重试一次？';
       return false;
     }
   }
@@ -327,10 +327,16 @@ export const useGame = defineStore('game', () => {
     if (Number.isInteger(currentVersion) && currentVersion > 0) cloudVersion.value = currentVersion;
     cloudError.value =
       cloudStatus.value === 'conflict'
-        ? '云端存档已被其他设备更新；本地进度已保留。请读取云端或明确覆盖后再同步。'
-        : e instanceof Error
-          ? e.message
-          : '云同步失败，本地进度已保留';
+        ? '云端与本机各执一词。择一而续。'
+        : e instanceof ApiError && e.status === 404
+          ? '云端尚无此卷，本机进度仍在。'
+          : e instanceof ApiError && e.code === 'OFFLINE'
+            ? '离线亦可修行。联网后自动合卷。'
+            : e instanceof ApiError && e.status === 0
+              ? '云路暂断，本机修行不受影响。'
+              : e instanceof TypeError
+                ? '云路暂断，本机修行不受影响。'
+                : '合卷未成，本机进度已保留。';
     cloudPending = false;
   }
 
@@ -399,7 +405,7 @@ export const useGame = defineStore('game', () => {
   function restoreCloudSave(detail: SaveDetail): boolean {
     if (!isGameState(detail.state)) {
       cloudStatus.value = 'error';
-      cloudError.value = '云端存档内容无效，未覆盖本地进度';
+      cloudError.value = '合卷未成，本机进度已保留。';
       return false;
     }
     cloudVersion.value = detail.version;
@@ -426,7 +432,7 @@ export const useGame = defineStore('game', () => {
       if (revision !== localRevision) {
         cloudVersion.value = detail.version;
         cloudStatus.value = 'conflict';
-        cloudError.value = '读取云端期间本地进度已变化，已保留本地进度，请重新读取。';
+        cloudError.value = '云端与本机各执一词。择一而续。';
         return false;
       }
       return restoreCloudSave(detail);
@@ -466,7 +472,7 @@ export const useGame = defineStore('game', () => {
       if (run !== generation || !session.user) return;
       if (!isGameState(remote.state)) {
         cloudStatus.value = 'error';
-        cloudError.value = '云端存档内容无效，未覆盖本地进度';
+        cloudError.value = '合卷未成，本机进度已保留。';
         return;
       }
       cloudVersion.value = remote.version;
@@ -480,7 +486,7 @@ export const useGame = defineStore('game', () => {
         return;
       }
       cloudStatus.value = 'conflict';
-      cloudError.value = '本地与云端槽 0 进度不同；已保留本地，请选择读取云端或明确覆盖。';
+      cloudError.value = '云端与本机各执一词。择一而续。';
     } catch (e) {
       if (run === generation && session.user) setCloudFailure(e);
     } finally {

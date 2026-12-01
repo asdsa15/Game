@@ -98,10 +98,52 @@ export async function createCharacter(
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
 }
 
-export function gameNav(page: Page, label: string): Locator {
-  return page
+const NAV_MAIN: Record<string, string> = {
+  构筑: '据点',
+  人事: '据点',
+  纪事: '据点',
+  账目: '据点',
+  行事: '历练',
+  秘境: '历练',
+  遗迹: '历练',
+  拍卖: '历练',
+  时限: '历练',
+  伴生: '仙窍',
+  道藏: '仙窍',
+  百工: '炼艺',
+  道基: '人物',
+  仙途: '人物',
+};
+
+const NAV_SUB: Record<string, string> = {
+  构筑: '构筑',
+  人事: '人事',
+  纪事: '纪事',
+  账目: '账目',
+  行事: '行事',
+  秘境: '秘境',
+  遗迹: '遗迹',
+  拍卖: '拍卖',
+  时限: '时限',
+  伴生: '伴生',
+  道藏: '道藏',
+  道基: '道基',
+  仙途: '仙途',
+};
+
+export async function gameNav(page: Page, label: string): Promise<void> {
+  const main = NAV_MAIN[label] ?? label;
+  await page
     .getByRole('navigation', { name: '游戏页面' })
-    .getByRole('button', { name: label, exact: true });
+    .getByRole('button', { name: main, exact: true })
+    .click();
+  const sub = NAV_SUB[label];
+  if (sub) {
+    await page
+      .getByRole('navigation', { name: '当前分类' })
+      .getByRole('button', { name: sub, exact: true })
+      .click();
+  }
 }
 
 /** 行动卡位于主界面“行事”页，按稳定的标题文本定位，避免与弹窗内同名按钮混淆。 */
@@ -109,6 +151,28 @@ export function actionCard(page: Page, label: string): Locator {
   return page
     .locator('main.center-col .action-grid button.action-card')
     .filter({ has: page.getByText(label, { exact: true }) });
+}
+
+/** 修炼主卡：先选时长段，再点唯一的行功键（对应原「打坐/过一旬/坐到此境满」三卡）。 */
+export async function cultivate(
+  page: Page,
+  span: '一旬' | '一月' | '至此境满' = '一月',
+): Promise<void> {
+  const card = page.locator('main.center-col .cultivate-card');
+  await card.getByRole('radio', { name: span }).click();
+  await card.getByRole('button', { name: /^行功/ }).click();
+}
+
+/** 破境入口收在修炼卡内，点击即开破境准备弹窗（原「破境」直断与「破境准备」两键合一）。 */
+export async function openBreakPreparation(page: Page): Promise<Locator> {
+  await page.locator('main.center-col .cultivate-card').getByRole('button', { name: /^破境/ }).click();
+  return page.getByRole('dialog', { name: '破境准备', exact: true });
+}
+
+/** 顶栏「存档」是唯一存档入口，本地/云槽/文本码都在这一层。 */
+export async function openSavePanel(page: Page): Promise<Locator> {
+  await page.locator('.wd-statusbar').getByRole('button', { name: '存档', exact: true }).click();
+  return page.getByRole('dialog', { name: '存档与备份', exact: true });
 }
 
 export function statusValue(page: Page, label: string): Locator {

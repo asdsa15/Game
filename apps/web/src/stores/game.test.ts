@@ -239,7 +239,7 @@ describe('game store', () => {
       expect(game.create({ name: '无存储', rootEls: ['water'] })).toBe(true);
       expect(game.state?.domains.meta).toMatchObject({ name: '无存储' });
       expect(game.saving).toBe('error');
-      expect(game.error).toContain('本地存档失败');
+      expect(game.error).toBe('本机纸卷未落墨。重试一次？');
     }
   });
 
@@ -379,7 +379,7 @@ describe('game store', () => {
     await expect(game.syncNow()).resolves.toBe(false);
     expect(putSave).not.toHaveBeenCalled();
     expect(game.cloudStatus).toBe('error');
-    expect(game.cloudError).toBe('读取云端版本失败');
+    expect(game.cloudError).toBe('合卷未成，本机进度已保留。');
     expect(game.state?.domains.meta).toMatchObject({ name: '读版本重试' });
   });
 
@@ -451,7 +451,7 @@ describe('game store', () => {
     expect(await game.syncNow()).toBe(false);
     expect(game.cloudStatus).toBe('conflict');
     expect(game.cloudVersion).toBe(2);
-    expect(game.cloudError).toContain('本地进度已保留');
+    expect(game.cloudError).toBe('云端与本机各执一词。择一而续。');
     expect(JSON.stringify(game.state)).not.toBe(before);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(putSave).toHaveBeenCalledTimes(1);
@@ -545,7 +545,7 @@ describe('game store', () => {
     expect(await loading).toBe(false);
     expect(JSON.stringify(game.state)).toBe(current);
     expect(game.cloudStatus).toBe('conflict');
-    expect(game.cloudError).toContain('本地进度已变化');
+    expect(game.cloudError).toBe('云端与本机各执一词。择一而续。');
   });
 
   it('读取云端槽 0 会恢复状态和命令历史', async () => {

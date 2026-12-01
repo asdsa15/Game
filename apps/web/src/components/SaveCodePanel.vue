@@ -41,10 +41,7 @@ async function importCode(): Promise<void> {
     error.value = '请粘贴 WDS2 存档文本码。';
     return;
   }
-  if (
-    game.hasGame &&
-    !window.confirm('导入文本码会替换当前本地进度。已导出的云端和本地文件不会受影响，是否继续？')
-  )
+  if (game.hasGame && !window.confirm('导入此卷？\n导入将替换当前本机进度。建议先导出文本码留底。'))
     return;
   busy.value = true;
   try {
@@ -52,7 +49,10 @@ async function importCode(): Promise<void> {
     message.value = '导入成功，可以继续游戏。';
     emit('imported');
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '存档文本码导入失败';
+    error.value =
+      e instanceof Error && /版本|version/i.test(e.message)
+        ? '此卷出自另一版道籍，暂不能读取。'
+        : '此码残缺或已被改动，未能展开。';
   } finally {
     busy.value = false;
   }
