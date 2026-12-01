@@ -6,7 +6,7 @@
     "name": "问道长生",
     "version": {
         "name": "0.2.0",
-        "code": "667"
+        "code": "669"
     },
     "description": "问道长生 Vue 单文件离线版 · file:// 直开使用 hash 路由，API 主动离线，无需网络与存储权限",
     "launch_path": "index.html",
@@ -36,7 +36,7 @@
         "distribute": {
             "google": {
                 "packagename": "com.wendao.changsheng",
-                "versionCode": 667,
+                "versionCode": 669,
                 "permissions": []
             },
             "apple": {},

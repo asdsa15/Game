@@ -45,7 +45,13 @@ watch(
     @click="emit('click')"
   >
     <span class="wd-collect-art" aria-hidden="true">
-      <img v-if="artSrc && !artFailed" :src="artSrc" alt="" loading="lazy" @error="artFailed = true" />
+      <img
+        v-if="artSrc && !artFailed"
+        :src="artSrc"
+        alt=""
+        loading="lazy"
+        @error="artFailed = true"
+      />
       <span v-else class="wd-collect-mark">{{ mark }}</span>
     </span>
     <span class="wd-collect-copy">

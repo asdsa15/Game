@@ -516,10 +516,7 @@ onBeforeUnmount(() => {
                         :value="gatherCount(spot.id)"
                         :aria-label="`${spot.name} 采集趟数`"
                         @change="
-                          setGatherCount(
-                            spot.id,
-                            Number(($event.target as HTMLInputElement).value),
-                          )
+                          setGatherCount(spot.id, Number(($event.target as HTMLInputElement).value))
                         "
                       />
                       <button
@@ -538,7 +535,11 @@ onBeforeUnmount(() => {
                       :disabled="!canAct || !spot.action"
                       @click="runGather(spot)"
                     >
-                      {{ gatherCount(spot.id) >= gatherMax ? '采尽本月' : `采集 ${gatherCount(spot.id)} 趟` }}
+                      {{
+                        gatherCount(spot.id) >= gatherMax
+                          ? '采尽本月'
+                          : `采集 ${gatherCount(spot.id)} 趟`
+                      }}
                     </button>
                   </div>
                 </div>

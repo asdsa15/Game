@@ -11,7 +11,12 @@ import {
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
 import InkIcon from './InkIcon.vue';
-import { dungeonBossSceneKey, dungeonSceneKey, regionSceneKey, type SceneAssetKey } from '../scene-assets';
+import {
+  dungeonBossSceneKey,
+  dungeonSceneKey,
+  regionSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 
 interface DungeonRow {
   id: string;

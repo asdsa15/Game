@@ -383,6 +383,60 @@ describe('game store', () => {
     expect(game.state?.domains.meta).toMatchObject({ name: '读版本重试' });
   });
 
+  it('云写 429 属瞬时故障：2 秒后自动补试，成功后解除错误态', async () => {
+    vi.useFakeTimers();
+    const game = useGame();
+    game.create({ name: '补试道人', rootEls: ['wood'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    putSave.mockRejectedValueOnce(new ApiError(429, { code: 'RATE_LIMIT', message: '落墨未干' }));
+    putSave.mockClear();
+    expect(game.dispatch('cultivate')).toBe(true);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(game.cloudStatus).toBe('error');
+    expect(game.cloudError).toBe('合卷未成，本机进度已保留。');
+    putSave.mockClear();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(putSave).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(putSave).toHaveBeenCalledTimes(1);
+    await flushPromises();
+    expect(game.cloudStatus).toBe('success');
+    expect(game.cloudError).toBe('');
+  });
+
+  it('5xx 连续失败自动补试至多两次，不再骚扰服务端', async () => {
+    vi.useFakeTimers();
+    const game = useGame();
+    game.create({ name: '断链道人', rootEls: ['wood'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    putSave.mockRejectedValue(new ApiError(503, { code: 'DB_DOWN', message: '云路暂断' }));
+    putSave.mockClear();
+    expect(game.dispatch('cultivate')).toBe(true);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(putSave).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(putSave).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(putSave).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(putSave).toHaveBeenCalledTimes(3);
+    expect(game.cloudStatus).toBe('error');
+  });
+
   it('重开中断旧云读取后，新一局仍可同步且不被旧响应锁住', async () => {
     vi.useFakeTimers();
     const game = useGame();

@@ -24,7 +24,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**128 表 / 1366 条**
-- 验证基线：**768 项单元测试、52 条 Playwright E2E**
+- 验证基线：**774 项单元测试、52 条 Playwright E2E**
 
 ## 快速开始
 
@@ -212,7 +212,7 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 460、sim 22、api 118、web 136，共 **768 项**；本次文档优化前已实际运行并通过。
+- 单元测试：contracts 5、content 27、core 460、sim 22、api 120、web 140，共 **774 项**；2026-12-01 修复批次已实际运行并通过。
 - Playwright：**52 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
 - 标准构建首屏壳约 **0.64 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。

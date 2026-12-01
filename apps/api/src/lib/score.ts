@@ -14,6 +14,8 @@ export const ENDING_BONUS: Record<string, number> = {
   shizun: 1200, // 世尊
   xianzun: 1000, // 一代仙尊
   modao: 800, // 魔道至尊
+  zhengjue: 1200, // 正道誓
+  mojue: 800, // 魔道决
   xiaoyao: 600, // 逍遥
   reinc: 200, // 百世书
   sit: 100, // 坐化

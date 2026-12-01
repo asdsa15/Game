@@ -29,6 +29,7 @@
   --poison: #7a9a5a;
   --thunder: #c9a23f;
   --radius-soft: 4px;
+  --radius-card: 10px;
   --edge-faint: rgba(226, 218, 197, 0.6);
   --shadow-ink: 0 6px 24px rgba(35, 31, 26, 0.08), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
   /* 仓库没有合法可自托管的 woff2；只用本机字体栈，不伪造字体、不联网加载。 */
@@ -2169,10 +2170,9 @@ td.num {
 
 @media (min-width: 1200px) {
   .wd-workbench {
-    grid-template-columns: var(--wd-rail-width) minmax(
-        var(--wd-reading-min),
-        var(--wd-reading-max)
-      ) var(--wd-aside-width);
+    grid-template-columns:
+      var(--wd-rail-width) minmax(var(--wd-reading-min), var(--wd-reading-max))
+      var(--wd-aside-width);
     max-width: 1192px;
   }
 

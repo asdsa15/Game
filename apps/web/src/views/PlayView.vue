@@ -472,7 +472,8 @@ function resetScroll(): void {
   requestAnimationFrame(restore);
 }
 
-function submitCreate(): void {  submitMessage.value = '';
+function submitCreate(): void {
+  submitMessage.value = '';
   const ok = game.create({
     ...form.value,
     age: Number(form.value.age),
@@ -559,7 +560,11 @@ onMounted(() => {
     :class="[
       { 'is-create': !game.hasGame },
       /* P4（方案 A §4.3）：karma 强调色偏移——魔道暗朱、正道偏青。 */
-      alignmentAxisValue <= -100 ? 'alignment-mo' : alignmentAxisValue >= 100 ? 'alignment-zheng' : '',
+      alignmentAxisValue <= -100
+        ? 'alignment-mo'
+        : alignmentAxisValue >= 100
+          ? 'alignment-zheng'
+          : '',
     ]"
   >
     <template v-if="!game.hasGame">
@@ -1026,14 +1031,20 @@ onMounted(() => {
                       v-for="c in categories"
                       :key="c.id"
                       :class="{ on: logFilter === c.id }"
-                      @click="logFilter = c.id; moreOpen = false"
+                      @click="
+                        logFilter = c.id;
+                        moreOpen = false;
+                      "
                     >
                       {{ c.name }}
                     </button>
                     <!-- §2.5：更多下拉收纳 5 个次要类目。 -->
                     <span
                       class="log-more"
-                      :class="{ open: moreOpen, on: moreCategories.some((c) => c.id === logFilter) }"
+                      :class="{
+                        open: moreOpen,
+                        on: moreCategories.some((c) => c.id === logFilter),
+                      }"
                       @click.stop="moreOpen = !moreOpen"
                     >
                       <button type="button">更多 ▾</button>
@@ -1042,7 +1053,10 @@ onMounted(() => {
                           v-for="c in moreCategories"
                           :key="c.id"
                           :class="{ on: logFilter === c.id }"
-                          @click.stop="logFilter = c.id; moreOpen = false"
+                          @click.stop="
+                            logFilter = c.id;
+                            moreOpen = false;
+                          "
                         >
                           {{ c.name }}
                         </button>
@@ -1196,7 +1210,11 @@ onMounted(() => {
                       </div>
                       <p class="note alignment-note">
                         {{
-                          alignmentEndingId(alignmentAxisValue, num(legacy.merit), num(legacy.karma))
+                          alignmentEndingId(
+                            alignmentAxisValue,
+                            num(legacy.merit),
+                            num(legacy.karma),
+                          )
                             ? '誓·决之门已开：此世结局将由轴向裁定。'
                             : '轴至 ±100 入道；至 ±300 且功德或业障满 300，可得正道誓或魔道决。'
                         }}
@@ -2349,10 +2367,18 @@ onMounted(() => {
   transition: width 400ms ease;
 }
 .alignment-bar em.is-zheng {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--jade, #3f7d5c) 55%, transparent), var(--jade, #3f7d5c));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--jade, #3f7d5c) 55%, transparent),
+    var(--jade, #3f7d5c)
+  );
 }
 .alignment-bar em.is-mo {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--cinnabar) 55%, transparent), var(--cinnabar));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cinnabar) 55%, transparent),
+    var(--cinnabar)
+  );
 }
 .alignment-note {
   margin: 2px 0 0;
@@ -2374,7 +2400,8 @@ onMounted(() => {
 :global(html[data-theme='dark']) .play.alignment-zheng {
   --gold: #b3bd78;
   --gold-bright: #d6dc9c;
-}.dying-card {
+}
+.dying-card {
   max-width: 620px;
   margin: 60px auto;
   padding: 48px 30px;

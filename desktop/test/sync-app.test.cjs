@@ -65,6 +65,36 @@ test('staging 完整替换旧目录并只注入唯一固定 CSP', () => {
   assert.deepEqual(fs.readdirSync(desktopRoot).filter((name) => name.startsWith('.app.')), []);
 });
 
+test('中文项目路径下也能完整同步（cpSync 非 ASCII 崩溃回归锁）', () => {
+  const cnProject = path.join(root, '仙道为主 开发板');
+  const mirror = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const from = path.join(dir, entry.name);
+      const to = path.join(cnProject, path.relative(project, from));
+      if (entry.isDirectory()) {
+        fs.mkdirSync(to, { recursive: true });
+        mirror(from);
+      } else {
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(from, to);
+      }
+    }
+  };
+  mirror(project);
+  const result = syncApp({
+    source: path.join(cnProject, 'apps/web/dist-portable'),
+    destination: path.join(cnProject, 'desktop/app'),
+    project: cnProject,
+    desktopRoot: path.join(cnProject, 'desktop'),
+  });
+  assert.equal(result.files, 4);
+  assert.equal(fs.existsSync(path.join(cnProject, 'desktop/app/old.txt')), false);
+  assert.equal(
+    fingerprintDistribution(path.join(cnProject, 'desktop/app'), { desktop: true }),
+    fingerprintDistribution(path.join(cnProject, 'apps/web/dist-portable')),
+  );
+});
+
 test('复制失败时保留旧目录并清理 staging', () => {
   assert.throws(() => syncApp(options({ cpSync() { throw new Error('copy failed'); } })), /copy failed/);
   assert.equal(fs.readFileSync(path.join(destination, 'old.txt'), 'utf8'), 'keep until commit');

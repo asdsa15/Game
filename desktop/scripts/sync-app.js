@@ -10,6 +10,7 @@ const {
   readBuildInfo,
   withDesktopCsp,
 } = require('../../scripts/check-distribution.cjs');
+const { copyTreeSync } = require('../../scripts/copy-tree.cjs');
 
 const ROOT = path.dirname(__dirname); // desktop/
 const PROJECT = path.join(ROOT, '..');
@@ -148,8 +149,8 @@ function syncApp(options = {}) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   const staging = fs.mkdtempSync(path.join(path.dirname(destination), '.app.staging-'));
   try {
-    const cpSync = options.cpSync || fs.cpSync;
-    cpSync(source, staging, { recursive: true, force: true });
+    const copyTree = options.cpSync || copyTreeSync;
+    copyTree(source, staging, { recursive: true, force: true });
     applyDesktopCsp(path.join(staging, 'index.html'));
     if (fingerprintDistribution(staging, { desktop: true }) !== expectedFingerprint) {
       fail('desktop/app 同步后的完整内容指纹与 apps/web/dist-portable 不一致');

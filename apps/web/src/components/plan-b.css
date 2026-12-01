@@ -442,7 +442,9 @@
   .plan-b .pb-card:hover {
     transform: translateY(-1px);
     border-color: var(--gold);
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--gold) 12%, transparent), var(--shadow-ink);
+    box-shadow:
+      0 10px 24px color-mix(in srgb, var(--gold) 12%, transparent),
+      var(--shadow-ink);
   }
 }
 

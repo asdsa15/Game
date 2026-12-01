@@ -190,8 +190,9 @@ export const DEFAULT_REPLAY_TIMEOUT_MS = 30_000;
 
 function replayError(err: unknown): HttpError {
   if (err instanceof HttpError) return err;
+  // 非 CoreError 的内部异常原文（TypeError 等）不直接上屏；原始信息只进 details。
   const message = err instanceof Error ? err.message : '未知错误';
-  return badRequest('REPLAY_INVALID', `结局重放失败：${message}`);
+  return badRequest('REPLAY_INVALID', '结局重放失败：命令链未通过校验', { reason: message });
 }
 
 function applyCommand(

@@ -17,7 +17,7 @@ const pages = [
     deviceScaleFactor: 1,
   });
   const page = await context.newPage();
-  await page.addInitScript(() => localStorage.setItem('wendao:theme', 'dark'));
+  await page.addInitScript('localStorage.setItem("wendao:theme", "dark")');
   await page.goto(`${BASE}/play`, { waitUntil: 'networkidle' });
   const enter = page.getByRole('button', { name: '踏入仙途' });
   if (await enter.count()) {
@@ -31,7 +31,6 @@ const pages = [
     await page.waitForTimeout(400);
     if (item.sub) {
       const outer = page.getByRole('navigation', { name: '当前分类' });
-      const inner = page.getByRole('navigation', { name: '仙途分类' });
       // 只有一个子页签时不渲染子导航，直接视为已在目标页。
       if (await outer.count()) {
         const chip = outer.getByRole('button', { name: item.sub, exact: true });

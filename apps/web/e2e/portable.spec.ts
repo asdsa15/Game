@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { actionCard, cultivate, openBreakPreparation, prepareGuest, seedFailedBreak } from './support';
+import { cultivate, openBreakPreparation, prepareGuest, seedFailedBreak } from './support';
 
 const webRoot = resolve(import.meta.dirname, '..');
 const launcher = pathToFileURL(resolve(import.meta.dirname, '../../../开始游戏.html')).href;

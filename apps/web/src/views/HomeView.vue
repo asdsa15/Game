@@ -87,9 +87,7 @@ const continuation = computed<Continuation>(() => {
     return {
       status: ready ? 'ready' : 'missing',
       source: 'local',
-      text: ready
-        ? `前缘：${name} · ${realm} · ${age} 岁。`
-        : '前缘已佚。此世重新落笔。',
+      text: ready ? `前缘：${name} · ${realm} · ${age} 岁。` : '前缘已佚。此世重新落笔。',
     };
   }
 
@@ -109,9 +107,7 @@ const continuation = computed<Continuation>(() => {
   return {
     status: ready ? 'ready' : 'missing',
     source: 'cloud',
-    text: ready
-      ? `前缘：${name} · ${realm} · ${age} 岁。`
-      : '前缘已佚。此世重新落笔。',
+    text: ready ? `前缘：${name} · ${realm} · ${age} 岁。` : '前缘已佚。此世重新落笔。',
   };
 });
 
@@ -332,7 +328,11 @@ const metaText = (m: Record<string, unknown>): string => {
           </div>
         </div>
 
-        <aside class="echo wd-section" :class="`echo--${continuation.status}`" aria-labelledby="echo-title">
+        <aside
+          class="echo wd-section"
+          :class="`echo--${continuation.status}`"
+          aria-labelledby="echo-title"
+        >
           <div class="echo__head">
             <span class="wd-badge cinnabar echo__seal" aria-hidden="true">缘</span>
             <div class="echo__heading">
@@ -474,7 +474,9 @@ const metaText = (m: Record<string, unknown>): string => {
                     <td class="num" data-label="境界">{{ realmName(r.realm) || r.realm }}</td>
                     <td class="num" data-label="寿元">{{ r.age }}</td>
                     <td class="num" data-label="得分">{{ r.score }}</td>
-                    <td class="num note chapter__optional" data-label="时间">{{ fmtTime(r.endedAt) }}</td>
+                    <td class="num note chapter__optional" data-label="时间">
+                      {{ fmtTime(r.endedAt) }}
+                    </td>
                   </tr>
                 </tbody>
               </table>

@@ -5,11 +5,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../../stores/game';
 import { buildBreakModel } from '../modal-model';
 import SceneImage from '../SceneImage.vue';
-import {
-  breakSceneKey,
-  tribSceneKey,
-  type SceneAssetKey,
-} from '../../scene-assets';
+import { breakSceneKey, tribSceneKey, type SceneAssetKey } from '../../scene-assets';
 import { runModalAction } from './useModalActions';
 
 const game = useGame();

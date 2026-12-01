@@ -176,7 +176,10 @@ export async function cultivate(
 
 /** 破境入口收在修炼卡内，点击即开破境准备弹窗（原「破境」直断与「破境准备」两键合一）。 */
 export async function openBreakPreparation(page: Page): Promise<Locator> {
-  await page.locator('main.center-col .cultivate-card').getByRole('button', { name: /^破境/ }).click();
+  await page
+    .locator('main.center-col .cultivate-card')
+    .getByRole('button', { name: /^破境/ })
+    .click();
   return page.getByRole('dialog', { name: '破境准备', exact: true });
 }
 

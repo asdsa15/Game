@@ -198,7 +198,7 @@ onMounted(() => {
           <div class="au-actions wd-actionbar-actions">
             <div class="au-mul-chips" role="radiogroup" aria-label="出价倍率">
               <button
-                v-for="mul in ([1, 1.25, 1.55] as const)"
+                v-for="mul in [1, 1.25, 1.55] as const"
                 :key="mul"
                 type="button"
                 class="tab wd-chip"

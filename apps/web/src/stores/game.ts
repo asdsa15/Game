@@ -150,6 +150,9 @@ export const useGame = defineStore('game', () => {
   const session = useSession();
 
   let cloudTimer: ReturnType<typeof setTimeout> | undefined;
+  let cloudRetryTimer: ReturnType<typeof setTimeout> | undefined;
+  let cloudRetryRun = -1;
+  let cloudRetryAttempts = 0;
   let cloudRunning = false;
   let cloudPending = false;
   let cloudBootstrapping = false;
@@ -247,6 +250,9 @@ export const useGame = defineStore('game', () => {
   function reset(): void {
     generation += 1;
     clearTimeout(cloudTimer);
+    clearTimeout(cloudRetryTimer);
+    cloudRetryRun = -1;
+    cloudRetryAttempts = 0;
     cloudPending = false;
     cloudRunning = false;
     cloudBootstrapping = false;
@@ -338,6 +344,18 @@ export const useGame = defineStore('game', () => {
                 ? '云路暂断，本机修行不受影响。'
                 : '合卷未成，本机进度已保留。';
     cloudPending = false;
+    // 限流/服务端宕机属瞬时故障：2 秒后自动补试，每代最多两次；其余失败仍靠手动或下次写档触发。
+    if (e instanceof ApiError && (e.status === 429 || e.status >= 500) && cloudRetryAttempts < 2) {
+      cloudRetryAttempts += 1;
+      cloudRetryRun = generation;
+      clearTimeout(cloudRetryTimer);
+      cloudRetryTimer = setTimeout(() => {
+        if (cloudRetryRun !== generation) return;
+        if (!session.user || !state.value || cloudBootstrapping) return;
+        if (cloudStatus.value !== 'error') return;
+        void syncNow().catch(setCloudFailure);
+      }, 2000);
+    }
   }
 
   async function syncNow(overwrite = false): Promise<boolean> {
@@ -381,6 +399,9 @@ export const useGame = defineStore('game', () => {
           cloudVersion.value = result.version;
           lastSyncedAt.value = result.updatedAt;
           cloudStatus.value = 'success';
+          cloudRetryAttempts = 0;
+          cloudRetryRun = -1;
+          clearTimeout(cloudRetryTimer);
           if (revision !== localRevision) cloudPending = true;
         } catch (e) {
           if (run !== generation || !session.user) return false;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
-import { CONTENT_VERSION } from '@wendao/content';
+import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import { createGame, isGameState } from '@wendao/core';
 import { makeDb, type Connectable } from '../src/db.ts';
 import { loadConfig } from '../src/env.ts';
@@ -8,7 +8,7 @@ import { pgliteAdapter } from '../src/db-pglite.ts';
 import { hashPassword, verifyDummyPassword, verifyPassword } from '../src/lib/password.ts';
 import { makeTokens } from '../src/lib/tokens.ts';
 import { normalizeSave, pickMeta, SaveV2Schema } from '../src/lib/save.ts';
-import { computeScore, ENDING_BONUS } from '../src/lib/score.ts';
+import { computeScore, ENDING_BONUS, KNOWN_ENDINGS } from '../src/lib/score.ts';
 
 describe('PGlite 适配器', () => {
   it('事务串行执行，普通查询仍可完成且不死锁', async () => {
@@ -277,7 +277,19 @@ describe('计分', () => {
     expect(computeScore({ realm: -3, age: -10, ending: 'fall' })).toBe(0);
   });
 
-  it('十二个结局都登记了档次', () => {
-    expect(Object.keys(ENDING_BONUS)).toHaveLength(12);
+  it('十四个结局都登记了档次', () => {
+    expect(Object.keys(ENDING_BONUS)).toHaveLength(14);
+  });
+
+  it('KNOWN_ENDINGS 必须覆盖内容包 ENDINGS 表全集（新增结局先登记再上线）', () => {
+    const rows = Array.isArray(CONTENT.ENDINGS)
+      ? (CONTENT.ENDINGS as Record<string, unknown>[])
+      : [];
+    expect(rows.length).toBeGreaterThan(0);
+    const ids = rows.map((row) => String(row?.id ?? '')).filter(Boolean);
+    expect(ids).toContain('zhengjue');
+    expect(ids).toContain('mojue');
+    const missing = ids.filter((id) => !KNOWN_ENDINGS.includes(id));
+    expect(missing).toEqual([]);
   });
 });

@@ -12,6 +12,7 @@ const {
   fingerprintDistribution,
   withDesktopCsp,
 } = require('../check-distribution.cjs');
+const { copyTreeSync } = require('../copy-tree.cjs');
 
 let root;
 const targets = [
@@ -41,7 +42,7 @@ async function rebuildAsar() {
   fs.rmSync(source, { recursive: true, force: true });
   fs.rmSync(archive, { force: true });
   fs.mkdirSync(path.join(source, 'app'), { recursive: true });
-  fs.cpSync(path.join(root, 'desktop/app'), path.join(source, 'app'), { recursive: true });
+  copyTreeSync(path.join(root, 'desktop/app'), path.join(source, 'app'), { recursive: true });
   write('.asar-source/package.json', JSON.stringify({ version: '0.2.0' }));
   write('.asar-source/main.js', '// main');
   write('.asar-source/preload.js', '// preload');

@@ -99,11 +99,7 @@ const refineSteps = computed(() => {
       id: 'repair',
       label: '修器 · 30 石 · 一旬',
       action: 'do_bmrepair',
-      disabledReason: !can('do_bmrepair')
-        ? '当前不可修器'
-        : dmg <= 0
-          ? '器身无损'
-          : '',
+      disabledReason: !can('do_bmrepair') ? '当前不可修器' : dmg <= 0 ? '器身无损' : '',
     },
   ];
 });
@@ -204,10 +200,22 @@ function confirmRefine(): void {
                 {{ refineStep.disabledReason || '确认后即执行，占一旬。' }}
               </p>
               <div class="cp-refine-run">
-                <button type="button" class="btn sm" :disabled="!refineStep?.id || !!refineStep?.disabledReason" @click="confirmRefine">
+                <button
+                  type="button"
+                  class="btn sm"
+                  :disabled="!refineStep?.id || !!refineStep?.disabledReason"
+                  @click="confirmRefine"
+                >
                   确认{{ refineStep ? ` · ${refineStep.label.split(' · ')[0]}` : '' }}
                 </button>
-                <button type="button" class="btn ghost sm" @click="refineOpen = false; refineChoice = ''">
+                <button
+                  type="button"
+                  class="btn ghost sm"
+                  @click="
+                    refineOpen = false;
+                    refineChoice = '';
+                  "
+                >
                   收起
                 </button>
               </div>
@@ -334,7 +342,9 @@ function confirmRefine(): void {
           <button
             type="button"
             class="btn sm"
-            :disabled="!can(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain') || !beasts.length"
+            :disabled="
+              !can(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain') || !beasts.length
+            "
             @click="run(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain')"
           >
             照料 · {{ careAction === 'feed' ? '喂养 120 石，亲密 +6' : '调教一旬，妖力 +6%' }}
