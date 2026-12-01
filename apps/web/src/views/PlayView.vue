@@ -113,7 +113,7 @@ const modals = useModals();
 const session = useSession();
 const { cue: motionCue, dismiss: dismissMotion } = useGameMotion();
 const router = useRouter();
-type MainTab = 'base' | 'trial' | 'aperture' | 'craft' | 'bag' | 'person';
+type MainTab = 'base' | 'trial' | 'aperture' | 'nest' | 'craft' | 'bag' | 'person';
 type PlayTab =
   | 'actions'
   | 'craft'
@@ -125,19 +125,38 @@ type PlayTab =
   | 'dungeon'
   | 'auction'
   | 'expansion'
-  | 'advanced'
+  | 'spirits'
+  | 'cave'
+  | 'life'
+  | 'meta'
+  | 'shinto'
+  | 'family'
+  | 'titles'
   | 'chronicle'
   | 'ledger'
   | 'foundation'
   | 'bag';
 const mainTab = ref<MainTab>('trial');
 const tab = ref<PlayTab>('actions');
+/** 面板内页签归位后的分组：一处只留一页的就不再带 chips（方案 §2.4）。 */
+const APERTURE_PAGES = ['daotrace', 'totems', 'codex'] as const;
+const NEST_PAGES = ['spirits', 'spiritCombos'] as const;
+const CAVE_PAGES = ['cave'] as const;
+const TITLE_PAGES = ['titles'] as const;
+const FAMILY_PAGES = ['family'] as const;
+const SHINTO_PAGES = ['shinto'] as const;
+const LIFE_PAGES = ['life'] as const;
+const META_PAGES = ['meta'] as const;
+/** 三层 tab 压两层的落点（方案 §2.4）：主导航 + 一层子 tab 封顶，面板内页签全部归位。 */
 const mainTabItems: Record<MainTab, readonly { id: PlayTab; label: string }[]> = {
   base: [
     { id: 'build', label: '构筑' },
     { id: 'relations', label: '人事' },
     { id: 'chronicle', label: '纪事' },
     { id: 'ledger', label: '账目' },
+    { id: 'cave', label: '福地' },
+    { id: 'life', label: '人生' },
+    { id: 'meta', label: '元系统' },
   ],
   trial: [
     { id: 'actions', label: '行事' },
@@ -149,12 +168,15 @@ const mainTabItems: Record<MainTab, readonly { id: PlayTab; label: string }[]> =
   aperture: [
     { id: 'companions', label: '伴生' },
     { id: 'expansion', label: '道藏' },
+    { id: 'shinto', label: '神道' },
   ],
+  nest: [{ id: 'spirits', label: '蛊巢' }],
   craft: [{ id: 'craft', label: '百工' }],
   bag: [{ id: 'bag', label: '行囊' }],
   person: [
     { id: 'foundation', label: '道基' },
-    { id: 'advanced', label: '仙途' },
+    { id: 'titles', label: '道号' },
+    { id: 'family', label: '家族' },
   ],
 };
 const currentSubTabs = computed(() => mainTabItems[mainTab.value]);
@@ -892,15 +914,35 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'expansion'" class="tab-page">
-                  <PlanBPanel />
+                  <PlanBPanel :only="APERTURE_PAGES" />
                 </section>
 
-                <section v-else-if="tab === 'advanced'" class="tab-page">
-                  <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="front_scene_leijie_jing" alt="雷劫境" />
-                    <span>雷劫</span>
-                  </div>
-                  <AdvancedPanels />
+                <section v-else-if="tab === 'spirits'" class="tab-page">
+                  <PlanBPanel :only="NEST_PAGES" title="蛊巢" :summary="false" />
+                </section>
+
+                <section v-else-if="tab === 'cave'" class="tab-page">
+                  <PlanBPanel :only="CAVE_PAGES" title="福地" :summary="false" />
+                </section>
+
+                <section v-else-if="tab === 'shinto'" class="tab-page">
+                  <AdvancedPanels :only="SHINTO_PAGES" />
+                </section>
+
+                <section v-else-if="tab === 'family'" class="tab-page">
+                  <AdvancedPanels :only="FAMILY_PAGES" />
+                </section>
+
+                <section v-else-if="tab === 'titles'" class="tab-page">
+                  <PlanBPanel :only="TITLE_PAGES" title="道号" :summary="false" />
+                </section>
+
+                <section v-else-if="tab === 'life'" class="tab-page">
+                  <AdvancedPanels :only="LIFE_PAGES" />
+                </section>
+
+                <section v-else-if="tab === 'meta'" class="tab-page">
+                  <AdvancedPanels :only="META_PAGES" />
                 </section>
 
                 <section v-else-if="tab === 'chronicle'" class="tab-page">

@@ -103,6 +103,9 @@ const NAV_MAIN: Record<string, string> = {
   人事: '据点',
   纪事: '据点',
   账目: '据点',
+  福地: '据点',
+  人生: '据点',
+  元系统: '据点',
   行事: '历练',
   秘境: '历练',
   遗迹: '历练',
@@ -110,9 +113,12 @@ const NAV_MAIN: Record<string, string> = {
   时限: '历练',
   伴生: '仙窍',
   道藏: '仙窍',
+  神道: '仙窍',
+  蛊巢: '蛊巢',
   百工: '炼艺',
   道基: '人物',
-  仙途: '人物',
+  道号: '人物',
+  家族: '人物',
 };
 
 const NAV_SUB: Record<string, string> = {
@@ -120,6 +126,9 @@ const NAV_SUB: Record<string, string> = {
   人事: '人事',
   纪事: '纪事',
   账目: '账目',
+  福地: '福地',
+  人生: '人生',
+  元系统: '元系统',
   行事: '行事',
   秘境: '秘境',
   遗迹: '遗迹',
@@ -127,8 +136,10 @@ const NAV_SUB: Record<string, string> = {
   时限: '时限',
   伴生: '伴生',
   道藏: '道藏',
+  神道: '神道',
   道基: '道基',
-  仙途: '仙途',
+  道号: '道号',
+  家族: '家族',
 };
 
 export async function gameNav(page: Page, label: string): Promise<void> {

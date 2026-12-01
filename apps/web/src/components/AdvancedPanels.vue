@@ -13,15 +13,26 @@ import {
 
 type PanelTab = AdvancedTabId;
 
+const props = withDefaults(
+  defineProps<{
+    /** 只渲染这几页：家族→人物、神道→仙窍、人生/元系统→据点，各自单页不再带页签。 */
+    only?: readonly string[];
+  }>(),
+  { only: undefined },
+);
+
 const game = useGame();
-const tab = ref<PanelTab>('family');
-const expanded = ref<Record<string, boolean>>({});
-const tabs: { id: PanelTab; label: string }[] = [
+const allTabs: { id: PanelTab; label: string }[] = [
   { id: 'family', label: '家族' },
   { id: 'shinto', label: '神道' },
   { id: 'life', label: '人生' },
   { id: 'meta', label: '元系统' },
 ];
+const tabs = computed(() =>
+  props.only ? allTabs.filter((item) => props.only?.includes(item.id)) : allTabs,
+);
+const expanded = ref<Record<string, boolean>>({});
+const tab = ref<PanelTab>((tabs.value[0]?.id ?? 'family') as PanelTab);
 
 const pages = computed(() =>
   game.state
@@ -50,7 +61,7 @@ function run(action: AdvancedAction | null | undefined): void {
 
 <template>
   <section class="advanced-panels" aria-label="进阶玩法面板">
-    <nav class="ap-tabs wd-chips" aria-label="进阶玩法分类">
+    <nav v-if="tabs.length > 1" class="ap-tabs wd-chips" aria-label="进阶玩法分类">
       <button
         v-for="item in tabs"
         :key="item.id"

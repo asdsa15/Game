@@ -19,7 +19,7 @@ test('390×844 移动端创角、面板与弹窗无横向溢出', async ({ page 
   await createCharacter(page, { beforeSubmit: () => expectNoHorizontalOverflow(page) });
   await expectNoHorizontalOverflow(page);
 
-  for (const label of ['行事', '百工', '仙途', '纪事', '账目', '道基', '秘境']) {
+  for (const label of ['行事', '百工', '家族', '蛊巢', '纪事', '账目', '道基', '道号', '秘境']) {
     await gameNav(page, label);
     await expectNoHorizontalOverflow(page);
   }
@@ -65,7 +65,7 @@ test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => 
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '蛊巢');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '灵虫' })
@@ -73,11 +73,7 @@ test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => 
   await expect(page.locator('.pb-card img')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '仙途');
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '神道' })
-    .click();
+  await gameNav(page, '神道');
   await expect(page.locator('.celestial-gallery img')).toHaveCount(22);
   await expectNoHorizontalOverflow(page);
 });
@@ -89,12 +85,9 @@ test('390px 称号徽章、福地横幅与神通图标无横向溢出', async ({
     domains: { cave: { grade: 2 } },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '道号');
   await expect(page.locator('.pb-card img')).toHaveCount(16);
-  await page
-    .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '福地' })
-    .click();
+  await gameNav(page, '福地');
   await expect(page.locator('.pb-anchor__art img')).toHaveCount(1);
   await expect(page.locator('.pb-art-gallery img')).toHaveCount(2);
   await expect(page.locator('.pb-card img')).toHaveCount(17);
@@ -116,11 +109,7 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expect(page.locator('.pb-card img')).toHaveCount(11);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '仙途');
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '元系统' })
-    .click();
+  await gameNav(page, '元系统');
   await expect(page.locator('.ap-card img').first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
@@ -129,7 +118,7 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 });
 
-test('390px 灵虫连招与炼炉动画无横向溢出', async ({ page }) => {
+test('390px 蛊巢合击与炼炉动画无横向溢出', async ({ page }) => {
   const combos = (await import('@wendao/content')).CONTENT.SPIRIT_COMBOS as Array<{
     members: string[];
   }>;
@@ -147,10 +136,10 @@ test('390px 灵虫连招与炼炉动画无横向溢出', async ({ page }) => {
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '蛊巢');
   await page
     .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '连招' })
+    .getByRole('button', { name: '合击' })
     .click();
   await expect(page.locator('.pb-card img')).toHaveCount(24);
   await expectNoHorizontalOverflow(page);

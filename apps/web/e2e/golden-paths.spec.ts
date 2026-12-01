@@ -71,7 +71,7 @@ test('游客从登录页直接创角并进入主界面', async ({ page }) => {
 
   await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: '游戏页面' }).getByRole('button')).toHaveCount(
-    6,
+    7,
   );
   await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
@@ -194,22 +194,36 @@ test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
-test('道藏面板可查看目标、道号、道痕、图腾、共鸣、灵虫和福地', async ({ page }) => {
+test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福地归据点', async ({ page }) => {
   await createCharacter(page);
   await expect(page.locator('.wd-statusbar .wd-goal')).toContainText('当前目标');
+
+  await gameNav(page, '道号');
+  await expect(page.locator('#pb-section-title')).toHaveText('道号');
+  await expect(page.getByRole('navigation', { name: '仙途分类' })).toHaveCount(0);
+
   await gameNav(page, '道藏');
-  await expect(page.getByRole('heading', { name: '道号', exact: true })).toBeVisible();
+  const apertureChips = page.getByRole('navigation', { name: '仙途分类' });
+  await expect(apertureChips.getByRole('button')).toHaveCount(3);
   for (const [name, heading] of [
     ['道痕', '道痕'],
     ['图腾', '道脉图腾'],
     ['共鸣', '共鸣图鉴'],
-    ['灵虫', '灵虫灵兽'],
-    ['福地', '仙窍福地'],
   ] as const) {
-    await page.getByRole('navigation', { name: '仙途分类' }).getByRole('button', { name }).click();
+    await apertureChips.getByRole('button', { name }).click();
     await expect(page.locator('#pb-section-title')).toHaveText(heading);
   }
   await expect(page.locator('.pb-cards')).toBeVisible();
+
+  await gameNav(page, '蛊巢');
+  await expect(page.getByRole('heading', { name: '蛊巢', exact: true })).toBeVisible();
+  const nestChips = page.getByRole('navigation', { name: '仙途分类' });
+  await expect(nestChips.getByRole('button')).toHaveCount(2);
+  await nestChips.getByRole('button', { name: '灵虫' }).click();
+  await expect(page.locator('#pb-section-title')).toHaveText('灵虫灵兽');
+
+  await gameNav(page, '福地');
+  await expect(page.locator('#pb-section-title')).toHaveText('仙窍福地');
 });
 
 test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
@@ -248,11 +262,7 @@ test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => 
 
 test('元系统成就卡显示分类图标', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '仙途');
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '元系统' })
-    .click();
+  await gameNav(page, '元系统');
   const art = page.locator('.ap-card img').first();
   await expect(art).toBeVisible();
   await expect
@@ -267,16 +277,13 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '道号');
   const badges = page.locator('.pb-card img');
   await expect(badges).toHaveCount(16);
   await expect
     .poll(() => badges.first().evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await page
-    .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '福地' })
-    .click();
+  await gameNav(page, '福地');
   const banner = page.locator('.pb-anchor__art img');
   await expect(banner).toHaveCount(1);
   await expect
@@ -293,7 +300,7 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     .toBe(true);
 });
 
-test('灵虫连招页加载 24 张图片并标记激活组合', async ({ page }) => {
+test('蛊巢合击页加载 24 张图片并标记激活组合', async ({ page }) => {
   const combos = CONTENT.SPIRIT_COMBOS as Array<{ members: string[] }>;
   const members = combos[0]!.members;
   await seedGame(page, {
@@ -307,10 +314,10 @@ test('灵虫连招页加载 24 张图片并标记激活组合', async ({ page })
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '蛊巢');
   await page
     .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '连招' })
+    .getByRole('button', { name: '合击' })
     .click();
   const cards = page.locator('.pb-card');
   await expect(cards).toHaveCount(24);
@@ -328,11 +335,7 @@ test('灵虫连招页加载 24 张图片并标记激活组合', async ({ page })
 
 test('福地 17 张设施与灵植图片全部加载', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '道藏');
-  await page
-    .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '福地' })
-    .click();
+  await gameNav(page, '福地');
   const art = page.locator('.pb-card img');
   await expect(art).toHaveCount(17);
   for (const image of await art.all()) await image.scrollIntoViewIfNeeded();
@@ -382,7 +385,7 @@ test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏');
+  await gameNav(page, '蛊巢');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '灵虫' })
@@ -414,11 +417,7 @@ test('人情关系卡按 NPC ID 显示对应立绘', async ({ page }) => {
 test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
   await seedGame(page, {});
   await page.goto('/play');
-  await gameNav(page, '仙途');
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '神道' })
-    .click();
+  await gameNav(page, '神道');
   await expect(page.getByRole('heading', { name: '天将地煞', exact: true })).toBeVisible();
   const art = page.locator('.celestial-gallery img');
   await expect(art).toHaveCount(22);
@@ -826,7 +825,7 @@ test('六种尺寸下主要页面无横向溢出或脚本异常', async ({ page 
     { width: 496, height: 915 },
   ]) {
     await page.setViewportSize(viewport);
-    for (const label of ['构筑', '时限', '人事', '伴生', '遗迹', '拍卖', '仙途']) {
+    for (const label of ['构筑', '时限', '人事', '伴生', '遗迹', '拍卖', '家族', '蛊巢']) {
       const started = Date.now();
       await gameNav(page, label);
       await expect(page.locator('main.center-col')).toBeVisible();
@@ -840,7 +839,7 @@ test('六种尺寸下主要页面无横向溢出或脚本异常', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('破境准备弹窗可关闭，仙途面板可切换', async ({ page }) => {
+test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page }) => {
   await createCharacter(page);
   const dialog = await openBreakPreparation(page);
 
@@ -851,13 +850,14 @@ test('破境准备弹窗可关闭，仙途面板可切换', async ({ page }) => 
   await dialog.getByRole('button', { name: '关闭弹窗', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await gameNav(page, '仙途');
-  const advanced = page.getByRole('region', { name: '进阶玩法面板', exact: true });
-  await expect(advanced.getByRole('heading', { name: '家族', exact: true })).toBeVisible();
-  const shinto = advanced.getByRole('button', { name: '神道', exact: true });
-  await shinto.click();
-  await expect(shinto).toHaveAttribute('aria-pressed', 'true');
-  await expect(advanced.getByRole('heading', { name: '神道', exact: true })).toBeVisible();
+  await gameNav(page, '家族');
+  const family = page.getByRole('region', { name: '进阶玩法面板', exact: true });
+  await expect(family.getByRole('heading', { name: '家族', exact: true })).toBeVisible();
+  await expect(family.getByRole('navigation', { name: '进阶玩法分类' })).toHaveCount(0);
+
+  await gameNav(page, '神道');
+  const shinto = page.getByRole('region', { name: '进阶玩法面板', exact: true });
+  await expect(shinto.getByRole('heading', { name: '神道', exact: true })).toBeVisible();
 });
 
 test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹窗不叠加', async ({ page }) => {

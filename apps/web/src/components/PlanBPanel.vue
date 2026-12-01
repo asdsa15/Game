@@ -33,15 +33,33 @@ interface AnchorView {
   eyebrow: string;
 }
 
+const props = withDefaults(
+  defineProps<{
+    /** 只渲染这几页（按主导航归位的两层面板：道藏 3 页、蛊巢 2 页、福地 1 页、人物页头 1 页）。 */
+    only?: readonly string[];
+    /** 面板标题，缺省「仙途」。 */
+    title?: string;
+    /** 页头内嵌用：不渲染标题与页签，只出正文。 */
+    compact?: boolean;
+    /** 是否渲染右侧「仙途摘要」，同一处只留一份。 */
+    summary?: boolean;
+  }>(),
+  { only: undefined, title: '', compact: false, summary: true },
+);
+
 const tabs: Array<{ id: PanelTab; label: string }> = [
   { id: 'titles', label: '道号' },
   { id: 'daotrace', label: '道痕' },
   { id: 'totems', label: '图腾' },
   { id: 'codex', label: '共鸣' },
   { id: 'spirits', label: '灵虫' },
-  { id: 'spiritCombos', label: '连招' },
+  { id: 'spiritCombos', label: '合击' },
   { id: 'cave', label: '福地' },
 ];
+
+const allowedTabs = computed(() =>
+  props.only ? tabs.filter((item) => props.only?.includes(item.id)) : tabs,
+);
 
 const BADGE_HINTS: Record<string, string> = {
   已佩戴: '此道号正在生效。',
@@ -101,12 +119,13 @@ const DISASTER_SHORT: Record<string, string> = {
 };
 
 const game = useGame();
-const tab = ref<PanelTab>('titles');
+const tab = ref<PanelTab>((allowedTabs.value[0]?.id ?? 'titles') as PanelTab);
 const expanded = ref(false);
 const pages = computed(() => buildPlanBPages(game.state, runtimeContent));
 const active = computed(() => pages.value[tab.value]);
 const status = computed(() => (game.state ? planBStatus(game.state) : null));
 const tabLabel = computed(() => tabs.find((item) => item.id === tab.value)?.label ?? '仙途');
+const panelTitle = computed(() => props.title || '仙途');
 const visibleCards = computed(() => active.value.cards);
 
 watch(tab, () => {
@@ -298,7 +317,8 @@ const caveOmen = computed(() => {
   return null;
 });
 
-const summary = computed(() => {
+/** 右侧「仙途摘要」的四行事实；与 summary 属性区分，避免同名遮蔽。 */
+const summaryFacts = computed(() => {
   const wornTitle = pages.value.titles.cards.find((card) => card.tags.includes('佩戴中'));
   const mainTrace = pages.value.daotrace.cards.find((card) => card.tags.includes('主修'));
   const caveFact = pages.value.cave.facts.find((fact) => fact.label === '品阶 / 底蕴');
@@ -329,14 +349,14 @@ function fmt(value: number): string {
 <template>
   <section class="plan-b pb-page" aria-label="仙途面板">
     <SvgOrnament name="corner_hui" class="pb-corner" />
-    <header class="pb-heading">
+    <header v-if="!compact" class="pb-heading">
       <div>
-        <h3>仙途</h3>
+        <h3>{{ panelTitle }}</h3>
         <p v-if="status">
           <SeasonWeather :season="status.season" /> · {{ status.seasonText }} · 材料价
           {{ fmt(status.materialPrice * 100) }}%
         </p>
-        <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、连招与福地。</p>
+        <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、合击与福地。</p>
       </div>
       <div v-if="status" class="pb-alignment">
         <b>{{ status.alignment }}</b>
@@ -345,9 +365,9 @@ function fmt(value: number): string {
       </div>
     </header>
 
-    <nav class="pb-tabs wd-chips" aria-label="仙途分类">
+    <nav v-if="allowedTabs.length > 1" class="pb-tabs wd-chips" aria-label="仙途分类">
       <button
-        v-for="item in tabs"
+        v-for="item in allowedTabs"
         :key="item.id"
         class="wd-chip"
         type="button"
@@ -363,7 +383,7 @@ function fmt(value: number): string {
     <p v-else-if="game.notice" class="pb-message ok" role="status">{{ game.notice }}</p>
     <p v-if="game.phase !== 'play'" class="pb-message note">当前阶段不可操作仙途。</p>
 
-    <div class="pb-layout">
+    <div class="pb-layout" :class="{ 'is-solo': !summary || compact }">
       <div class="pb-main">
         <section
           v-if="anchor"
@@ -510,7 +530,7 @@ function fmt(value: number): string {
         </section>
       </div>
 
-      <aside class="pb-rail" aria-label="仙途摘要">
+      <aside v-if="summary && !compact" class="pb-rail" aria-label="仙途摘要">
         <section class="wd-section">
           <header class="wd-section-head">
             <div class="wd-section-heading">
@@ -523,7 +543,7 @@ function fmt(value: number): string {
           </header>
           <div class="wd-section-body">
             <dl class="pb-rail-facts">
-              <div v-for="item in summary" :key="item.label">
+              <div v-for="item in summaryFacts" :key="item.label">
                 <dt>{{ item.label }}</dt>
                 <dd>{{ item.value }}</dd>
               </div>
@@ -773,6 +793,11 @@ function fmt(value: number): string {
   .pb-layout {
     grid-template-columns: minmax(0, 1fr) 280px;
     max-width: 1052px;
+  }
+  /* 蛊巢 / 福地这类单体挂载没有右侧摘要，收成单列，别把正文挤在左边半栏。 */
+  .pb-layout.is-solo {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
   }
   .pb-main {
     max-width: 760px;
