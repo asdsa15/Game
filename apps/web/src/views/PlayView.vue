@@ -32,8 +32,8 @@ import SeasonWeather from '../components/SeasonWeather.vue';
 import MainNav from '../components/ui/MainNav.vue';
 import TopStatusBar from '../components/ui/TopStatusBar.vue';
 import SectionCard from '../components/ui/SectionCard.vue';
-import { realmArtKey } from '../plan-b-art';
-import { wuxingSceneKey } from '../scene-assets';
+import { npcArtKey, realmArtKey } from '../plan-b-art';
+import { endingSceneKey, wuxingSceneKey, type SceneAssetKey } from '../scene-assets';
 
 const AsyncPanelLoading = {
   render: () => h('div', { class: 'async-panel-state', role: 'status' }, '卷宗展开中…'),
@@ -364,6 +364,11 @@ const ending = computed(() => {
       ? legacy.value.deathReason
       : '身死道消，此世终了';
 });
+/** P3：结局卡横幅按结局 id 选 end_*；无专图（正道誓/魔道决等）回殒落衬底。 */
+const endingScene = computed<SceneAssetKey>(() => {
+  const id = game.phase === 'over' ? legacy.value.endingId : '';
+  return endingSceneKey(id) ?? 'over';
+});
 const hp = computed<[string, string]>(() => [round(legacy.value.hp), round(legacy.value.hpMax)]);
 const mp = computed<[string, string]>(() => [round(legacy.value.mp), round(legacy.value.mpMax)]);
 const life = computed<[number | string, number | string]>(() => [
@@ -651,7 +656,7 @@ onMounted(() => {
     <template v-else>
       <section v-if="game.phase === 'dying'" class="panel dying-card">
         <div class="scene-backdrop" aria-hidden="true">
-          <SceneImage asset-key="front_scene_huanxin_jing" alt="幻心境" eager />
+          <SceneImage asset-key="dying" alt="油尽灯枯" eager />
         </div>
         <div class="scene-content">
           <span class="eyebrow">油尽灯枯</span>
@@ -721,7 +726,7 @@ onMounted(() => {
           <main class="center-col panel">
             <div v-if="game.phase === 'over'" class="ending-card">
               <div class="scene-backdrop" aria-hidden="true">
-                <SceneImage asset-key="front_moment_ascend" alt="天门飞升" eager />
+                <SceneImage :asset-key="endingScene" alt="此世落幕" eager />
               </div>
               <div class="scene-content">
                 <span class="eyebrow">此世落幕</span>
@@ -764,6 +769,10 @@ onMounted(() => {
               </div>
               <template v-else>
                 <section v-if="tab === 'actions'" class="tab-page">
+                  <div class="tab-scene" aria-hidden="true">
+                    <SceneImage asset-key="wild" alt="山野历练" />
+                    <span>行事</span>
+                  </div>
                   <div class="section-title">
                     <h2>行事</h2>
                     <span class="hint">尘世诸事，各占一旬。</span>
@@ -886,7 +895,7 @@ onMounted(() => {
 
                 <section v-else-if="tab === 'craft'" class="tab-page">
                   <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="front_scene_fangshi" alt="修真坊市" />
+                    <SceneImage asset-key="market" alt="修真坊市" />
                     <span>坊市</span>
                   </div>
                   <div class="page-links">
@@ -899,7 +908,7 @@ onMounted(() => {
 
                 <section v-else-if="tab === 'build'" class="tab-page">
                   <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="front_scene_dongfu" alt="灵机洞府" />
+                    <SceneImage asset-key="dongtian" alt="洞天福地" />
                     <span>洞府</span>
                   </div>
                   <BuildPanel />
@@ -910,6 +919,10 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'relations'" class="tab-page">
+                  <div class="tab-scene" aria-hidden="true">
+                    <SceneImage asset-key="sect" alt="宗门大殿" />
+                    <span>人事</span>
+                  </div>
                   <div class="page-links">
                     <button class="page-link" type="button" @click="modals.open('social')">
                       故人名册 · 牵绊与旧约 →
@@ -943,6 +956,10 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'cave'" class="tab-page">
+                  <div class="tab-scene" aria-hidden="true">
+                    <SceneImage asset-key="cave" alt="福地洞天" />
+                    <span>福地</span>
+                  </div>
                   <PlanBPanel :only="CAVE_PAGES" title="福地" :summary="false" />
                 </section>
 
@@ -1132,6 +1149,14 @@ onMounted(() => {
             <!-- 三卡合一（方案 §2.2）：状态 / 关系 / 异常 收进一张卡，靠分隔线分段，省两套 head 与 padding。 -->
             <section class="panel status-panel">
               <div class="panel-head status-head">
+                <!-- P3：当前境界小徽记（32px，境界立绘裁圆）。 -->
+                <PlanBArt
+                  v-if="portraitArtKey"
+                  :art-key="portraitArtKey"
+                  :label="realmName"
+                  size="sm"
+                  class="realm-mark"
+                />
                 <h2>道况</h2>
                 <SeasonWeather :season="currentSeason" />
               </div>
@@ -1202,6 +1227,13 @@ onMounted(() => {
                     class="relation"
                     :title="`npc.id: ${n.id}`"
                   >
+                    <!-- P3：NPC 头像小圆（plan-b npcs 19 张）。 -->
+                    <PlanBArt
+                      :art-key="npcArtKey(String(n.id))"
+                      :label="npcDisplayName(n.name)"
+                      size="sm"
+                      class="relation-avatar"
+                    />
                     {{ npcDisplayName(n.name) }} <span>好感 {{ round(n.fav) }}</span>
                   </p>
                 </div>
@@ -1630,6 +1662,18 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+/* P3：境界徽记（32px 圆形，取当前境界立绘）。 */
+.realm-mark.plan-b-art,
+.realm-mark :deep(.plan-b-art) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+}
+.status-head h2 {
+  margin-right: auto;
 }
 .bag-tab {
   padding: 12px;
@@ -2099,11 +2143,23 @@ onMounted(() => {
   margin: 0;
 }
 .relation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 4px 0;
   font-size: 13px;
 }
+/* P3：NPC 头像小圆（24px，缺图回退首字）。 */
+.relation-avatar {
+  flex: none;
+}
+.relation-avatar :deep(.plan-b-art),
+.relation-avatar.plan-b-art {
+  width: 24px;
+  height: 24px;
+}
 .relation span {
-  float: right;
+  margin-left: auto;
   color: var(--muted);
   font-size: 12px;
 }

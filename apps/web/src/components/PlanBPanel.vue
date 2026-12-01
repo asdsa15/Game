@@ -98,7 +98,28 @@ const BADGE_TONES: Record<string, BadgeTone> = {
   未选: 'ink',
   已激活: 'jade',
   未激活: 'ink',
+  // P3：灵虫品阶徽标色。
+  凡品: 'ink',
+  灵品: 'jade',
+  珍品: 'gold',
+  仙品: 'cinnabar',
 };
+
+/** P3：品阶框色 class（灵虫卡）。 */
+const TIER_CLASSES: Record<string, string> = {
+  凡品: 'pb-card--tier-common',
+  灵品: 'pb-card--tier-rare',
+  珍品: 'pb-card--tier-epic',
+  仙品: 'pb-card--tier-legendary',
+};
+
+function tierClass(card: PlanBPage['cards'][number]): string | null {
+  for (const tag of card.tags) {
+    const cls = TIER_CLASSES[tag];
+    if (cls) return cls;
+  }
+  return null;
+}
 
 const TITLE_CONDITION_LABELS: Record<string, string> = {
   achieve: '成就',
@@ -473,7 +494,12 @@ function fmt(value: number): string {
                 class="pb-cards"
                 :class="{ 'is-collapsed': !expanded && active.cards.length > 8 }"
               >
-                <article v-for="card in visibleCards" :key="card.id" class="pb-card">
+                <article
+                  v-for="card in visibleCards"
+                  :key="card.id"
+                  class="pb-card"
+                  :class="tierClass(card)"
+                >
                   <div class="pb-card-head">
                     <div class="pb-card-title">
                       <PlanBArt v-if="card.artKey" :art-key="card.artKey" :label="card.title" />
@@ -754,6 +780,22 @@ function fmt(value: number): string {
   min-width: 0;
   padding: 12px;
   overflow: clip;
+}
+/* P3：灵虫品阶框色（描边左侧色条，弱化不喧宾）。 */
+.pb-card--tier-common,
+.pb-card--tier-rare,
+.pb-card--tier-epic,
+.pb-card--tier-legendary {
+  border-left: 3px solid var(--edge);
+}
+.pb-card--tier-rare {
+  border-left-color: var(--jade, #3f7d5c);
+}
+.pb-card--tier-epic {
+  border-left-color: var(--gold, #b08a4b);
+}
+.pb-card--tier-legendary {
+  border-left-color: var(--cinnabar, #a13a2e);
 }
 .pb-card-head {
   flex-wrap: wrap;

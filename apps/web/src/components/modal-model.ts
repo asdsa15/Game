@@ -93,6 +93,8 @@ export interface BreakModel {
   cultivation: string;
   realmName: string;
   stageName: string;
+  /** P3：破境横幅按境界序选图（break_0~5）。 */
+  realmIndex: number;
   xiuwei: number;
   need: number | null;
   xianghuo: number;
@@ -492,6 +494,7 @@ export function buildBreakModel(legacy: LegacyView, content: ContentSource = CON
     cultivation,
     realmName,
     stageName,
+    realmIndex,
     xiuwei: Math.max(0, num(legacy.xiuwei)),
     need: realm.need === undefined ? null : Math.max(0, num(realm.need)),
     xianghuo: Math.max(0, num(legacy.xianghuo)),

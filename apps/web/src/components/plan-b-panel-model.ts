@@ -250,6 +250,13 @@ function buildCodex(ctx: CmdCtx): PlanBPage {
 
 function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
   const model = page('spirits', '灵虫灵兽', '每旬饥饿增长；饥饿会削弱战力，达到上限将死亡。');
+  /** P3：品阶中文名（框色与徽标共用）。 */
+  const RARITY_NAMES: Record<string, string> = {
+    common: '凡品',
+    rare: '灵品',
+    epic: '珍品',
+    legendary: '仙品',
+  };
   const state = spiritStateView(ctx);
   const equipped = Object.values(state.owned).filter((entry) => entry.equipped).length;
   const modifiers = spiritCombatModifiers(ctx);
@@ -283,7 +290,7 @@ function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
         id: definition.id,
         title: definition.name,
         tags: [
-          definition.rarity,
+          RARITY_NAMES[definition.rarity] ?? definition.rarity,
           spiritQuality(entry.xp),
           entry.equipped ? '出战' : '休养',
           entry.refined ? '已炼化' : '未炼化',

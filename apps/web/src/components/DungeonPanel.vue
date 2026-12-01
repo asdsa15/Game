@@ -11,7 +11,7 @@ import {
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
 import InkIcon from './InkIcon.vue';
-import { dungeonBossSceneKey, dungeonSceneKey, type SceneAssetKey } from '../scene-assets';
+import { dungeonBossSceneKey, dungeonSceneKey, regionSceneKey, type SceneAssetKey } from '../scene-assets';
 
 interface DungeonRow {
   id: string;
@@ -88,6 +88,8 @@ const sceneKey = (dungeon: DungeonRow | null): SceneAssetKey | null =>
   dungeon ? dungeonSceneKey(dungeon.id) : null;
 const bossSceneKey = (dungeon: DungeonRow | null): SceneAssetKey | null =>
   dungeon ? dungeonBossSceneKey(dungeon.id) : null;
+// P3：当前所在州的小横幅（zhou_*），不在五州或无图时回退。
+const regionBannerKey = computed<SceneAssetKey | null>(() => regionSceneKey(legacy.value.place));
 const windowUntil = (dungeon: DungeonRow): number => num(info.value.window[dungeon.id]);
 
 function can(action: string): boolean {
@@ -170,6 +172,13 @@ function rewardKind(kind: string): string {
 
 <template>
   <section class="dungeon-panel" aria-label="秘境副本面板">
+    <!-- P3：当前所在州小横幅。 -->
+    <SceneImage
+      v-if="regionBannerKey"
+      :asset-key="regionBannerKey"
+      :alt="`${regionName(String(legacy.place ?? ''))}州境`"
+      class="dungeon-region-art"
+    />
     <header class="dungeon-header">
       <div>
         <span class="eyebrow"> repeatable trials · 重复试炼</span>
@@ -404,6 +413,11 @@ function rewardKind(kind: string): string {
   align-items: flex-end;
   gap: 18px;
   margin-bottom: 16px;
+}
+/* P3：当前州境小横幅。 */
+.dungeon-region-art {
+  height: clamp(88px, 13vw, 132px);
+  margin-bottom: 12px;
 }
 .dungeon-header h2 {
   margin: 2px 0 4px;

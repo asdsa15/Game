@@ -4,12 +4,20 @@ import { toLegacyView, tribCounterView, type TribCounter } from '@wendao/core';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../../stores/game';
 import { buildBreakModel } from '../modal-model';
+import SceneImage from '../SceneImage.vue';
+import {
+  breakSceneKey,
+  tribSceneKey,
+  type SceneAssetKey,
+} from '../../scene-assets';
 import { runModalAction } from './useModalActions';
 
 const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildBreakModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
+// P3：破境横幅按境界序，天劫横幅按劫种；缺图由 SceneImage 文字标记回退。
+const breakKey = computed<SceneAssetKey | null>(() => breakSceneKey(model.value.realmIndex));
 const trib = computed<(Record<string, unknown> & { counter: TribCounter }) | null>(() => {
   const value = legacy.value.trib;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -20,6 +28,9 @@ const trib = computed<(Record<string, unknown> & { counter: TribCounter }) | nul
   ) as Record<string, unknown> | undefined;
   return { ...row, ...def, counter: tribCounterView(legacy.value, id, CONTENT) };
 });
+const tribKey = computed<SceneAssetKey | null>(() =>
+  trib.value ? tribSceneKey(trib.value.id) : null,
+);
 const progress = computed(() => {
   const value = model.value;
   if (value.cultivation === 'shen') {
@@ -56,6 +67,10 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 
 <template>
   <section class="break-modal modal-panel" aria-label="破境准备">
+    <!-- P3：破境横幅，按当前境界选图。 -->
+    <div v-if="breakKey" class="break-scene" aria-hidden="true">
+      <SceneImage :asset-key="breakKey" :alt="`破境横幅`" eager />
+    </div>
     <div class="modal-status">
       <div>
         <p v-if="game.error" class="modal-message error" role="alert">{{ game.error }}</p>
@@ -113,6 +128,10 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           <span class="wd-section-hint">验{{ trib.test }}</span>
         </div>
       </header>
+      <!-- P3：天劫横幅，按劫种选图（蛊劫是蛊道门面）。 -->
+      <div v-if="tribKey" class="break-scene break-scene--trib" aria-hidden="true">
+        <SceneImage :asset-key="tribKey" :alt="`${trib.name}横幅`" />
+      </div>
       <div class="wd-section-body">
         <p>{{ trib.line }}</p>
         <p>
@@ -274,6 +293,16 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 }
 .break-actionbar {
   margin-top: 12px;
+}
+/* P3：破境 / 天劫横幅。 */
+.break-scene {
+  margin-bottom: 12px;
+}
+.break-scene :deep(.scene-image) {
+  height: clamp(96px, 16vw, 150px);
+}
+.break-scene--trib {
+  margin-bottom: 10px;
 }
 @media (max-width: 680px) {
   .break-summary-body {

@@ -50,7 +50,8 @@
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check:content && npm run check:content:fresh && npm run check:legacy && npm run check:art:plan-b && npm run check:art:brand && npm run check:art:batch9",
     "db:init": "npm -w @wendao/api run db:init",
     "db:seed": "npm -w @wendao/api run db:seed",
-    "api": "npm -w @wendao/api run start"
+    "api": "npm -w @wendao/api run start",
+    "check:art:scenes": "node art/pipeline/check_scenes.js"
   },
   "devDependencies": {
     "@electron/asar": "^3.4.1",

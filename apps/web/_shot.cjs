@@ -6,11 +6,13 @@ const BASE = 'http://127.0.0.1:4173';
 const OUT = path.join(__dirname, '_shots');
 
 const pages = [
-  { file: 'p2e-companion.png', main: '仙窍', sub: '伴生' },
-  { file: 'p2e-auction.png', main: '历练', sub: '拍卖' },
-  { file: 'p2e-gather.png', main: '炼艺', sub: '百工', gp: '四艺' },
-  { file: 'p2e-clanluck.png', main: '人物', sub: '家族' },
-  { file: 'p2e-chronicle.png', main: '据点', sub: '纪事' },
+  { file: 'p3-actions.png', main: '历练', sub: '行事' },
+  { file: 'p3-craft.png', main: '炼艺', sub: '百工' },
+  { file: 'p3-build.png', main: '据点', sub: '构筑' },
+  { file: 'p3-cave.png', main: '据点', sub: '福地' },
+  { file: 'p3-relations.png', main: '据点', sub: '人事' },
+  { file: 'p3-dungeon.png', main: '历练', sub: '秘境' },
+  { file: 'p3-chronicle.png', main: '据点', sub: '纪事' },
 ];
 
 (async () => {
@@ -59,12 +61,10 @@ const pages = [
         await page.waitForTimeout(400);
       }
     }
-    if (item.file === 'p2e-auction.png') {
-      const guest = page.locator('.au-guest, .au-item').filter({ hasText: '客籍' }).first();
-      const fallback = page.getByText('客籍拍品', { exact: false }).first();
-      const target = (await guest.count()) ? guest : fallback;
-      if (await target.count()) {
-        await target.scrollIntoViewIfNeeded();
+    if (item.file === 'p3-dungeon.png') {
+      const art = page.locator('.dungeon-region-art');
+      if (await art.count()) {
+        await art.scrollIntoViewIfNeeded();
         await page.waitForTimeout(400);
       }
     }

@@ -4,6 +4,7 @@ import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import CelestialGallery from './CelestialGallery.vue';
 import PlanBArt from './PlanBArt.vue';
+import SceneImage from './SceneImage.vue';
 import {
   buildAdvancedPanelsModel,
   type AdvancedAction,
@@ -83,6 +84,10 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
     <p v-else-if="game.notice" class="ap-message ok" role="status">{{ game.notice }}</p>
 
     <div class="ap-page">
+      <!-- P3：页头横幅（家族=家祠、神道=香火柱）。 -->
+      <div v-if="activePage.sceneKey" class="ap-scene" aria-hidden="true">
+        <SceneImage :asset-key="activePage.sceneKey" :alt="`${activePage.title}横幅`" />
+      </div>
       <header class="ap-heading">
         <div>
           <h3>{{ activePage.title }}</h3>
@@ -311,6 +316,13 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
   border-color: var(--gold);
   color: var(--strong);
   background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
+}
+/* P3：页头横幅。 */
+.ap-scene {
+  margin-bottom: 10px;
+}
+.ap-scene :deep(.scene-image) {
+  height: clamp(90px, 14vw, 140px);
 }
 .ap-section {
   min-width: 0;
