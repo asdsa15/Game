@@ -57,7 +57,8 @@ export interface PlanBPage {
   artItems?: Array<{ artKey: string; label: string; shape: 'banner' | 'square' }>;
   facts: Array<{ label: string; value: string }>;
   actions: PlanBAction[];
-  empty?: { title: string; text: string };
+  /** variant 透传给 EmptyState，对应文案包里的拆分态键（如福地 unlocked_empty）。 */
+  empty?: { title: string; text: string; variant?: string };
   cards: Array<{
     id: string;
     title: string;
@@ -453,8 +454,18 @@ function buildCave(ctx: CmdCtx, content: Content): PlanBPage {
       };
     }),
   ];
-  if (!model.cards.length)
-    model.empty = { title: '福地待开辟', text: '继续积累底蕴与境界，解锁更多设施。' };
+  if (!model.cards.length) {
+    // 「已辟但无设施」与「境界未至」是两种玩家状态：前者品阶已升或已有设施/灵植。
+    // 拆分态交给文案包 empty.fudi 的 unlocked_empty，避免已解锁玩家读到「境界未至」。
+    const hasFacility = Object.keys(cave.facilities ?? {}).length > 0;
+    const hasPlant = Object.values(cave.plants ?? {}).some((count) => num(count) > 0);
+    const unlocked = grade > 0 || hasFacility || hasPlant;
+    model.empty = {
+      title: '福地待开辟',
+      text: '继续积累底蕴与境界，解锁更多设施。',
+      ...(unlocked ? { variant: 'unlocked_empty' } : {}),
+    };
+  }
   return model;
 }
 

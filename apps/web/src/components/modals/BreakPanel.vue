@@ -95,14 +95,7 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
             {{ model.realmName }}<small v-if="model.stageName"> · {{ model.stageName }}</small>
           </h3>
         </div>
-        <div
-          class="wd-progress break-progress"
-          role="progressbar"
-          aria-label="破境进度"
-          :aria-valuenow="Math.round(progressPercent)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
+        <div class="wd-progress break-progress">
           <div class="wd-progress-head">
             <span class="wd-progress-label">{{ progress.label }}</span>
             <strong class="wd-progress-value">
@@ -110,8 +103,16 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
               {{ progress.need?.toLocaleString('zh-CN') ?? '圆满' }}
             </strong>
           </div>
-          <div class="wd-progress-track" aria-hidden="true">
-            <span class="wd-progress-fill" :style="{ width: `${progressPercent}%` }"></span>
+          <!-- P5 收尾：填充迁契约 .wd-bar > .wd-bar-fill（scaleX），不再写 width 过渡。 -->
+          <div
+            class="wd-bar"
+            role="progressbar"
+            aria-label="破境进度"
+            :aria-valuenow="Math.round(progressPercent)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <i class="wd-bar-fill" :style="{ '--bar-value': progressPercent / 100 }"></i>
           </div>
         </div>
       </div>

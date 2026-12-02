@@ -1,0 +1,250 @@
+/* ============================================================
+   B 线动效契约（P5 · 20261201）
+   时长/缓动令牌与 wd-* 动效 class 由本文件统一发布；
+   A 线只消费 class，不再各自复制 keyframes。
+   引入方式：E 在 main.ts 中 import './motion.css'（B 不得自行修改 main.ts）。
+   ============================================================ */
+
+:root {
+  /* §8.2：按压 120–160 / 页签面板 180–220 / 弹窗抽屉 180–240 / 数值进度 240–300 / 演出 300–450 */
+  --dur-1: 140ms;
+  --dur-2: 200ms;
+  --dur-3: 280ms;
+  --dur-4: 400ms;
+  --ease-out: cubic-bezier(0.22, 0.8, 0.36, 1);
+}
+
+/* ---------- 微反馈：按压 ---------- */
+.wd-press {
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.wd-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ---------- 局部面板（页签切换、卡片入场） ---------- */
+.wd-panel-in {
+  animation: wd-panel-in var(--dur-2) var(--ease-out) both;
+}
+.wd-panel-out {
+  animation: wd-panel-out calc(var(--dur-2) * 0.8) var(--ease-out) both;
+}
+@keyframes wd-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wd-panel-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- 弹窗（居中纸卡） ---------- */
+.wd-modal-in {
+  animation: wd-modal-in var(--dur-2) var(--ease-out) both;
+}
+.wd-modal-out {
+  animation: wd-modal-out var(--dur-2) var(--ease-out) both;
+}
+@keyframes wd-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wd-modal-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+/* ---------- 抽屉（移动端底部） ---------- */
+.wd-drawer-in {
+  animation: wd-drawer-in var(--dur-2) var(--ease-out) both;
+}
+.wd-drawer-out {
+  animation: wd-drawer-out var(--dur-2) var(--ease-out) both;
+}
+@keyframes wd-drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wd-drawer-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* ---------- 获得 / 解锁 ---------- */
+.wd-gain {
+  animation: wd-gain var(--dur-4) var(--ease-out) both;
+}
+@keyframes wd-gain {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 朱砂落印（获得灵虫、解锁图鉴的一次印记） ---------- */
+.wd-stamp {
+  animation: wd-stamp var(--dur-4) var(--ease-out) both;
+}
+@keyframes wd-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.94) rotate(1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 目标完成短暂泛金（一次性，随后恢复稳定） ---------- */
+.wd-goal-glow {
+  animation: wd-goal-glow calc(var(--dur-4) * 1.6) var(--ease-out) both;
+}
+@keyframes wd-goal-glow {
+  0% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 52%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* ---------- 增减值短暂浮现（数字滚动后的 ± 提示） ---------- */
+.wd-float {
+  animation: wd-float calc(var(--dur-4) * 2.25) var(--ease-out) both;
+}
+@keyframes wd-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+/* ---------- 进度条（契约 DOM：.wd-bar > .wd-bar-fill） ----------
+   静态基线（track/填充配色/transform 声明）由 A 线 styles.css 提供；
+   本文件只负责填充过渡与 reduce 降级，不写 width 过渡、不重复视觉基线。 */
+.wd-bar-fill {
+  transition: transform var(--dur-3) var(--ease-out);
+}
+
+/* ---------- 天气粒子宿主：低透明度、页面隐藏时可暂停 ---------- */
+.wd-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wd-particles > i {
+  position: absolute;
+  display: block;
+  width: var(--wd-mote-size, 4px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wd-mote-color, var(--gold));
+  opacity: var(--wd-mote-opacity, 0.32);
+  animation: wd-mote var(--wd-mote-duration, 12s) linear infinite;
+  animation-delay: var(--wd-mote-delay, 0s);
+}
+.wd-particles.is-paused > i {
+  animation-play-state: paused;
+}
+@keyframes wd-mote {
+  0% {
+    transform: translate3d(0, 12%, 0) scale(0.9);
+  }
+  50% {
+    transform: translate3d(6%, -18%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, -46%, 0) scale(0.85);
+  }
+}
+
+/* ---------- prefers-reduced-motion：全局降级集中于此 ----------
+   原则：取消位移与数字滚动，直接呈现最终状态；进入类静态可见，
+   退出类交由 v-if/Transition 移除。 */
+@media (prefers-reduced-motion: reduce) {
+  .wd-press,
+  .wd-bar-fill {
+    transition: none;
+  }
+  .wd-press:active:not(:disabled) {
+    transform: none;
+  }
+  .wd-panel-in,
+  .wd-panel-out,
+  .wd-modal-in,
+  .wd-modal-out,
+  .wd-drawer-in,
+  .wd-drawer-out,
+  .wd-gain,
+  .wd-stamp,
+  .wd-goal-glow,
+  .wd-float {
+    animation: none;
+  }
+  .wd-goal-glow {
+    box-shadow: none;
+  }
+  .wd-particles {
+    display: none;
+  }
+}

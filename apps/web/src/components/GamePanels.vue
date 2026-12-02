@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { btnLabel, microNotice } from '../copy';
+import EmptyState from './ui/EmptyState.vue';
 import FurnaceAnimation from './FurnaceAnimation.vue';
 import InkIcon, { type InkIconName } from './InkIcon.vue';
 import ItemIcon from './ItemIcon.vue';
@@ -132,7 +134,9 @@ onBeforeUnmount(() => {
     </nav>
 
     <p v-if="game.error" class="gp-message err" role="alert">{{ game.error }}</p>
-    <p v-else-if="game.notice" class="gp-message ok" role="status">{{ game.notice }}</p>
+    <p v-else-if="game.notice" class="gp-message ok" role="status">
+      {{ microNotice(game.notice) }}
+    </p>
     <p v-if="!canAct" class="gp-message note">当前阶段不可执行世界动作。</p>
 
     <div v-if="tab === 'market'" class="gp-page">
@@ -202,7 +206,7 @@ onBeforeUnmount(() => {
                     run({ name: 'do_buy', args: [item.id], label: `购买${item.name}`, hint: '' })
                   "
                 >
-                  {{ item.disabledReason ?? '购入' }}
+                  {{ item.disabledReason ?? btnLabel('btn.buy', '购入') }}
                 </button>
               </div>
             </article>
@@ -277,7 +281,7 @@ onBeforeUnmount(() => {
                     })
                   "
                 >
-                  卖出
+                  {{ btnLabel('btn.sell', '出售') }}
                 </button>
               </div>
             </article>
@@ -293,7 +297,9 @@ onBeforeUnmount(() => {
               {{ isExpanded('market-sell') ? '收起' : '展开全部' }}
             </button>
           </div>
-          <p v-if="!market.sell.length" class="gp-empty empty">行囊中没有可出售的物品。</p>
+          <EmptyState v-if="!market.sell.length" copy-key="empty.fangshi">
+            <p>行囊中没有可出售的物品。</p>
+          </EmptyState>
         </div>
       </section>
     </div>

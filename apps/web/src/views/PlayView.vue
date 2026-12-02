@@ -38,8 +38,26 @@ import SeasonWeather from '../components/SeasonWeather.vue';
 import MainNav from '../components/ui/MainNav.vue';
 import TopStatusBar from '../components/ui/TopStatusBar.vue';
 import SectionCard from '../components/ui/SectionCard.vue';
+import PageHeader from '../components/ui/PageHeader.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import { btnLabel, chronTag, microNotice, parseTarget } from '../copy';
+import { providePlayNav } from '../play-nav';
+import {
+  PLAY_TABS as mainTabItems,
+  isMainTab,
+  mainTabOf,
+  type MainTab,
+  type PlayTab,
+} from '../play-tabs';
 import { npcArtKey, realmArtKey } from '../plan-b-art';
-import { endingSceneKey, wuxingSceneKey, type SceneAssetKey } from '../scene-assets';
+import {
+  breakSceneKey,
+  endingSceneKey,
+  tribSceneKey,
+  wuxingSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
+import { resolveUiBanner } from '../ui-art';
 import { endingText as endingTextOf } from '../ending-texts';
 
 const AsyncPanelLoading = {
@@ -120,29 +138,6 @@ const modals = useModals();
 const session = useSession();
 const { cue: motionCue, dismiss: dismissMotion } = useGameMotion();
 const router = useRouter();
-type MainTab = 'base' | 'trial' | 'aperture' | 'nest' | 'craft' | 'bag' | 'person';
-type PlayTab =
-  | 'actions'
-  | 'craft'
-  | 'build'
-  | 'timed'
-  | 'relations'
-  | 'companions'
-  | 'ruin'
-  | 'dungeon'
-  | 'auction'
-  | 'expansion'
-  | 'spirits'
-  | 'cave'
-  | 'life'
-  | 'meta'
-  | 'shinto'
-  | 'family'
-  | 'titles'
-  | 'chronicle'
-  | 'ledger'
-  | 'foundation'
-  | 'bag';
 const mainTab = ref<MainTab>('trial');
 const tab = ref<PlayTab>('actions');
 /** 面板内页签归位后的分组：一处只留一页的就不再带 chips（方案 §2.4）。 */
@@ -154,41 +149,7 @@ const FAMILY_PAGES = ['family'] as const;
 const SHINTO_PAGES = ['shinto'] as const;
 const LIFE_PAGES = ['life'] as const;
 const META_PAGES = ['meta'] as const;
-/** 三层 tab 压两层的落点（方案 §2.4）：主导航 + 一层子 tab 封顶，面板内页签全部归位。 */
-const mainTabItems: Record<MainTab, readonly { id: PlayTab; label: string }[]> = {
-  base: [
-    { id: 'build', label: '构筑' },
-    { id: 'relations', label: '人事' },
-    { id: 'chronicle', label: '纪事' },
-    { id: 'ledger', label: '账目' },
-    { id: 'cave', label: '福地' },
-    { id: 'life', label: '人生' },
-    { id: 'meta', label: '元系统' },
-  ],
-  trial: [
-    { id: 'actions', label: '行事' },
-    { id: 'dungeon', label: '秘境' },
-    { id: 'ruin', label: '遗迹' },
-    { id: 'auction', label: '拍卖' },
-    { id: 'timed', label: '时限' },
-  ],
-  aperture: [
-    { id: 'companions', label: '伴生' },
-    { id: 'expansion', label: '道藏' },
-    { id: 'shinto', label: '神道' },
-  ],
-  nest: [{ id: 'spirits', label: '蛊巢' }],
-  craft: [{ id: 'craft', label: '百工' }],
-  bag: [{ id: 'bag', label: '行囊' }],
-  person: [
-    { id: 'foundation', label: '道基' },
-    { id: 'titles', label: '道号' },
-    { id: 'family', label: '家族' },
-  ],
-};
 const currentSubTabs = computed(() => mainTabItems[mainTab.value]);
-const isMainTab = (value: string): value is MainTab =>
-  Object.prototype.hasOwnProperty.call(mainTabItems, value);
 
 function selectMainTab(value: string): void {
   if (!isMainTab(value)) return;
@@ -197,12 +158,19 @@ function selectMainTab(value: string): void {
 }
 
 function selectTab(value: PlayTab): void {
-  const group = (Object.keys(mainTabItems) as MainTab[]).find((id) =>
-    mainTabItems[id].some((item) => item.id === value),
-  );
+  const group = mainTabOf(value);
   if (group) mainTab.value = group;
   tab.value = value;
 }
+/** 空态 CTA 只按契约 target 落到现有页签，不新增路由；解析失败则按钮不出现。 */
+providePlayNav({
+  go: (target) => {
+    const resolved = parseTarget(target);
+    if (!resolved) return false;
+    selectTab(resolved.tab as PlayTab);
+    return true;
+  },
+});
 const logFilter = ref<LogCategory | 'all'>('all');
 const years = ref(1);
 const submittedRuns = ref<Record<string, boolean>>(readSubmittedRuns());
@@ -267,6 +235,9 @@ const portraitArtKey = computed(() =>
     ? realmArtKey(String(legacy.value.gender ?? '男'), cultivate.value?.xRealm ?? 0)
     : null,
 );
+/* ui-art 页头横幅（契约 §3.4）：缺图回 null，模板回退旧场景图。 */
+const bannerFangshi = computed(() => resolveUiBanner('ui_banner_fangshi'));
+const bannerRenshi = computed(() => resolveUiBanner('ui_banner_renshi'));
 const currentGoal = computed(() =>
   game.state
     ? deriveGoal(game.state, CONTENT)
@@ -301,6 +272,10 @@ const logs = computed(() => {
     ? all
     : all.filter((item) => matchesFilter(item.cat as LogCategory));
 });
+/** 纪事语义标签：类别与结果都确凿才给标签，拿不准就不给（宁缺勿错标）。 */
+const chronicleRows = computed(() =>
+  logs.value.map((log) => ({ log, tag: chronTag(log.cat, log.cls, log.txt) })),
+);
 const ledger = computed(() => record(legacy.value.ledger));
 const income = computed(() =>
   Array.isArray(ledger.value.income) ? (ledger.value.income as Record<string, unknown>[]) : [],
@@ -384,6 +359,16 @@ const endingText = computed(() =>
 const alignmentAxisValue = computed(() =>
   Math.max(-999, Math.min(999, num(legacy.value.merit) - num(legacy.value.karma))),
 );
+/** P5 人物名片：道途胶囊文案。 */
+const cultivationLabel = computed(() =>
+  cultivate.value?.cultivation === 'shen'
+    ? '神道'
+    : cultivate.value?.cultivation === 'both'
+      ? '仙神双修'
+      : '仙道',
+);
+const alignmentRatioZheng = computed(() => Math.min(1, Math.max(0, num(legacy.value.merit) / 300)));
+const alignmentRatioMo = computed(() => Math.min(1, Math.max(0, num(legacy.value.karma) / 300)));
 const hp = computed<[string, string]>(() => [round(legacy.value.hp), round(legacy.value.hpMax)]);
 const mp = computed<[string, string]>(() => [round(legacy.value.mp), round(legacy.value.mpMax)]);
 const life = computed<[number | string, number | string]>(() => [
@@ -394,6 +379,18 @@ const xiuwei = computed(() => [
   round(cultivate.value?.xiuwei),
   realm.value?.need ? round(realm.value.need) : '—',
 ]);
+/** P5 行事页：破境可执行态与修为进度（规格书 §6.3）。 */
+const xiuweiNow = computed(() => num(cultivate.value?.xiuwei));
+const breakNeed = computed(() => num(realm.value?.need));
+const breakReady = computed(() => breakNeed.value > 0 && xiuweiNow.value >= breakNeed.value);
+const breakGap = computed(() =>
+  breakNeed.value > 0
+    ? Math.max(0, Math.ceil(breakNeed.value - xiuweiNow.value)).toLocaleString('zh-CN')
+    : '',
+);
+const xiuweiRatio = computed(() =>
+  breakNeed.value > 0 ? Math.min(1, Math.max(0, xiuweiNow.value / breakNeed.value)) : 1,
+);
 const npcs = computed(() =>
   Object.entries(record(legacy.value.npcs))
     .filter(([, v]) => record(v).met)
@@ -492,6 +489,35 @@ function toggleElement(id: string): void {
 function promptPayload(promptId: string): Record<string, unknown> {
   return record(game.prompt?.promptId === promptId ? game.prompt.payload : null);
 }
+/* 变更请求_B §4：仪式型 prompt 弹窗接线（tribulation / break-result / fate-choice 等），
+   插画经注册表取键，缺键由 GameModal 落纸面印记。 */
+const RITUAL_PROMPT_IDS = [
+  'tribulation',
+  'break-result',
+  'fate-choice',
+  'after-break:fate',
+  'after-break:forge',
+  'after-break:xianji',
+  'heart-demon',
+];
+const promptVariant = computed<'tool' | 'ritual'>(() =>
+  game.prompt && RITUAL_PROMPT_IDS.includes(game.prompt.promptId) ? 'ritual' : 'tool',
+);
+const promptArtKey = computed<SceneAssetKey | undefined>(() => {
+  const prompt = game.prompt;
+  if (!prompt) return undefined;
+  if (prompt.promptId === 'tribulation') {
+    return (
+      tribSceneKey(record(promptPayload('tribulation').tribulation).id) ??
+      breakSceneKey(cultivate.value?.xRealm ?? 0) ??
+      undefined
+    );
+  }
+  if (prompt.promptId === 'break-result' || prompt.promptId.startsWith('after-break:')) {
+    return breakSceneKey(cultivate.value?.xRealm ?? 0) ?? undefined;
+  }
+  return undefined;
+});
 function answer(choice: 'admit' | 'fight' | 'borrow'): void {
   game.answerHeartDemon(choice);
 }
@@ -557,6 +583,7 @@ onMounted(() => {
 <template>
   <div
     class="play"
+    :data-phase="game.phase"
     :class="[
       { 'is-create': !game.hasGame },
       /* P4（方案 A §4.3）：karma 强调色偏移——魔道暗朱、正道偏青。 */
@@ -729,6 +756,8 @@ onMounted(() => {
               {{ goalCta }}<i aria-hidden="true">→</i>
             </button>
           </template>
+          <!-- 唯一回主页入口：游客也要能回到云存档/榜单页，不能只留登录。 -->
+          <RouterLink class="btn ghost sm" to="/home">主页</RouterLink>
           <template #account>
             <RouterLink v-if="session.user" class="btn ghost sm" to="/home">
               {{ session.user.nickname || '道籍' }}
@@ -743,7 +772,6 @@ onMounted(() => {
           >
             存档
           </button>
-          <button class="btn danger sm" type="button" @click="restart">重开</button>
         </TopStatusBar>
         <div class="game-grid">
           <aside class="left-col">
@@ -807,32 +835,52 @@ onMounted(() => {
               </div>
               <template v-else>
                 <section v-if="tab === 'actions'" class="tab-page">
-                  <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="wild" alt="山野历练" />
-                    <span>行事</span>
-                  </div>
-                  <div class="section-title">
-                    <h2>行事</h2>
-                    <span class="hint">尘世诸事，各占一旬。</span>
-                  </div>
+                  <!-- P5：统一页头，合并原「场景条 + 正文标题」的双重页头（规格书 §5.4）。 -->
+                  <PageHeader
+                    title="行事"
+                    note="尘世诸事，各占一旬。"
+                    banner="ui_banner_xingshi"
+                    art-key="wild"
+                  >
+                    <template #side>
+                      <button class="page-link" type="button" @click="modals.open('encounter')">
+                        奇遇事件 · 眼前机缘 →
+                      </button>
+                    </template>
+                  </PageHeader>
                   <p v-if="game.error" class="err">{{ game.error }}</p>
-                  <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
-                  <div class="page-links">
-                    <button class="page-link" type="button" @click="modals.open('encounter')">
-                      奇遇事件 · 眼前机缘 →
-                    </button>
-                  </div>
+                  <p v-else-if="game.notice" class="ok" role="status">
+                    {{ microNotice(game.notice) }}
+                  </p>
                   <section class="cultivate-card" :class="{ 'is-goal': cultivateHighlight }">
                     <header class="cultivate-head">
                       <div class="cultivate-copy">
                         <h2>修炼</h2>
                         <p class="note">
-                          修为 {{ xiuwei[0] }} / {{ xiuwei[1] }}
+                          {{ realmName }} · 修为 {{ xiuwei[0] }} / {{ xiuwei[1] }}
                           <template v-if="cultivate?.prep"> · 破境准备已备</template>
                         </p>
                       </div>
-                      <span class="cultivate-realm">{{ realmName }}</span>
+                      <span class="cultivate-realm" :class="{ ready: breakReady }">
+                        {{
+                          breakReady
+                            ? '破境可就'
+                            : breakNeed > 0
+                              ? `距破境 ${breakGap}`
+                              : '已至此境之巅'
+                        }}
+                      </span>
                     </header>
+                    <div
+                      class="wd-bar gold cultivate-bar"
+                      role="progressbar"
+                      aria-label="修为进度"
+                      aria-valuemin="0"
+                      :aria-valuemax="breakNeed || 1"
+                      :aria-valuenow="Math.round(xiuweiNow)"
+                    >
+                      <i class="wd-bar-fill" :style="{ '--bar-value': xiuweiRatio }"></i>
+                    </div>
                     <div class="cultivate-seg" role="radiogroup" aria-label="修炼时长">
                       <button
                         v-for="s in cultivateSpans"
@@ -848,12 +896,25 @@ onMounted(() => {
                       </button>
                     </div>
                     <div class="cultivate-run">
-                      <button class="btn" type="button" @click="runCultivate">
-                        行功 · {{ spanLabel }}
+                      <button
+                        class="btn jade cultivate-go wd-press"
+                        type="button"
+                        @click="runCultivate"
+                      >
+                        {{ btnLabel('btn.act', '行功') }} · {{ spanLabel }}
                       </button>
-                      <button class="btn ghost sm" type="button" @click="openBreak">
-                        破境{{ cultivate?.prep ? ' · 已备' : '' }}
+                      <button
+                        class="btn cultivate-break wd-press"
+                        :class="breakReady ? '' : 'ghost sm'"
+                        type="button"
+                        :title="breakReady ? '择地备丹，冲击下一境' : `修为未满，尚差 ${breakGap}`"
+                        @click="openBreak"
+                      >
+                        {{ btnLabel('btn.breakthrough', '破境')
+                        }}{{ cultivate?.prep ? ' · 已备' : breakReady ? '' : ` · 差 ${breakGap}` }}
                       </button>
+                    </div>
+                    <div class="cultivate-sub">
                       <span class="cultivate-years">
                         <span class="cultivate-years-label">闭关</span>
                         <input
@@ -870,13 +931,11 @@ onMounted(() => {
                           type="button"
                           @click="game.dispatch('meditate', { years: Number(years) })"
                         >
-                          闭关
+                          {{ btnLabel('btn.seclude', '闭关') }}
                         </button>
                       </span>
+                      <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
                     </div>
-                    <p class="note cultivate-tip">
-                      破境须修为已满，弹窗内择地备丹后确认；闭关以年为单位，境满或寿元将尽时自动出关。
-                    </p>
                   </section>
                   <div class="section-title world-title">
                     <h2>试炼</h2>
@@ -933,7 +992,14 @@ onMounted(() => {
 
                 <section v-else-if="tab === 'craft'" class="tab-page">
                   <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="market" alt="修真坊市" />
+                    <img
+                      v-if="bannerFangshi"
+                      class="tab-scene-banner"
+                      :src="bannerFangshi"
+                      alt=""
+                      draggable="false"
+                    />
+                    <SceneImage v-else asset-key="market" alt="修真坊市" />
                     <span>坊市</span>
                   </div>
                   <div class="page-links">
@@ -958,7 +1024,14 @@ onMounted(() => {
 
                 <section v-else-if="tab === 'relations'" class="tab-page">
                   <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="sect" alt="宗门大殿" />
+                    <img
+                      v-if="bannerRenshi"
+                      class="tab-scene-banner"
+                      :src="bannerRenshi"
+                      alt=""
+                      draggable="false"
+                    />
+                    <SceneImage v-else asset-key="sect" alt="宗门大殿" />
                     <span>人事</span>
                   </div>
                   <div class="page-links">
@@ -986,11 +1059,16 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'expansion'" class="tab-page">
-                  <PlanBPanel :only="APERTURE_PAGES" />
+                  <PlanBPanel :only="APERTURE_PAGES" banner="ui_banner_daozang" />
                 </section>
 
                 <section v-else-if="tab === 'spirits'" class="tab-page">
-                  <PlanBPanel :only="NEST_PAGES" title="蛊巢" :summary="false" />
+                  <PlanBPanel
+                    :only="NEST_PAGES"
+                    title="蛊巢"
+                    :summary="false"
+                    banner="ui_banner_guchao"
+                  />
                 </section>
 
                 <section v-else-if="tab === 'cave'" class="tab-page">
@@ -1063,17 +1141,23 @@ onMounted(() => {
                       </span>
                     </span>
                   </div>
-                  <ol v-if="logs.length" class="chronicle">
+                  <ol v-if="chronicleRows.length" class="chronicle">
                     <li
-                      v-for="(log, i) in logs"
-                      :key="Number(log.seq ?? i)"
-                      :class="String(log.cls ?? '')"
+                      v-for="(row, i) in chronicleRows"
+                      :key="Number(row.log.seq ?? i)"
+                      :class="String(row.log.cls ?? '')"
                     >
-                      <span class="note">{{ log.t }}</span>
-                      <p>{{ log.txt }}</p>
+                      <span class="note">{{ row.log.t }}</span>
+                      <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">
+                        {{ row.tag.label }}
+                      </span>
+                      <p>{{ row.log.txt }}</p>
                     </li>
                   </ol>
-                  <p v-else class="empty"><b>此世尚未落笔</b><br />行过一事，便记一笔。</p>
+                  <EmptyState v-else copy-key="empty.jishi" art="ui_empty_chronicle">
+                    <b>此世尚未落笔</b>
+                    <p>行过一事，便记一笔。</p>
+                  </EmptyState>
                 </section>
 
                 <section v-else-if="tab === 'ledger'" class="tab-page">
@@ -1112,10 +1196,15 @@ onMounted(() => {
                       </tr>
                     </tbody>
                   </table>
-                  <p v-if="!income.length && !expense.length" class="empty">
-                    <b>账上清白</b><br />尚无往来。
-                  </p>
-                  <div class="page-links">
+                  <EmptyState
+                    v-if="!income.length && !expense.length"
+                    copy-key="empty.zhangmu"
+                    art="ui_empty_fortune"
+                  >
+                    <b>账上清白</b>
+                    <p>尚无往来。</p>
+                  </EmptyState>
+                  <div v-else class="page-links">
                     <button class="page-link" type="button" @click="selectTab('bag')">
                       查看行囊 {{ bagCount }} 项 →
                     </button>
@@ -1123,16 +1212,23 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'bag'" class="tab-page bag-tab">
+                  <PageHeader
+                    title="行囊"
+                    note="丹药、材料与符箓，随行随用。"
+                    banner="ui_banner_xingnang"
+                  />
                   <BagPanel />
                 </section>
 
                 <section v-else-if="tab === 'foundation'" class="tab-page person-page">
-                  <div
-                    class="wd-medallion person-medallion"
-                    role="img"
+                  <PageHeader title="人物" note="道基在身，山河入卷。" banner="ui_banner_renwu" />
+                  <!-- P5 角色名片（规格书 §6.5）：左立绘 / 中身份胶囊 / 右核心属性，约 200–220px。
+                       立绘沿用现有 realmArtKey 主角体系。 -->
+                  <section
+                    class="person-card"
                     :aria-label="`${legacy.name || '无名'} · ${realmName}`"
                   >
-                    <div class="wd-medallion-inner">
+                    <div class="person-portrait">
                       <PlanBArt
                         v-if="portraitArtKey"
                         :art-key="portraitArtKey"
@@ -1147,20 +1243,65 @@ onMounted(() => {
                         eager
                       />
                     </div>
-                    <span class="wd-medallion-title">{{ legacy.name || '无名' }}</span>
-                  </div>
+                    <div class="person-identity">
+                      <h2>{{ legacy.name || '无名' }}</h2>
+                      <div class="person-capsules">
+                        <span class="wd-badge gold">{{ realmName }}</span>
+                        <span class="wd-badge jade">{{ cultivationLabel }}</span>
+                        <span
+                          class="wd-badge"
+                          :class="
+                            alignmentAxisValue >= 100
+                              ? 'jade'
+                              : alignmentAxisValue <= -100
+                                ? 'cinnabar'
+                                : 'ink'
+                          "
+                        >
+                          {{ alignmentLabel(alignmentAxisValue) }}
+                        </span>
+                      </div>
+                      <p class="person-line">{{ rootName }} · {{ bodyName }}</p>
+                    </div>
+                    <dl class="person-stats">
+                      <div>
+                        <dt>修为</dt>
+                        <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                      </div>
+                      <div>
+                        <dt>寿元</dt>
+                        <dd>{{ life[0] }} / {{ life[1] }}</dd>
+                      </div>
+                      <div>
+                        <dt>灵气</dt>
+                        <dd>
+                          {{
+                            record(CONTENT.LINGQI)[String(legacy.lingqi)]
+                              ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
+                              : legacy.lingqi
+                          }}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>灵石</dt>
+                        <dd>{{ round(legacy.stones) }}</dd>
+                      </div>
+                      <div>
+                        <dt>声望</dt>
+                        <dd>{{ round(legacy.fame) }}</dd>
+                      </div>
+                      <div>
+                        <dt>体质</dt>
+                        <dd>{{ bodyName }}</dd>
+                      </div>
+                    </dl>
+                  </section>
                   <SectionCard
                     title="道基"
                     :hint="cultivate?.cultivation === 'shen' ? '神道' : '仙道'"
                   >
                     <dl class="facts-grid">
-                      <dt>境界</dt>
-                      <dd>{{ realmName }}</dd>
-                      <dt>修为 / 上限</dt>
-                      <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
                       <dt>主修功法</dt>
-                      <dd>{{ gongfaNames.join('、') || '—' }}</dd>
-                      <dt>已得功法</dt>
                       <dd>{{ gongfaNames.join('、') || '—' }}</dd>
                       <dt>灵根</dt>
                       <dd>{{ rootName }}</dd>
@@ -1177,14 +1318,8 @@ onMounted(() => {
                             .join('、') || '—'
                         }}
                       </dd>
-                      <dt>体质</dt>
-                      <dd>{{ bodyName }}</dd>
                       <dt>功德 / 业障</dt>
                       <dd>{{ round(legacy.merit) }} / {{ round(legacy.karma) }}</dd>
-                      <dt>正魔倾向</dt>
-                      <dd>
-                        {{ Math.max(-999, Math.min(999, num(legacy.merit) - num(legacy.karma))) }}
-                      </dd>
                     </dl>
                   </SectionCard>
                   <!-- §5 / 方案 A §4.3：正魔轴双进度（±100 入道，±300 且功德/业障满 300 触发誓·决结局）。 -->
@@ -1192,21 +1327,32 @@ onMounted(() => {
                     <div class="alignment-track" aria-label="正魔轴双进度">
                       <div class="alignment-row">
                         <span class="alignment-side is-zheng">正道 {{ round(legacy.merit) }}</span>
-                        <i class="alignment-bar">
-                          <em
-                            class="is-zheng"
-                            :style="{ width: `${Math.min(100, (num(legacy.merit) / 300) * 100)}%` }"
-                          ></em>
-                        </i>
+                        <div
+                          class="wd-bar zheng"
+                          role="progressbar"
+                          aria-label="正道进度"
+                          aria-valuemin="0"
+                          aria-valuemax="300"
+                          :aria-valuenow="Math.min(300, Math.round(num(legacy.merit)))"
+                        >
+                          <i
+                            class="wd-bar-fill"
+                            :style="{ '--bar-value': alignmentRatioZheng }"
+                          ></i>
+                        </div>
                       </div>
                       <div class="alignment-row">
                         <span class="alignment-side is-mo">魔道 {{ round(legacy.karma) }}</span>
-                        <i class="alignment-bar">
-                          <em
-                            class="is-mo"
-                            :style="{ width: `${Math.min(100, (num(legacy.karma) / 300) * 100)}%` }"
-                          ></em>
-                        </i>
+                        <div
+                          class="wd-bar mo"
+                          role="progressbar"
+                          aria-label="魔道进度"
+                          aria-valuemin="0"
+                          aria-valuemax="300"
+                          :aria-valuenow="Math.min(300, Math.round(num(legacy.karma)))"
+                        >
+                          <i class="wd-bar-fill" :style="{ '--bar-value': alignmentRatioMo }"></i>
+                        </div>
                       </div>
                       <p class="note alignment-note">
                         {{
@@ -1242,35 +1388,25 @@ onMounted(() => {
                 <SeasonWeather :season="currentSeason" />
               </div>
               <div class="panel-body rail-body">
+                <!-- P5（规格书 §5.3）：右栏顺序＝当前目标 → 摘要 → 关系 → 异常；
+                     气血/灵力只在顶栏一处，不再重复。 -->
+                <div class="rail-block rail-goal">
+                  <div class="rail-block-head"><h3>当前目标</h3></div>
+                  <p class="rail-goal-text wd-goal-glow">{{ currentGoal.text }}</p>
+                  <button
+                    v-if="game.phase === 'play'"
+                    class="btn ghost sm goal-cta"
+                    type="button"
+                    @click="followGoal"
+                  >
+                    {{ goalCta }}<i aria-hidden="true">→</i>
+                  </button>
+                </div>
                 <div class="rail-block">
-                  <div class="meter">
-                    <span>气血</span><b>{{ hp[0] }} / {{ hp[1] }}</b
-                    ><i
-                      ><em
-                        :style="{
-                          width: `${Math.min(100, (num(legacy.hp) / Math.max(1, num(legacy.hpMax))) * 100)}%`,
-                        }"
-                    /></i>
-                  </div>
-                  <div class="meter">
-                    <span>法力</span><b>{{ mp[0] }} / {{ mp[1] }}</b
-                    ><i
-                      ><em
-                        class="mana"
-                        :style="{
-                          width: `${Math.min(100, (num(legacy.mp) / Math.max(1, num(legacy.mpMax))) * 100)}%`,
-                        }"
-                    /></i>
-                  </div>
+                  <div class="rail-block-head"><h3>摘要</h3></div>
                   <dl class="status-list">
-                    <dt>寿元</dt>
-                    <dd>{{ life[0] }} / {{ life[1] }}</dd>
                     <dt>修为</dt>
                     <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-                    <dt>灵石</dt>
-                    <dd>{{ round(legacy.stones) }}</dd>
-                    <dt>声望</dt>
-                    <dd>{{ round(legacy.fame) }}</dd>
                     <dt>灵气</dt>
                     <dd>
                       {{
@@ -1279,6 +1415,12 @@ onMounted(() => {
                           : legacy.lingqi
                       }}
                     </dd>
+                    <dt>声望</dt>
+                    <dd>{{ round(legacy.fame) }}</dd>
+                    <dt>寿元</dt>
+                    <dd>{{ life[0] }} / {{ life[1] }}</dd>
+                    <dt>灵石</dt>
+                    <dd>{{ round(legacy.stones) }}</dd>
                   </dl>
                 </div>
                 <div class="rail-block">
@@ -1351,6 +1493,8 @@ onMounted(() => {
         :open="true"
         :title="game.prompt.title"
         size="small"
+        :variant="promptVariant"
+        :art-key="promptArtKey"
         :closable="game.prompt.promptId !== 'break-result'"
         @close="game.closePrompt"
       >
@@ -1507,7 +1651,7 @@ onMounted(() => {
 }
 .create-intro .eyebrow {
   color: #e2c386;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 4px;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
@@ -1578,7 +1722,7 @@ onMounted(() => {
   color: var(--jade-deep);
   background: var(--paper2);
   font-family: var(--font-title);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.15;
   letter-spacing: 0;
   text-align: center;
@@ -1671,7 +1815,7 @@ onMounted(() => {
 }
 .element-state {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
 }
 .element-card.on .element-state {
@@ -1695,10 +1839,12 @@ onMounted(() => {
 }
 .game-grid {
   display: grid;
-  /* 中栏改弹性：固定 720px → minmax(600px, 1fr)，右栏 320 → 300（方案 §2.1）。 */
-  grid-template-columns: 72px minmax(600px, 1fr) 300px;
+  /* P5 契约主框架（并行分工 §3.1）：左 76 / 中弹性 / 右 288，栏距 12；容器 1280 在 .stage。 */
+  grid-template-columns:
+    var(--wd-col-left, 76px) minmax(0, 1fr)
+    var(--wd-col-right, 288px);
   justify-content: center;
-  gap: 14px;
+  gap: var(--wd-col-gap, 12px);
   align-items: stretch;
   flex: 1;
   min-height: 0;
@@ -1717,9 +1863,29 @@ onMounted(() => {
   .left-col :deep(.wd-mainnav) {
     position: static;
     flex: none;
-    width: 72px;
+    width: var(--wd-col-left, 76px);
     height: auto;
     min-height: 0;
+  }
+  /* P5：目标移入右栏首块，顶栏目标段只在移动端保留（同一信息单一主展示位）。 */
+  .play-statusbar :deep(.wd-goal) {
+    display: none;
+  }
+  .play-statusbar .goal-cta {
+    display: none;
+  }
+  /* P5 战斗跨线契约（§3.3）：战斗时顶栏降权收口，主血条归战场（B 线 CombatView）。 */
+  .play[data-phase='combat'] .play-statusbar {
+    padding-block: 5px;
+  }
+  .play[data-phase='combat'] .play-statusbar :deep(.wd-facts) {
+    display: none;
+  }
+  .play[data-phase='combat'] .play-statusbar :deep(.wd-vitals) {
+    opacity: 0.55;
+  }
+  .play[data-phase='combat'] .play-statusbar :deep(.wd-meter) {
+    min-width: 96px;
   }
 }
 .subtabs {
@@ -1759,10 +1925,94 @@ onMounted(() => {
 .bag-tab {
   padding: 12px;
 }
-.person-medallion :deep(.plan-b-art),
-.person-medallion :deep(.scene-image) {
+/* P5 角色名片（规格书 §6.5）：左立绘 / 中身份胶囊 / 右核心属性，整卡约 200–220px。 */
+.person-card {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) minmax(160px, auto);
+  gap: 18px;
+  align-items: center;
+  min-height: 200px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--r-card, 8px);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--jade) 6%, var(--panel-surface)),
+    var(--panel-surface) 55%,
+    color-mix(in srgb, var(--gold) 6%, var(--panel-surface))
+  );
+  box-shadow: var(--shadow-ink);
+}
+.person-portrait {
+  width: 128px;
+  height: 176px;
+  overflow: hidden;
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
+  background: var(--paper2);
+}
+.person-portrait :deep(.plan-b-art),
+.person-portrait :deep(.scene-image) {
   width: 100%;
   height: 100%;
+}
+.person-identity h2 {
+  margin: 0 0 8px;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1.2;
+}
+.person-capsules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.person-line {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.person-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.person-stats > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dotted var(--edge-faint);
+}
+.person-stats dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.person-stats dd {
+  margin: 0;
+  color: var(--strong);
+  font-size: 13px;
+}
+@media (max-width: 1080px) {
+  .person-card {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    min-height: 0;
+  }
+  .person-portrait {
+    width: 96px;
+    height: 132px;
+  }
+  .person-stats {
+    grid-column: 1 / -1;
+  }
 }
 .center-col {
   animation: none;
@@ -1834,6 +2084,15 @@ onMounted(() => {
 .tab-scene :deep(.scene-image.is-loaded img) {
   opacity: 0.62;
   object-position: center 46%;
+}
+.tab-scene > img.tab-scene-banner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+  opacity: 0.62;
 }
 .tab-scene > span {
   position: absolute;
@@ -1931,30 +2190,43 @@ onMounted(() => {
   font-size: 12px;
 }
 .cultivate-realm {
-  color: var(--jade-deep);
+  color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
 }
+.cultivate-realm.ready {
+  color: var(--gold);
+  font-weight: 600;
+}
+.cultivate-bar {
+  height: 8px;
+}
+/* P5：一旬/一月/至此境满 = 真分段控件（连体、青瓷选中），不是三张近似按钮卡。 */
 .cultivate-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-ctrl, 5px);
+  background: var(--paper2);
 }
 .cultivate-seg-item {
   display: grid;
   gap: 1px;
   padding: 6px 4px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-soft);
-  background: var(--panel-surface);
+  border: 0;
+  border-right: 1px solid var(--edge-faint);
+  background: transparent;
   color: var(--muted);
   font: inherit;
   text-align: center;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
     background-color 160ms ease,
     color 160ms ease;
+}
+.cultivate-seg-item:last-child {
+  border-right: 0;
 }
 .cultivate-seg-item b {
   color: var(--ink);
@@ -1963,18 +2235,18 @@ onMounted(() => {
   letter-spacing: 1px;
 }
 .cultivate-seg-item span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .cultivate-seg-item:hover {
-  border-color: var(--gold-dim);
+  background: color-mix(in srgb, var(--jade) 6%, transparent);
 }
 .cultivate-seg-item.on {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+  box-shadow: inset 0 -2px 0 var(--jade);
   color: var(--jade-deep);
 }
 .cultivate-seg-item.on b {
-  color: var(--strong);
+  color: var(--jade-deep);
 }
 .cultivate-run {
   display: flex;
@@ -1982,14 +2254,27 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 8px;
 }
-.cultivate-run > .btn:first-child {
-  min-width: 132px;
+/* P5：行功＝青瓷主键，40px、行动卡内通栏（规格书 §6.3）。 */
+.cultivate-go {
+  flex: 1 1 auto;
+  min-height: 40px;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+.cultivate-break {
+  flex: none;
+}
+.cultivate-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 .cultivate-years {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
   color: var(--muted);
   font-size: 12px;
 }
@@ -2000,7 +2285,7 @@ onMounted(() => {
 }
 .cultivate-tip {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .world-title {
   margin-top: 24px;
@@ -2151,13 +2436,27 @@ onMounted(() => {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 1px;
   color: var(--jade-deep);
   cursor: pointer;
 }
 .rail-link:hover {
   color: var(--strong);
+}
+/* P5 右栏首块：当前目标 + 唯一「前往」（规格书 §5.3）；wd-goal-glow 为 B 线动效挂钩。 */
+.rail-goal {
+  gap: 6px;
+}
+.rail-goal-text {
+  margin: 0;
+  color: var(--strong);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+.rail-goal .goal-cta {
+  justify-self: start;
 }
 /* 页内文字链：替代原来的弹窗入口卡，只留「去哪」不占卡位（方案 B3/B4/B6）。 */
 .page-links {
@@ -2181,34 +2480,8 @@ onMounted(() => {
   color: var(--strong);
   border-bottom-color: var(--gold);
 }
-.rail-block .meter:last-of-type,
 .rail-block .status-list {
   margin-bottom: 0;
-}
-.rail-block .meter {
-  margin-bottom: 8px;
-}
-.meter {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px;
-  margin-bottom: 12px;
-  font-size: 12px;
-}
-.meter i {
-  grid-column: 1 / -1;
-  height: 5px;
-  background: var(--paper2);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.meter em {
-  display: block;
-  height: 100%;
-  background: var(--cinnabar);
-}
-.meter em.mana {
-  background: var(--jade);
 }
 .status-list {
   display: grid;
@@ -2330,14 +2603,14 @@ onMounted(() => {
   line-height: 1.9;
   text-indent: 2em;
 }
-/* §5：正魔轴双进度。 */
+/* §5：正魔轴双进度（P5：填充迁 .wd-bar 契约结构，颜色走 .zheng/.mo 变体）。 */
 .alignment-track {
   display: grid;
   gap: 8px;
 }
 .alignment-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 84px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 }
@@ -2351,34 +2624,8 @@ onMounted(() => {
 .alignment-side.is-mo {
   color: var(--cinnabar);
 }
-.alignment-bar {
-  position: relative;
-  display: block;
+.alignment-row .wd-bar {
   height: 8px;
-  overflow: hidden;
-  border: 1px solid var(--edge-faint);
-  border-radius: 4px;
-  background: var(--paper2);
-}
-.alignment-bar em {
-  position: absolute;
-  inset: 0 auto 0 0;
-  display: block;
-  transition: width 400ms ease;
-}
-.alignment-bar em.is-zheng {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--jade, #3f7d5c) 55%, transparent),
-    var(--jade, #3f7d5c)
-  );
-}
-.alignment-bar em.is-mo {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--cinnabar) 55%, transparent),
-    var(--cinnabar)
-  );
 }
 .alignment-note {
   margin: 2px 0 0;
@@ -2463,6 +2710,10 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+  /* P5：≤1080 目标条留在顶栏（sticky），右栏目标块隐藏，避免双份。 */
+  .rail-goal {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
   .play {
@@ -2474,11 +2725,13 @@ onMounted(() => {
   .play-statusbar :deep(.wd-tools) {
     justify-content: flex-start;
   }
-  .cultivate-run > .btn:first-child {
+  .cultivate-go {
     flex: 1 1 100%;
+    min-height: 44px;
   }
-  .cultivate-years {
-    margin-left: 0;
+  .cultivate-break {
+    flex: 1 1 auto;
+    min-height: 44px;
   }
   .subtabs {
     margin-inline: 12px;
@@ -2541,6 +2794,14 @@ onMounted(() => {
   }
   .tab-scene {
     height: 72px;
+  }
+  /* 变更请求_B §3 方案一（E 集成落地）：移动端战斗时约束 embed 高度令其内滚，
+     B 线贴底行动区 sticky 即刻生效；道况右栏仍在页面流里，可继续下滚读到。 */
+  .combat-embed {
+    flex: none;
+    height: calc(100dvh - 360px);
+    max-height: 62dvh;
+    min-height: 300px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

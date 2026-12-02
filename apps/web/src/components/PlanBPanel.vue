@@ -3,10 +3,13 @@ import { computed, ref, watch } from 'vue';
 import { runtimeContent } from '@wendao/content';
 import { deriveGoal } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { microNotice } from '../copy';
+import EmptyState from './ui/EmptyState.vue';
 import PlanBArt from './PlanBArt.vue';
 import BrushStroke from './BrushStroke.vue';
 import SeasonWeather from './SeasonWeather.vue';
 import SvgOrnament from './SvgOrnament.vue';
+import { resolveUiBanner, type UiBannerKey, type UiEmptyKey } from '../ui-art';
 import {
   buildPlanBPages,
   planBStatus,
@@ -43,8 +46,10 @@ const props = withDefaults(
     compact?: boolean;
     /** 是否渲染右侧「仙途摘要」，同一处只留一份。 */
     summary?: boolean;
+    /** ui-art 页头横幅（契约 §3.4）；缺图自动隐去。 */
+    banner?: UiBannerKey | '';
   }>(),
-  { only: undefined, title: '', compact: false, summary: true },
+  { only: undefined, title: '', compact: false, summary: true, banner: '' },
 );
 
 const tabs: Array<{ id: PanelTab; label: string }> = [
@@ -141,6 +146,7 @@ const DISASTER_SHORT: Record<string, string> = {
 
 const game = useGame();
 const tab = ref<PanelTab>((allowedTabs.value[0]?.id ?? 'titles') as PanelTab);
+const bannerSrc = computed(() => (props.banner ? resolveUiBanner(props.banner) : null));
 const expanded = ref(false);
 const pages = computed(() => buildPlanBPages(game.state, runtimeContent));
 const active = computed(() => pages.value[tab.value]);
@@ -148,6 +154,22 @@ const status = computed(() => (game.state ? planBStatus(game.state) : null));
 const tabLabel = computed(() => tabs.find((item) => item.id === tab.value)?.label ?? '仙途');
 const panelTitle = computed(() => props.title || '仙途');
 const visibleCards = computed(() => active.value.cards);
+/**
+ * 空态文案键：只接**真实存在**的空态——蛊巢无灵虫、福地未解锁。
+ * 道号等模型空态没有对应文案键，继续用模型旧文案；福地「已辟但无设施」当前不可区分，按终审 §3.1 不强套。
+ */
+const EMPTY_COPY_KEYS: Partial<Record<PanelTab, string>> = {
+  spirits: 'empty.guchao',
+  cave: 'empty.fudi',
+};
+/** 空态纸面小插画（ui-art 注册表）：仅接有图的键，缺图时组件自动只留文案。 */
+const EMPTY_ART_KEYS: Partial<Record<PanelTab, UiEmptyKey>> = {
+  spirits: 'ui_empty_gu',
+};
+const emptyCopyKey = computed(() => EMPTY_COPY_KEYS[tab.value] ?? '');
+/** 模型给出的拆分态（如福地 unlocked_empty）；无拆分态时为空串，EmptyState 回退基础文案。 */
+const emptyVariant = computed(() => active.value.empty?.variant ?? '');
+const emptyArtKey = computed(() => EMPTY_ART_KEYS[tab.value] ?? '');
 
 watch(tab, () => {
   expanded.value = false;
@@ -212,7 +234,15 @@ function cardBadges(card: PlanBPage['cards'][number]): BadgeView[] {
   ) {
     badges.push({ label: '温养中', tone: 'jade', hint: BADGE_HINTS['温养中'] });
   }
-  return badges;
+  // P5（规格书 §6.4）：饥饿/缺粮属紧急态，排在普通分类标签之前。
+  const urgent = badges.filter((badge) => badge.label === '饥饿' || badge.label === '缺粮');
+  return urgent.length ? [...urgent, ...badges.filter((badge) => !urgent.includes(badge))] : badges;
+}
+
+/** P5：已佩戴/出战卡＝浅青瓷底＋角标（规格书 §6.4）。 */
+const ACTIVE_TAGS = ['佩戴中', '出战'];
+function isActiveCard(card: PlanBPage['cards'][number]): boolean {
+  return card.tags.some((tag) => ACTIVE_TAGS.includes(tag));
 }
 
 function actionReason(reason?: string): string {
@@ -370,6 +400,12 @@ function fmt(value: number): string {
 <template>
   <section class="plan-b pb-page" aria-label="仙途面板">
     <SvgOrnament name="corner_hui" class="pb-corner" />
+    <div
+      v-if="bannerSrc"
+      class="pb-banner"
+      :style="{ backgroundImage: `url('${bannerSrc}')` }"
+      aria-hidden="true"
+    ></div>
     <header v-if="!compact" class="pb-heading">
       <div>
         <h3>{{ panelTitle }}</h3>
@@ -401,7 +437,9 @@ function fmt(value: number): string {
     </nav>
 
     <p v-if="game.error" class="pb-message err" role="alert">{{ game.error }}</p>
-    <p v-else-if="game.notice" class="pb-message ok" role="status">{{ game.notice }}</p>
+    <p v-else-if="game.notice" class="pb-message ok" role="status">
+      {{ microNotice(game.notice) }}
+    </p>
     <p v-if="game.phase !== 'play'" class="pb-message note">当前阶段不可操作仙途。</p>
 
     <div class="pb-layout" :class="{ 'is-solo': !summary || compact }">
@@ -482,10 +520,15 @@ function fmt(value: number): string {
               </div>
             </div>
 
-            <div v-if="active.empty" class="pb-empty">
+            <EmptyState
+              v-if="active.empty"
+              :copy-key="emptyCopyKey"
+              :variant="emptyVariant"
+              :art="emptyArtKey"
+            >
               <b>{{ active.empty.title }}</b>
               <p>{{ active.empty.text }}</p>
-            </div>
+            </EmptyState>
 
             <template v-else>
               <div
@@ -498,7 +541,7 @@ function fmt(value: number): string {
                   v-for="card in visibleCards"
                   :key="card.id"
                   class="pb-card"
-                  :class="tierClass(card)"
+                  :class="[tierClass(card), { 'is-worn': isActiveCard(card) }]"
                 >
                   <div class="pb-card-head">
                     <div class="pb-card-title">
@@ -763,7 +806,8 @@ function fmt(value: number): string {
 }
 .pb-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  /* P5（规格书 §6.4）：桌面按有效宽度 3–4 列。 */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
   min-width: 0;
 }
@@ -781,21 +825,24 @@ function fmt(value: number): string {
   padding: 12px;
   overflow: clip;
 }
-/* P3：灵虫品阶框色（描边左侧色条，弱化不喧宾）。 */
-.pb-card--tier-common,
-.pb-card--tier-rare,
-.pb-card--tier-epic,
-.pb-card--tier-legendary {
-  border-left: 3px solid var(--edge);
+/* P3→P5：灵虫品阶＝完整细框（不只依赖一条左边线，规格书 §6.4）。 */
+.pb-card--tier-common {
+  border-color: var(--edge);
 }
 .pb-card--tier-rare {
-  border-left-color: var(--jade, #3f7d5c);
+  border-color: color-mix(in srgb, var(--jade, #3f7d5c) 55%, var(--edge));
 }
 .pb-card--tier-epic {
-  border-left-color: var(--gold, #b08a4b);
+  border-color: color-mix(in srgb, var(--gold, #b08a4b) 62%, var(--edge));
 }
 .pb-card--tier-legendary {
-  border-left-color: var(--cinnabar, #a13a2e);
+  border-color: color-mix(in srgb, var(--cinnabar, #a13a2e) 58%, var(--edge));
+}
+/* P5：已佩戴/出战＝浅青瓷底＋青瓷内描边，角标由徽记承担。 */
+.pb-card.is-worn {
+  border-color: color-mix(in srgb, var(--jade) 52%, var(--edge));
+  background: color-mix(in srgb, var(--jade) 8%, var(--panel-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jade) 22%, transparent);
 }
 .pb-card-head {
   flex-wrap: wrap;
@@ -836,13 +883,16 @@ function fmt(value: number): string {
     grid-template-columns: minmax(0, 1fr) 280px;
     max-width: 1052px;
   }
-  /* 蛊巢 / 福地这类单体挂载没有右侧摘要，收成单列，别把正文挤在左边半栏。 */
+  /* 蛊巢 / 福地这类单体挂载没有右侧摘要：P5 放宽到 1060，让收集网格排到 3–4 列。 */
   .pb-layout.is-solo {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 760px;
+    max-width: 1060px;
   }
   .pb-main {
     max-width: 760px;
+  }
+  .pb-layout.is-solo .pb-main {
+    max-width: none;
   }
   .pb-rail {
     position: sticky;
@@ -874,8 +924,9 @@ function fmt(value: number): string {
   .pb-anchor__gallery {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* P5：手机收藏类网格两列（规格书 §6.4/§10）。 */
   .pb-cards {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pb-cards.is-collapsed {
     max-height: 420px;

@@ -66,10 +66,9 @@ npm run build:portable
 
 ## 界面预览
 
-<p align="center">
-  <img src="art/preview/frontend_p2p5_play.png" width="49%" alt="问道长生主界面" />
-  <img src="art/preview/frontend_p2p5_combat.png" width="49%" alt="动态战术时钟战斗" />
-</p>
+> 截图属评审素材，2026-12-02 起不随仓库分发（`art/preview` 已出库，本地仍保留），因此这里不放图。
+> 想看界面请直接跑起来：`npm ci && npm run build:portable` → 打开 `开始游戏.html`；
+> 或 `npm run dev` → <http://127.0.0.1:5173>。
 
 ## 当前能力
 

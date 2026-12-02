@@ -6,6 +6,7 @@ import {
   gameNav,
   openBreakPreparation,
   openEncounterPanel,
+  openSavePanel,
   prepareGuest,
   seedGame,
 } from './support';
@@ -162,11 +163,16 @@ test('390px 闭关提示与重开确认保持单层模态且无横向溢出', as
   await prompt.getByRole('button', { name: '知道了', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  // P5 收尾：重开终态入口在存档弹层；移动抽屉内操作仍保持单层模态。
+  const savePanel = await openSavePanel(page);
+  await expectNoHorizontalOverflow(page);
   page.once('dialog', async (dialog) => {
     expect(dialog.message()).toContain('重开此世？');
     await dialog.dismiss();
   });
-  await page.getByRole('button', { name: '重开', exact: true }).click();
+  await savePanel.getByRole('button', { name: '重开此世', exact: true }).click();
+  await savePanel.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

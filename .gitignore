@@ -3,6 +3,14 @@ _archive/
 art/generated/
 art/vibe/
 
+# 评审素材：只看不建，28.4 MB，出库后本地仍保留（见 docs/美术源图台账.md）
+art/preview/
+art/reference/
+
+# 运行时美术资产必须入库（art/generated 被忽略，但衍生产物是构建输入，不能跟着被忽略）
+!art/ui/
+!art/ui/**
+
 # ===== 归档与手工备份 =====
 _backup/
 
@@ -30,6 +38,12 @@ test-results/
 .loomy-attachments/
 box-agent*
 .box-agent*
+.workbuddy-ai/
+# 取证截图与一次性抓图脚本（P5 批次复发过三次，靠"记得删"守不住）
+apps/web/_shots/
+apps/web/_shot*.cjs
+# desktop 同步脚本的同级回滚备份
+desktop/.app.backup-*/
 
 # ===== Python / 系统 =====
 __pycache__/

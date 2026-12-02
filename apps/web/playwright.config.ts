@@ -6,7 +6,8 @@ const webRoot = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
   testDir: './e2e',
-  outputDir: './e2e/.test-results',
+  // 产物统一落仓库根 test-results/（已 ignore）：不再落进 e2e/ 源码目录。
+  outputDir: '../../test-results/e2e',
   fullyParallel: true,
   // 页面初始化会拉取内容快照并加载多张场景图；本机双 worker 曾因资源竞争超时。
   // 单 worker 全量约 35 秒，稳定优先于并行度。

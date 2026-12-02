@@ -187,7 +187,8 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
 test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
   await createCharacter(page, { name: '青霓', gender: '女' });
   await gameNav(page, '道基');
-  const art = page.locator('.wd-medallion img');
+  // P5 收尾：圆形徽记已删，立绘终态在人物名片左位（规格书 §6.5）。
+  const art = page.locator('.person-portrait img');
   await expect(art).toHaveCount(1);
   await expect
     .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
@@ -434,14 +435,14 @@ test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
 test('存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {
   await createCharacter(page, { name: '文本码守卫' });
   await openSavePanel(page);
-  await page.getByRole('button', { name: '导出当前进度', exact: true }).click();
+  await page.getByRole('button', { name: '导出文本码', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'WDS2 存档文本码' });
   await expect(input).toHaveValue(/^WDS2\./);
   const code = await input.inputValue();
   await input.fill(`${code[0] === 'A' ? 'B' : 'A'}${code.slice(1)}`);
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: '导入文本码', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText(/此码残缺或已被改动|签名无效|格式无效/);
+  await expect(page.getByRole('alert')).toContainText(/文码残缺|签名无效|格式无效/);
   await expect(page.getByRole('heading', { name: '文本码守卫', exact: true })).toBeVisible();
 });
 
@@ -731,7 +732,7 @@ test('时限与人事面板可访问并显示空态', async ({ page }) => {
   );
   await gameNav(page, '遗迹');
   await expect(page.getByRole('region', { name: '上古遗迹面板', exact: true })).toContainText(
-    '此处尚无线索，先循迹寻来。',
+    '遗迹隐于山川，尚无线索',
   );
 });
 
@@ -927,21 +928,26 @@ test('重开先确认，取消保留本地档，确认后才删除并回到创�
   await createCharacter(page);
   const before = await page.evaluate(() => localStorage.getItem('wendao.play.v1'));
   expect(before).not.toBeNull();
-  const restart = page.getByRole('button', { name: '重开', exact: true });
+  // P5 收尾：重开终态入口在存档弹层（规格书 §5.2），顶栏与道况卡不再常驻。
+  const savePanel = await openSavePanel(page);
+  const restart = savePanel.getByRole('button', { name: '重开此世', exact: true });
 
   page.once('dialog', async (dialog) => {
     expect(dialog.message()).toContain('重开此世？');
     await dialog.dismiss();
   });
   await restart.click();
+  await savePanel.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBe(before);
 
+  const savePanelAgain = await openSavePanel(page);
   page.once('dialog', async (dialog) => {
     expect(dialog.message()).toContain('重开此世？');
     await dialog.accept();
   });
-  await restart.click();
+  await savePanelAgain.getByRole('button', { name: '重开此世', exact: true }).click();
   await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBeNull();
 });
@@ -982,7 +988,7 @@ test('结局成功标记按用户和种子持久化，去主页再进入不会�
   const savePanel = await openSavePanel(page);
   await savePanel.getByRole('link', { name: '云存档四槽', exact: true }).click();
   await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: '开始游戏', exact: true }).click();
+  await page.getByRole('link', { name: '开始一世', exact: true }).click();
   await expect(page.locator('.ending-card')).toContainText('此世结局已上报');
   await expect.poll(() => posts).toBe(1);
 });

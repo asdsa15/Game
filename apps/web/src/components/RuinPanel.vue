@@ -11,6 +11,7 @@ import {
 } from '@wendao/core';
 import { useGame } from '../stores/game';
 import InkIcon from './InkIcon.vue';
+import EmptyState from './ui/EmptyState.vue';
 
 const game = useGame();
 const expanded = ref<Record<string, boolean>>({});
@@ -213,10 +214,14 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
               {{ isExpanded('ruin-sites') ? '收起' : '展开全部' }}
             </button>
           </div>
-          <div v-if="!knownSites.length" class="ru-empty empty">
-            <b>尚未收录</b>
+          <EmptyState
+            v-if="!knownSites.length"
+            copy-key="empty.yiji"
+            title="尚未收录"
+            art="ui_empty_ruin"
+          >
             <p>此处尚无线索，先循迹寻来。</p>
-          </div>
+          </EmptyState>
         </div>
       </section>
     </template>

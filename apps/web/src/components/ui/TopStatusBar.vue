@@ -29,6 +29,8 @@ function percent(pair: StatusPair): number {
 
 const hpPercent = computed(() => percent(props.hp));
 const mpPercent = computed(() => percent(props.mp));
+const hpRatio = computed(() => hpPercent.value / 100);
+const mpRatio = computed(() => mpPercent.value / 100);
 const hpNow = computed(() => Math.min(finite(props.hp[1]), Math.max(0, finite(props.hp[0]))));
 const mpNow = computed(() => Math.min(finite(props.mp[1]), Math.max(0, finite(props.mp[0]))));
 const hpMax = computed(() => Math.max(1, finite(props.hp[1])));
@@ -44,30 +46,30 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
     <div class="wd-vitals">
       <div class="wd-meter">
         <span class="wd-meter-label">气血</span>
-        <div
-          class="wd-meter-track"
+        <i
+          class="wd-bar hp"
           role="progressbar"
           aria-label="气血"
           aria-valuemin="0"
           :aria-valuemax="hpMax"
           :aria-valuenow="hpNow"
         >
-          <span class="wd-meter-fill" :style="{ width: `${hpPercent}%` }"></span>
-        </div>
+          <i class="wd-bar-fill" :style="{ '--bar-value': hpRatio }"></i>
+        </i>
         <b class="wd-meter-value">{{ hp[0] }} / {{ hp[1] }}</b>
       </div>
       <div class="wd-meter mana">
         <span class="wd-meter-label">灵力</span>
-        <div
-          class="wd-meter-track"
+        <i
+          class="wd-bar mana"
           role="progressbar"
           aria-label="灵力"
           aria-valuemin="0"
           :aria-valuemax="mpMax"
           :aria-valuenow="mpNow"
         >
-          <span class="wd-meter-fill" :style="{ width: `${mpPercent}%` }"></span>
-        </div>
+          <i class="wd-bar-fill" :style="{ '--bar-value': mpRatio }"></i>
+        </i>
         <b class="wd-meter-value">{{ mp[0] }} / {{ mp[1] }}</b>
       </div>
     </div>

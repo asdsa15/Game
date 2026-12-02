@@ -37,6 +37,17 @@ export {
 export type { CmdCtx, Command } from './engine/ctx.ts';
 export { CoreError, type CoreErrorCode } from './errors.ts';
 export { cmdAdvanceXun, cmdLog, cmdSetFlag, cmdStart } from './commands/meta.ts';
+export {
+  CLIENT_COMMAND_NAMES,
+  COMMAND_NAMES,
+  COMMAND_REGISTRY,
+  REPLAY_COMMAND_NAMES,
+  commandOf,
+  replayCommands,
+  type ClientCommandName,
+  type CommandName,
+  type RegisteredCommand,
+} from './commands/registry.ts';
 export { cmdCreate, type CreateGameArgs } from './commands/create.ts';
 export {
   cmdAnswerHeartDemon,

@@ -24,7 +24,7 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'wendao-sync-app-'));
   project = path.join(root, 'project');
   desktopRoot = path.join(project, 'desktop');
-  source = path.join(project, 'apps/web/dist-portable');
+  source = path.join(project, 'apps/web/dist');
   destination = path.join(desktopRoot, 'app');
   for (const relative of [
     'package.json',
@@ -36,13 +36,13 @@ beforeEach(() => {
     write(path.join(relative), JSON.stringify({ version: '0.2.0' }));
   }
   const info = {
-    format: 'wendao-build', standalone: true, mode: 'portable', appVersion: '0.2.0',
+    format: 'wendao-build', standalone: false, mode: 'directory', appVersion: '0.2.0',
     contentVersion: '0.2.0', buildId: '25da674da6bb', builtAt: '2026-11-29T12:00:00.000Z',
   };
-  write('apps/web/dist-portable/index.html', '<html><head></head><body>new</body></html>');
-  write('apps/web/dist-portable/build-info.json', JSON.stringify(info));
-  write('apps/web/dist-portable/sw.js', "const CACHE = 'wendao-web-25da674da6bb';");
-  write('apps/web/dist-portable/icons/icon-192.png', Buffer.from([1, 2, 3]));
+  write('apps/web/dist/index.html', '<html><head></head><body>new</body></html>');
+  write('apps/web/dist/build-info.json', JSON.stringify(info));
+  write('apps/web/dist/sw.js', "const CACHE = 'wendao-web-25da674da6bb';");
+  write('apps/web/dist/icons/icon-192.png', Buffer.from([1, 2, 3]));
   write('desktop/app/old.txt', 'keep until commit');
 });
 
@@ -82,7 +82,7 @@ test('中文项目路径下也能完整同步（cpSync 非 ASCII 崩溃回归锁
   };
   mirror(project);
   const result = syncApp({
-    source: path.join(cnProject, 'apps/web/dist-portable'),
+    source: path.join(cnProject, 'apps/web/dist'),
     destination: path.join(cnProject, 'desktop/app'),
     project: cnProject,
     desktopRoot: path.join(cnProject, 'desktop'),
@@ -91,7 +91,7 @@ test('中文项目路径下也能完整同步（cpSync 非 ASCII 崩溃回归锁
   assert.equal(fs.existsSync(path.join(cnProject, 'desktop/app/old.txt')), false);
   assert.equal(
     fingerprintDistribution(path.join(cnProject, 'desktop/app'), { desktop: true }),
-    fingerprintDistribution(path.join(cnProject, 'apps/web/dist-portable')),
+    fingerprintDistribution(path.join(cnProject, 'apps/web/dist')),
   );
 });
 
@@ -114,7 +114,7 @@ test('提交替换失败时从同级备份回滚旧目录', () => {
 });
 
 test('CSP 注入或指纹校验失败时旧目录不变', () => {
-  write('apps/web/dist-portable/index.html', '<html><head><meta http-equiv="Content-Security-Policy" content="default-src *"></head></html>');
+  write('apps/web/dist/index.html', '<html><head><meta http-equiv="Content-Security-Policy" content="default-src *"></head></html>');
   assert.throws(() => syncApp(options()), /非固定或重复的桌面 CSP/);
   assert.equal(fs.readFileSync(path.join(destination, 'old.txt'), 'utf8'), 'keep until commit');
 });

@@ -13,6 +13,7 @@ import {
 import { useSession } from '../stores/session';
 import { CLOUD_SLOT, useGame } from '../stores/game';
 import { BOARD_LABEL, endingName } from '../endings';
+import { btnLabel } from '../copy';
 import SceneImage from '../components/SceneImage.vue';
 import InkIcon from '../components/InkIcon.vue';
 import InkBloom from '../components/InkBloom.vue';
@@ -321,7 +322,19 @@ const metaText = (m: Record<string, unknown>): string => {
           <BrushStroke tone="gold" class="hero__brush" />
           <p class="hero__tagline">一念入山河，回首已千年；此去蓬莱路，问道即长生。</p>
           <div class="hero__actions">
-            <RouterLink class="btn hero__cta" to="/play">开始游戏</RouterLink>
+            <!-- 规格 §6.1 / 终审 §5.1：主按钮按存档状态只留一个语义，不再并行两个「继续」。 -->
+            <button
+              v-if="continuation.status === 'ready'"
+              class="btn hero__cta"
+              type="button"
+              :disabled="busy"
+              @click="continueEcho"
+            >
+              {{ btnLabel('btn.continue', '续此前缘') }}
+            </button>
+            <RouterLink v-else class="btn hero__cta" to="/play">
+              {{ btnLabel('btn.start', '开始一世') }}
+            </RouterLink>
             <button class="btn hero__continue" :disabled="busy" @click="continueCloud">
               从云端继续（槽 {{ CLOUD_SLOT }}）
             </button>
@@ -342,7 +355,7 @@ const metaText = (m: Record<string, unknown>): string => {
           </div>
           <p class="echo__text">{{ continuation.text }}</p>
           <div v-if="continuation.status === 'ready'" class="echo__actions">
-            <button class="btn echo__cta" type="button" @click="continueEcho">续此一世</button>
+            <!-- 继续入口已上移到主按钮，此处只留「查看」，避免同一动作出现两次。 -->
             <button class="btn ghost sm" type="button" @click="viewCurrentSave">查看此世</button>
           </div>
         </aside>
@@ -636,7 +649,7 @@ const metaText = (m: Record<string, unknown>): string => {
   padding: 3px 5px;
   border: 1px solid rgba(229, 138, 127, 0.72);
   color: #f2c5b9;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   letter-spacing: 2px;
   writing-mode: vertical-rl;
@@ -702,7 +715,7 @@ const metaText = (m: Record<string, unknown>): string => {
   gap: 10px;
   margin: 0 0 12px;
   color: #e2c386;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 4px;
 }
 
@@ -851,7 +864,7 @@ const metaText = (m: Record<string, unknown>): string => {
 .echo__eyebrow {
   margin: 0;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 2px;
 }
 
@@ -1002,7 +1015,7 @@ const metaText = (m: Record<string, unknown>): string => {
 .chapter__eyebrow {
   margin: 0 0 2px;
   color: #dfc48e;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 3px;
 }
 
@@ -1275,7 +1288,7 @@ const metaText = (m: Record<string, unknown>): string => {
   .table-scroll td::before {
     content: attr(data-label);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.5px;
   }

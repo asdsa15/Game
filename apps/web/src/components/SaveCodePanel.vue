@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useGame } from '../stores/game';
+import { btnLabel, microText } from '../copy';
 
 const emit = defineEmits<{ imported: [] }>();
 const game = useGame();
@@ -52,7 +53,7 @@ async function importCode(): Promise<void> {
     error.value =
       e instanceof Error && /版本|version/i.test(e.message)
         ? '此卷出自另一版道籍，暂不能读取。'
-        : '此码残缺或已被改动，未能展开。';
+        : microText('micro.import_bad') || '此码残缺或已被改动，未能展开。';
   } finally {
     busy.value = false;
   }
@@ -82,7 +83,7 @@ function clear(): void {
     ></textarea>
     <div class="save-code__actions">
       <button class="btn" type="button" :disabled="busy || !game.hasGame" @click="exportCode">
-        导出当前进度
+        {{ btnLabel('btn.export_code', '导出文本码') }}
       </button>
       <button class="btn ghost" type="button" :disabled="busy || !code" @click="copyCode">
         复制
@@ -140,7 +141,7 @@ function clear(): void {
   background: var(--panel-raised);
   color: inherit;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
 }
 .save-code__actions .btn {
   padding: 7px 11px;

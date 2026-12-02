@@ -4,30 +4,12 @@ import { api, ApiError, type SaveDetail, type SaveEnvelopeV2 } from '../api';
 import { useSession } from './session';
 import {
   apply,
-  cmdAdvanceXun,
-  cmdAnswerHeartDemon,
-  cmdBreakXian,
-  cmdCombatAction,
-  cmdCombatPrepare,
-  cmdCombatWait,
-  cmdCompleteAfterBreak,
-  cmdConfirmTribulation,
   cmdContinueAfterBreak,
-  cmdCreate,
-  cmdCultivate,
-  cmdCultivateTo,
-  cmdEquipShentong,
-  cmdEquipSkill,
-  cmdMeditate,
-  cmdPrepareBreak,
-  cmdQuench,
-  cmdStart,
-  cmdStartCombat,
-  cmdUseTalisman,
-  cmdWorldAction,
+  commandOf,
   createGame,
   importSave,
   isGameState,
+  type ClientCommandName,
   type Command,
   type CreateGameArgs,
   type GameEvent,
@@ -49,28 +31,8 @@ export interface GameCommand {
   args?: unknown;
 }
 
-export type CommandName =
-  | 'create'
-  | 'start'
-  | 'advance-xun'
-  | 'cultivate'
-  | 'cultivate-to'
-  | 'meditate'
-  | 'break-xian'
-  | 'confirm-tribulation'
-  | 'answer-heart-demon'
-  | 'continue-after-break'
-  | 'complete-after-break'
-  | 'world-action'
-  | 'start-combat'
-  | 'combat-action'
-  | 'combat-prepare'
-  | 'combat-wait'
-  | 'use-talisman'
-  | 'equip-skill'
-  | 'equip-shentong'
-  | 'prepare-break'
-  | 'quench';
+/** 客户端可派发的命令名由内核注册表派生（`commands/registry.ts`），此处不再手抄。 */
+export type CommandName = ClientCommandName;
 
 interface SaveEnvelope {
   format: 'wendao-play';
@@ -554,74 +516,10 @@ export const useGame = defineStore('game', () => {
     }
     error.value = '';
     notice.value = '';
-    let command: Command<A>;
-    switch (name) {
-      case 'create':
-        command = cmdCreate as unknown as Command<A>;
-        break;
-      case 'start':
-        command = cmdStart as unknown as Command<A>;
-        break;
-      case 'advance-xun':
-        command = cmdAdvanceXun as unknown as Command<A>;
-        break;
-      case 'cultivate':
-        command = cmdCultivate as unknown as Command<A>;
-        break;
-      case 'cultivate-to':
-        command = cmdCultivateTo as unknown as Command<A>;
-        break;
-      case 'meditate':
-        command = cmdMeditate as unknown as Command<A>;
-        break;
-      case 'break-xian':
-        command = cmdBreakXian as unknown as Command<A>;
-        break;
-      case 'confirm-tribulation':
-        command = cmdConfirmTribulation as unknown as Command<A>;
-        break;
-      case 'answer-heart-demon':
-        command = cmdAnswerHeartDemon as unknown as Command<A>;
-        break;
-      case 'continue-after-break':
-        command = cmdContinueAfterBreak as unknown as Command<A>;
-        break;
-      case 'complete-after-break':
-        command = cmdCompleteAfterBreak as unknown as Command<A>;
-        break;
-      case 'world-action':
-        command = cmdWorldAction as unknown as Command<A>;
-        break;
-      case 'start-combat':
-        command = cmdStartCombat as unknown as Command<A>;
-        break;
-      case 'combat-action':
-        command = cmdCombatAction as unknown as Command<A>;
-        break;
-      case 'combat-prepare':
-        command = cmdCombatPrepare as unknown as Command<A>;
-        break;
-      case 'combat-wait':
-        command = cmdCombatWait as unknown as Command<A>;
-        break;
-      case 'use-talisman':
-        command = cmdUseTalisman as unknown as Command<A>;
-        break;
-      case 'equip-skill':
-        command = cmdEquipSkill as unknown as Command<A>;
-        break;
-      case 'equip-shentong':
-        command = cmdEquipShentong as unknown as Command<A>;
-        break;
-      case 'prepare-break':
-        command = cmdPrepareBreak as unknown as Command<A>;
-        break;
-      case 'quench':
-        command = cmdQuench as unknown as Command<A>;
-        break;
-      default:
-        error.value = `未知命令：${String(name)}`;
-        return false;
+    const command = commandOf(name) as Command<A> | null;
+    if (!command) {
+      error.value = `未知命令：${String(name)}`;
+      return false;
     }
     try {
       const result = apply(state.value, command, args, { content: CONTENT });

@@ -115,6 +115,14 @@ function pwaBuild(options: PwaBuildOptions): Plugin {
           }
           await writeFile(entry, html);
           await Promise.all([...inlined].map((file) => rm(file, { force: true })));
+        } else {
+          // directory 产物要能被 file:// 直开（桌面壳 desktop/app、单机直开、PWA 草稿）。
+          // Chromium 在 file: 源下会以 CORS 拒绝 crossorigin 的 module script 与 stylesheet，
+          // 结果整页白屏（#app 为空）。同源本地文件不需要 CORS 语义，去掉属性即可。
+          const stripped = html
+            .replace(/<script\b([^>]*?)\scrossorigin(?:="[^"]*")?(?=[\s>])/gi, '<script$1')
+            .replace(/<link\b([^>]*?)\scrossorigin(?:="[^"]*")?(?=[\s>])/gi, '<link$1');
+          if (stripped !== html) await writeFile(entry, stripped);
         }
 
         const files = (await filesUnder(outDir))

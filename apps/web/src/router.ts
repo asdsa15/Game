@@ -11,7 +11,13 @@ const router = createRouter({
       component: () => import('./views/AuthView.vue'),
       meta: { guest: true },
     },
-    { path: '/home', name: 'home', component: () => import('./views/HomeView.vue') },
+    // 主页是本地云存档/榜单入口，游客也要能看（HomeView 全程用 session.user?. 可选链）。
+    {
+      path: '/home',
+      name: 'home',
+      component: () => import('./views/HomeView.vue'),
+      meta: { public: true },
+    },
     {
       path: '/admin',
       name: 'admin',

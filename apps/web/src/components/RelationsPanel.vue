@@ -14,6 +14,7 @@ import { useGame } from '../stores/game';
 import { npcDisplayName } from '../content-name';
 import { npcArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
+import EmptyState from './ui/EmptyState.vue';
 
 const game = useGame();
 const tab = ref<'disciples' | 'school'>('disciples');
@@ -113,24 +114,21 @@ function stageName(value: Record<string, unknown>): string {
             <span class="wd-badge gold">{{ stageName(disciple) }}</span>
           </div>
         </div>
-        <div
-          class="wd-progress rp-bond"
-          role="progressbar"
-          aria-label="好感"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-valuenow="Math.round(bondPercent(disciple.bond))"
-          :aria-valuetext="`${disciple.bond ?? 0} / 100`"
-        >
+        <div class="wd-progress rp-bond">
           <div class="wd-progress-head">
             <span class="wd-progress-label">好感</span>
             <strong class="wd-progress-value">{{ disciple.bond ?? 0 }} / 100</strong>
           </div>
-          <div class="wd-progress-track" aria-hidden="true">
-            <span
-              class="wd-progress-fill"
-              :style="{ width: `${bondPercent(disciple.bond)}%` }"
-            ></span>
+          <div
+            class="wd-bar"
+            role="progressbar"
+            aria-label="好感"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="Math.round(bondPercent(disciple.bond))"
+            :aria-valuetext="`${disciple.bond ?? 0} / 100`"
+          >
+            <i class="wd-bar-fill" :style="{ '--bar-value': bondPercent(disciple.bond) / 100 }"></i>
           </div>
         </div>
         <dl class="rp-facts">
@@ -194,7 +192,14 @@ function stageName(value: Record<string, unknown>): string {
           </button>
         </div>
       </section>
-      <p v-if="!disciples.length" class="empty rp-empty">门下尚无弟子。</p>
+      <EmptyState
+        v-if="!disciples.length"
+        copy-key="empty.renshi"
+        title="门下尚无弟子"
+        art="ui_empty_relation"
+      >
+        <p>门下尚无弟子。</p>
+      </EmptyState>
       <section class="panel rp-card">
         <h3>收徒</h3>
         <p class="note">

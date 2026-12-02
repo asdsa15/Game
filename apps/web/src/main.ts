@@ -3,6 +3,7 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 import './styles.css';
+import './motion.css';
 import { replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
 import { getThemeController } from './theme';

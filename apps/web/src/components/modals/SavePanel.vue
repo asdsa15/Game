@@ -44,6 +44,11 @@ async function continueCloud(): Promise<void> {
   if (window.confirm('读取云端？\n读取云端槽 0 会替换本机当前进度。确定舍此取彼吗？'))
     await game.loadCloud();
 }
+/** P5 收尾：危险操作「重开」终态入口（规格书 §5.2），语义对齐原 PlayView restart()。 */
+function restart(): void {
+  if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
+  game.reset();
+}
 </script>
 
 <template>
@@ -103,6 +108,14 @@ async function continueCloud(): Promise<void> {
     </div>
 
     <SaveCodePanel />
+
+    <div class="save-row save-row--danger">
+      <div class="save-row__copy">
+        <h3>重开</h3>
+        <p class="note">此世修行将从头开始，前缘会留在主页。不可撤销。</p>
+      </div>
+      <button class="btn ghost sm danger" type="button" @click="restart">重开此世</button>
+    </div>
   </section>
 </template>
 
@@ -140,5 +153,12 @@ async function continueCloud(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* P5 收尾：危险操作独立行，朱砂描边提示不可逆（规格书 §4.1/§5.2）。 */
+.save-row--danger {
+  border-color: color-mix(in srgb, var(--cinnabar) 38%, var(--edge-faint));
+}
+.save-row--danger h3 {
+  color: var(--cinnabar);
 }
 </style>

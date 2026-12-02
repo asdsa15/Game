@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { microNotice } from '../copy';
 import CelestialGallery from './CelestialGallery.vue';
 import PlanBArt from './PlanBArt.vue';
 import SceneImage from './SceneImage.vue';
@@ -81,7 +82,9 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
     </nav>
 
     <p v-if="game.error" class="ap-message err" role="alert">{{ game.error }}</p>
-    <p v-else-if="game.notice" class="ap-message ok" role="status">{{ game.notice }}</p>
+    <p v-else-if="game.notice" class="ap-message ok" role="status">
+      {{ microNotice(game.notice) }}
+    </p>
 
     <div class="ap-page">
       <!-- P3：页头横幅（家族=家祠、神道=香火柱）。 -->

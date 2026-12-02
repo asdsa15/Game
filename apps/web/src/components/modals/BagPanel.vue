@@ -7,6 +7,7 @@ import { CORE_ARTIFACT_IDS, CORE_ARTIFACT_SCENES } from '../../scene-assets';
 import SceneImage from '../SceneImage.vue';
 import ItemIcon from '../ItemIcon.vue';
 import { buildArtsModel, buildBagModel, type BagItemModel } from '../modal-model';
+import EmptyState from '../ui/EmptyState.vue';
 import { runModalAction } from './useModalActions';
 
 type BagFilter = 'all' | BagItemModel['category'];
@@ -121,9 +122,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           </button>
         </article>
       </div>
-      <div v-else class="modal-empty">
-        <b>{{ bag.items.length ? '此类暂空' : '行囊空空' }}</b>
-        <p>{{ bag.items.length ? '他物或可一用。' : '去坊市置办，或开炉炼一炉丹。' }}</p>
+      <div v-else-if="bag.items.length" class="modal-empty">
+        <b>此类暂空</b>
+        <p>他物或可一用。</p>
         <button
           v-if="bag.items.length"
           type="button"
@@ -133,6 +134,10 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           查看全部
         </button>
       </div>
+      <EmptyState v-else copy-key="empty.xingnang" art="ui_empty_bag">
+        <b>行囊空空</b>
+        <p>去坊市置办，或开炉炼一炉丹。</p>
+      </EmptyState>
     </section>
 
     <section v-if="coreArtifacts.length" class="modal-section">

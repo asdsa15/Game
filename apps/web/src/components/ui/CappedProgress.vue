@@ -34,25 +34,27 @@ const safeValue = computed(() => {
   const value = Number(props.value);
   return Number.isFinite(value) ? Math.min(safeMax.value, Math.max(0, value)) : 0;
 });
+
+const ratio = computed(() => percent.value / 100);
 </script>
 
 <template>
-  <div
-    class="wd-progress"
-    :class="{ gold: tone === 'gold', cinnabar: tone === 'cinnabar' }"
-    role="progressbar"
-    :aria-label="note || '进度'"
-    aria-valuemin="0"
-    :aria-valuemax="safeMax"
-    :aria-valuenow="safeValue"
-    :aria-valuetext="`${value} / ${max}`"
-  >
+  <div class="wd-progress">
     <div class="wd-progress-head">
       <span class="wd-progress-label">进度</span>
       <strong class="wd-progress-value">{{ value }} / {{ max }}</strong>
     </div>
-    <div class="wd-progress-track" aria-hidden="true">
-      <span class="wd-progress-fill" :style="{ width: `${percent}%` }"></span>
+    <div
+      class="wd-bar"
+      :class="{ gold: tone === 'gold', cinnabar: tone === 'cinnabar' }"
+      role="progressbar"
+      :aria-label="note || '进度'"
+      aria-valuemin="0"
+      :aria-valuemax="safeMax"
+      :aria-valuenow="safeValue"
+      :aria-valuetext="`${value} / ${max}`"
+    >
+      <i class="wd-bar-fill" :style="{ '--bar-value': ratio }"></i>
     </div>
     <p v-if="note" class="wd-progress-note" :class="{ warn: warn || overCap }">{{ note }}</p>
   </div>

@@ -73,7 +73,7 @@ function fixture() {
     write(relative, JSON.stringify({ version: '0.2.0' }));
   }
   for (const [name, relative] of targets) {
-    const portable = name === 'portable' || name === 'desktop';
+    const portable = name === 'portable';
     const info = {
       format: 'wendao-build',
       standalone: portable,
@@ -113,8 +113,8 @@ test('六端完整内容一致时通过，builtAt 与 APK 打包配置不参与�
   const byName = new Map(result.artifacts.map((item) => [item.name, item.fingerprint]));
   assert.equal(byName.get('web'), byName.get('mobile'));
   assert.equal(byName.get('web'), byName.get('apk'));
-  assert.equal(byName.get('portable'), byName.get('desktop'));
-  assert.equal(byName.get('portable'), byName.get('desktop-asar'));
+  assert.equal(byName.get('web'), byName.get('desktop'));
+  assert.equal(byName.get('web'), byName.get('desktop-asar'));
   assert.notEqual(byName.get('web'), byName.get('portable'));
 });
 
@@ -125,6 +125,15 @@ test('directory 与 portable 模式必须匹配端点', () => {
   info.standalone = true;
   write('apps/web/dist/build-info.json', JSON.stringify(info));
   assert.throws(() => assertDistribution(root), /web 必须是 directory/);
+});
+
+test('桌面必须回到 directory 模式（不接受便携单文件产物）', () => {
+  const file = path.join(root, 'desktop/app/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.mode = 'portable';
+  info.standalone = true;
+  write('desktop/app/build-info.json', JSON.stringify(info));
+  assert.throws(() => assertDistribution(root), /desktop 必须是 directory 模式产物/);
 });
 
 test('buildId 分叉被拒绝', () => {
@@ -184,11 +193,11 @@ test('桌面归一化指纹与 sync-app 使用同一固定 CSP 变换', () => {
   assert.equal(withDesktopCsp(withDesktopCsp(html)), withDesktopCsp(html));
   assert.equal(
     fingerprintDistribution(path.join(root, 'desktop/app'), { desktop: true }),
-    fingerprintDistribution(path.join(root, 'apps/web/dist-portable')),
+    fingerprintDistribution(path.join(root, 'apps/web/dist')),
   );
 });
 
-test('ASAR buildId 与 portable 不一致被明确拒绝', async () => {
+test('ASAR buildId 与 web 不一致被明确拒绝', async () => {
   const file = path.join(root, '.asar-source/app/build-info.json');
   const info = JSON.parse(fs.readFileSync(file, 'utf8'));
   info.buildId = 'e3ee1c4b1e44';
@@ -196,7 +205,7 @@ test('ASAR buildId 与 portable 不一致被明确拒绝', async () => {
   const archive = path.join(root, archiveRelative);
   fs.rmSync(archive, { force: true });
   await asar.createPackage(path.join(root, '.asar-source'), archive);
-  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ portable/);
+  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ web/);
 });
 
 test('ASAR 桌面壳源码陈旧被拒绝', async () => {

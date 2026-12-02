@@ -28,8 +28,33 @@
   --spirit: #7fb0c9;
   --poison: #7a9a5a;
   --thunder: #c9a23f;
+  /* 黛蓝：纪事「人事」标签专用，不与金/朱砂争色。 */
+  --azur: #4a6784;
   --radius-soft: 4px;
   --radius-card: 10px;
+
+  /* P5 契约令牌（并行分工 §3.1）：字号/间距/圆角/语义色全站统一引用。 */
+  --fs-title: 26px;
+  --fs-card: 17px;
+  --fs-body: 14px;
+  --fs-num: 14px;
+  --fs-aux: 12px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --r-ctrl: 5px;
+  --r-card: 8px;
+  --ok: var(--jade);
+  --warn: var(--gold);
+  --danger: var(--cinnabar);
+  /* 主框架：容器 1280，左 76 / 中弹性 / 右 288，栏距 12（契约 §3.1）。 */
+  --wd-container: 1280px;
+  --wd-col-left: 76px;
+  --wd-col-right: 288px;
+  --wd-col-gap: 12px;
   --edge-faint: rgba(226, 218, 197, 0.6);
   --shadow-ink: 0 6px 24px rgba(35, 31, 26, 0.08), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
   /* 仓库没有合法可自托管的 woff2；只用本机字体栈，不伪造字体、不联网加载。 */
@@ -71,6 +96,7 @@
   --spirit: #8dc5e3;
   --poison: #a2bf78;
   --thunder: #e2c266;
+  --azur: #8fa9c4;
   --edge-faint: rgba(120, 106, 82, 0.42);
   --shadow-ink: 0 8px 28px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.035) inset;
   --panel-surface: #201c16;
@@ -272,7 +298,7 @@ code {
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--wd-container, 1280px);
   margin: 0 auto;
   padding: 22px 26px 48px;
   overflow: auto;
@@ -426,6 +452,39 @@ select:focus {
   background: var(--panel-surface);
   box-shadow: none;
 }
+/* P5（规格书 §4.1/§6.3）：青瓷主行动键——可执行与生效用青瓷，鎏金只留给破境/高光。 */
+.btn.jade {
+  border-color: var(--jade-deep);
+  background-color: var(--jade-deep);
+  background-image: none;
+  color: #f7f3e8;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--jade-deep) 55%, transparent);
+}
+.btn.jade:hover:not(:disabled) {
+  border-color: var(--jade);
+  background-color: color-mix(in srgb, var(--jade-deep) 86%, var(--jade));
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--jade) 32%, transparent);
+}
+:root[data-theme='dark'] .btn.jade {
+  border-color: var(--jade);
+  background-color: var(--jade);
+  color: #16211d;
+}
+:root[data-theme='dark'] .btn.jade:hover:not(:disabled) {
+  border-color: var(--jade-deep);
+  background-color: var(--jade-deep);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .btn.jade {
+    border-color: var(--jade);
+    background-color: var(--jade);
+    color: #16211d;
+  }
+  :root:not([data-theme='light']) .btn.jade:hover:not(:disabled) {
+    border-color: var(--jade-deep);
+    background-color: var(--jade-deep);
+  }
+}
 .btn.sm {
   /* 次级键降高：40 → 30，与主键 40 拉开层级（方案 §6）。 */
   min-height: 30px;
@@ -549,6 +608,70 @@ td.num {
   line-height: 1.2;
 }
 
+/* P5 统一空态（契约第二批）：缺什么 → 为何值得补齐 → 一个可执行的下一步。
+   高度随内容收敛，不撑满面板；CTA 只在 target 合法时出现。 */
+.wd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 2px;
+  padding: var(--sp-4);
+  border: 1px dashed var(--gold-dim);
+  border-radius: var(--r-card);
+  background: var(--ink-wash);
+  color: var(--muted);
+  font-size: var(--fs-body);
+  line-height: 1.7;
+}
+.wd-empty-title {
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: var(--fs-card);
+  line-height: 1.4;
+}
+.wd-empty-text {
+  margin: 0;
+  max-width: 42em;
+  text-wrap: pretty;
+}
+.wd-empty-cta {
+  margin-top: var(--sp-1);
+}
+.wd-empty.is-compact {
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  font-size: var(--fs-aux);
+}
+
+/* 纪事语义标签：颜色即语义（金=获得／墨=损失／青瓷=突破／朱砂=危险／青玉=机缘／黛蓝=人事）。 */
+.chron-tag {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: var(--fs-aux);
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.chron-gold {
+  color: var(--gold);
+}
+.chron-ink {
+  color: var(--muted);
+}
+.chron-jade {
+  color: var(--jade-deep);
+}
+.chron-cinnabar {
+  color: var(--cinnabar);
+}
+.chron-azur {
+  color: var(--azur);
+}
+
 /* P1 元件收口：stage 前缀仅提升选择器优先级，覆盖视图 scoped 视觉样式，不改布局。 */
 .shell .stage .panel {
   background-color: var(--panel-surface);
@@ -641,27 +764,16 @@ td.num {
   transform: translateY(-1px);
 }
 
-/* 全局动效仅作用于透明度与位移；reduced-motion 下完全关闭。 */
+/* 全局动效仅作用于透明度与位移；reduced-motion 下完全关闭。
+   P5：卡片级漂入已删——每次挂卡都重播属于无意义重复动效（规格书 §3.6/§8.1），
+   只保留路由级页面入场；操作反馈动效归 motion.css（B 线）。 */
 .stage > * {
   animation: ink-page-arrive 360ms ease-out both;
-}
-.panel {
-  animation: ink-card-arrive 320ms ease-out both;
 }
 @keyframes ink-page-arrive {
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes ink-card-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -739,8 +851,7 @@ td.num {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage > *,
-  .panel {
+  .stage > * {
     animation: none;
   }
   .btn,
@@ -889,7 +1000,7 @@ td.num {
   padding: 1px 7px;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
   line-height: 1.4;
@@ -1101,7 +1212,7 @@ td.num {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1187,7 +1298,7 @@ td.num {
   display: -webkit-box;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1198,78 +1309,6 @@ td.num {
   grid-column: 2;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-.wd-medallion {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(240px, 68vw);
-  aspect-ratio: 1;
-  margin: 4px auto 16px;
-  overflow: hidden;
-  border: 1px solid var(--gold-dim);
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle at 50% 38%,
-      color-mix(in srgb, var(--gold) 18%, transparent),
-      transparent 58%
-    ),
-    linear-gradient(145deg, var(--panel-surface), var(--paper2));
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--gold) 7%, transparent),
-    0 0 0 8px var(--gold-dim),
-    var(--shadow-ink);
-}
-
-.wd-medallion::before,
-.wd-medallion::after {
-  content: '';
-  position: absolute;
-  border: 1px solid var(--edge-faint);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.wd-medallion::before {
-  inset: 12px;
-}
-
-.wd-medallion::after {
-  inset: 22px;
-  border-style: dashed;
-}
-
-.wd-medallion-inner {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 72%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 50%;
-}
-
-.wd-medallion-inner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.wd-medallion-title {
-  position: absolute;
-  right: 0;
-  bottom: 14px;
-  left: 0;
-  z-index: 2;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 18px;
-  letter-spacing: 4px;
-  text-align: center;
-  text-shadow: 0 1px 0 var(--panel-surface);
 }
 
 .wd-statgrid {
@@ -1299,7 +1338,7 @@ td.num {
 
 .wd-stat-label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.5px;
 }
 
@@ -1311,6 +1350,189 @@ td.num {
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* P5 契约进度条（并行分工 §3.2）：DOM 固定 .wd-bar > .wd-bar-fill，
+   填充走 transform:scaleX(var(--bar-value))，不写 width 过渡；
+   这里是静态基线样式，过渡/动效由 B 线 motion.css 集成后叠加。 */
+.wd-bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper2));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.wd-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--jade), var(--jade-deep));
+  transform: scaleX(var(--bar-value, 0));
+  transform-origin: left center;
+}
+
+.wd-bar.hp .wd-bar-fill {
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 72%, var(--gold))
+  );
+}
+
+.wd-bar.mana .wd-bar-fill {
+  background: linear-gradient(
+    90deg,
+    var(--spirit),
+    color-mix(in srgb, var(--spirit) 68%, var(--jade-deep))
+  );
+}
+
+.wd-bar.gold .wd-bar-fill {
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+}
+
+.wd-bar.zheng .wd-bar-fill {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--jade, #3f7d5c) 55%, transparent),
+    var(--jade, #3f7d5c)
+  );
+}
+
+.wd-bar.mo .wd-bar-fill {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cinnabar) 55%, transparent),
+    var(--cinnabar)
+  );
+}
+
+/* P5 统一页头（规格书 §5.4）：每页一个完整页头。
+   数据型 = 纯纸面标题行；场景型 = 120–160px 横幅，长文本与关键数值仍落稳定纸面。 */
+.wd-pagehead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3, 12px);
+  min-width: 0;
+  margin: 0 0 var(--sp-3, 12px);
+  padding-bottom: var(--sp-2, 8px);
+  border-bottom: 1px solid var(--edge);
+}
+
+.wd-pagehead-copy {
+  min-width: 0;
+}
+
+.wd-pagehead h2 {
+  margin: 0;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  line-height: 1.3;
+}
+
+.wd-pagehead p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-body, 14px);
+  line-height: 1.6;
+}
+
+.wd-pagehead-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2, 8px);
+}
+
+.wd-pagehead.is-scene {
+  position: relative;
+  display: block;
+  min-height: clamp(120px, 17vh, 160px);
+  margin: -16px -16px var(--sp-4, 16px);
+  padding: var(--sp-3, 12px) var(--sp-4, 16px);
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper2);
+}
+
+.wd-pagehead-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.wd-pagehead-art .scene-image {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.wd-pagehead-art .scene-image.is-loaded img {
+  opacity: 0.58;
+  object-position: center 42%;
+}
+
+.wd-pagehead.is-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-surface) 30%, transparent),
+    color-mix(in srgb, var(--panel-surface) 82%, transparent) 88%,
+    var(--panel-surface)
+  );
+}
+
+.wd-pagehead.is-scene .wd-pagehead-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(clamp(120px, 17vh, 160px) - 28px);
+}
+
+.wd-pagehead.is-scene h2 {
+  font-size: var(--fs-title, 26px);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.wd-pagehead.is-scene p {
+  max-width: 56ch;
+  color: var(--ink);
+}
+
+.wd-pagehead.is-scene .wd-pagehead-side {
+  position: absolute;
+  top: var(--sp-3, 12px);
+  right: var(--sp-4, 16px);
+}
+
+@media (max-width: 720px) {
+  .wd-pagehead.is-scene {
+    min-height: 104px;
+    margin: -12px -12px var(--sp-3, 12px);
+    padding: 10px 12px;
+  }
+  .wd-pagehead.is-scene .wd-pagehead-copy {
+    min-height: 80px;
+  }
+  .wd-pagehead.is-scene h2 {
+    font-size: 22px;
+    letter-spacing: 3px;
+  }
 }
 
 .wd-progress {
@@ -1368,7 +1590,7 @@ td.num {
 .wd-progress-note {
   margin: 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1435,7 +1657,7 @@ td.num {
   gap: 0 7px;
   min-width: 118px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .wd-meter-label {
@@ -1444,7 +1666,7 @@ td.num {
 
 .wd-meter-value {
   color: var(--strong);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1459,7 +1681,7 @@ td.num {
 
 .wd-meter-head b {
   color: var(--strong);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1470,6 +1692,11 @@ td.num {
   overflow: hidden;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 10%, var(--paper2));
+}
+
+/* 顶栏微条压低到 4px，与正文区 6px 默认拉开层级。 */
+.wd-statusbar .wd-bar {
+  height: 4px;
 }
 
 .wd-meter-fill {
@@ -1501,7 +1728,7 @@ td.num {
   gap: 4px 14px;
   min-width: 0;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .wd-facts > div {
@@ -1538,7 +1765,7 @@ td.num {
 .wd-goal-eyebrow {
   flex: none;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 1px;
 }
 
@@ -1641,7 +1868,7 @@ td.num {
 .wd-mainnav-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 1px;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -1683,7 +1910,7 @@ td.num {
   gap: 5px;
   min-width: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -1711,7 +1938,7 @@ td.num {
   border: 1px solid var(--edge);
   border-radius: 50%;
   background: var(--panel-surface);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -1892,7 +2119,7 @@ td.num {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -1989,7 +2216,7 @@ td.num {
 
 .wd-cell-state {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .wd-cell.on .wd-cell-state,
@@ -2228,7 +2455,7 @@ td.num {
 
   .wd-goal-eyebrow::before {
     content: '目标';
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .wd-tools {
@@ -2241,7 +2468,7 @@ td.num {
   }
 
   .wd-facts dt {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .wd-actionbar-actions > .btn {

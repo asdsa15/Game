@@ -26,6 +26,10 @@ jobs:
         with:
           python-version: '3.12'
 
+      # art/pipeline 的抠图与帧对齐依赖 scipy；runner 不带，必须显式装。
+      - name: 安装美术管线 Python 依赖
+        run: python -m pip install --upgrade pip && python -m pip install Pillow numpy scipy
+
       - name: 安装依赖
         run: npm ci
 
@@ -50,6 +54,26 @@ jobs:
         run: |
           npm run check:content
           npm run check:content:fresh
+
+      # 美术资产与文案包是构建输入，缺一项新克隆就会红，必须进合并门槛。
+      - name: 美术对账、文案包与旧版清单
+        env:
+          PYTHONUTF8: '1'
+          PYTHONIOENCODING: utf-8
+        run: |
+          npm run check:art:plan-b
+          npm run check:art:brand
+          npm run check:art:batch9
+          npm run check:art:ui
+          npm run check:copy-pack
+          npm run check:legacy
+
+      # 文档同步只提醒不拦截：该不该改文档是判断题，脚本负责"别忘了看"。
+      - name: 文档同步提醒（非阻塞）
+        continue-on-error: true
+        env:
+          DOC_SYNC_BASE: origin/${{ github.base_ref || 'master' }}
+        run: npm run check:doc-sync
 
       - name: 旧版回归与静态检查
         env:

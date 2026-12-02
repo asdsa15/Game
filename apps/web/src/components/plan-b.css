@@ -44,7 +44,7 @@
 }
 .plan-b .pb-eyebrow {
   color: var(--gold);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   line-height: 1.4;
   text-transform: uppercase;
@@ -147,7 +147,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--paper2) 72%, transparent);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -225,7 +225,7 @@
 }
 .plan-b .pb-anchor__gallery figcaption {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .plan-b .pb-facts {
@@ -238,7 +238,7 @@
 .plan-b .pb-card-facts dt,
 .plan-b .pb-rail-facts dt {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 .plan-b .pb-facts dd,
@@ -272,7 +272,7 @@
 }
 .plan-b .pb-omen small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .plan-b .pb-actions {
@@ -333,7 +333,7 @@
 .plan-b .pb-action-reason {
   max-width: 180px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -483,4 +483,19 @@
   .plan-b .wd-chip:active {
     transform: none;
   }
+}
+
+/* ui-art 页头横幅（契约 §3.4）：蛊巢 / 道藏页头，缺图整条隐去。 */
+.pb-banner {
+  height: clamp(96px, 14vh, 132px);
+  margin: 0 0 var(--sp-3, 12px);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card, 8px);
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.9;
+}
+
+:root:not([data-theme='light']) .plan-b .pb-banner {
+  filter: brightness(0.82) saturate(0.92);
 }

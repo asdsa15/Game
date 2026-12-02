@@ -304,6 +304,7 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
     }
   }
 
+  // 便携单文件只用于网页分发；它仍要自洽，但不再作为桌面端的基线。
   const portableRoot = path.join(projectRoot, 'apps', 'web', 'dist-portable');
   const portableInfo = readBuildInfo(portableRoot);
   if (portableInfo.mode !== 'portable') {
@@ -312,26 +313,39 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   if (portableInfo.appVersion !== version || portableInfo.contentVersion !== contentVersion) {
     throw new Error('portable 产物版本与发布版本不一致');
   }
+  // 注意：buildId 的哈希输入包含 mode（vite.shared.ts），portable 与 directory 必然不同，
+  // 这里只比版本与内容版本，不比 buildId；完整指纹各算各的。
   const portableFingerprint = fingerprintDistribution(portableRoot);
+  artifacts.push({
+    name: 'portable',
+    root: portableRoot,
+    info: portableInfo,
+    fingerprint: portableFingerprint,
+  });
+
+  // 桌面用 directory 模式（与 web dist 同源）：图片外置，不为 base64 多交 33% 编码税。
+  // 基线是 web dist 的完整指纹；桌面的唯一合法差异是 <head> 后注入的固定 CSP，归一化后必须相等。
   const desktopRoot = path.join(projectRoot, 'desktop', 'app');
   const desktopInfo = readBuildInfo(desktopRoot);
-  if (desktopInfo.mode !== 'portable') {
-    throw new Error('desktop 必须是 portable 模式产物');
+  if (desktopInfo.mode !== 'directory') {
+    throw new Error('desktop 必须是 directory 模式产物');
   }
   if (desktopInfo.appVersion !== version || desktopInfo.contentVersion !== contentVersion) {
     throw new Error('desktop 产物版本与发布版本不一致');
   }
-  if (desktopInfo.buildId !== portableInfo.buildId) {
-    throw new Error(`desktop buildId ${desktopInfo.buildId} ≠ portable ${portableInfo.buildId}`);
+  if (desktopInfo.buildId !== identity.buildId) {
+    throw new Error(`desktop buildId ${desktopInfo.buildId} ≠ web ${identity.buildId}`);
   }
   const desktopFingerprint = fingerprintDistribution(desktopRoot, { desktop: true });
-  if (desktopFingerprint !== portableFingerprint) {
-    throw new Error('desktop 完整内容指纹与 portable 不一致（仅允许固定桌面 CSP）');
+  if (desktopFingerprint !== artifacts[0].fingerprint) {
+    throw new Error('desktop 完整内容指纹与 web 不一致（仅允许固定桌面 CSP）');
   }
-  artifacts.push(
-    { name: 'portable', root: portableRoot, info: portableInfo, fingerprint: portableFingerprint },
-    { name: 'desktop', root: desktopRoot, info: desktopInfo, fingerprint: desktopFingerprint },
-  );
+  artifacts.push({
+    name: 'desktop',
+    root: desktopRoot,
+    info: desktopInfo,
+    fingerprint: desktopFingerprint,
+  });
 
   const archive = path.join(projectRoot, path.relative(PROJECT_ROOT, DESKTOP_ASAR));
   const { entries, shell } = readAsarApp(archive);
@@ -353,12 +367,12 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   if (asarInfo.appVersion !== version || asarInfo.contentVersion !== contentVersion) {
     throw new Error('desktop-asar appVersion/contentVersion 与发布版本不一致');
   }
-  if (asarInfo.buildId !== portableInfo.buildId) {
-    throw new Error(`desktop-asar buildId ${asarInfo.buildId} ≠ portable ${portableInfo.buildId}`);
+  if (asarInfo.buildId !== identity.buildId) {
+    throw new Error(`desktop-asar buildId ${asarInfo.buildId} ≠ web ${identity.buildId}`);
   }
   const asarFingerprint = fingerprintEntries(entries, { desktop: true });
-  if (asarFingerprint !== portableFingerprint) {
-    throw new Error('desktop-asar 完整 app 载荷指纹与 portable 不一致');
+  if (asarFingerprint !== desktopFingerprint) {
+    throw new Error('desktop-asar 完整 app 载荷指纹与 desktop 不一致');
   }
   artifacts.push({
     name: 'desktop-asar',

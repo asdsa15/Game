@@ -5,6 +5,7 @@ import { fateChoices, fateInfo, toLegacyView, tribCounterView, WORLD_ACTIONS } f
 import { useGame } from '../stores/game';
 import PlanBArt from './PlanBArt.vue';
 import SvgOrnament from './SvgOrnament.vue';
+import EmptyState from './ui/EmptyState.vue';
 import { comboArtKey } from '../plan-b-art';
 
 const game = useGame();
@@ -278,6 +279,10 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
             {{ isExpanded('combos') ? '收起' : '展开全部' }}
           </button>
         </div>
+        <!-- 空态在构筑页内：按 C 线约束不外跳 play/base/build 自身，CTA 落百工页的术法装配入口。 -->
+        <EmptyState v-if="!comboRows.length" copy-key="empty.lianzhao" title="连招未谱">
+          <p>连招未谱，前后招未接。</p>
+        </EmptyState>
       </div>
     </section>
 
