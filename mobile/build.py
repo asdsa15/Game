@@ -15,10 +15,10 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import zipfile
-from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -56,40 +56,46 @@ def read_json(path: Path) -> dict:
 
 
 APP_VERSION = str(read_json(PROJECT_ROOT / 'package.json')['version'])
-for _package in ('apps/web/package.json', 'apps/api/package.json', 'desktop/package.json'):
-    if str(read_json(PROJECT_ROOT / _package)['version']) != APP_VERSION:
-        raise PackagingError(f'{_package} 与根 package.json 的应用版本不一致')
+# build-info 字段规则与用户端版本一致性的唯一真源在 scripts/check-distribution.cjs，
+# 本脚本只负责调用它，不再各写一份，避免三端校验规则漂移。
+NODE_CHECKER = PROJECT_ROOT / 'scripts' / 'check-distribution.cjs'
+
+
+def _run_node_check(arguments: list) -> dict:
+    """调用 Node 校验真源；失败信息原样上抛，保持与桌面端同一套措辞。"""
+    try:
+        completed = subprocess.run(
+            ['node', str(NODE_CHECKER), *arguments],
+            cwd=str(PROJECT_ROOT),
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+        )
+    except OSError as exc:
+        raise PackagingError(f'无法运行 Node 校验脚本 {NODE_CHECKER}：{exc}') from exc
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or '').strip()
+        detail = detail.replace('build-info 校验失败：', '', 1).strip()
+        if not detail:
+            detail = f'Node 校验脚本退出码 {completed.returncode}'
+        if 'appVersion' in detail or 'contentVersion' in detail:
+            detail = f'{detail}；请先重新执行 npm run build'
+        raise PackagingError(detail)
+    try:
+        return json.loads(completed.stdout)
+    except json.JSONDecodeError as exc:
+        raise PackagingError(f'Node 校验脚本输出无法解析：{completed.stdout!r}') from exc
 
 
 def _validate_build_info(path: Path) -> dict:
-    info = read_json(path)
-    expected = {
-        'format': 'wendao-build',
-        'appVersion': APP_VERSION,
-    }
-    for key, value in expected.items():
-        if info.get(key) != value:
-            raise PackagingError(
-                f'{path.name} 的 {key} 应为 {value!r}，实际为 {info.get(key)!r}；'
-                '请先重新执行 npm run build'
-            )
-    mode = info.get('mode')
-    if mode not in ('directory', 'portable'):
-        raise PackagingError(f'{path.name} 的 mode 应为 directory/portable，实际为 {mode!r}')
-    if info.get('standalone') is not (mode == 'portable'):
-        raise PackagingError(f'{path.name} 的 standalone 与 mode={mode} 不一致')
-    for key in ('contentVersion', 'buildId', 'builtAt'):
-        if not isinstance(info.get(key), str) or not info[key].strip():
-            raise PackagingError(f'{path.name} 缺少有效字段：{key}')
-    if not re.fullmatch(r'[0-9a-f]{12}', info['buildId']):
-        raise PackagingError(f'{path.name} 的 buildId 应为 12 位小写十六进制')
-    try:
-        built_at = datetime.fromisoformat(info['builtAt'].replace('Z', '+00:00'))
-    except ValueError as exc:
-        raise PackagingError(f'{path.name} 的 builtAt 不是有效 ISO 时间') from exc
-    if built_at.tzinfo is None:
-        raise PackagingError(f'{path.name} 的 builtAt 必须包含时区')
-    return info
+    """校验单个 build-info.json；规则全部来自 scripts/check-distribution.cjs。"""
+    result = _run_node_check([
+        '--build-info', str(path),
+        '--project', str(PROJECT_ROOT),
+        '--label', path.name,
+    ])
+    return result['info']
 
 
 def _validate_standalone_html(path: Path, mode: str = 'portable') -> None:

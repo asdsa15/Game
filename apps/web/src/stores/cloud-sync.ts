@@ -12,6 +12,8 @@
  */
 import { computed, ref, shallowRef } from 'vue';
 import { api, ApiError, type SaveDetail, type SaveEnvelopeV2 } from '../api';
+// 只引适配器，不引 store：cloud-sync → observability → api，无环。
+import { cloudMetricToObs } from '../observability';
 import { isGameState, type GameState } from '@wendao/core';
 import type { GameCommand } from './local-save';
 
@@ -22,6 +24,24 @@ const RETRY_DELAY_MS = 2000;
 const MAX_RETRY_ATTEMPTS = 2;
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'conflict';
+
+/** 云同步健康度量（方向四）。本模块只上报，不碰 fetch——接线由 store / observability 决定。 */
+export interface CloudSyncMetric {
+  /** 一次同步尝试的结局；`none` 表示没有数据或未登录，直接跳过。 */
+  outcome: 'success' | 'conflict' | 'error' | 'none';
+  /** syncing → 终态的耗时；`none` 为 0。 */
+  durationMs: number;
+  /** 触发来源：同步写入 / 冷启引导 / 从云端载入。 */
+  phase: 'sync' | 'bootstrap' | 'load';
+  /** 失败时的 HTTP 状态；成功或无网络错误为 0。 */
+  status: number;
+}
+
+/**
+ * 可注入的度量出口。默认不注入即完全静默（单测与本地单文件版不需要接线）。
+ * 实现方**不得**在这里直接联网；交由 observability 批量上报。
+ */
+export type CloudSyncOnMetric = (metric: CloudSyncMetric) => void;
 
 export interface CloudSyncDeps {
   /** 当前快照；无对局返回 null。 */
@@ -34,6 +54,45 @@ export interface CloudSyncDeps {
   onRestore: (detail: SaveDetail) => boolean;
   /** 本地写盘后递增的修订号，用于识别"上传途中又改过档"。 */
   getLocalRevision: () => number;
+  /**
+   * 可选的健康度量出口。不传时走 observability 的默认适配器
+   * （未安装观测则自动静默）。本模块不联网、不抛错。
+   */
+  onMetric?: CloudSyncOnMetric;
+}
+
+/** 单调时钟；performance 不可用时退回 Date.now，度量精度不影响正确性。 */
+function clock(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
+/** 状态机终态 → 度量结局；`idle` 视为没跑（`none`），不制造假样本。 */
+function outcomeOf(status: CloudSyncStatus): CloudSyncMetric['outcome'] {
+  if (status === 'success') return 'success';
+  if (status === 'conflict') return 'conflict';
+  if (status === 'error') return 'error';
+  return 'none';
+}
+
+/**
+ * 默认度量出口：交给 observability 的批量上报。
+ * 未 install 观测（本地单文件版、单测）时它是空操作，所以默认接线也不改变既有行为。
+ */
+const defaultOnMetric: CloudSyncOnMetric = (metric) => cloudMetricToObs(metric);
+
+/** 统一出口：任何异常都不许从度量回调溢出到同步流程。 */
+function report(deps: CloudSyncDeps, metric: CloudSyncMetric, startedAt?: number): void {
+  const emit = deps.onMetric ?? defaultOnMetric;
+  try {
+    emit({
+      ...metric,
+      durationMs: typeof startedAt === 'number' ? Math.max(0, Math.round(clock() - startedAt)) : 0,
+    });
+  } catch {
+    /* 观测失败不影响同步 */
+  }
 }
 
 function cloudMeta(state: GameState, commands: GameCommand[]): Record<string, unknown> {
@@ -84,6 +143,8 @@ export function createCloudSync(deps: CloudSyncDeps) {
   let forceVersion: number | null = null;
   /** 每次"作废在途请求"递增；任何 await 之后都要核对 run === generation。 */
   let generation = 0;
+  /** 最近一次失败的状态码；只用于度量分维度，不参与同步判定。 */
+  let lastFailureStatus = 0;
 
   const isBusy = computed(() => status.value === 'syncing');
 
@@ -119,6 +180,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
   }
 
   function setFailure(cause: unknown): void {
+    lastFailureStatus = cause instanceof ApiError ? cause.status : 0;
     status.value = cause instanceof ApiError && cause.status === 409 ? 'conflict' : 'error';
     const details = cause instanceof ApiError ? cause.details : undefined;
     const currentVersion =
@@ -164,6 +226,8 @@ export function createCloudSync(deps: CloudSyncDeps) {
   async function syncNow(overwrite = false): Promise<boolean> {
     if (!deps.hasUser() || !deps.getState() || bootstrapping) return false;
     if (status.value === 'conflict' && !overwrite) return false;
+    const startedAt = clock();
+    lastFailureStatus = 0;
     clearTimeout(debounceTimer);
     if (overwrite) forceVersion = version.value;
     pending = true;
@@ -212,6 +276,19 @@ export function createCloudSync(deps: CloudSyncDeps) {
       }
       return status.value === 'success';
     } finally {
+      // 只在真正跑完的那一代上报：被 invalidate 掉的半程既没结局也没意义。
+      if (run === generation) {
+        report(
+          deps,
+          {
+            outcome: outcomeOf(status.value),
+            durationMs: 0,
+            phase: 'sync',
+            status: lastFailureStatus,
+          },
+          startedAt,
+        );
+      }
       if (run === generation) running = false;
       if (run !== generation && pending && deps.hasUser() && !bootstrapping) {
         void syncNow().catch(setFailure);
@@ -235,6 +312,8 @@ export function createCloudSync(deps: CloudSyncDeps) {
   async function loadCloud(): Promise<boolean> {
     if (!deps.hasUser()) return false;
     const run = generation;
+    const startedAt = clock();
+    lastFailureStatus = 0;
     const revision = deps.getLocalRevision();
     bootstrapping = true;
     status.value = 'syncing';
@@ -254,12 +333,28 @@ export function createCloudSync(deps: CloudSyncDeps) {
       setFailure(e);
       return false;
     } finally {
-      if (run === generation) bootstrapping = false;
+      if (run === generation) {
+        bootstrapping = false;
+        report(
+          deps,
+          {
+            outcome: outcomeOf(status.value),
+            durationMs: 0,
+            phase: 'load',
+            status: lastFailureStatus,
+          },
+          startedAt,
+        );
+      }
     }
   }
 
   async function bootstrap(loadLocalFirst: () => void): Promise<void> {
     const run = generation;
+    const startedAt = clock();
+    lastFailureStatus = 0;
+    /** 交给 syncNow 的那条路径由 syncNow 自己上报，避免一次同步记两条。 */
+    let delegated = false;
     bootstrapping = true;
     clearTimeout(debounceTimer);
     pending = false;
@@ -279,6 +374,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
           return;
         }
         bootstrapping = false;
+        delegated = true;
         await syncNow();
         return;
       }
@@ -306,7 +402,21 @@ export function createCloudSync(deps: CloudSyncDeps) {
     } catch (e) {
       if (run === generation && deps.hasUser()) setFailure(e);
     } finally {
-      if (run === generation) bootstrapping = false;
+      if (run === generation) {
+        bootstrapping = false;
+        if (!delegated) {
+          report(
+            deps,
+            {
+              outcome: outcomeOf(status.value),
+              durationMs: 0,
+              phase: 'bootstrap',
+              status: lastFailureStatus,
+            },
+            startedAt,
+          );
+        }
+      }
     }
   }
 

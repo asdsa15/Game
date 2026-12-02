@@ -56,18 +56,14 @@ function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
   const pkg = readJson(path.join(desktopRoot, 'package.json'));
   const rootPkg = readJson(path.join(project, 'package.json'));
   const contentPkg = readJson(path.join(project, 'packages', 'content', 'package.json'));
+  // build-info 的字段规则（format / standalone / mode / buildId / builtAt）唯一真源在
+  // scripts/check-distribution.cjs；readBuildInfo 内部即走 validateBuildInfo，
+  // 这里只补桌面端特有的跨文件版本断言，确保新增字段只需改一处。
   const info = readBuildInfo(source);
+  const mode = info.mode;
   assertClientVersions(project);
   const problems = [];
 
-  if (info.format !== 'wendao-build') problems.push('build-info.format 必须为 wendao-build');
-  const mode = info.mode ?? (info.standalone ? 'portable' : 'directory');
-  if (!['directory', 'portable'].includes(mode)) {
-    problems.push('build-info.mode 必须为 directory/portable');
-  }
-  if (info.standalone !== (mode === 'portable')) {
-    problems.push('build-info.standalone 与 mode 不一致');
-  }
   if (info.appVersion !== pkg.version) {
     problems.push('build-info.appVersion ' + info.appVersion + ' ≠ desktop/package.json ' + pkg.version);
   }

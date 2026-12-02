@@ -39,6 +39,7 @@ import MainNav from '../components/ui/MainNav.vue';
 import TopStatusBar from '../components/ui/TopStatusBar.vue';
 import SectionCard from '../components/ui/SectionCard.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import CreatePhase from './play/CreatePhase.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import { btnLabel, chronTag, microNotice, parseTarget } from '../copy';
 import { providePlayNav } from '../play-nav';
@@ -189,40 +190,17 @@ interface ContentRow {
   name?: unknown;
   [key: string]: unknown;
 }
+// 创角表单已随 CreatePhase.vue 迁出（方向七）；下面几张表主界面还要用来做名称解析，
+// 不是创角专用的选项列表，故留在壳里。
 const roots = computed(() =>
   Object.entries(record(CONTENT.ROOTS)).map(([id, value]): ContentRow => ({
     id,
     ...record(value),
   })),
 );
-const elements = computed(() =>
-  Object.entries(record(CONTENT.ELEMENTS)).map(([id, value]): ContentRow => ({
-    id,
-    ...record(value),
-  })),
-);
-const elementCards = computed(() =>
-  elements.value.flatMap((element) => {
-    const sceneKey = wuxingSceneKey(element.id);
-    return sceneKey ? [{ ...element, sceneKey }] : [];
-  }),
-);
-const rootLimit = computed(() =>
-  Number(roots.value.find((root) => root.id === form.value.root)?.els ?? 5),
-);
 const bodies = computed(() => rows<ContentRow>('BODIES'));
 const gongfas = computed(() => rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'));
 const realms = computed(() => rows<Realm>('XIAN_REALMS'));
-const form = ref({
-  name: '青玄',
-  age: 16,
-  cultivation: 'xian' as 'xian' | 'shen' | 'both',
-  gender: '男' as '男' | '女',
-  root: 'true_',
-  rootEls: ['metal', 'wood', 'water'] as string[],
-  body: 'plain',
-  gongfa: 'juqi',
-});
 
 const cultivate = computed<CultivateState | null>(() => {
   const value = game.state?.domains.cultivate;
@@ -469,22 +447,10 @@ function resetScroll(): void {
   requestAnimationFrame(restore);
 }
 
-function submitCreate(): void {
+/** 创角组件提交成功后的收尾：清提示并回到顶部（分段的滚动复位留在这里，避免组件碰 DOM）。 */
+function onCreated(): void {
   submitMessage.value = '';
-  const ok = game.create({
-    ...form.value,
-    age: Number(form.value.age),
-    rootEls: [...form.value.rootEls],
-  });
-  if (!ok) submitMessage.value = game.error;
-  else void nextTick(() => resetScroll());
-}
-function toggleElement(id: string): void {
-  const list = [...form.value.rootEls];
-  const at = list.indexOf(id);
-  if (at >= 0) list.splice(at, 1);
-  else if (list.length < rootLimit.value) list.push(id);
-  form.value.rootEls = list;
+  void nextTick(() => resetScroll());
 }
 function promptPayload(promptId: string): Record<string, unknown> {
   return record(game.prompt?.promptId === promptId ? game.prompt.payload : null);
@@ -594,118 +560,8 @@ onMounted(() => {
           : '',
     ]"
   >
-    <template v-if="!game.hasGame">
-      <section class="create-intro">
-        <div class="create-scene" aria-hidden="true">
-          <SceneImage asset-key="front_moment_create" alt="问法残碑" eager />
-        </div>
-        <span class="eyebrow">离线可玩 · 自动存档</span>
-        <h1>一世修真</h1>
-        <p>道号初定，灵根已生。此界不问你姓名，只问你能走多远。</p>
-        <div class="row create-links">
-          <button class="btn ghost" @click="game.loadLocal">读取本地进度</button>
-          <button v-if="session.user" class="btn ghost" @click="router.push('/home')">
-            返回云存档
-          </button>
-          <RouterLink v-else class="btn ghost" to="/login">登录 / 立册</RouterLink>
-        </div>
-        <p class="note">进度保存在当前浏览器；登录后可上报结局，未登录也能完整游玩。</p>
-      </section>
-
-      <form class="panel create-panel" @submit.prevent="submitCreate">
-        <div class="panel-head">
-          <h2>立道籍</h2>
-          <span class="hint">一世一行，道籍立而仙途启。</span>
-        </div>
-        <div class="panel-body create-grid">
-          <div class="field">
-            <label for="dao">道号</label
-            ><input id="dao" v-model.trim="form.name" maxlength="20" placeholder="青玄" />
-          </div>
-          <div class="field">
-            <label for="age">开局年龄</label
-            ><input id="age" v-model.number="form.age" type="number" min="16" max="60" />
-          </div>
-          <div class="field choice-field">
-            <label for="path">道途</label
-            ><select id="path" v-model="form.cultivation">
-              <option value="xian">仙道</option>
-              <option value="shen">神道</option>
-              <option value="both">仙神双修</option>
-            </select>
-          </div>
-          <div class="field choice-field">
-            <label for="gender">性别</label
-            ><select id="gender" v-model="form.gender">
-              <option value="男">男</option>
-              <option value="女">女</option>
-            </select>
-          </div>
-          <div class="field choice-field">
-            <label for="root">灵根</label
-            ><select id="root" v-model="form.root">
-              <option v-for="r in roots" :key="r.id" :value="r.id">
-                {{ r.name }} · {{ r.desc }}
-              </option>
-            </select>
-          </div>
-          <div class="field choice-field">
-            <label for="body">体质</label
-            ><select id="body" v-model="form.body">
-              <option v-for="b in bodies" :key="b.id" :value="b.id">
-                {{ b.name }} · {{ b.eff }}
-              </option>
-            </select>
-          </div>
-          <div class="field choice-field">
-            <label for="gongfa">初始功法</label
-            ><select id="gongfa" v-model="form.gongfa">
-              <option v-for="g in gongfas" :key="g.id" :value="g.id">
-                《{{ g.name }}》 · {{ g.eff }}
-              </option>
-            </select>
-          </div>
-          <fieldset class="elements">
-            <legend>五行灵根（按灵根上限选择）</legend>
-            <p class="element-limit">已纳 {{ form.rootEls.length }} / {{ rootLimit }} 系</p>
-            <div class="element-grid">
-              <label
-                v-for="el in elementCards"
-                :key="el.id"
-                class="element-card"
-                :class="{
-                  on: form.rootEls.includes(el.id),
-                  'is-limit': form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id),
-                }"
-              >
-                <input
-                  class="element-check"
-                  type="checkbox"
-                  :checked="form.rootEls.includes(el.id)"
-                  :disabled="form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id)"
-                  @change="toggleElement(el.id)"
-                />
-                <span class="element-art" aria-hidden="true">
-                  <SceneImage :asset-key="el.sceneKey" :alt="`${el.name}灵根图腾`" />
-                </span>
-                <span class="element-name">{{ el.name }}</span>
-                <span class="element-state">{{
-                  form.rootEls.includes(el.id)
-                    ? '已纳'
-                    : form.rootEls.length >= rootLimit
-                      ? '已满'
-                      : '未选'
-                }}</span>
-              </label>
-            </div>
-          </fieldset>
-        </div>
-        <div class="create-footer">
-          <p v-if="game.error || submitMessage" class="err">{{ game.error || submitMessage }}</p>
-          <button class="btn" type="submit">踏入仙途</button>
-        </div>
-      </form>
-    </template>
+    <!-- 创角段已拆为独立组件（方向七）：只在 !hasGame 时存在，进主循环后不再占 bundle。 -->
+    <CreatePhase v-if="!game.hasGame" @submitted="onCreated" />
 
     <template v-else>
       <section v-if="game.phase === 'dying'" class="panel dying-card">
@@ -1597,236 +1453,6 @@ onMounted(() => {
 .play.is-create {
   height: auto;
   min-height: 100%;
-}
-.create-intro {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  text-align: center;
-  padding: 34px 18px 22px;
-  margin-bottom: 18px;
-  border: 1px solid var(--edge-faint);
-  border-radius: 8px;
-  background: var(--panel-surface);
-  box-shadow: var(--shadow-ink);
-}
-/* 上墨下纸：标题落墨区用纸白，按钮与注脚落纸区用墨色，首屏不再一半灰。 */
-.create-intro::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(15, 20, 16, 0.5) 0%,
-      rgba(13, 18, 14, 0.6) 46%,
-      rgba(10, 14, 11, 0.8) 100%
-    ),
-    radial-gradient(92% 120% at 50% 0%, transparent 18%, rgba(0, 0, 0, 0.34) 100%);
-}
-.create-intro > :not(.create-scene) {
-  position: relative;
-  z-index: 2;
-}
-.create-scene {
-  position: absolute;
-  inset: 0;
-  opacity: 0.86;
-  pointer-events: none;
-}
-.create-scene :deep(.scene-image) {
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-}
-.create-scene :deep(img) {
-  object-position: center 44%;
-}
-.eyebrow {
-  color: var(--jade-deep);
-  font-size: 12px;
-  letter-spacing: 3px;
-}
-.create-intro .eyebrow {
-  color: #e2c386;
-  font-size: 12px;
-  letter-spacing: 4px;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
-}
-.create-intro h1 {
-  margin: 10px 0 8px;
-  color: #fff3d6;
-  font-family: var(--font-title);
-  font-size: 40px;
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: 12px;
-  text-indent: 12px;
-  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.55);
-}
-.create-intro > p:not(.note) {
-  max-width: 720px;
-  margin: 0 auto;
-  color: #f6ecd2;
-  font-size: 14.5px;
-  letter-spacing: 1px;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.62);
-}
-.create-links {
-  justify-content: center;
-  margin: 22px 0 14px;
-}
-.create-links .btn.ghost {
-  border-color: rgba(246, 236, 210, 0.42);
-  background: rgba(17, 22, 18, 0.42);
-  color: #f6ecd2;
-  box-shadow: none;
-}
-.create-links .btn.ghost:hover {
-  border-color: var(--gold-bright);
-  background: rgba(17, 22, 18, 0.66);
-  color: #fff3d6;
-}
-.create-intro .note {
-  color: rgba(246, 236, 210, 0.68);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
-}
-.create-panel {
-  flex: none;
-  max-width: 860px;
-  margin: 0 auto;
-}
-.create-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 18px;
-}
-.choice-field {
-  position: relative;
-  min-width: 0;
-  padding-left: 38px;
-}
-.choice-field > label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-content: center;
-  width: 30px;
-  min-height: 34px;
-  padding: 2px;
-  border: 1px solid var(--gold-dim);
-  border-radius: var(--radius-soft);
-  color: var(--jade-deep);
-  background: var(--paper2);
-  font-family: var(--font-title);
-  font-size: 12px;
-  line-height: 1.15;
-  letter-spacing: 0;
-  text-align: center;
-}
-.choice-field select {
-  width: 100%;
-  min-height: 44px;
-}
-.elements {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  padding: 12px;
-}
-.elements legend {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0 6px;
-}
-.element-limit {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: right;
-}
-.element-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-.element-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 7px 5px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: var(--panel-surface);
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 120ms ease;
-}
-.element-card:hover:not(.is-limit) {
-  border-color: var(--gold);
-  transform: translateY(-1px);
-}
-.element-card.on {
-  border-color: var(--jade);
-  background: color-mix(in srgb, var(--jade) 12%, var(--panel-surface));
-  box-shadow: inset 0 -2px 0 var(--jade);
-}
-.element-card.is-limit {
-  opacity: 0.52;
-  cursor: not-allowed;
-}
-.element-check {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-.element-card:has(.element-check:focus-visible) {
-  outline: 2px solid var(--jade);
-  outline-offset: 2px;
-}
-.element-art {
-  display: block;
-  width: 100%;
-}
-.element-art :deep(.scene-image) {
-  border-radius: 5px;
-}
-.element-name {
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 17px;
-  line-height: 1.1;
-}
-.element-state {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.element-card.on .element-state {
-  color: var(--jade-deep);
-}
-.create-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 16px 16px;
-  gap: 16px;
 }
 .game-shell {
   display: flex;

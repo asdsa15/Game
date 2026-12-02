@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { afterEach, beforeEach, test } = require('node:test');
 const { fingerprintDistribution } = require('../../scripts/check-distribution.cjs');
-const { syncApp } = require('../scripts/sync-app.js');
+const { syncApp, validateBuild } = require('../scripts/sync-app.js');
 
 let root;
 let source;
@@ -111,6 +111,32 @@ test('提交替换失败时从同级备份回滚旧目录', () => {
   assert.equal(fs.readFileSync(path.join(destination, 'old.txt'), 'utf8'), 'keep until commit');
   assert.equal(fs.existsSync(path.join(destination, 'index.html')), false);
   assert.deepEqual(fs.readdirSync(desktopRoot).filter((name) => name.startsWith('.app.')), []);
+});
+
+test('build-info 字段错误直接来自校验真源，sync-app 不再复述规则', () => {
+  write('apps/web/dist/build-info.json', JSON.stringify({ format: 'stale-build' }));
+  assert.throws(() => validateBuild(source, project, desktopRoot), /不是 wendao-build 产物/);
+  assert.throws(() => syncApp(options()), /不是 wendao-build 产物/);
+  assert.equal(fs.readFileSync(path.join(destination, 'old.txt'), 'utf8'), 'keep until commit');
+});
+
+test('build-info 缺 builtAt 时同样由真源拒绝（新增字段只改一处）', () => {
+  const info = {
+    format: 'wendao-build', standalone: false, mode: 'directory', appVersion: '0.2.0',
+    contentVersion: '0.2.0', buildId: '25da674da6bb',
+  };
+  write('apps/web/dist/build-info.json', JSON.stringify(info));
+  assert.throws(() => syncApp(options()), /缺少有效字段 builtAt/);
+});
+
+test('跨文件版本漂移仍由 sync-app 汇总成多行问题列表', () => {
+  write('packages/content/package.json', JSON.stringify({ version: '0.2.1' }));
+  assert.throws(
+    () => syncApp(options()),
+    /构建信息校验失败：[\s\S]*build-info\.contentVersion 0\.2\.0 ≠ packages\/content\/package\.json 0\.2\.1/,
+  );
+  write('desktop/package.json', JSON.stringify({ version: '0.2.1' }));
+  assert.throws(() => syncApp(options()), /用户端版本不一致/);
 });
 
 test('CSP 注入或指纹校验失败时旧目录不变', () => {

@@ -5,6 +5,8 @@
  * 键清单在这里是唯一真源，`ui-art.test.ts` 拿 `art/ui/manifest.json` 反向核对：
  * 少一帧、多一套、frameCount 写错都会在单测阶段变红，而不是上线后缺图静默回退。
  */
+import { obsCount } from './observability';
+
 export const UI_BANNER_KEYS = [
   'ui_banner_xingshi',
   'ui_banner_renwu',
@@ -74,9 +76,15 @@ const fxFrameLoaders = import.meta.glob<string>('../../../art/ui/fx/*/fx_*_*.web
   import: 'default',
 });
 
+/**
+ * 键 → 产物 URL。缺键回 null 让调用方走回退（场景图 / CSS / 纯纸面），
+ * 同时记一次"美术包漏项"计数（方向四）：缺图在线上是静默的，只有计数能暴露。
+ */
 function resolveFrom(sources: Record<string, string>, key: string, dir: string): string | null {
   const match = Object.entries(sources).find(([path]) => path.endsWith(`/${dir}/${key}.webp`));
-  return match ? match[1] : null;
+  if (match) return match[1];
+  obsCount('art.missing', { reason: 'resolve-null', key });
+  return null;
 }
 
 export function resolveUiBanner(key: UiBannerKey): string | null {
@@ -102,7 +110,14 @@ export function loadUiFxFrames(event: UiFxEvent): Promise<string[]> {
   }
   const frames = Promise.all(loaders).then((urls) => {
     const list = urls.filter((url): url is string => typeof url === 'string');
-    return list.length === sheet.frameCount ? list : [];
+    if (list.length === sheet.frameCount) return list;
+    // 缺帧一律整组回空（调用方走无图回退），并计数：半套帧比没帧更难查。
+    obsCount('art.missing', {
+      reason: 'frames-missing',
+      key: event,
+      message: `${list.length}/${sheet.frameCount}`,
+    });
+    return [];
   });
   fxCache.set(event, frames);
   return frames;

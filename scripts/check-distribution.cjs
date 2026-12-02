@@ -26,6 +26,9 @@ const VERSION_FILES = [
   'apps/api/package.json',
   'desktop/package.json',
 ];
+const SEMVER = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+// builtAt 只用于排障与指纹豁免，但规则仍按「ISO 8601 + 必带时区」收紧到与产物生成一致。
+const ISO_BUILT_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const CONTENT_PACKAGE = path.join('packages', 'content', 'package.json');
 const DESKTOP_SHELL_FILES = [
   'package.json',
@@ -116,7 +119,7 @@ function validateBuildInfo(info, label) {
     throw new Error(`${label} 的 standalone 与 mode=${mode} 不一致`);
   }
   info.mode = mode;
-  for (const key of ['appVersion', 'contentVersion', 'buildId', 'builtAt']) {
+  for (const key of ['appVersion', 'contentVersion', 'buildId']) {
     if (typeof info[key] !== 'string' || !info[key].trim()) {
       throw new Error(`${label} 缺少有效字段 ${key}`);
     }
@@ -124,10 +127,17 @@ function validateBuildInfo(info, label) {
   if (!/^[0-9a-f]{12}$/.test(info.buildId)) {
     throw new Error(`${label} 的 buildId 必须是 12 位小写十六进制`);
   }
-  if (!Number.isFinite(Date.parse(info.builtAt))) {
-    throw new Error(`${label} 的 builtAt 无效`);
-  }
+  validateBuiltAt(info, label);
   return info;
+}
+
+function validateBuiltAt(info, label) {
+  if (typeof info.builtAt !== 'string' || !info.builtAt.trim()) {
+    throw new Error(`${label} 缺少有效字段 builtAt`);
+  }
+  if (!ISO_BUILT_AT.test(info.builtAt) || !Number.isFinite(Date.parse(info.builtAt))) {
+    throw new Error(`${label} 的 builtAt 必须是带时区的 ISO 8601 时间`);
+  }
 }
 
 function readBuildInfo(root) {
@@ -234,11 +244,11 @@ function readAsarApp(archive) {
   return { entries, files, shell };
 }
 
-function assertClientVersions(projectRoot = PROJECT_ROOT) {
+function validateAppVersions(projectRoot = PROJECT_ROOT) {
   const versions = VERSION_FILES.map((relative) => {
     const file = path.join(projectRoot, relative);
     const value = readJson(file).version;
-    if (typeof value !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(value)) {
+    if (typeof value !== 'string' || !SEMVER.test(value)) {
       throw new Error(`${file} 的 version 不是有效语义版本`);
     }
     return [relative, value];
@@ -250,6 +260,29 @@ function assertClientVersions(projectRoot = PROJECT_ROOT) {
     }
   }
   return version;
+}
+
+function assertClientVersions(projectRoot = PROJECT_ROOT) {
+  return validateAppVersions(projectRoot);
+}
+
+// 单个 build-info 与项目版本的比对；desktop 的 sync-app 与 mobile/build.py 都经此路径，
+// 新增字段只需在 validateBuildInfo 里加一处。
+function assertBuildInfoVersions(info, projectRoot = PROJECT_ROOT, label = 'build-info.json') {
+  const version = validateAppVersions(projectRoot);
+  const contentVersion = readJson(path.join(projectRoot, CONTENT_PACKAGE)).version;
+  if (typeof contentVersion !== 'string' || !SEMVER.test(contentVersion)) {
+    throw new Error(`${CONTENT_PACKAGE} 的 version 不是有效语义版本`);
+  }
+  if (info.appVersion !== version) {
+    throw new Error(`${label} 的 appVersion ${info.appVersion} ≠ 项目版本 ${version}`);
+  }
+  if (info.contentVersion !== contentVersion) {
+    throw new Error(
+      `${label} 的 contentVersion ${info.contentVersion} ≠ ${CONTENT_PACKAGE} ${contentVersion}`,
+    );
+  }
+  return { version, contentVersion };
 }
 
 function assertDistribution(projectRoot = PROJECT_ROOT) {
@@ -384,8 +417,53 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   return { version, contentVersion, buildId: identity.buildId, artifacts };
 }
 
-function main() {
+// 参数化入口：desktop/scripts/sync-app.js 与 mobile/build.py 通过它复用同一套字段规则，
+// 三端不再各写一遍。输出为单行 JSON，调用方只解析 stdout。
+const CLI_FLAGS = {
+  '--build-info': 'buildInfo',
+  '--project': 'project',
+  '--label': 'label',
+};
+
+function parseCli(argv) {
+  const options = { buildInfo: '', project: PROJECT_ROOT, label: '' };
+  for (let index = 0; index < argv.length; index += 1) {
+    const target = CLI_FLAGS[argv[index]];
+    if (!target) {
+      throw new Error(
+        `不认识的参数 ${argv[index]}；可用参数：${Object.keys(CLI_FLAGS).join(' / ')}`,
+      );
+    }
+    if (index + 1 >= argv.length) throw new Error(`参数 ${argv[index]} 缺少取值`);
+    options[target] = argv[(index += 1)];
+  }
+  return options;
+}
+
+function displayLabel(file, projectRoot) {
+  const relative = path.relative(projectRoot, file).split(path.sep).join('/');
+  return relative && !relative.startsWith('..') ? relative : file;
+}
+
+function checkBuildInfo(argv) {
+  const options = parseCli(argv);
+  const projectRoot = path.resolve(options.project);
+  if (!options.buildInfo) {
+    return { project: projectRoot, version: validateAppVersions(projectRoot) };
+  }
+  const file = path.resolve(projectRoot, options.buildInfo);
+  const label = options.label || displayLabel(file, projectRoot);
+  const info = validateBuildInfo(readJson(file), label);
+  const { version, contentVersion } = assertBuildInfoVersions(info, projectRoot, label);
+  return { buildInfo: label, version, contentVersion, info };
+}
+
+function main(argv = process.argv.slice(2)) {
   try {
+    if (argv.length > 0) {
+      console.log(JSON.stringify(checkBuildInfo(argv)));
+      return;
+    }
     const result = assertDistribution();
     console.log(
       `分发一致性通过：${result.version} ｜ 内容 ${result.contentVersion} ｜ buildId ${result.buildId} ｜ ` +
@@ -394,7 +472,8 @@ function main() {
           .join(' ｜ '),
     );
   } catch (error) {
-    console.error(`分发一致性失败：${error.message}`);
+    const prefix = argv.length > 0 ? 'build-info 校验失败' : '分发一致性失败';
+    console.error(`${prefix}：${error.message}`);
     process.exitCode = 1;
   }
 }
@@ -404,11 +483,15 @@ if (require.main === module) main();
 module.exports = {
   DESKTOP_CSP,
   TARGETS,
+  assertBuildInfoVersions,
   assertClientVersions,
   assertDistribution,
   assertDesktopCsp,
+  checkBuildInfo,
   fingerprintDistribution,
   readAsarApp,
   readBuildInfo,
+  validateAppVersions,
+  validateBuildInfo,
   withDesktopCsp,
 };

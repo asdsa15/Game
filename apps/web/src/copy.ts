@@ -8,6 +8,7 @@
  * - 未知状态、加载失败、无真实 CTA 的位置继续用旧文案 fallback，不硬套新文案。
  */
 import { COPY_ENTRIES, COPY_SOURCE, COPY_VERSION, type CopyEntry } from './copy-data';
+import { obsCount } from './observability';
 import { PLAY_TARGETS, isPlayTab, mainTabOf, type PlayTarget } from './play-tabs';
 
 export { COPY_ENTRIES, COPY_SOURCE, COPY_VERSION, PLAY_TARGETS };
@@ -43,11 +44,24 @@ export function fillPlaceholders(text: string, vars?: Record<string, string | nu
   return UNFILLED.test(filled) ? '' : filled;
 }
 
-/** 取一条文案；缺键、空文本、残留占位符均返回空串，交给调用方 fallback。 */
+/**
+ * 取一条文案；缺键、空文本、残留占位符均返回空串，交给调用方 fallback。
+ * 三种 fallback 各记一次"表现层降级"计数（方向四）：漏项在线上原本是静默的，
+ * 只有计数能把它变成"哪条键在跌回旧文案"。计数未启用时是空操作，不影响返回值。
+ */
 export function copyText(key: string, vars?: Record<string, string | number>): string {
   const entry = COPY_ENTRIES[key];
-  if (!entry || typeof entry.text !== 'string' || !entry.text.trim()) return '';
-  return fillPlaceholders(entry.text, vars);
+  if (!entry) {
+    obsCount('copy.fallback', { reason: 'missing-key', key });
+    return '';
+  }
+  if (typeof entry.text !== 'string' || !entry.text.trim()) {
+    obsCount('copy.fallback', { reason: 'empty-text', key });
+    return '';
+  }
+  const text = fillPlaceholders(entry.text, vars);
+  if (!text) obsCount('copy.fallback', { reason: 'placeholder', key });
+  return text;
 }
 
 /** 按钮/入口短文案：取不到就用旧文案，不出现空按钮。 */
@@ -77,10 +91,16 @@ export interface EmptyCopy {
  */
 export function emptyCopy(key: string, variant?: string): EmptyCopy | null {
   const entry = COPY_ENTRIES[key];
-  if (!entry) return null;
+  if (!entry) {
+    obsCount('copy.fallback', { reason: 'missing-key', key });
+    return null;
+  }
   const source = variant ? entry.variants?.[variant] : undefined;
   const text = fillPlaceholders(source?.text ?? entry.text ?? '');
-  if (!text) return null;
+  if (!text) {
+    obsCount('copy.fallback', { reason: 'placeholder', key });
+    return null;
+  }
   const next = source?.next ?? entry.next ?? '';
   const target = source?.target ?? entry.target ?? '';
   const cta = next && isPlayTarget(target) ? { next, target } : { next: null, target: null };
