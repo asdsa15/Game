@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
-import { api, ApiError, type SaveDetail, type SaveEnvelopeV2 } from '../api';
+import { api, type SaveDetail, type SaveEnvelopeV2 } from '../api';
 import { useSession } from './session';
 import {
   apply,
@@ -18,28 +18,23 @@ import {
 } from '@wendao/core';
 import { getRuntimeContentVersion, runtimeContent as CONTENT } from '@wendao/content';
 import { decodeSaveCode, encodeSaveCode } from '../save-code';
+import {
+  SAVE_KEY,
+  clearEnvelope,
+  readCommands,
+  readEnvelope,
+  writeEnvelope,
+  type GameCommand,
+  type LocalSaveStatus,
+} from './local-save';
+import { CLOUD_SLOT, createCloudSync } from './cloud-sync';
 
-export const SAVE_KEY = 'wendao.play.v1';
-export const CLOUD_SLOT = 0;
-const CLOUD_DEBOUNCE_MS = 800;
-
-export type CloudSyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'conflict';
-export type LocalSaveStatus = 'unsaved' | 'saved' | 'error';
-
-export interface GameCommand {
-  name: string;
-  args?: unknown;
-}
+export { CLOUD_SLOT, SAVE_KEY };
+export type { CloudSyncStatus } from './cloud-sync';
+export type { GameCommand, LocalSaveStatus } from './local-save';
 
 /** 客户端可派发的命令名由内核注册表派生（`commands/registry.ts`），此处不再手抄。 */
 export type CommandName = ClientCommandName;
-
-interface SaveEnvelope {
-  format: 'wendao-play';
-  version: 1;
-  state: GameState;
-  commands: GameCommand[];
-}
 
 function randomSeed(): string {
   const bytes = new Uint8Array(8);
@@ -48,53 +43,15 @@ function randomSeed(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function readCommands(value: unknown): GameCommand[] {
-  return Array.isArray(value)
-    ? value.filter(
-        (item): item is GameCommand =>
-          !!item && typeof item.name === 'string' && item.name.length <= 80,
-      )
-    : [];
-}
-
-function cloudMeta(state: GameState, commands: GameCommand[]): Record<string, unknown> {
-  const cultivate =
-    state.domains.cultivate && typeof state.domains.cultivate === 'object'
-      ? (state.domains.cultivate as Record<string, unknown>)
-      : {};
-  const meta =
-    state.domains.meta && typeof state.domains.meta === 'object'
-      ? (state.domains.meta as Record<string, unknown>)
-      : {};
-  return {
-    ...(typeof meta.name === 'string' ? { dao: meta.name } : {}),
-    ...(typeof cultivate.xRealm === 'number' ? { realm: cultivate.xRealm } : {}),
-    ...(typeof cultivate.age === 'number' ? { age: cultivate.age } : {}),
-    turn: state.meta.turn,
-    commands,
-  };
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
-
+/**
+ * 对局 store：状态持有、命令调度、事件消费与三个模块的聚合入口。
+ *
+ * 架构优化方向二把两类"能单独验证的职责"拆了出去：
+ * - 本地存档信封 → `./local-save.ts`（信封格式、损坏与缺失的区分）
+ * - 云同步（generation 守卫、补试、409）→ `./cloud-sync.ts`
+ *
+ * 对外 API 与拆分前完全一致，视图层无需改动。
+ */
 export const useGame = defineStore('game', () => {
   const state = shallowRef<GameState | null>(null);
   const commands = ref<GameCommand[]>([]);
@@ -103,40 +60,28 @@ export const useGame = defineStore('game', () => {
   const notice = ref('');
   const error = ref('');
   const saving = ref<LocalSaveStatus>('unsaved');
-  const cloudStatus = ref<CloudSyncStatus>('idle');
-  const cloudError = ref('');
-  const cloudVersion = ref<number | null>(null);
-  const lastSyncedAt = ref<string | null>(null);
   const phase = computed(() => state.value?.meta.phase ?? 'create');
   const hasGame = computed(() => state.value !== null);
   const session = useSession();
 
-  let cloudTimer: ReturnType<typeof setTimeout> | undefined;
-  let cloudRetryTimer: ReturnType<typeof setTimeout> | undefined;
-  let cloudRetryRun = -1;
-  let cloudRetryAttempts = 0;
-  let cloudRunning = false;
-  let cloudPending = false;
-  let cloudBootstrapping = false;
-  let forceVersion: number | null = null;
+  /** 本地写盘次数；云同步据此识别"上传途中又改过档"。 */
   let localRevision = 0;
-  let generation = 0;
+
+  const cloud = createCloudSync({
+    getState: () => state.value,
+    getCommands: () => commands.value,
+    hasUser: () => !!session.user,
+    onRestore: (detail) => restoreCloudSave(detail),
+    getLocalRevision: () => localRevision,
+  });
 
   function saveLocal(): boolean {
     if (!state.value) return false;
     try {
-      const envelope: SaveEnvelope = {
-        format: 'wendao-play',
-        version: 1,
-        state: state.value,
-        commands: commands.value,
-      };
-      const store = storage();
-      if (!store) throw new Error('本地存储不可用');
-      store.setItem(SAVE_KEY, JSON.stringify(envelope));
+      writeEnvelope(state.value, commands.value);
       saving.value = 'saved';
       localRevision += 1;
-      scheduleCloudSync();
+      cloud.schedule();
       return true;
     } catch {
       saving.value = 'error';
@@ -190,39 +135,21 @@ export const useGame = defineStore('game', () => {
   }
 
   function loadLocal(): boolean {
-    try {
-      const raw = storage()?.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const data = JSON.parse(raw) as Partial<SaveEnvelope>;
-      if (data.format !== 'wendao-play' || data.version !== 1 || !isGameState(data.state)) {
-        error.value = '本地存档格式无效，未覆盖当前进度';
-        return false;
-      }
-      applyLoaded(data.state, readCommands(data.commands));
-      notice.value = '已恢复本地进度';
-      error.value = '';
-      saveLocal();
-      return true;
-    } catch {
-      error.value = '无法读取本地存档';
+    const result = readEnvelope();
+    if (result.kind === 'empty') return false;
+    if (result.kind === 'invalid') {
+      error.value = '本地存档格式无效，未覆盖当前进度';
       return false;
     }
+    applyLoaded(result.state, result.commands);
+    notice.value = '已恢复本地进度';
+    error.value = '';
+    saveLocal();
+    return true;
   }
 
   function reset(): void {
-    generation += 1;
-    clearTimeout(cloudTimer);
-    clearTimeout(cloudRetryTimer);
-    cloudRetryRun = -1;
-    cloudRetryAttempts = 0;
-    cloudPending = false;
-    cloudRunning = false;
-    cloudBootstrapping = false;
-    forceVersion = null;
-    cloudVersion.value = null;
-    cloudStatus.value = 'idle';
-    cloudError.value = '';
-    lastSyncedAt.value = null;
+    cloud.invalidate();
     state.value = null;
     commands.value = [];
     events.value = [];
@@ -230,11 +157,13 @@ export const useGame = defineStore('game', () => {
     notice.value = '';
     error.value = '';
     saving.value = 'unsaved';
-    try {
-      storage()?.removeItem(SAVE_KEY);
-    } catch {
-      // 隐私模式下存储不可用，内存重开仍然可用
-    }
+    localRevision = 0;
+    clearEnvelope();
+  }
+
+  /** 文本码导出复用云信封（v2），与云槽走同一份序列化，避免两种格式漂移。 */
+  function buildCloudSave(): SaveEnvelopeV2 | null {
+    return cloud.buildSave();
   }
 
   async function exportSaveCode(): Promise<string | null> {
@@ -246,15 +175,7 @@ export const useGame = defineStore('game', () => {
     const envelope = await decodeSaveCode(code.trim());
     const restored = importSave(envelope);
     // 文本码是明确的替换动作：先让在途云同步失效，避免旧请求覆盖刚导入的进度。
-    generation += 1;
-    clearTimeout(cloudTimer);
-    cloudPending = false;
-    cloudRunning = false;
-    cloudBootstrapping = false;
-    forceVersion = null;
-    cloudVersion.value = null;
-    cloudStatus.value = 'idle';
-    cloudError.value = '';
+    cloud.invalidate();
     applyLoaded(restored.state, readCommands(envelope.meta?.commands));
     notice.value = '已从存档文本码恢复进度';
     error.value = '';
@@ -262,237 +183,16 @@ export const useGame = defineStore('game', () => {
     return true;
   }
 
-  function buildCloudSave(): SaveEnvelopeV2 | null {
-    const current = state.value;
-    if (!current) return null;
-    return {
-      format: 'wendao-save',
-      version: 2,
-      contentVersion: current.meta.contentVersion,
-      savedAt: Date.now(),
-      seed: current.meta.seed,
-      state: current as unknown as Record<string, unknown>,
-      meta: cloudMeta(current, commands.value),
-    };
-  }
-
-  function scheduleCloudSync(): void {
-    if (!session.user || !state.value || cloudBootstrapping || cloudStatus.value === 'conflict')
-      return;
-    clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(() => {
-      void syncNow().catch(setCloudFailure);
-    }, CLOUD_DEBOUNCE_MS);
-  }
-
-  function setCloudFailure(e: unknown): void {
-    cloudStatus.value = e instanceof ApiError && e.status === 409 ? 'conflict' : 'error';
-    const details = e instanceof ApiError ? e.details : undefined;
-    const currentVersion =
-      details && typeof details === 'object' && 'currentVersion' in details
-        ? Number(details.currentVersion)
-        : NaN;
-    if (Number.isInteger(currentVersion) && currentVersion > 0) cloudVersion.value = currentVersion;
-    cloudError.value =
-      cloudStatus.value === 'conflict'
-        ? '云端与本机各执一词。择一而续。'
-        : e instanceof ApiError && e.status === 404
-          ? '云端尚无此卷，本机进度仍在。'
-          : e instanceof ApiError && e.code === 'OFFLINE'
-            ? '离线亦可修行。联网后自动合卷。'
-            : e instanceof ApiError && e.status === 0
-              ? '云路暂断，本机修行不受影响。'
-              : e instanceof TypeError
-                ? '云路暂断，本机修行不受影响。'
-                : '合卷未成，本机进度已保留。';
-    cloudPending = false;
-    // 限流/服务端宕机属瞬时故障：2 秒后自动补试，每代最多两次；其余失败仍靠手动或下次写档触发。
-    if (e instanceof ApiError && (e.status === 429 || e.status >= 500) && cloudRetryAttempts < 2) {
-      cloudRetryAttempts += 1;
-      cloudRetryRun = generation;
-      clearTimeout(cloudRetryTimer);
-      cloudRetryTimer = setTimeout(() => {
-        if (cloudRetryRun !== generation) return;
-        if (!session.user || !state.value || cloudBootstrapping) return;
-        if (cloudStatus.value !== 'error') return;
-        void syncNow().catch(setCloudFailure);
-      }, 2000);
-    }
-  }
-
-  async function syncNow(overwrite = false): Promise<boolean> {
-    if (!session.user || !state.value || cloudBootstrapping) return false;
-    if (cloudStatus.value === 'conflict' && !overwrite) return false;
-    clearTimeout(cloudTimer);
-    if (overwrite) forceVersion = cloudVersion.value;
-    cloudPending = true;
-    if (cloudRunning) return false;
-    cloudRunning = true;
-    const run = generation;
-    cloudStatus.value = 'syncing';
-    cloudError.value = '';
-    try {
-      while (cloudPending && run === generation && session.user && state.value) {
-        cloudPending = false;
-        const revision = localRevision;
-        const save = buildCloudSave();
-        if (!save) break;
-        const expected = forceVersion ?? cloudVersion.value;
-        forceVersion = null;
-        if (expected === null) {
-          let remote: SaveDetail | null = null;
-          try {
-            remote = await api.getSave(CLOUD_SLOT);
-          } catch (e) {
-            if (run !== generation || !session.user) return false;
-            if (!(e instanceof ApiError && e.status === 404)) {
-              setCloudFailure(e);
-              return false;
-            }
-          }
-          if (run !== generation || !session.user) return false;
-          if (remote) {
-            cloudVersion.value = remote.version;
-          }
-        }
-        try {
-          const result = await api.putSave(CLOUD_SLOT, save, cloudVersion.value ?? undefined);
-          if (run !== generation || !session.user) return false;
-          cloudVersion.value = result.version;
-          lastSyncedAt.value = result.updatedAt;
-          cloudStatus.value = 'success';
-          cloudRetryAttempts = 0;
-          cloudRetryRun = -1;
-          clearTimeout(cloudRetryTimer);
-          if (revision !== localRevision) cloudPending = true;
-        } catch (e) {
-          if (run !== generation || !session.user) return false;
-          setCloudFailure(e);
-          break;
-        }
-      }
-      return cloudStatus.value === 'success';
-    } finally {
-      if (run === generation) cloudRunning = false;
-      if (run !== generation && cloudPending && session.user && !cloudBootstrapping) {
-        void syncNow().catch(setCloudFailure);
-      }
-    }
-  }
-
-  /** 明确的用户覆盖动作；仍带 If-Match，若云端又变化会再次报告 409。 */
-  function overwriteCloud(): Promise<boolean> {
-    return syncNow(true);
-  }
-
   function restoreCloudSave(detail: SaveDetail): boolean {
     if (!isGameState(detail.state)) {
-      cloudStatus.value = 'error';
-      cloudError.value = '合卷未成，本机进度已保留。';
+      error.value = '合卷未成，本机进度已保留。';
       return false;
     }
-    cloudVersion.value = detail.version;
     applyLoaded(detail.state, readCommands(detail.meta.commands));
     saveLocal();
-    lastSyncedAt.value = detail.updatedAt;
-    cloudStatus.value = 'success';
-    cloudError.value = '';
     notice.value = '已读取云端槽 0';
     return true;
   }
-
-  /** 玩家明确选择“从云端继续”时才替换本地状态。 */
-  async function loadCloud(): Promise<boolean> {
-    if (!session.user) return false;
-    const run = generation;
-    const revision = localRevision;
-    cloudBootstrapping = true;
-    cloudStatus.value = 'syncing';
-    cloudError.value = '';
-    try {
-      const detail = await api.getSave(CLOUD_SLOT);
-      if (run !== generation || !session.user) return false;
-      if (revision !== localRevision) {
-        cloudVersion.value = detail.version;
-        cloudStatus.value = 'conflict';
-        cloudError.value = '云端与本机各执一词。择一而续。';
-        return false;
-      }
-      return restoreCloudSave(detail);
-    } catch (e) {
-      if (run !== generation || !session.user) return false;
-      setCloudFailure(e);
-      return false;
-    } finally {
-      if (run === generation) cloudBootstrapping = false;
-    }
-  }
-
-  async function bootstrapCloud(): Promise<void> {
-    const run = generation;
-    cloudBootstrapping = true;
-    clearTimeout(cloudTimer);
-    cloudPending = false;
-    try {
-      if (!state.value) loadLocal();
-      cloudStatus.value = 'syncing';
-      cloudError.value = '';
-      let remote: SaveDetail;
-      try {
-        remote = await api.getSave(CLOUD_SLOT);
-      } catch (e) {
-        if (!(e instanceof ApiError && e.status === 404)) throw e;
-        if (run !== generation || !session.user) return;
-        cloudVersion.value = null;
-        if (!state.value) {
-          cloudStatus.value = 'idle';
-          return;
-        }
-        cloudBootstrapping = false;
-        await syncNow();
-        return;
-      }
-      if (run !== generation || !session.user) return;
-      if (!isGameState(remote.state)) {
-        cloudStatus.value = 'error';
-        cloudError.value = '合卷未成，本机进度已保留。';
-        return;
-      }
-      cloudVersion.value = remote.version;
-      if (!state.value) {
-        restoreCloudSave(remote);
-        return;
-      }
-      if (stableJson(state.value) === stableJson(remote.state)) {
-        lastSyncedAt.value = remote.updatedAt;
-        cloudStatus.value = 'success';
-        return;
-      }
-      cloudStatus.value = 'conflict';
-      cloudError.value = '云端与本机各执一词。择一而续。';
-    } catch (e) {
-      if (run === generation && session.user) setCloudFailure(e);
-    } finally {
-      if (run === generation) cloudBootstrapping = false;
-    }
-  }
-
-  watch(
-    () => session.user?.id ?? null,
-    (userId, previousUserId) => {
-      if (previousUserId && previousUserId !== userId) reset();
-      generation += 1;
-      clearTimeout(cloudTimer);
-      cloudPending = false;
-      forceVersion = null;
-      cloudVersion.value = null;
-      lastSyncedAt.value = null;
-      cloudError.value = '';
-      cloudStatus.value = 'idle';
-      if (userId) void bootstrapCloud();
-    },
-    { immediate: true },
-  );
 
   function consumeEvents(next: GameEvent[]): void {
     events.value = [...next, ...events.value].slice(0, 500);
@@ -560,6 +260,18 @@ export const useGame = defineStore('game', () => {
     dispatch('answer-heart-demon', { choice });
   }
 
+  watch(
+    () => session.user?.id ?? null,
+    (userId, previousUserId) => {
+      // reset() 内部已 invalidate；切换用户时不要重复作废，否则代数连跳两代，
+      // bootstrap 捕获的 run 立刻过期，冷启永远恢复不出来。
+      const switchedUser = !!previousUserId && previousUserId !== userId;
+      if (switchedUser) reset();
+      cloud.onUserChanged(userId, () => cloud.bootstrap(loadLocal), !switchedUser);
+    },
+    { immediate: true },
+  );
+
   return {
     state,
     commands,
@@ -568,10 +280,10 @@ export const useGame = defineStore('game', () => {
     notice,
     error,
     saving,
-    cloudStatus,
-    cloudError,
-    cloudVersion,
-    lastSyncedAt,
+    cloudStatus: cloud.status,
+    cloudError: cloud.error,
+    cloudVersion: cloud.version,
+    lastSyncedAt: cloud.lastSyncedAt,
     phase,
     hasGame,
     create,
@@ -582,9 +294,9 @@ export const useGame = defineStore('game', () => {
     saveLocal,
     exportSaveCode,
     importSaveCode,
-    syncNow,
-    overwriteCloud,
-    loadCloud,
+    syncNow: cloud.syncNow,
+    overwriteCloud: cloud.overwrite,
+    loadCloud: cloud.loadCloud,
     closePrompt,
     answerHeartDemon,
   };
