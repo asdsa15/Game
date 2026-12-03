@@ -862,7 +862,12 @@ onUnmounted(() => {
         </div>
         <div class="panel-body">
           <p class="key-hint">数字键 1–6 直达 · Space 等待</p>
-          <button class="wait-action" :disabled="phase === 'settle'" @click="wait">
+          <button
+            class="wait-action"
+            :disabled="phase === 'settle'"
+            data-testid="combat-wait"
+            @click="wait"
+          >
             <b>等待至下一事件</b><small>敌方行动或恢复完成</small>
           </button>
           <section v-for="group in actionGroups" :key="group.id" class="combat-gear action-group">

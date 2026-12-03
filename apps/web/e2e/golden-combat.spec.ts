@@ -60,7 +60,7 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
       await attack.click();
     }
     if ((await page.locator('.combat-shell').count()) === 0) break;
-    const wait = page.getByRole('button', { name: /^等待至下一事件/ });
+    const wait = page.getByTestId('combat-wait');
     if ((await wait.count()) > 0 && (await wait.isEnabled())) {
       await wait.scrollIntoViewIfNeeded();
       await wait.click();
@@ -68,11 +68,11 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
   }
 
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
+  await expect(page.getByTestId('nav-main')).toBeVisible();
   await expect(page.locator('.combat-shell')).toHaveCount(0);
   await expect(page.locator('.combat-embed')).toHaveCount(0);
   await expect(page.locator('[data-test="action-base:attack"]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^等待至下一事件/ })).toHaveCount(0);
+  await expect(page.getByTestId('combat-wait')).toHaveCount(0);
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -91,7 +91,7 @@ test('移动端战斗替换行事页且等待与行动可滚动到视口', async
 
   await expect(page.locator('.combat-shell')).toBeVisible();
   await expect(page.locator('.tab-page')).toHaveCount(0);
-  const wait = page.getByRole('button', { name: /^等待至下一事件/ });
+  const wait = page.getByTestId('combat-wait');
   await wait.scrollIntoViewIfNeeded();
   await expect(wait).toBeInViewport();
   const attack = page.locator('[data-test="action-base:attack"]');
@@ -102,13 +102,13 @@ test('移动端战斗替换行事页且等待与行动可滚动到视口', async
 });
 
 test('异步面板加载失败显示可恢复错误', async ({ page }) => {
-  await page.route('**/src/components/GamePanels.vue*', (route) => route.abort());
+  await page.route('**/src/components/PlanBPanel.vue*', (route) => route.abort());
   await createCharacter(page);
-  await gameNav(page, 'craft');
+  await gameNav(page, 'expansion');
 
   const alert = page.getByRole('alert').filter({ hasText: '此处卷宗未能展开' });
   await expect(alert).toBeVisible();
-  await expect(alert.getByRole('button', { name: '重新加载', exact: true })).toBeVisible();
+  await expect(alert.getByRole('button', { name: '重新展开', exact: true })).toBeVisible();
 });
 
 test('路由 chunk 首次失败自动重试并恢复', async ({ page }) => {
