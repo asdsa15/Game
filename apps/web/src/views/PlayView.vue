@@ -35,6 +35,7 @@ import BagTab from './play/BagTab.vue';
 import LedgerTab from './play/LedgerTab.vue';
 import PromptBody from './play/PromptBody.vue';
 import DyingCard from './play/DyingCard.vue';
+import PersonTab from './play/PersonTab.vue';
 import GameModal from '../components/modals/GameModal.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
 import GameMotionLayer from '../components/GameMotionLayer.vue';
@@ -43,11 +44,8 @@ import { useGame, type GameCommand } from '../stores/game';
 import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
 import SceneImage from '../components/SceneImage.vue';
-import PlanBArt from '../components/PlanBArt.vue';
 import MainNav from '../components/ui/MainNav.vue';
 import TopStatusBar from '../components/ui/TopStatusBar.vue';
-import SectionCard from '../components/ui/SectionCard.vue';
-import PageHeader from '../components/ui/PageHeader.vue';
 import CreatePhase from './play/CreatePhase.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import { btnLabel, chronTag, microNotice, parseTarget } from '../copy';
@@ -338,6 +336,14 @@ const gongfaNames = computed(() =>
       rows<Row>('GONGFA').find((g) => g.id === id)?.name ??
       id,
   ),
+);
+const personElementText = computed(
+  () =>
+    (cultivate.value?.rootEls ?? [])
+      .map(
+        (id) => (record(CONTENT.ELEMENTS)[id] && record(record(CONTENT.ELEMENTS)[id]).name) || id,
+      )
+      .join('、') || '—',
 );
 const calendar = computed(() => {
   const m = game.state?.meta;
@@ -811,154 +817,40 @@ onMounted(() => {
 
                 <BagTab v-else-if="tab === 'bag'" />
 
-                <section v-else-if="tab === 'foundation'" class="tab-page person-page">
-                  <PageHeader title="人物" note="道基在身，山河入卷。" banner="ui_banner_renwu" />
-                  <!-- P5 角色名片（规格书 §6.5）：左立绘 / 中身份胶囊 / 右核心属性，约 200–220px。
-                       立绘沿用现有 realmArtKey 主角体系。 -->
-                  <section
-                    class="person-card"
-                    :aria-label="`${legacy.name || '无名'} · ${realmName}`"
-                  >
-                    <div class="person-portrait">
-                      <PlanBArt
-                        v-if="portraitArtKey"
-                        :art-key="portraitArtKey"
-                        :label="`${legacy.name || '无名'} · ${realmName}`"
-                        shape="portrait"
-                        eager
-                      />
-                      <SceneImage
-                        v-else
-                        asset-key="front_character_protagonist"
-                        alt="坚韧散修"
-                        eager
-                      />
-                    </div>
-                    <div class="person-identity">
-                      <h2>{{ legacy.name || '无名' }}</h2>
-                      <div class="person-capsules">
-                        <span class="wd-badge gold">{{ realmName }}</span>
-                        <span class="wd-badge jade">{{ cultivationLabel }}</span>
-                        <span
-                          class="wd-badge"
-                          :class="
-                            alignmentAxisValue >= 100
-                              ? 'jade'
-                              : alignmentAxisValue <= -100
-                                ? 'cinnabar'
-                                : 'ink'
-                          "
-                        >
-                          {{ alignmentLabel(alignmentAxisValue) }}
-                        </span>
-                      </div>
-                      <p class="person-line">{{ rootName }} · {{ bodyName }}</p>
-                    </div>
-                    <dl class="person-stats">
-                      <div>
-                        <dt>修为</dt>
-                        <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-                      </div>
-                      <div>
-                        <dt>寿元</dt>
-                        <dd>{{ life[0] }} / {{ life[1] }}</dd>
-                      </div>
-                      <div>
-                        <dt>灵气</dt>
-                        <dd>
-                          {{
-                            record(CONTENT.LINGQI)[String(legacy.lingqi)]
-                              ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
-                              : legacy.lingqi
-                          }}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>灵石</dt>
-                        <dd>{{ round(legacy.stones) }}</dd>
-                      </div>
-                      <div>
-                        <dt>声望</dt>
-                        <dd>{{ round(legacy.fame) }}</dd>
-                      </div>
-                      <div>
-                        <dt>体质</dt>
-                        <dd>{{ bodyName }}</dd>
-                      </div>
-                    </dl>
-                  </section>
-                  <SectionCard
-                    title="道基"
-                    :hint="cultivate?.cultivation === 'shen' ? '神道' : '仙道'"
-                  >
-                    <dl class="facts-grid">
-                      <dt>主修功法</dt>
-                      <dd>{{ gongfaNames.join('、') || '—' }}</dd>
-                      <dt>灵根</dt>
-                      <dd>{{ rootName }}</dd>
-                      <dt>五行</dt>
-                      <dd>
-                        {{
-                          (cultivate?.rootEls ?? [])
-                            .map(
-                              (id) =>
-                                (record(CONTENT.ELEMENTS)[id] &&
-                                  record(record(CONTENT.ELEMENTS)[id]).name) ||
-                                id,
-                            )
-                            .join('、') || '—'
-                        }}
-                      </dd>
-                      <dt>功德 / 业障</dt>
-                      <dd>{{ round(legacy.merit) }} / {{ round(legacy.karma) }}</dd>
-                    </dl>
-                  </SectionCard>
-                  <!-- §5 / 方案 A §4.3：正魔轴双进度（±100 入道，±300 且功德/业障满 300 触发誓·决结局）。 -->
-                  <SectionCard title="正魔轴" :hint="alignmentLabel(alignmentAxisValue)">
-                    <div class="alignment-track" aria-label="正魔轴双进度">
-                      <div class="alignment-row">
-                        <span class="alignment-side is-zheng">正道 {{ round(legacy.merit) }}</span>
-                        <div
-                          class="wd-bar zheng"
-                          role="progressbar"
-                          aria-label="正道进度"
-                          aria-valuemin="0"
-                          aria-valuemax="300"
-                          :aria-valuenow="Math.min(300, Math.round(num(legacy.merit)))"
-                        >
-                          <i
-                            class="wd-bar-fill"
-                            :style="{ '--bar-value': alignmentRatioZheng }"
-                          ></i>
-                        </div>
-                      </div>
-                      <div class="alignment-row">
-                        <span class="alignment-side is-mo">魔道 {{ round(legacy.karma) }}</span>
-                        <div
-                          class="wd-bar mo"
-                          role="progressbar"
-                          aria-label="魔道进度"
-                          aria-valuemin="0"
-                          aria-valuemax="300"
-                          :aria-valuenow="Math.min(300, Math.round(num(legacy.karma)))"
-                        >
-                          <i class="wd-bar-fill" :style="{ '--bar-value': alignmentRatioMo }"></i>
-                        </div>
-                      </div>
-                      <p class="note alignment-note">
-                        {{
-                          alignmentEndingId(
-                            alignmentAxisValue,
-                            num(legacy.merit),
-                            num(legacy.karma),
-                          )
-                            ? '誓·决之门已开：此世结局将由轴向裁定。'
-                            : '轴至 ±100 入道；至 ±300 且功德或业障满 300，可得正道誓或魔道决。'
-                        }}
-                      </p>
-                    </div>
-                  </SectionCard>
-                </section>
+                <PersonTab
+                  v-else-if="tab === 'foundation'"
+                  :name="String(legacy.name || '无名')"
+                  :realm-name="realmName"
+                  :cultivation-label="cultivationLabel"
+                  :alignment-text="alignmentLabel(alignmentAxisValue)"
+                  :alignment-tone="
+                    alignmentAxisValue >= 100
+                      ? 'jade'
+                      : alignmentAxisValue <= -100
+                        ? 'cinnabar'
+                        : 'ink'
+                  "
+                  :root-name="String(rootName)"
+                  :body-name="String(bodyName)"
+                  :xiuwei="xiuwei"
+                  :life="life"
+                  :lingqi-name="railLingqiName"
+                  :stones="round(legacy.stones)"
+                  :fame="round(legacy.fame)"
+                  :merit="num(legacy.merit)"
+                  :karma="num(legacy.karma)"
+                  :gongfa-text="gongfaNames.join('、') || '—'"
+                  :element-text="personElementText"
+                  :path-hint="cultivate?.cultivation === 'shen' ? '神道' : '仙道'"
+                  :portrait-art-key="portraitArtKey"
+                  :ratio-zheng="alignmentRatioZheng"
+                  :ratio-mo="alignmentRatioMo"
+                  :ending-gate="
+                    Boolean(
+                      alignmentEndingId(alignmentAxisValue, num(legacy.merit), num(legacy.karma)),
+                    )
+                  "
+                />
               </template>
             </template>
           </main>
@@ -1100,95 +992,6 @@ onMounted(() => {
 .bag-tab {
   padding: 12px;
 }
-/* P5 角色名片（规格书 §6.5）：左立绘 / 中身份胶囊 / 右核心属性，整卡约 200–220px。 */
-.person-card {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr) minmax(160px, auto);
-  gap: 18px;
-  align-items: center;
-  min-height: 200px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--r-card, 8px);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--jade) 6%, var(--panel-surface)),
-    var(--panel-surface) 55%,
-    color-mix(in srgb, var(--gold) 6%, var(--panel-surface))
-  );
-  box-shadow: var(--shadow-ink);
-}
-.person-portrait {
-  width: 128px;
-  height: 176px;
-  overflow: hidden;
-  border: 1px solid var(--gold-dim);
-  border-radius: 6px;
-  background: var(--paper2);
-}
-.person-portrait :deep(.plan-b-art),
-.person-portrait :deep(.scene-image) {
-  width: 100%;
-  height: 100%;
-}
-.person-identity h2 {
-  margin: 0 0 8px;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: 3px;
-  line-height: 1.2;
-}
-.person-capsules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.person-line {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.person-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 16px;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.person-stats > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px dotted var(--edge-faint);
-}
-.person-stats dt {
-  color: var(--muted);
-  font-size: 12px;
-}
-.person-stats dd {
-  margin: 0;
-  color: var(--strong);
-  font-size: 13px;
-}
-@media (max-width: 1080px) {
-  .person-card {
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 14px;
-    min-height: 0;
-  }
-  .person-portrait {
-    width: 96px;
-    height: 132px;
-  }
-  .person-stats {
-    grid-column: 1 / -1;
-  }
-}
 .center-col {
   animation: none;
   min-height: 0;
@@ -1295,18 +1098,6 @@ onMounted(() => {
   letter-spacing: 4px;
   margin: 0;
 }
-.facts-grid {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 10px;
-  margin: 0;
-}
-.facts-grid dt {
-  color: var(--muted);
-}
-.facts-grid dd {
-  margin: 0;
-}
 /* 页内文字链：替代原来的弹窗入口卡，只留「去哪」不占卡位（方案 B3/B4/B6）。 */
 .page-links {
   display: flex;
@@ -1378,33 +1169,6 @@ onMounted(() => {
   font-size: 13px;
   line-height: 1.9;
   text-indent: 2em;
-}
-/* §5：正魔轴双进度（P5：填充迁 .wd-bar 契约结构，颜色走 .zheng/.mo 变体）。 */
-.alignment-track {
-  display: grid;
-  gap: 8px;
-}
-.alignment-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-}
-.alignment-side {
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.alignment-side.is-zheng {
-  color: var(--jade, #3f7d5c);
-}
-.alignment-side.is-mo {
-  color: var(--cinnabar);
-}
-.alignment-row .wd-bar {
-  height: 8px;
-}
-.alignment-note {
-  margin: 2px 0 0;
 }
 /* P4（方案 A §4.3）：karma 强调色偏移。轴至 ±100 起效：魔道鎏金向暗朱、正道向青金，
    仅偏主强调 --gold，纸面与辅助色不动，避免大范围改主题。 */
