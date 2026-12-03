@@ -33,8 +33,7 @@ import BuildTab from './play/BuildTab.vue';
 import RelationsTab from './play/RelationsTab.vue';
 import BagTab from './play/BagTab.vue';
 import LedgerTab from './play/LedgerTab.vue';
-import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
-import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
+import PromptBody from './play/PromptBody.vue';
 import GameModal from '../components/modals/GameModal.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
 import GameMotionLayer from '../components/GameMotionLayer.vue';
@@ -509,11 +508,6 @@ const RITUAL_PROMPT_IDS = [
 const promptVariant = computed<'tool' | 'ritual'>(() =>
   game.prompt && RITUAL_PROMPT_IDS.includes(game.prompt.promptId) ? 'ritual' : 'tool',
 );
-// 心魔问真人：问题来自本局真实年谱；无事迹时回退通用一问。
-const heartDemonQ = computed<string>(() => {
-  const q = record(promptPayload('heart-demon').question).q;
-  return typeof q === 'string' && q ? q : '心魔问：这一路，你可曾无悔？';
-});
 const promptArtKey = computed<SceneAssetKey | undefined>(() => {
   const prompt = game.prompt;
   if (!prompt) return undefined;
@@ -529,9 +523,6 @@ const promptArtKey = computed<SceneAssetKey | undefined>(() => {
   }
   return undefined;
 });
-function answer(choice: 'admit' | 'fight' | 'borrow'): void {
-  game.answerHeartDemon(choice);
-}
 function restart(): void {
   if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
   game.reset();
@@ -1030,80 +1021,7 @@ onMounted(() => {
         :closable="game.prompt.promptId !== 'break-result'"
         @close="game.closePrompt"
       >
-        <template v-if="game.prompt.promptId === 'tribulation'"
-          ><p>
-            雷云压境，此去生死难料。渡劫成功率
-            <b>{{ Math.round(num(promptPayload('tribulation').rate) * 100) }}%</b>。
-          </p>
-          <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
-          <p class="note">克法：{{ record(promptPayload('tribulation').counter).text }}</p>
-          <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
-            缺口：{{ record(promptPayload('tribulation').counter).gap }}
-          </p>
-          <button class="btn" @click="game.dispatch('confirm-tribulation')">
-            直面天劫
-          </button></template
-        >
-        <template
-          v-else-if="
-            game.prompt.promptId === 'fate-choice' || game.prompt.promptId === 'after-break:fate'
-          "
-        >
-          <FateChoicePanel />
-        </template>
-        <template v-else-if="game.prompt.promptId === 'after-break:forge'">
-          <CompanionPanel />
-        </template>
-        <template v-else-if="game.prompt.promptId === 'heart-demon'"
-          ><p>{{ heartDemonQ }}</p>
-          <div class="prompt-actions">
-            <button class="btn ghost" @click="answer('admit')">坦白</button
-            ><button class="btn" @click="answer('fight')">斩心魔</button
-            ><button class="btn danger" @click="answer('borrow')">借其力</button>
-          </div></template
-        >
-        <template v-else-if="game.prompt.promptId === 'debt-call'"><DebtCallPanel /></template>
-        <template v-else-if="game.prompt.promptId === 'break-result'"
-          ><p>{{ game.prompt.title }}</p>
-          <p v-if="promptPayload('break-result').poem" class="verse-small">
-            {{ promptPayload('break-result').poem }}
-          </p>
-          <p v-if="promptPayload('break-result').fail" class="err">
-            破境未成，气血 −{{ round(promptPayload('break-result').damage) }}
-          </p>
-          <button class="btn" @click="game.dispatch('continue-after-break')">继续</button></template
-        >
-        <template v-else-if="game.prompt.promptId.startsWith('after-break:')"
-          ><p>{{ game.prompt.title }}</p>
-          <p v-if="promptPayload(game.prompt.promptId).daotong" class="note">
-            道统：{{ promptPayload(game.prompt.promptId).daotong }}
-          </p>
-          <button
-            class="btn"
-            @click="
-              game.dispatch('complete-after-break', {
-                step: promptPayload(game.prompt.promptId).step,
-              })
-            "
-          >
-            了结此事
-          </button></template
-        >
-        <template v-else
-          ><p v-if="promptPayload(game.prompt.promptId).reason">
-            {{ promptPayload(game.prompt.promptId).reason }}
-          </p>
-          <p v-if="promptPayload(game.prompt.promptId).unit">
-            {{ promptPayload(game.prompt.promptId).unit }}：{{
-              round(promptPayload(game.prompt.promptId).current)
-            }}
-            / {{ round(promptPayload(game.prompt.promptId).target) }}
-          </p>
-          <p v-if="promptPayload(game.prompt.promptId).stopped" class="note">
-            {{ promptPayload(game.prompt.promptId).stopped }}
-          </p>
-          <button class="btn" @click="game.closePrompt">知道了</button></template
-        >
+        <PromptBody />
       </GameModal>
     </template>
     <ModalHost />
