@@ -686,6 +686,12 @@ onMounted(() => {
 
                 <BuildTab v-else-if="tab === 'build'" />
 
+                <RelationsTab
+                  v-else-if="tab === 'relations'"
+                  :banner="bannerRenshi"
+                  @open-social="modals.open('social')"
+                />
+
                 <PanelPages v-else-if="isPanelTab(tab)" :tab="tab" />
 
                 <section v-else-if="tab === 'chronicle'" class="tab-page">
