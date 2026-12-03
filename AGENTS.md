@@ -1,6 +1,6 @@
 # AGENTS.md · 问道长生 · AI 协作规则
 
-> 状态：草案（2026-12-03），待评审。
+> 状态：正式（2026-12-03）。《AI 协作约束体系方案》与《维护提速方案》第 1 批已落地，本文与工具同步生效。
 > 目的：让**任何模型**接手都能按同一套规矩干活——开箱即懂、改对地方、验到位。
 > 依据：`README.md` 维护约定、`docs/00_项目地图.md`、`docs/05_架构方案/维护提速方案_20261203.md`。
 
@@ -61,9 +61,10 @@
 | L2 全量 | push/PR | CI（云端） | 现有 ci.yml 全套 |
 | L3 发布 | 出包前 | `npm run verify` + `build` + `check:dist` | 全量 + 四端指纹 |
 
-**L1 上岗前置（新增约束）**：
-- `@smoke` 标签必须打全（≥10 条），`playwright test --grep @smoke --list` 返回数 < 10 则**不得启用 verify:quick**——否则 grep 空匹配会静默通过，等于没验。
-- `verify:quick` 按 `git diff --name-only` 映射受影响包：core 改动连坐 web+api；content 连坐 core+web+api；docs/art 只跑对应 check。
+**L1 上岗前置（已机制化，见 `scripts/verify-quick.mjs`）**：
+- `@smoke` 标签必须打全，当前 **11 条**；`--grep @smoke --list` 返回数 < 10 时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- `verify:quick` 按 `git diff HEAD` + 未跟踪文件映射受影响包：core 改动连坐 sim+web+api；content 连坐 core+sim+web+api；contracts 连坐全部；根级脚本/配置连坐全部；docs/mobile/desktop 跳过代码门禁。
+- 不跑 build：类型检查由各包 typecheck 负责，`apps/web` 的 `build` 已不再内嵌 `vue-tsc`，**类型门禁以 typecheck / CI 为准**。
 
 **⚠️ 前置依赖**：`verify:quick` 的 diff 映射**必须在 worktree 隔离完成后才可靠**——共用工作树时 `git diff` 会包含他线改动，导致误判受影响包。迁移窗口硬条件：`git status --short` 修改文件数 ≤ 2。
 
@@ -82,7 +83,7 @@
 
 - 新增 e2e **禁止用可见文案做交互定位**，一律 `data-testid`；文案断言集中到 `@copy` 用例。
 - testid 与 `play-tabs` 的 id 单源一致；新增页签漏加 testid 必须被一致性测试拦住（删一个 testid → 测试必红）。
-- 关键文件行数上限**只降不升**：`PlayView.vue`、`CombatView.vue`、`styles.css`、`stores/game.ts`——超限 CI 红，不靠自觉。
+- 关键文件行数上限**只降不升**：`PlayView.vue`、`CombatView.vue`、`styles.css`、`stores/game.ts`——超限 `npm run check:budget` 红，调高上限同样红（须 `--allow-raise` 并写明理由）。基线写在 `scripts/file-budget.json`。
 - 变异验收：改一个按钮文案 → 除 `@copy` 外 e2e 全绿，才算迁移完成。
 
 ---
@@ -91,8 +92,8 @@
 
 | 现象 | 根因 | 处理 |
 |---|---|---|
-| `verify` 卡在 art/copy 脚本 | 本机 `python`=3.13 无 Pillow | 用 `py -3.12` 或 `scripts/py.mjs` 探测解释器 |
-| e2e 41 条假红 | 5173 被手动 dev server 占用 | 先停 dev server；`reuseExistingServer` 本地也设 false |
+| `verify` 卡在 art/copy 脚本 | 本机 `python`=3.13 无 Pillow | 已机制化：所有 Python 脚本经 `node scripts/py.mjs` 探测（优先 `py -3.12`），可用 `WENDAO_PYTHON` 覆盖 |
+| e2e 41 条假红 | 5173 被手动 dev server 占用 | 已机制化：`scripts/assert-port-free.mjs` 先探测 5173 并给出下一步；`reuseExistingServer` 本地也默认 false，需复用设 `E2E_REUSE=1` |
 | 改 core 后页面没变 | exports 指向 `dist` | 按 T3 用源码 alias（serve 生效、build 不变） |
 | 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
 
@@ -102,8 +103,8 @@
 
 - `docs/03_玩法设计/修仙传记系统方案_20261202.md`：纯函数 `buildChronicle(state)`，不改内核/存档；叙事禁虚构。
 - `docs/03_玩法设计/体验与内容扩展方案总纲_20261202.md`：七方向，状态版本升级（v4→v5）单独留回退点。
-- `docs/05_架构方案/维护提速方案_20261203.md`：本文件第四~六节的来源；T5 需前置、T2 优先 PR。
-- `docs/05_架构方案/AI协作约束体系方案_20261203.md`：本文件的决策依据（约束 > 架构 > 分支）与机制化清单 9 条的变异验证标准。
+- `docs/05_架构方案/维护提速方案_20261203.md`：T1/T3/T7 已落地，T4 第一批已落地、第二批待做，T6 只落了体量预算（拆分未做）。
+- `docs/05_架构方案/AI协作约束体系方案_20261203.md`：约束体系已落地，机制化清单 1–7、9 有载体；第 8 条（叙事禁虚构）待传记生成器落地。
 
 ---
 
