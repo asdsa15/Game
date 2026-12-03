@@ -26,6 +26,7 @@ import BagPanel from '../components/modals/BagPanel.vue';
 import EndingCard from './play/EndingCard.vue';
 import ChronicleTab from './play/ChronicleTab.vue';
 import SideRail from './play/SideRail.vue';
+import CultivateCard from './play/CultivateCard.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -176,7 +177,6 @@ providePlayNav({
   },
 });
 const logFilter = ref<LogCategory | 'all'>('all');
-const years = ref(1);
 const submittedRuns = ref<Record<string, boolean>>(readSubmittedRuns());
 const submitMessage = ref('');
 const submitFailed = ref(false);
@@ -438,25 +438,10 @@ function matchesFilter(cat: LogCategory): boolean {
   if (logFilter.value === 'all') return true;
   return categoryAlias[cat] === logFilter.value;
 }
-type CultivateSpanId = 'xun' | 'month' | 'full';
-const cultivateSpans: { id: CultivateSpanId; label: string; hint: string }[] = [
-  { id: 'xun', label: '一旬', hint: '静候时节流转' },
-  { id: 'month', label: '一月', hint: '坐完本月余旬' },
-  { id: 'full', label: '至此境满', hint: '连续修行，遇事即止' },
-];
-const cultivateSpan = ref<CultivateSpanId>('month');
-const spanLabel = computed(
-  () => cultivateSpans.find((item) => item.id === cultivateSpan.value)?.label ?? '一月',
-);
 /** 目标指到破境时跳行事页并闪一下修炼卡，替代原来重复的按钮。 */
 const cultivateHighlight = ref(false);
 let highlightTimer = 0;
 
-function runCultivate(): void {
-  if (cultivateSpan.value === 'xun') game.dispatch('advance-xun', { n: 1 });
-  else if (cultivateSpan.value === 'full') game.dispatch('cultivate-to');
-  else game.dispatch('cultivate');
-}
 function openBreak(): void {
   modals.open('break');
 }
@@ -737,98 +722,18 @@ onMounted(() => {
                   <p v-else-if="game.notice" class="ok" role="status">
                     {{ microNotice(game.notice) }}
                   </p>
-                  <section
-                    class="cultivate-card"
-                    :class="{ 'is-goal': cultivateHighlight }"
-                    data-testid="cultivate-card"
-                  >
-                    <header class="cultivate-head">
-                      <div class="cultivate-copy">
-                        <h2>修炼</h2>
-                        <p class="note">
-                          {{ realmName }} · 修为 {{ xiuwei[0] }} / {{ xiuwei[1] }}
-                          <template v-if="cultivate?.prep"> · 破境准备已备</template>
-                        </p>
-                      </div>
-                      <span class="cultivate-realm" :class="{ ready: breakReady }">
-                        {{
-                          breakReady
-                            ? '破境可就'
-                            : breakNeed > 0
-                              ? `距破境 ${breakGap}`
-                              : '已至此境之巅'
-                        }}
-                      </span>
-                    </header>
-                    <div
-                      class="wd-bar gold cultivate-bar"
-                      role="progressbar"
-                      aria-label="修为进度"
-                      aria-valuemin="0"
-                      :aria-valuemax="breakNeed || 1"
-                      :aria-valuenow="Math.round(xiuweiNow)"
-                    >
-                      <i class="wd-bar-fill" :style="{ '--bar-value': xiuweiRatio }"></i>
-                    </div>
-                    <div class="cultivate-seg" role="radiogroup" aria-label="修炼时长">
-                      <button
-                        v-for="s in cultivateSpans"
-                        :key="s.id"
-                        class="cultivate-seg-item"
-                        :class="{ on: cultivateSpan === s.id }"
-                        role="radio"
-                        :aria-checked="cultivateSpan === s.id"
-                        :data-testid="`cultivate-span-${s.id}`"
-                        type="button"
-                        @click="cultivateSpan = s.id"
-                      >
-                        <b>{{ s.label }}</b><span>{{ s.hint }}</span>
-                      </button>
-                    </div>
-                    <div class="cultivate-run">
-                      <button
-                        class="btn jade cultivate-go wd-press"
-                        type="button"
-                        data-testid="cultivate-go"
-                        @click="runCultivate"
-                      >
-                        {{ btnLabel('btn.act', '行功') }} · {{ spanLabel }}
-                      </button>
-                      <button
-                        class="btn cultivate-break wd-press"
-                        :class="breakReady ? '' : 'ghost sm'"
-                        type="button"
-                        data-testid="open-break"
-                        :title="breakReady ? '择地备丹，冲击下一境' : `修为未满，尚差 ${breakGap}`"
-                        @click="openBreak"
-                      >
-                        {{ btnLabel('btn.breakthrough', '破境')
-                        }}{{ cultivate?.prep ? ' · 已备' : breakReady ? '' : ` · 差 ${breakGap}` }}
-                      </button>
-                    </div>
-                    <div class="cultivate-sub">
-                      <span class="cultivate-years">
-                        <span class="cultivate-years-label">闭关</span>
-                        <input
-                          id="seal-years"
-                          v-model.number="years"
-                          type="number"
-                          min="1"
-                          max="100"
-                          aria-label="年"
-                        />
-                        <span>年</span>
-                        <button
-                          class="btn ghost sm"
-                          type="button"
-                          @click="game.dispatch('meditate', { years: Number(years) })"
-                        >
-                          {{ btnLabel('btn.seclude', '闭关') }}
-                        </button>
-                      </span>
-                      <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
-                    </div>
-                  </section>
+                  <CultivateCard
+                    :realm-name="realmName"
+                    :xiuwei="xiuwei"
+                    :cultivate-prep="Boolean(cultivate?.prep)"
+                    :break-ready="breakReady"
+                    :break-need="breakNeed"
+                    :break-gap="breakGap"
+                    :xiuwei-now="xiuweiNow"
+                    :xiuwei-ratio="xiuweiRatio"
+                    :highlight="cultivateHighlight"
+                    @open-break="openBreak"
+                  />
                   <div class="section-title world-title">
                     <h2>试炼</h2>
                     <span class="hint">与同阶敌手斗法</span>
@@ -1675,137 +1580,6 @@ onMounted(() => {
 }
 .action-card span {
   color: var(--muted);
-  font-size: 12px;
-}
-/* 修炼主卡：分段选时长 + 一个执行键，破境与闭关作为同卡次级键。 */
-.cultivate-card {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px 11px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: linear-gradient(180deg, var(--panel-surface), var(--paper2));
-  transition:
-    border-color 200ms ease,
-    box-shadow 200ms ease;
-}
-.cultivate-card.is-goal {
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 0 2px var(--focus-ring);
-}
-.cultivate-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.cultivate-copy h2 {
-  margin: 0;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 17px;
-  letter-spacing: 4px;
-}
-.cultivate-copy p {
-  margin: 2px 0 0;
-  font-size: 12px;
-}
-.cultivate-realm {
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.cultivate-realm.ready {
-  color: var(--gold);
-  font-weight: 600;
-}
-.cultivate-bar {
-  height: 8px;
-}
-/* P5：一旬/一月/至此境满 = 真分段控件（连体、青瓷选中），不是三张近似按钮卡。 */
-.cultivate-seg {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-ctrl, 5px);
-  background: var(--paper2);
-}
-.cultivate-seg-item {
-  display: grid;
-  gap: 1px;
-  padding: 6px 4px;
-  border: 0;
-  border-right: 1px solid var(--edge-faint);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
-}
-.cultivate-seg-item:last-child {
-  border-right: 0;
-}
-.cultivate-seg-item b {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-.cultivate-seg-item span {
-  font-size: 12px;
-}
-.cultivate-seg-item:hover {
-  background: color-mix(in srgb, var(--jade) 6%, transparent);
-}
-.cultivate-seg-item.on {
-  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
-  box-shadow: inset 0 -2px 0 var(--jade);
-  color: var(--jade-deep);
-}
-.cultivate-seg-item.on b {
-  color: var(--jade-deep);
-}
-.cultivate-run {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-/* P5：行功＝青瓷主键，40px、行动卡内通栏（规格书 §6.3）。 */
-.cultivate-go {
-  flex: 1 1 auto;
-  min-height: 40px;
-  font-size: 15px;
-  letter-spacing: 2px;
-}
-.cultivate-break {
-  flex: none;
-}
-.cultivate-sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-}
-.cultivate-years {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.cultivate-years input {
-  width: 58px;
-  min-height: 30px;
-  padding: 2px 6px;
-}
-.cultivate-tip {
-  margin: 0;
   font-size: 12px;
 }
 .world-title {
