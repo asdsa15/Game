@@ -198,7 +198,8 @@ function execute(plan) {
     timings.push(typecheck);
     if (!typecheck.ok) failures.push(`${pkg} typecheck`);
 
-    const test = run(`${pkg} · test`, NPM, ['-w', pkg, 'run', 'test']);
+    const testScript = pkg === '@wendao/api' ? 'test:quick' : 'test';
+    const test = run(`${pkg} · ${testScript}`, NPM, ['-w', pkg, 'run', testScript]);
     timings.push(test);
     if (!test.ok) failures.push(`${pkg} test`);
   }

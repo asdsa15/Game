@@ -95,7 +95,7 @@ afterAll(async () => {
   await ctx.close();
 });
 
-describe('P4b 结局重放', () => {
+describe('@slow P4b 结局重放', () => {
   it('真实命令链结束并提交：verified、分数与 replayHash 均来自重放', async () => {
     const result = replay;
     expect(result.summary).toEqual({ ending: 'fall', realm: 0, age: 120 });
