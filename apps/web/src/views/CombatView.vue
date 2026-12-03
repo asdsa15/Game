@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView, type CombatState, type FoeState } from '@wendao/core';
+import { toLegacyView, type CombatState, type FoeState, type GameEvent } from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from '../components/SceneImage.vue';
 import PlanBArt from '../components/PlanBArt.vue';
@@ -223,6 +223,8 @@ interface CombatFx {
 const combatFx = ref<{ me: CombatFx | null; foe: CombatFx | null }>({ me: null, foe: null });
 let fxSequence = 0;
 let pendingCrit = false;
+/** 与 useGameMotion 同款批量扫描基线：同 tick 多事件不漏检中间 combo。 */
+let seenEvent: GameEvent | null = game.events[0] ?? null;
 
 function triggerFx(side: 'me' | 'foe', event: UiFxEvent): void {
   combatFx.value = { ...combatFx.value, [side]: { key: ++fxSequence, event } };
@@ -231,10 +233,30 @@ function triggerFx(side: 'me' | 'foe', event: UiFxEvent): void {
 watch(
   () => game.events[0] ?? null,
   (latest) => {
-    if (!latest || game.phase !== 'combat') return;
-    if (latest.type === 'log' && latest.cat === 'combat' && latest.cls === 'combo') {
-      pendingCrit = true;
+    if (!latest) {
+      seenEvent = null;
+      return;
     }
+    if (latest === seenEvent) return;
+    const batch: GameEvent[] = [];
+    for (const event of game.events) {
+      if (event === seenEvent) break;
+      batch.push(event);
+    }
+    seenEvent = latest;
+    for (const event of batch) {
+      if (event.type === 'log' && event.cat === 'combat' && event.cls === 'combo') {
+        pendingCrit = true;
+      }
+    }
+  },
+);
+
+// 收束复位：战斗结束（phase 离开 combat）后挂起的暴击标记不得带入下一战。
+watch(
+  () => game.phase,
+  (current) => {
+    if (current !== 'combat') pendingCrit = false;
   },
 );
 const hitCue = computed(() => {

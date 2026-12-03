@@ -110,7 +110,11 @@ export function loadUiFxFrames(event: UiFxEvent): Promise<string[]> {
   }
   const frames = Promise.all(loaders).then((urls) => {
     const list = urls.filter((url): url is string => typeof url === 'string');
-    if (list.length === sheet.frameCount) return list;
+    if (list.length === sheet.frameCount) {
+      // 仅成功入缓存：失败（断网首刷）不留空数组占位，联网恢复后可重试。
+      fxCache.set(event, Promise.resolve(list));
+      return list;
+    }
     // 缺帧一律整组回空（调用方走无图回退），并计数：半套帧比没帧更难查。
     obsCount('art.missing', {
       reason: 'frames-missing',
@@ -119,6 +123,5 @@ export function loadUiFxFrames(event: UiFxEvent): Promise<string[]> {
     });
     return [];
   });
-  fxCache.set(event, frames);
   return frames;
 }

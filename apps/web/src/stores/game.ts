@@ -60,6 +60,8 @@ export const useGame = defineStore('game', () => {
   const notice = ref('');
   const error = ref('');
   const saving = ref<LocalSaveStatus>('unsaved');
+  /** 装载帧计数：每次 applyLoaded/reset 递增；动效层据此重置本命基线。 */
+  const motionEpoch = ref(0);
   const phase = computed(() => state.value?.meta.phase ?? 'create');
   const hasGame = computed(() => state.value !== null);
   const session = useSession();
@@ -91,6 +93,8 @@ export const useGame = defineStore('game', () => {
   }
 
   function applyLoaded(next: GameState, history: GameCommand[]): void {
+    // 装载帧标记：动效层据此重置本命基线，避免读档突变被当成"锻造"误播。
+    motionEpoch.value += 1;
     const cultivate =
       next.domains.cultivate && typeof next.domains.cultivate === 'object'
         ? (next.domains.cultivate as Record<string, unknown>)
@@ -150,6 +154,7 @@ export const useGame = defineStore('game', () => {
 
   function reset(): void {
     cloud.invalidate();
+    motionEpoch.value += 1;
     state.value = null;
     commands.value = [];
     events.value = [];
@@ -286,6 +291,7 @@ export const useGame = defineStore('game', () => {
     lastSyncedAt: cloud.lastSyncedAt,
     phase,
     hasGame,
+    motionEpoch,
     create,
     start: () => dispatch('start'),
     dispatch,

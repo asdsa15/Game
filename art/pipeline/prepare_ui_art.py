@@ -20,11 +20,6 @@ import sys
 import numpy as np
 from PIL import Image
 
-try:
-    from scipy import ndimage
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit("prepare_ui_art 需要 scipy（连通背景检测）：pip install scipy") from exc
-
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "art", "generated", "ui_20261201")
 OUT = os.path.join(ROOT, "art", "ui")
@@ -115,6 +110,8 @@ def derive_banner(key: str, folder: str) -> dict:
 
 def cutout(img: Image.Image) -> Image.Image:
     """近白底抠除：边框估计背景 → 连通域只留贴边背景 → 半透明去白边污染。"""
+    from scipy import ndimage  # 仅重生成时需要；--check 只读路径零依赖
+
     a = np.asarray(img.convert("RGB"), dtype=np.float64)
     g = a.mean(axis=2)
     h, w = g.shape
@@ -166,6 +163,8 @@ def derive_empty(key: str) -> dict:
 def key_white(img: Image.Image) -> Image.Image:
     """光效底抠除（逐帧自适应）：边框估计背景色 → 距离场 alpha → 连通域清理残留底
     （含棋盘格假透明与灰底帧）→ 半透明像素按前景合成模型反解真实色。"""
+    from scipy import ndimage  # 仅重生成时需要；--check 只读路径零依赖
+
     a = np.asarray(img.convert("RGB"), dtype=np.float64)
     border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     bg = np.median(border, axis=0)
@@ -200,7 +199,7 @@ def derive_fx(event: str) -> list[dict]:
             raise SystemExit(f"{name}: FX 裁切线异常 cut={cut}（预期 ≥980），须人工复核")
         cuts.append(cut)
         frames.append((im.crop((0, 0, im.width, cut)), src_rel))
-    if len(set(cuts[:1])) != 1 and max(cuts) - min(cuts) > 24:
+    if len(set(cuts)) != 1 and max(cuts) - min(cuts) > 24:
         raise SystemExit(f"{event}: 帧间裁切线差过大 {cuts}，须人工复核")
     keyed = [key_white(im) for im, _ in frames]
     # 九帧联合取框：同一裁切框保证逐帧播放不抖
@@ -253,13 +252,36 @@ def validate(assets: list[dict]) -> None:
                 raise SystemExit(f"产物尺寸不符：{asset['file']} {im.size}")
 
 
+def validate_saved() -> None:
+    """--check 纯只读对账：读 manifest → 逐条校验产物存在、尺寸、哈希；零写盘、零 scipy。"""
+    if not os.path.isfile(MANIFEST):
+        raise SystemExit("check:art:ui：manifest.json 缺失，先运行 art:ui 生成产物")
+    with open(MANIFEST, encoding="utf-8") as f:
+        saved = json.load(f)
+    assets = saved.get("assets")
+    if not isinstance(assets, list) or not assets:
+        raise SystemExit("check:art:ui：manifest.assets 缺失或为空")
+    for asset in assets:
+        path = os.path.join(OUT, asset["file"])
+        if not os.path.isfile(path):
+            raise SystemExit(f"产物缺失：{asset['file']}")
+        if sha256(path) != asset["outputSha256"]:
+            raise SystemExit(f"产物哈希不符：{asset['file']}")
+        with Image.open(path) as im:
+            if im.size != (asset["width"], asset["height"]):
+                raise SystemExit(f"产物尺寸不符：{asset['file']} {im.size}")
+        src = os.path.join(ROOT, asset["source"])
+        if asset.get("sourceSha256") and os.path.isfile(src):
+            if sha256(src) != asset["sourceSha256"]:
+                raise SystemExit(f"源图哈希不符：{asset['source']}")
+    print(f"check:art:ui OK — {len(assets)} assets")
+
+
 def main() -> None:
     check = "--check" in sys.argv
     if check:
-        if not os.path.isfile(MANIFEST):
-            raise SystemExit("check:art:ui：manifest.json 缺失，先运行 art:ui 生成产物")
-        with open(MANIFEST, encoding="utf-8") as f:
-            saved = json.load(f)
+        validate_saved()
+        return
     assets = build_all()
     manifest = {
         "format": "wendao-ui-art",
@@ -268,12 +290,6 @@ def main() -> None:
         "count": len(assets),
         "assets": assets,
     }
-    if check:
-        if saved.get("pipelineVersion") != PIPELINE_VERSION or saved.get("assets") != assets:
-            raise SystemExit("check:art:ui：manifest 与当前源图/管线版本不一致，运行 art:ui 重新生成")
-        validate(assets)
-        print(f"check:art:ui OK — {len(assets)} assets")
-        return
     os.makedirs(OUT, exist_ok=True)
     with open(MANIFEST, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)

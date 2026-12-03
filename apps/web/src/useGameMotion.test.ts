@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import { nextTick, ref } from 'vue';
-import { useNumRoll } from './useGameMotion';
+import { useGame } from './stores/game';
+import { useNumRoll, useGameMotion } from './useGameMotion';
 
 type Frame = (now: number) => void;
 
@@ -129,5 +131,83 @@ describe('useNumRoll（契约 §3.2）', () => {
     pump(0);
     pump(260);
     expect(rolled.value).toBe(42);
+  });
+});
+
+describe('本命动效与读档基线（C-5）', () => {
+  const storage = new Map<string, string>();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setActivePinia(createPinia());
+    storage.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+      clear: () => storage.clear(),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function forgeBenming(
+    game: ReturnType<typeof useGame>,
+    benming: { form: string; tier: number },
+  ): void {
+    const current = game.state;
+    if (!current) throw new Error('先创角');
+    const meta = (current.domains.meta ?? {}) as Record<string, unknown>;
+    game.state = {
+      ...current,
+      domains: { ...current.domains, meta: { ...meta, benming } },
+    };
+  }
+
+  it('对局内锻造（快照从无到有）播本命动效', async () => {
+    const game = useGame();
+    game.create({ name: '锻造', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    const motion = useGameMotion();
+    forgeBenming(game, { form: 'jue', tier: 1 });
+    await nextTick();
+    expect(motion.cue.value?.variant).toBe('natal-tier-1');
+  });
+
+  it('读档装载含本命的旧档不播动效（装载帧抑制）', async () => {
+    const writer = useGame();
+    writer.create({ name: '旧档', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    forgeBenming(writer, { form: 'jue', tier: 1 });
+    writer.saveLocal();
+
+    setActivePinia(createPinia());
+    const reader = useGame();
+    const motion = useGameMotion();
+    expect(reader.loadLocal()).toBe(true);
+    await nextTick();
+    expect(motion.cue.value).toBeNull();
+  });
+
+  it('读档后的真实锻造仍会播动效（抑制只覆盖装载帧）', async () => {
+    const writer = useGame();
+    writer.create({ name: '二段', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    forgeBenming(writer, { form: 'jue', tier: 1 });
+    writer.saveLocal();
+
+    setActivePinia(createPinia());
+    const reader = useGame();
+    const motion = useGameMotion();
+    expect(reader.loadLocal()).toBe(true);
+    await nextTick();
+    expect(motion.cue.value).toBeNull();
+
+    forgeBenming(reader, { form: 'jue', tier: 2 });
+    await nextTick();
+    expect(motion.cue.value?.variant).toBe('natal-tier-2');
   });
 });

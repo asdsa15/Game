@@ -273,7 +273,7 @@
     {
       "key": "micro.syncing",
       "scene": "云端同步中",
-      "text": "正在合卷……",
+      "text": "正在合卷。",
       "note": ""
     },
     {

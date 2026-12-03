@@ -4,7 +4,7 @@
  * 文案取自 C 线 `empty.*`；缺键、target 不合法或残留占位符时整条回退到插槽里的旧文案，
  * 不渲染无效按钮。
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { emptyCopy, type EmptyCopy } from '../../copy';
 import { resolveUiEmpty, type UiEmptyKey } from '../../ui-art';
 import { usePlayNav } from '../../play-nav';
@@ -38,6 +38,11 @@ const artVisible = ref(true);
 function hideArt(): void {
   artVisible.value = false;
 }
+// 换 key 复用组件时复位：小图加载失败后 artVisible 永驻 false，
+// artSrc 变化（换了插画）应重新尝试渲染。
+watch(artSrc, () => {
+  artVisible.value = true;
+});
 </script>
 
 <template>

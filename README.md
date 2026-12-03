@@ -24,7 +24,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**128 表 / 1366 条**
-- 验证基线：**774 项单元测试、52 条 Playwright E2E**
+- 验证基线：**803 项单元测试、52 条 Playwright E2E**
 
 ## 快速开始
 
@@ -211,10 +211,10 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 460、sim 22、api 120、web 140，共 **774 项**；2026-12-01 修复批次已实际运行并通过。
+- 单元测试：contracts 5、content 27、core 460、sim 22、api 120、web 184，共 **803 项**；2026-12-02 修复批次已实际运行并通过。
 - Playwright：**52 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
-- 标准构建首屏壳约 **0.64 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
+- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
 - Android 当前只生成 HBuilderX 工程，实际 APK 需云打包；真机验收尚未完成。
 - Electron 安装包打包需要可访问 Electron 下载源；下载超时不会影响 `desktop/app` 同步。

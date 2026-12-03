@@ -27,6 +27,8 @@ NS = ("empty.", "micro.", "btn.", "chron.", "ending.", "flavor.")
 DEV_WORDS = ("create", "start", "apps/api", "pglite", "localhost", "npm", "vue", "pinia", "todo", "fixme", "selectTab", "target")
 REF_WORDS = ("蛊界永生", "六转", "仙元", "化蛊入窍", "积累底蕴", "蛊真人")
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿]")
+# 文风红线：文案上屏不用省略号/破折号（引擎既有文案不在本包管辖内）
+STYLE_PUNCT = re.compile(r"\.{3}|……|——")
 
 data = json.loads(PACK.read_text(encoding="utf-8"))
 issues = []
@@ -75,6 +77,8 @@ for e in entries:
             issues.append(f"{k} 含参考产品词 {w}")
     if EMOJI.search(blob):
         issues.append(f"{k} 含 emoji")
+    if STYLE_PUNCT.search(text):
+        issues.append(f"{k} text 含省略号/破折号，违反文风红线")
     if "待核" in text:
         issues.append(f"{k} text 带待核标记，不得上屏")
 
@@ -89,6 +93,43 @@ for k in keys:
         sid = k[len("flavor."):]
         if sid not in spirit_ids:
             issues.append(f"{k} 灵虫id不存在")
+
+# C-7 双源对账：ending.* 整文必须与 ending-texts.ts（前端实显源）逐字一致。
+ENDING_TS = ROOT / "apps/web/src/ending-texts.ts"
+ENDING_KEYS = ("sit", "fall", "ascend", "modao")
+
+
+def ts_string_list(block: str, field: str) -> list[str]:
+    m = re.search(rf"{field}: \[(.*?)\]", block, re.S)
+    if not m:
+        raise SystemExit(f"ending-texts.ts 解析失败：{field} 数组缺失")
+    return re.findall(r"'([^']*)'", m.group(1))
+
+
+ending_ts = ENDING_TS.read_text(encoding="utf-8")
+ending_blocks = {}
+for key in ENDING_KEYS:
+    m = re.search(rf"\b{key}: \{{\n(.*?)\n  \}},", ending_ts, re.S)
+    if not m:
+        issues.append(f"ending.{key} 在 ending-texts.ts 中缺失")
+        continue
+    block = m.group(1)
+    paragraphs = ts_string_list(block, "paragraphs")
+    poem = ts_string_list(block, "poem")
+    ending_blocks[key] = "\n\n".join(paragraphs) + "\n\n" + "\n".join(poem)
+
+for key in ENDING_KEYS:
+    entry = next((e for e in entries if e["key"] == f"ending.{key}"), None)
+    if entry is None:
+        issues.append(f"ending.{key} 在文案包中缺失")
+        continue
+    expected = ending_blocks.get(key)
+    if expected is None:
+        continue
+    if entry["text"] != expected:
+        issues.append(
+            f"ending.{key} 与 ending-texts.ts 漂移：双源必须逐字一致（改文案须同步两侧）"
+        )
 
 # 可读稿与 JSON 一致性：每条 text 的首句应出现在可读稿
 readable = READABLE.read_text(encoding="utf-8")

@@ -217,7 +217,7 @@ export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
   },
   'micro.syncing': {
     scene: '云端同步中',
-    text: '正在合卷……',
+    text: '正在合卷。',
   },
   'micro.sync_fail': {
     scene: '同步失败，本机进度保留',

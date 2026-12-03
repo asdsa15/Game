@@ -145,6 +145,8 @@ export function useGameMotion() {
   const cue = shallowRef<MotionCue | null>(null);
   let sequence = 0;
   let seenEvent: GameEvent | null = game.events[0] ?? null;
+  /** 装载帧抑制：applyLoaded/reset 后置位，本命基线随之重置，避免读档突变被当成锻造误播。 */
+  let natalRebaseline = false;
 
   const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
   const combatSnapshot = computed(() => ({
@@ -211,10 +213,23 @@ export function useGameMotion() {
     }
   });
 
+  // 装载帧 watcher 必须先于本命 watcher 建立：Vue 按创建顺序 flush，
+  // 先置抑制位，本命 watcher 随后看到即跳过发布，仅同步基线。
+  watch(
+    () => game.motionEpoch,
+    () => {
+      natalRebaseline = true;
+    },
+  );
+
   watch(
     () => `${natalSnapshot.value.form}\u0000${natalSnapshot.value.tier}`,
     (current, previous) => {
       if (previous === undefined) return;
+      if (natalRebaseline) {
+        natalRebaseline = false;
+        return;
+      }
       const natal = natalSnapshot.value;
       if (!natal.form) return;
       const [oldForm, oldTierText] = previous.split('\u0000');
