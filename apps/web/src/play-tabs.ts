@@ -84,3 +84,17 @@ export function playTargetOf(main: MainTab, tab: PlayTab): PlayTarget | null {
   const target = `play/${main}/${tab}`;
   return (PLAY_TARGETS as readonly string[]).includes(target) ? (target as PlayTarget) : null;
 }
+
+/**
+ * e2e 定位用的稳定 testid（维护提速方案 T4）。
+ *
+ * 只把「页签 id」写进 testid，不拼中文标签：文案改动不再拖动 e2e，
+ * 而 id 属于本文件的单一真源。`play-tabs.test.ts` 会断言组件真的绑定了这两个函数。
+ */
+export function mainNavTestId(id: string): string {
+  return `nav-main-${id}`;
+}
+
+export function subNavTestId(id: string): string {
+  return `nav-sub-${id}`;
+}

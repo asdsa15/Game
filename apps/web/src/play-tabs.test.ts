@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   MAIN_TABS,
   PLAY_TABS,
   PLAY_TARGETS,
   isMainTab,
   isPlayTab,
+  mainNavTestId,
   mainTabOf,
   playTargetOf,
+  subNavTestId,
 } from './play-tabs';
 import { COPY_ENTRIES, isPlayTarget, parseTarget } from './copy';
 
@@ -89,6 +92,45 @@ describe('页签判定', () => {
     expect(parseTarget('play/trial/actions')).toEqual({ main: 'trial', tab: 'actions' });
     expect(parseTarget('play/base/actions')).toBeNull();
     expect(parseTarget('play/trial/daotrace')).toBeNull();
+  });
+});
+
+describe('e2e testid 单源', () => {
+  it('主导航与子页签的 testid 只由 id 派生，21 条互不重复', () => {
+    expect(MAIN_TABS.map(mainNavTestId)).toEqual([
+      'nav-main-base',
+      'nav-main-trial',
+      'nav-main-aperture',
+      'nav-main-nest',
+      'nav-main-craft',
+      'nav-main-bag',
+      'nav-main-person',
+    ]);
+    const ids = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((tab) => tab.id));
+    const testIds = ids.map(subNavTestId);
+    expect(new Set(testIds).size).toBe(ids.length);
+    for (const id of ids) expect(subNavTestId(id)).toBe(`nav-sub-${id}`);
+  });
+
+  /**
+   * 删一个 testid 必红：组件必须真的把单源函数绑到 DOM 上。
+   * 只断言函数输出格式不够——那只能证明函数对，不能证明页面用了它。
+   */
+  it('主导航与子页签组件确实绑定了 testid 单源函数', () => {
+    const playView = readFileSync(new URL('./views/PlayView.vue', import.meta.url), 'utf8');
+    expect(playView).toContain('data-testid="nav-sub"');
+    expect(playView).toContain('subNavTestId(item.id)');
+
+    const mainNav = readFileSync(new URL('./components/ui/MainNav.vue', import.meta.url), 'utf8');
+    expect(mainNav).toContain('data-testid="nav-main"');
+    expect(mainNav).toContain('mainNavTestId(item.id)');
+  });
+
+  it('e2e 支撑层不再维护中文导航映射表', () => {
+    const support = readFileSync(new URL('../e2e/support.ts', import.meta.url), 'utf8');
+    expect(support).not.toContain('NAV_MAIN');
+    expect(support).not.toContain('NAV_SUB');
+    expect(support).toContain('getByTestId');
   });
 });
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InkIcon from '../InkIcon.vue';
+import { mainNavTestId } from '../../play-tabs';
 import { MAIN_NAV_ITEMS, type MainNavItem } from './main-nav-items';
 
 const props = withDefaults(
@@ -20,11 +21,12 @@ function select(id: string): void {
 </script>
 
 <template>
-  <nav class="wd-mainnav" aria-label="游戏页面">
+  <nav class="wd-mainnav" aria-label="游戏页面" data-testid="nav-main">
     <button
       v-for="item in props.items"
       :key="item.id"
       class="wd-mainnav-item"
+      :data-testid="mainNavTestId(item.id)"
       :class="{ on: props.modelValue === item.id }"
       type="button"
       :title="item.label"

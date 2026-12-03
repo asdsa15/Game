@@ -19,12 +19,21 @@ const props = withDefaults(
     description?: string;
     size?: 'small' | 'medium' | 'large';
     closable?: boolean;
+    /** 弹窗 testid：e2e 用机器键定位，不依赖标题文案。 */
+    testId?: string;
     /** §7.1 弹窗分型：tool＝普通工具纸卡；ritual＝破境/天劫/结局仪式型。 */
     variant?: 'tool' | 'ritual';
     /** 仪式型专属插画：一律经注册表取 key，缺失时 SceneImage 落纸面印记，不白屏。 */
     artKey?: SceneAssetKey;
   }>(),
-  { description: '', size: 'medium', closable: true, variant: 'tool', artKey: undefined },
+  {
+    description: '',
+    size: 'medium',
+    closable: true,
+    variant: 'tool',
+    artKey: undefined,
+    testId: undefined,
+  },
 );
 
 const emit = defineEmits<{
@@ -152,6 +161,7 @@ onBeforeUnmount(() => {
           class="game-modal-dialog"
           :class="[`game-modal-${size}`, { 'game-modal-ritual': variant === 'ritual' }]"
           role="dialog"
+          :data-testid="props.testId"
           aria-modal="true"
           :aria-labelledby="titleId"
           :aria-describedby="description ? descriptionId : undefined"

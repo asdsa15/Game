@@ -332,7 +332,7 @@ const metaText = (m: Record<string, unknown>): string => {
             >
               {{ btnLabel('btn.continue', '续此前缘') }}
             </button>
-            <RouterLink v-else class="btn hero__cta" to="/play">
+            <RouterLink v-else class="btn hero__cta" to="/play" data-testid="home-start">
               {{ btnLabel('btn.start', '开始一世') }}
             </RouterLink>
             <button class="btn hero__continue" :disabled="busy" @click="continueCloud">

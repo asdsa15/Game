@@ -52,6 +52,7 @@ function setOpen(open: boolean): void {
   <GameModal
     :open="modals.isOpen"
     :title="activeMeta?.title ?? ''"
+    :test-id="modals.activeId ? `dialog-${modals.activeId}` : undefined"
     :description="activeMeta?.description ?? ''"
     :size="activeMeta?.size ?? 'medium'"
     @update:open="setOpen"

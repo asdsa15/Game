@@ -56,7 +56,7 @@ async function prepareAuthenticatedHome(page: Page): Promise<void> {
   );
 }
 
-test('游客从登录页直接创角并进入主界面', async ({ page }) => {
+test('@smoke 游客从登录页直接创角并进入主界面', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
   await expect(page.locator('.scroll__art img')).toBeVisible();
@@ -75,7 +75,7 @@ test('游客从登录页直接创角并进入主界面', async ({ page }) => {
   );
   await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
-  await expect(statusValue(page, '灵石')).toHaveText('200');
+  await expect(statusValue(page, 'stones')).toHaveText('200');
 });
 
 for (const viewport of [
@@ -186,7 +186,7 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
 
 test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
   await createCharacter(page, { name: '青霓', gender: '女' });
-  await gameNav(page, '道基');
+  await gameNav(page, 'foundation');
   // P5 收尾：圆形徽记已删，立绘终态在人物名片左位（规格书 §6.5）。
   const art = page.locator('.person-portrait img');
   await expect(art).toHaveCount(1);
@@ -199,11 +199,11 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
   await createCharacter(page);
   await expect(page.locator('.wd-statusbar .wd-goal')).toContainText('当前目标');
 
-  await gameNav(page, '道号');
+  await gameNav(page, 'titles');
   await expect(page.locator('#pb-section-title')).toHaveText('道号');
   await expect(page.getByRole('navigation', { name: '仙途分类' })).toHaveCount(0);
 
-  await gameNav(page, '道藏');
+  await gameNav(page, 'expansion');
   const apertureChips = page.getByRole('navigation', { name: '仙途分类' });
   await expect(apertureChips.getByRole('button')).toHaveCount(3);
   for (const [name, heading] of [
@@ -216,20 +216,20 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
   }
   await expect(page.locator('.pb-cards')).toBeVisible();
 
-  await gameNav(page, '蛊巢');
+  await gameNav(page, 'spirits');
   await expect(page.getByRole('heading', { name: '蛊巢', exact: true })).toBeVisible();
   const nestChips = page.getByRole('navigation', { name: '仙途分类' });
   await expect(nestChips.getByRole('button')).toHaveCount(2);
   await nestChips.getByRole('button', { name: '灵虫' }).click();
   await expect(page.locator('#pb-section-title')).toHaveText('灵虫灵兽');
 
-  await gameNav(page, '福地');
+  await gameNav(page, 'cave');
   await expect(page.locator('#pb-section-title')).toHaveText('仙窍福地');
 });
 
 test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '道藏');
+  await gameNav(page, 'expansion');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '图腾' })
@@ -263,7 +263,7 @@ test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => 
 
 test('元系统成就卡显示分类图标', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '元系统');
+  await gameNav(page, 'meta');
   const art = page.locator('.ap-card img').first();
   await expect(art).toBeVisible();
   await expect
@@ -278,13 +278,13 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道号');
+  await gameNav(page, 'titles');
   const badges = page.locator('.pb-card img');
   await expect(badges).toHaveCount(16);
   await expect
     .poll(() => badges.first().evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await gameNav(page, '福地');
+  await gameNav(page, 'cave');
   const banner = page.locator('.pb-anchor__art img');
   await expect(banner).toHaveCount(1);
   await expect
@@ -315,7 +315,7 @@ test('蛊巢合击页加载 24 张图片并标记激活组合', async ({ page })
     },
   });
   await page.goto('/play');
-  await gameNav(page, '蛊巢');
+  await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '合击' })
@@ -336,7 +336,7 @@ test('蛊巢合击页加载 24 张图片并标记激活组合', async ({ page })
 
 test('福地 17 张设施与灵植图片全部加载', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '福地');
+  await gameNav(page, 'cave');
   const art = page.locator('.pb-card img');
   await expect(art).toHaveCount(17);
   for (const image of await art.all()) await image.scrollIntoViewIfNeeded();
@@ -349,7 +349,7 @@ test('福地 17 张设施与灵植图片全部加载', async ({ page }) => {
 
 test('四艺页炼炉可开合并播放十二帧资源', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '百工');
+  await gameNav(page, 'craft');
   await page.getByRole('button', { name: '四艺', exact: true }).click();
   const furnace = page.locator('.furnace-animation');
   await expect(furnace).toBeVisible();
@@ -366,7 +366,7 @@ test('四艺页炼炉可开合并播放十二帧资源', async ({ page }) => {
 test('战斗已装备神通显示对应图标', async ({ page }) => {
   await seedGame(page, { skillsEquip: ['zhiquan'], mp: 100 });
   await page.goto('/play');
-  await actionCard(page, '主动斗法').click();
+  await actionCard(page, 'start-combat').click();
   const art = page.locator('.combat-action.has-art img');
   await expect(art).toHaveCount(1);
   await expect
@@ -386,7 +386,7 @@ test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
     },
   });
   await page.goto('/play');
-  await gameNav(page, '蛊巢');
+  await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '灵虫' })
@@ -418,7 +418,7 @@ test('人情关系卡按 NPC ID 显示对应立绘', async ({ page }) => {
 test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
   await seedGame(page, {});
   await page.goto('/play');
-  await gameNav(page, '神道');
+  await gameNav(page, 'shinto');
   await expect(page.getByRole('heading', { name: '天将地煞', exact: true })).toBeVisible();
   const art = page.locator('.celestial-gallery img');
   await expect(art).toHaveCount(22);
@@ -432,7 +432,7 @@ test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
     .toBe(true);
 });
 
-test('存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {
+test('@smoke 存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {
   await createCharacter(page, { name: '文本码守卫' });
   await openSavePanel(page);
   await page.getByRole('button', { name: '导出文本码', exact: true }).click();
@@ -446,12 +446,12 @@ test('存档文本码可导出，篡改后拒收且保留当前角色', async ({
   await expect(page.getByRole('heading', { name: '文本码守卫', exact: true })).toBeVisible();
 });
 
-test('打坐后修为增加且纪事记录收益', async ({ page }) => {
+test('@smoke 打坐后修为增加且纪事记录收益', async ({ page }) => {
   await createCharacter(page);
-  const before = await numericValue(statusValue(page, '修为'));
+  const before = await numericValue(statusValue(page, 'xiuwei'));
 
-  await cultivate(page, '一月');
-  await expect.poll(() => numericValue(statusValue(page, '修为'))).toBeGreaterThan(before);
+  await cultivate(page, 'month');
+  await expect.poll(() => numericValue(statusValue(page, 'xiuwei'))).toBeGreaterThan(before);
 
   // 单月结算可能弹出见闻；关闭提示不改变本次修炼收益。
   const prompt = page.getByRole('dialog');
@@ -460,7 +460,7 @@ test('打坐后修为增加且纪事记录收益', async ({ page }) => {
     if (await acknowledge.isVisible()) await acknowledge.click();
   }
 
-  await gameNav(page, '纪事');
+  await gameNav(page, 'chronicle');
   await expect(page.getByRole('heading', { name: '纪事', exact: true })).toBeVisible();
   await expect(
     page
@@ -471,7 +471,7 @@ test('打坐后修为增加且纪事记录收益', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('坐满后破境成功并回到可操作状态', async ({ page }) => {
+test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) => {
   await createCharacter(page, { body: 'dao' });
 
   await page.getByLabel('年', { exact: true }).fill('100');
@@ -479,12 +479,12 @@ test('坐满后破境成功并回到可操作状态', async ({ page }) => {
   const meditationResult = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   await expect(meditationResult).toBeVisible();
   await meditationResult.getByRole('button', { name: '知道了', exact: true }).click();
-  await expect.poll(() => numericValue(statusValue(page, '修为'))).toBe(30);
+  await expect.poll(() => numericValue(statusValue(page, 'xiuwei'))).toBe(30);
 
   const preparation = await openBreakPreparation(page);
   await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
   await expect(page.locator('.wd-statusbar-realm')).toContainText('胎息 · 承明轮');
-  await expect(statusValue(page, '修为')).toHaveText('0 / 30');
+  await expect(statusValue(page, 'xiuwei')).toHaveText('0 / 30');
 
   // 破境入口合并后，成功结果就地显示在准备弹窗里，关掉即回行事。
   const result = page.getByRole('dialog', { name: /^破境(?: · |未成 · )/ });
@@ -533,7 +533,7 @@ test('破境准备后的失败结果可刷新恢复并一次点击继续游戏',
     const save = JSON.parse(localStorage.getItem('wendao.play.v1') ?? '{}');
     return save.state?.meta?.xun as number;
   });
-  await cultivate(page, '一旬');
+  await cultivate(page, 'xun');
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -544,9 +544,9 @@ test('破境准备后的失败结果可刷新恢复并一次点击继续游戏',
     .toBeGreaterThan(xun);
 });
 
-test('主动斗法按战术时钟行动并在战后返回主界面', async ({ page }) => {
+test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', async ({ page }) => {
   await createCharacter(page, { body: 'sword', root: 'heaven' });
-  await actionCard(page, '主动斗法').click();
+  await actionCard(page, 'start-combat').click();
 
   await expect(page.getByRole('heading', { name: '战况', exact: true })).toBeVisible();
   await expect(page.locator('.battlefield__art img')).toBeVisible();
@@ -609,13 +609,13 @@ test('主动斗法按战术时钟行动并在战后返回主界面', async ({ pa
       }),
     )
     .toBe('play');
-  await expect(actionCard(page, '主动斗法')).toBeEnabled();
+  await expect(actionCard(page, 'start-combat')).toBeEnabled();
 });
 
 test('移动端战斗替换行事页且等待与行动可滚动到视口', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await createCharacter(page, { body: 'sword', root: 'heaven' });
-  await actionCard(page, '主动斗法').click();
+  await actionCard(page, 'start-combat').click();
 
   await expect(page.locator('.combat-shell')).toBeVisible();
   await expect(page.locator('.tab-page')).toHaveCount(0);
@@ -632,7 +632,7 @@ test('移动端战斗替换行事页且等待与行动可滚动到视口', async
 test('异步面板加载失败显示可恢复错误', async ({ page }) => {
   await page.route('**/src/components/GamePanels.vue*', (route) => route.abort());
   await createCharacter(page);
-  await gameNav(page, '百工');
+  await gameNav(page, 'craft');
 
   const alert = page.getByRole('alert').filter({ hasText: '此处卷宗未能展开' });
   await expect(alert).toBeVisible();
@@ -655,10 +655,10 @@ test('路由 chunk 首次失败自动重试并恢复', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('秘境可从卷宗进入并推进首个房间', async ({ page }) => {
+test('@smoke 秘境可从卷宗进入并推进首个房间', async ({ page }) => {
   await seedGame(page, { place: 'qingyue', xRealm: 0, stones: 1000 });
   await page.goto('/play');
-  await gameNav(page, '秘境');
+  await gameNav(page, 'dungeon');
   await expect(page.getByRole('heading', { name: '秘境副本', exact: true })).toBeVisible();
   const card = page.getByRole('article').filter({
     has: page.getByRole('heading', { name: '药王谷·百毒药圃', exact: true }),
@@ -671,10 +671,10 @@ test('秘境可从卷宗进入并推进首个房间', async ({ page }) => {
   await expect(page.locator('.route-track i.active')).toHaveCount(1);
 });
 
-test('百工坊市购买回春丹后灵石减少', async ({ page }) => {
+test('@smoke 百工坊市购买回春丹后灵石减少', async ({ page }) => {
   await createCharacter(page);
-  await expect(statusValue(page, '灵石')).toHaveText('200');
-  await gameNav(page, '百工');
+  await expect(statusValue(page, 'stones')).toHaveText('200');
+  await gameNav(page, 'craft');
 
   const market = page.getByRole('region', { name: '玩法面板', exact: true });
   await expect(market).toBeVisible();
@@ -690,7 +690,7 @@ test('百工坊市购买回春丹后灵石减少', async ({ page }) => {
   const bundle = Number(CONTENT.SHOP.find((row) => row.name === '回春丹')?.bundle ?? 1);
   await pill.getByRole('button', { name: '购入', exact: true }).click();
 
-  await expect(statusValue(page, '灵石')).toHaveText('150');
+  await expect(statusValue(page, 'stones')).toHaveText('150');
   await expect
     .poll(async () => Number((await owned.textContent())?.replaceAll(/\D/g, '')))
     .toBe(before + bundle);
@@ -698,7 +698,7 @@ test('百工坊市购买回春丹后灵石减少', async ({ page }) => {
 
 test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '构筑');
+  await gameNav(page, 'build');
 
   const panel = page.getByRole('region', { name: '构筑面板', exact: true });
   await expect(panel.getByRole('heading', { name: '命格', exact: true })).toBeVisible();
@@ -717,20 +717,20 @@ test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {
 
 test('时限与人事面板可访问并显示空态', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '时限');
+  await gameNav(page, 'timed');
   await expect(page.getByRole('region', { name: '时限事件面板', exact: true })).toContainText(
     '眼下无事催逼',
   );
-  await gameNav(page, '人事');
+  await gameNav(page, 'relations');
   const relations = page.getByRole('region', { name: '师徒与道统面板', exact: true });
   await expect(relations).toContainText('门下尚无弟子');
   await relations.getByRole('button', { name: '道统', exact: true }).click();
   await expect(relations.getByRole('heading', { name: '立道统', exact: true })).toBeVisible();
-  await gameNav(page, '伴生');
+  await gameNav(page, 'companions');
   await expect(page.getByRole('region', { name: '本命与灵兽面板', exact: true })).toContainText(
     '本命未铸',
   );
-  await gameNav(page, '遗迹');
+  await gameNav(page, 'ruin');
   await expect(page.getByRole('region', { name: '上古遗迹面板', exact: true })).toContainText(
     '遗迹隐于山川，尚无线索',
   );
@@ -742,7 +742,7 @@ test('拍卖年可寄存物品并看到底价', async ({ page }) => {
   )!;
   await seedGame(page, { year: 390, bag: { [String(pill.id)]: 2 }, aucSell: [], aucYear: 0 });
   await page.goto('/play');
-  await gameNav(page, '拍卖');
+  await gameNav(page, 'auction');
   const panel = page.getByRole('region', { name: '拍卖会面板', exact: true });
   await expect(panel.getByRole('heading', { name: '可寄存', exact: true })).toBeVisible();
   await panel.getByRole('button', { name: '寄存', exact: true }).first().click();
@@ -752,7 +752,7 @@ test('拍卖年可寄存物品并看到底价', async ({ page }) => {
 test('筑基后可补铸本命并正名', async ({ page }) => {
   await seedGame(page, { xRealm: 2, benming: null });
   await page.goto('/play');
-  await gameNav(page, '伴生');
+  await gameNav(page, 'companions');
   const panel = page.getByRole('region', { name: '本命与灵兽面板', exact: true });
   await panel.getByLabel('器名', { exact: true }).fill('照影剑');
   await panel.getByRole('button', { name: '就此铸成', exact: true }).click();
@@ -771,7 +771,7 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
   });
   await page.goto('/play');
 
-  await gameNav(page, '行囊');
+  await gameNav(page, 'bag');
   const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.getByRole('heading', { name: '核心法宝', exact: true })).toBeVisible();
   const artifacts = bag.locator('.artifact-card img');
@@ -802,7 +802,7 @@ test('本命缺图时显示可访问回退，四阶轻动效仍可展示', async
     benming: { form: 'bell', name: '守命钟', el: 'metal', tier: 4, xp: 100, dmg: 0 },
   });
   await page.goto('/play');
-  await gameNav(page, '伴生');
+  await gameNav(page, 'companions');
   const panel = page.getByRole('region', { name: '本命与灵兽面板', exact: true });
   await expect(panel.getByRole('img', { name: '本命神钟（画卷未至）', exact: true })).toBeVisible();
   await expect(panel.locator('.cp-tier-motion.light-motion--natal-tier-4')).toHaveCount(1);
@@ -826,11 +826,20 @@ test('六种尺寸下主要页面无横向溢出或脚本异常', async ({ page 
     { width: 496, height: 915 },
   ]) {
     await page.setViewportSize(viewport);
-    for (const label of ['构筑', '时限', '人事', '伴生', '遗迹', '拍卖', '家族', '蛊巢']) {
+    for (const tab of [
+      'build',
+      'timed',
+      'relations',
+      'companions',
+      'ruin',
+      'auction',
+      'family',
+      'spirits',
+    ] as const) {
       const started = Date.now();
-      await gameNav(page, label);
+      await gameNav(page, tab);
       await expect(page.locator('main.center-col')).toBeVisible();
-      expect(Date.now() - started, `${viewport.width}px ${label} 交互响应`).toBeLessThan(1500);
+      expect(Date.now() - started, `${viewport.width}px ${tab} 交互响应`).toBeLessThan(1500);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         `${viewport.width}px ${label} 不应横向溢出`,
@@ -851,12 +860,12 @@ test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page 
   await dialog.getByRole('button', { name: '关闭弹窗', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await gameNav(page, '家族');
+  await gameNav(page, 'family');
   const family = page.getByRole('region', { name: '进阶玩法面板', exact: true });
   await expect(family.getByRole('heading', { name: '家族', exact: true })).toBeVisible();
   await expect(family.getByRole('navigation', { name: '进阶玩法分类' })).toHaveCount(0);
 
-  await gameNav(page, '神道');
+  await gameNav(page, 'shinto');
   const shinto = page.getByRole('region', { name: '进阶玩法面板', exact: true });
   await expect(shinto.getByRole('heading', { name: '神道', exact: true })).toBeVisible();
 });
@@ -924,7 +933,7 @@ test('破境结果不可随意关闭，Esc 和遮罩不会跳过强制流程', a
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
 });
 
-test('重开先确认，取消保留本地档，确认后才删除并回到创角', async ({ page }) => {
+test('@smoke 重开先确认，取消保留本地档，确认后才删除并回到创角', async ({ page }) => {
   await createCharacter(page);
   const before = await page.evaluate(() => localStorage.getItem('wendao.play.v1'));
   expect(before).not.toBeNull();

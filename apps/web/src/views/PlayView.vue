@@ -47,6 +47,7 @@ import {
   PLAY_TABS as mainTabItems,
   isMainTab,
   mainTabOf,
+  subNavTestId,
   type MainTab,
   type PlayTab,
 } from '../play-tabs';
@@ -624,6 +625,7 @@ onMounted(() => {
             class="btn ghost sm"
             :class="{ danger: game.saving === 'error' }"
             type="button"
+            data-testid="open-save"
             @click="modals.open('save')"
           >
             存档
@@ -673,12 +675,18 @@ onMounted(() => {
               </div>
             </div>
             <template v-else>
-              <nav v-if="currentSubTabs.length > 1" class="wd-chips subtabs" aria-label="当前分类">
+              <nav
+                v-if="currentSubTabs.length > 1"
+                class="wd-chips subtabs"
+                aria-label="当前分类"
+                data-testid="nav-sub"
+              >
                 <button
                   v-for="item in currentSubTabs"
                   :key="item.id"
                   class="wd-chip"
                   :class="{ on: tab === item.id }"
+                  :data-testid="subNavTestId(item.id)"
                   :aria-pressed="tab === item.id"
                   type="button"
                   @click="tab = item.id"
@@ -699,7 +707,12 @@ onMounted(() => {
                     art-key="wild"
                   >
                     <template #side>
-                      <button class="page-link" type="button" @click="modals.open('encounter')">
+                      <button
+                        class="page-link"
+                        type="button"
+                        data-testid="link-encounter"
+                        @click="modals.open('encounter')"
+                      >
                         奇遇事件 · 眼前机缘 →
                       </button>
                     </template>
@@ -708,7 +721,11 @@ onMounted(() => {
                   <p v-else-if="game.notice" class="ok" role="status">
                     {{ microNotice(game.notice) }}
                   </p>
-                  <section class="cultivate-card" :class="{ 'is-goal': cultivateHighlight }">
+                  <section
+                    class="cultivate-card"
+                    :class="{ 'is-goal': cultivateHighlight }"
+                    data-testid="cultivate-card"
+                  >
                     <header class="cultivate-head">
                       <div class="cultivate-copy">
                         <h2>修炼</h2>
@@ -745,6 +762,7 @@ onMounted(() => {
                         :class="{ on: cultivateSpan === s.id }"
                         role="radio"
                         :aria-checked="cultivateSpan === s.id"
+                        :data-testid="`cultivate-span-${s.id}`"
                         type="button"
                         @click="cultivateSpan = s.id"
                       >
@@ -755,6 +773,7 @@ onMounted(() => {
                       <button
                         class="btn jade cultivate-go wd-press"
                         type="button"
+                        data-testid="cultivate-go"
                         @click="runCultivate"
                       >
                         {{ btnLabel('btn.act', '行功') }} · {{ spanLabel }}
@@ -763,6 +782,7 @@ onMounted(() => {
                         class="btn cultivate-break wd-press"
                         :class="breakReady ? '' : 'ghost sm'"
                         type="button"
+                        data-testid="open-break"
                         :title="breakReady ? '择地备丹，冲击下一境' : `修为未满，尚差 ${breakGap}`"
                         @click="openBreak"
                       >
@@ -798,7 +818,11 @@ onMounted(() => {
                     <span class="hint">与同阶敌手斗法</span>
                   </div>
                   <div class="action-grid">
-                    <button class="action-card" @click="game.dispatch('start-combat')">
+                    <button
+                      class="action-card"
+                      data-testid="action-start-combat"
+                      @click="game.dispatch('start-combat')"
+                    >
                       <b>主动斗法</b><span>查看敌方意图，以术法、符箓或身法取胜</span>
                     </button>
                   </div>
@@ -809,12 +833,14 @@ onMounted(() => {
                   <div class="action-grid">
                     <button
                       class="action-card"
+                      data-testid="action-wild"
                       @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
                     >
                       <b>山野历练</b><span>占一旬 · 可能遇敌</span>
                     </button>
                     <button
                       class="action-card"
+                      data-testid="action-market"
                       @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
                     >
                       <b>坊市打探</b><span>占一旬 · 听闻世情</span>
@@ -827,11 +853,13 @@ onMounted(() => {
                   <div class="action-grid">
                     <button
                       class="action-card"
+                      data-testid="action-rest"
                       @click="game.dispatch('world-action', { name: 'do_rest', args: [1] })"
                     >
                       <b>静养一月</b><span>调养气血 · 世界行动</span></button
                     ><button
                       class="action-card"
+                      data-testid="action-meet"
                       @click="game.dispatch('world-action', { name: 'do_meetnp' })"
                     >
                       <b>外出访友</b><span>结识有缘之人</span>
@@ -839,6 +867,7 @@ onMounted(() => {
                     <button
                       v-if="legacy.cultivation !== 'xian'"
                       class="action-card"
+                      data-testid="action-trustee"
                       @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
                     >
                       <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
@@ -859,7 +888,12 @@ onMounted(() => {
                     <span>坊市</span>
                   </div>
                   <div class="page-links">
-                    <button class="page-link" type="button" @click="modals.open('arts')">
+                    <button
+                      class="page-link"
+                      type="button"
+                      data-testid="link-arts"
+                      @click="modals.open('arts')"
+                    >
                       术法神通 · 查看所学与装配 →
                     </button>
                   </div>
@@ -891,7 +925,12 @@ onMounted(() => {
                     <span>人事</span>
                   </div>
                   <div class="page-links">
-                    <button class="page-link" type="button" @click="modals.open('social')">
+                    <button
+                      class="page-link"
+                      type="button"
+                      data-testid="link-social"
+                      @click="modals.open('social')"
+                    >
                       故人名册 · 牵绊与旧约 →
                     </button>
                   </div>
@@ -1067,7 +1106,7 @@ onMounted(() => {
                   </div>
                 </section>
 
-                <section v-else-if="tab === 'bag'" class="tab-page bag-tab">
+                <section v-else-if="tab === 'bag'" class="tab-page bag-tab" data-testid="bag-tab">
                   <PageHeader
                     title="行囊"
                     note="丹药、材料与符箓，随行随用。"
@@ -1262,9 +1301,9 @@ onMounted(() => {
                   <div class="rail-block-head"><h3>摘要</h3></div>
                   <dl class="status-list">
                     <dt>修为</dt>
-                    <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                    <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
                     <dt>灵气</dt>
-                    <dd>
+                    <dd data-testid="status-lingqi">
                       {{
                         record(CONTENT.LINGQI)[String(legacy.lingqi)]
                           ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
@@ -1272,11 +1311,11 @@ onMounted(() => {
                       }}
                     </dd>
                     <dt>声望</dt>
-                    <dd>{{ round(legacy.fame) }}</dd>
+                    <dd data-testid="status-fame">{{ round(legacy.fame) }}</dd>
                     <dt>寿元</dt>
-                    <dd>{{ life[0] }} / {{ life[1] }}</dd>
+                    <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
                     <dt>灵石</dt>
-                    <dd>{{ round(legacy.stones) }}</dd>
+                    <dd data-testid="status-stones">{{ round(legacy.stones) }}</dd>
                   </dl>
                 </div>
                 <div class="rail-block">
@@ -1348,6 +1387,7 @@ onMounted(() => {
         v-if="game.prompt"
         :open="true"
         :title="game.prompt.title"
+        test-id="game-prompt"
         size="small"
         :variant="promptVariant"
         :art-key="promptArtKey"

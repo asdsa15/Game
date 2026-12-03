@@ -127,7 +127,13 @@ function submitCreate(): void {
     <div class="panel-body create-grid">
       <div class="field">
         <label for="dao">道号</label
-        ><input id="dao" v-model.trim="form.name" maxlength="20" placeholder="青玄" />
+        ><input
+          id="dao"
+          v-model.trim="form.name"
+          maxlength="20"
+          placeholder="青玄"
+          data-testid="create-name"
+        />
       </div>
       <div class="field">
         <label for="age">开局年龄</label
@@ -143,20 +149,20 @@ function submitCreate(): void {
       </div>
       <div class="field choice-field">
         <label for="gender">性别</label
-        ><select id="gender" v-model="form.gender">
+        ><select id="gender" v-model="form.gender" data-testid="create-gender">
           <option value="男">男</option>
           <option value="女">女</option>
         </select>
       </div>
       <div class="field choice-field">
         <label for="root">灵根</label
-        ><select id="root" v-model="form.root">
+        ><select id="root" v-model="form.root" data-testid="create-root">
           <option v-for="r in roots" :key="r.id" :value="r.id">{{ r.name }} · {{ r.desc }}</option>
         </select>
       </div>
       <div class="field choice-field">
         <label for="body">体质</label
-        ><select id="body" v-model="form.body">
+        ><select id="body" v-model="form.body" data-testid="create-body">
           <option v-for="b in bodies" :key="b.id" :value="b.id">{{ b.name }} · {{ b.eff }}</option>
         </select>
       </div>
@@ -205,7 +211,7 @@ function submitCreate(): void {
     </div>
     <div class="create-footer">
       <p v-if="game.error" class="err">{{ game.error }}</p>
-      <button class="btn" type="submit">踏入仙途</button>
+      <button class="btn" type="submit" data-testid="create-submit">踏入仙途</button>
     </div>
   </form>
 </template>
