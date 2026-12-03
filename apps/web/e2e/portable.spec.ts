@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { actionCard, prepareGuest, seedFailedBreak } from './support';
+import { cultivate, openBreakPreparation, prepareGuest, seedFailedBreak } from './support';
 
 const webRoot = resolve(import.meta.dirname, '..');
 const launcher = pathToFileURL(resolve(import.meta.dirname, '../../../开始游戏.html')).href;
@@ -54,7 +54,7 @@ async function serveBuild(buildDir = 'dist'): Promise<{ url: string; close: () =
   };
 }
 
-test('生产单文件可离线直开、创角并在刷新后恢复进度', async ({ page }) => {
+test('@smoke 生产单文件可离线直开、创角并在刷新后恢复进度', async ({ page }) => {
   await prepareGuest(page);
   const html = await readFile(resolve(webRoot, 'dist-portable/index.html'), 'utf8');
   expect(html).not.toContain('src="./assets/');
@@ -76,8 +76,7 @@ test('生产单文件可离线直开、创角并在刷新后恢复进度', async
 test('生产单文件破境失败后可关闭结果并继续行动', async ({ page }) => {
   await seedFailedBreak(page);
   await page.goto(launcher);
-  await actionCard(page, '破境准备').click();
-  const preparation = page.getByRole('dialog', { name: '破境准备', exact: true });
+  const preparation = await openBreakPreparation(page);
   await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
 
   const result = page.getByRole('dialog', { name: /^破境未成 · / });
@@ -86,7 +85,7 @@ test('生产单文件破境失败后可关闭结果并继续行动', async ({ pa
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
   await result.getByRole('button', { name: '继续', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await actionCard(page, '过一旬').click();
+  await cultivate(page, 'xun');
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -122,7 +121,10 @@ test('标准目录构建外置脚本、样式和图片并按需加载路由', as
   }
 });
 
-test('生产 PWA 成功安装 Service Worker 并在断网刷新后恢复进度', async ({ page, context }) => {
+test('@smoke 生产 PWA 成功安装 Service Worker 并在断网刷新后恢复进度', async ({
+  page,
+  context,
+}) => {
   await prepareGuest(page);
   const server = await serveBuild();
   const pageErrors: string[] = [];
@@ -134,9 +136,9 @@ test('生产 PWA 成功安装 Service Worker 并在断网刷新后恢复进度',
       .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 })
       .toBe(true);
 
-    await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
-    await page.getByLabel('道号', { exact: true }).fill('PWA青玄');
-    await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+    await page.getByTestId('home-start').click();
+    await page.getByTestId('create-name').fill('PWA青玄');
+    await page.getByTestId('create-submit').click();
     await expect(page.getByRole('heading', { name: 'PWA青玄', exact: true })).toBeVisible();
 
     await page.evaluate(

@@ -1,0 +1,113 @@
+# AGENTS.md · 问道长生 · AI 协作规则
+
+> 状态：正式（2026-12-03）。《AI 协作约束体系方案》与《维护提速方案》第 1 批已落地，本文与工具同步生效。
+> 目的：让**任何模型**接手都能按同一套规矩干活——开箱即懂、改对地方、验到位。
+> 依据：`README.md` 维护约定、`docs/00_项目地图.md`、`docs/05_架构方案/维护提速方案_20261203.md`。
+
+---
+
+## 一、项目定位（30 秒版）
+
+《问道长生》：修仙人生模拟 + 动态战术时钟战斗。全栈 TypeScript monorepo。
+
+| 层 | 落点 | 一句话 |
+|---|---|---|
+| 玩家端 | `apps/web` | Vue 3 + Pinia；视图只调 core 命令、只读状态 |
+| 服务端 | `apps/api` | Fastify + PGlite；云存档、重放校验、榜单、内容发布 |
+| 规则内核 | `packages/core` | 纯 TS；`apply()` 唯一入口，进快照出快照+事件流 |
+| 契约 | `packages/contracts` | Zod schema 双端唯一真源 |
+| 内容 | `packages/content` | 128 表 JSON 真源 + 生成器 + 校验 |
+| 对照 | `packages/sim` + `legacy/` | 黄金样本回归；`legacy/` **冻结只读** |
+
+当前基线以 `README.md` 和 `docs/00_项目地图.md` 为准，不凭记忆答数字。
+
+---
+
+## 二、硬约束（任何改动不得违反）
+
+1. **core 纯净**：`packages/core/src` 禁止碰 `window`/`document`/`localStorage`/`fetch`/`Date.now()`/`Math.random()`/`node:*`/框架 import——ESLint 已强制，不要试图绕过。
+2. **改哪**：新玩法写 `packages/core` + `packages/content`；**不向 `legacy/` 加功能**。
+3. **前端不复制规则**：视图层不得重写 core 的公式，只调用命令。
+4. **存档契约不动**：不改 `SaveEnvelopeV2Schema`、不改 `GameEvent` 事件类型定义。确需改必须单独立项 + 迁移测试。
+5. **图片原图只读**：正式产物走压缩、注册、对账流程；原图主仓 `D:\wendao-art-source\generated`。
+6. **文档单一真源**：只保留一套现行结论；过期文档先合并摘要再删除；历史证据放 `docs/99_归档/`。
+7. **叙事禁虚构**：任何故事文本必须可追溯到真实 `chronicle` / `commands` / 内容表；不编造不存在的 NPC 或事件。
+8. **机制优先于自觉**：新增约束要写进 ESLint / 测试 / CI，不写进"请注意"的散文。
+
+---
+
+## 三、任务 → 先看什么（上下文入口）
+
+| 你要改什么 | 先读 | 别一上来就读 |
+|---|---|---|
+| 一条玩法规则 | `packages/core/src/commands/` 对应域 + `rules/` | 视图层 |
+| 前端界面/布局 | `apps/web/src/views/` + `styles.css` + `docs/06_界面视觉/` | core 内部实现 |
+| 内容/数值 | `packages/content/` 真源 + 生成器约定 | `tables*.generated.ts`（禁止手改） |
+| 云存档/榜单 | `apps/api/src/repo/` + `contracts/save.ts` | 视图层 |
+| 契约字段 | `packages/contracts/src/` | 各 app 的本地副本 |
+| 判断当前状态 | `README.md` + `docs/00_项目地图.md` | 十几份落地记录 |
+| 历史为什么这么改 | `docs/99_归档/` | 现行文档 |
+
+---
+
+## 四、验证回路（三层，对齐《维护提速方案》T1）
+
+**原则：本地只跑相关的，全量交给 CI，发布前才全量。**
+
+| 层 | 何时 | 命令 | 内容 |
+|---|---|---|---|
+| L0 编辑 | 改代码时 | `npm run dev` | Vite HMR + vitest watch 相关文件 |
+| L1 批次 | 提交前 | `npm run verify:quick` | 受影响 workspace 的增量 typecheck + 单测 + e2e `@smoke`；**不跑 build** |
+| L2 全量 | push/PR | CI（云端） | 现有 ci.yml 全套 |
+| L3 发布 | 出包前 | `npm run verify` + `build` + `check:dist` | 全量 + 四端指纹 |
+
+**L1 上岗前置（已机制化，见 `scripts/verify-quick.mjs`）**：
+- `@smoke` 标签必须打全，当前 **11 条**；`--grep @smoke --list` 返回数 < 10 时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- `verify:quick` 按 `git diff HEAD` + 未跟踪文件映射受影响包：core 改动连坐 sim+web+api；content 连坐 core+sim+web+api；contracts 连坐全部；根级脚本/配置连坐全部；docs/mobile/desktop 跳过代码门禁。
+- 不跑 build：类型检查由各包 typecheck 负责，`apps/web` 的 `build` 已不再内嵌 `vue-tsc`，**类型门禁以 typecheck / CI 为准**。
+
+**⚠️ 前置依赖**：`verify:quick` 的 diff 映射**必须在 worktree 隔离完成后才可靠**——共用工作树时 `git diff` 会包含他线改动，导致误判受影响包。迁移窗口硬条件：`git status --short` 修改文件数 ≤ 2。
+
+---
+
+## 五、改动纪律（对齐 T5）
+
+1. **一线一树**：各条线用独立 `git worktree`，主树留给集成。迁移前确认各线无在途改动。
+2. **小批量**：每批 ≤ 半天工作量；提交前 `verify:quick`；提交后**开 PR 触发 CI**（PR 已能触发 ci.yml，优先于改 branches 通配）。
+3. **不做全局 git 操作**：不在共用树里 `stash` / `checkout --` / `restore` / `reset`；自己的树内自由。
+4. **推送是外发**：向 GitHub 推送需用户明确授权，并确认仓库可见性符合预期。
+
+---
+
+## 六、e2e 与体量约束（对齐 T4 / T6）
+
+- 新增 e2e **禁止用可见文案做交互定位**，一律 `data-testid`；文案断言集中到 `@copy` 用例。
+- testid 与 `play-tabs` 的 id 单源一致；新增页签漏加 testid 必须被一致性测试拦住（删一个 testid → 测试必红）。
+- 关键文件行数上限**只降不升**：`PlayView.vue`、`CombatView.vue`、`styles.css`、`stores/game.ts`——超限 `npm run check:budget` 红，调高上限同样红（须 `--allow-raise` 并写明理由）。基线写在 `scripts/file-budget.json`。
+- 变异验收：改一个按钮文案 → 除 `@copy` 外 e2e 全绿，才算迁移完成。
+
+---
+
+## 七、已知环境陷阱（别重复踩）
+
+| 现象 | 根因 | 处理 |
+|---|---|---|
+| `verify` 卡在 art/copy 脚本 | 本机 `python`=3.13 无 Pillow | 已机制化：所有 Python 脚本经 `node scripts/py.mjs` 探测（优先 `py -3.12`），可用 `WENDAO_PYTHON` 覆盖 |
+| e2e 41 条假红 | 5173 被手动 dev server 占用 | 已机制化：`scripts/assert-port-free.mjs` 先探测 5173 并给出下一步；`reuseExistingServer` 本地也默认 false，需复用设 `E2E_REUSE=1` |
+| 改 core 后页面没变 | exports 指向 `dist` | 按 T3 用源码 alias（serve 生效、build 不变） |
+| 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
+
+---
+
+## 八、待评审方案（落实时遵守其边界）
+
+- `docs/03_玩法设计/修仙传记系统方案_20261202.md`：纯函数 `buildChronicle(state)`，不改内核/存档；叙事禁虚构。
+- `docs/03_玩法设计/体验与内容扩展方案总纲_20261202.md`：七方向，状态版本升级（v4→v5）单独留回退点。
+- `docs/05_架构方案/维护提速方案_20261203.md`：T1/T3/T7 已落地，T4 第一批已落地、第二批待做，T6 只落了体量预算（拆分未做）。
+- `docs/05_架构方案/AI协作约束体系方案_20261203.md`：约束体系已落地，机制化清单 1–7、9 有载体；第 8 条（叙事禁虚构）待传记生成器落地。
+
+---
+
+## 九、一句话规则
+
+**先查证、再动手；改对地方、验到位；约束写进工具，不写进散文。**

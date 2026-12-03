@@ -91,12 +91,12 @@
 
 .game-modal-enter-active,
 .game-modal-leave-active {
-  transition: opacity 160ms ease;
+  transition: opacity var(--dur-2, 200ms) var(--ease-out, ease-out);
 }
 
 .game-modal-enter-active .game-modal-dialog,
 .game-modal-leave-active .game-modal-dialog {
-  transition: transform 160ms ease;
+  transition: transform var(--dur-2, 200ms) var(--ease-out, ease-out);
 }
 
 .game-modal-enter-from,
@@ -107,6 +107,88 @@
 .game-modal-enter-from .game-modal-dialog,
 .game-modal-leave-to .game-modal-dialog {
   transform: translateY(8px) scale(0.99);
+}
+
+/* ---------- §7.1 仪式型：破境 / 天劫 / 结局 ----------
+   鎏金描边、顶部专属插画（经注册表，缺失落纸面印记）、底部仪式主键。 */
+.game-modal-ritual {
+  width: min(100%, 560px);
+  border-color: var(--gold);
+  box-shadow:
+    0 24px 80px rgba(35, 31, 26, 0.34),
+    0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent);
+}
+
+.game-modal-ritual .game-modal-header {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 14%, #fffdf8), #f8f2e6);
+}
+
+.game-modal-ritual .game-modal-heading h2 {
+  letter-spacing: 4px;
+}
+
+.game-modal-art {
+  flex: none;
+  width: 100%;
+  max-height: 34vh;
+  overflow: hidden;
+  border: 0;
+  border-radius: 11px 11px 0 0;
+}
+
+.game-modal-art img {
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.game-modal-art::after {
+  display: none;
+}
+
+.game-modal-foot {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 12px 22px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+  background: linear-gradient(180deg, #fffdf8, #f8f2e6);
+}
+
+.game-modal-foot > button {
+  min-height: 44px;
+  border: 1px solid var(--jade-deep);
+  border-radius: 6px;
+  background: var(--jade-deep);
+  color: #fff;
+  font: inherit;
+  letter-spacing: 2px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.game-modal-foot > button:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.game-modal-foot > button:disabled {
+  border-color: var(--edge);
+  background: var(--paper2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.game-modal-ritual .game-modal-foot {
+  border-top-color: var(--gold-dim);
+}
+
+.game-modal-ritual .game-modal-foot > button {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+  color: #241f18;
+  font-family: var(--font-title);
+  font-size: 16px;
+  letter-spacing: 4px;
 }
 
 .modal-panel {
@@ -390,34 +472,6 @@
   min-width: 0;
 }
 
-.break-progress-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 5px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.break-progress-label b {
-  color: var(--cinnabar);
-  font-weight: 500;
-}
-
-.break-progress-track {
-  height: 7px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--paper2);
-}
-
-.break-progress-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--jade), var(--jade-deep));
-}
-
 .modal-option-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -600,6 +654,23 @@
     border-radius: 14px 14px 0 0;
   }
 
+  /* 移动抽屉：自底部升起（wd-drawer 同语言） */
+  .game-modal-enter-from .game-modal-dialog,
+  .game-modal-leave-to .game-modal-dialog {
+    transform: translateY(24px);
+  }
+
+  .game-modal-ritual,
+  .game-modal-ritual.game-modal-small,
+  .game-modal-ritual.game-modal-large {
+    width: 100%;
+  }
+
+  .game-modal-art {
+    max-height: 30vh;
+    border-radius: 13px 13px 0 0;
+  }
+
   .game-modal-header {
     padding: 15px 16px 12px;
   }
@@ -610,6 +681,14 @@
 
   .game-modal-body {
     padding: 15px 16px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .game-modal-dialog:has(.game-modal-foot) .game-modal-body {
+    padding: 15px 16px;
+  }
+
+  .game-modal-foot {
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
   }
 
   .modal-card-grid,

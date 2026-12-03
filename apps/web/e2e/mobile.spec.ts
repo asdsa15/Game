@@ -4,6 +4,9 @@ import {
   createCharacter,
   expectNoHorizontalOverflow,
   gameNav,
+  openBreakPreparation,
+  openEncounterPanel,
+  openSavePanel,
   prepareGuest,
   seedGame,
 } from './support';
@@ -12,19 +15,28 @@ test.beforeEach(async ({ page }) => {
   await prepareGuest(page);
 });
 
-test('390×844 移动端创角、面板与弹窗无横向溢出', async ({ page }) => {
+test('@smoke 390×844 移动端创角、面板与弹窗无横向溢出', async ({ page }) => {
   expect(page.viewportSize()).toEqual({ width: 390, height: 844 });
   await createCharacter(page, { beforeSubmit: () => expectNoHorizontalOverflow(page) });
   await expectNoHorizontalOverflow(page);
 
-  for (const label of ['行事', '百工', '仙途', '纪事', '账目', '道基', '秘境']) {
-    await gameNav(page, label).click();
+  for (const tab of [
+    'actions',
+    'craft',
+    'family',
+    'spirits',
+    'chronicle',
+    'ledger',
+    'foundation',
+    'titles',
+    'dungeon',
+  ] as const) {
+    await gameNav(page, tab);
     await expectNoHorizontalOverflow(page);
   }
 
-  await gameNav(page, '行事').click();
-  await actionCard(page, '破境准备').click();
-  const dialog = page.getByRole('dialog', { name: '破境准备', exact: true });
+  await gameNav(page, 'actions');
+  const dialog = await openBreakPreparation(page);
   await expect(dialog).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await dialog.getByRole('button', { name: '关闭弹窗', exact: true }).click();
@@ -41,13 +53,12 @@ test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) 
   await page.goto('/play');
   await expectNoHorizontalOverflow(page);
 
-  await actionCard(page, '行囊装备').click();
-  const bag = page.getByRole('dialog', { name: '行囊与装备', exact: true });
+  await gameNav(page, 'bag');
+  const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.locator('.artifact-card img')).toHaveCount(3);
   await expectNoHorizontalOverflow(page);
-  await bag.getByRole('button', { name: '关闭弹窗', exact: true }).click();
 
-  await actionCard(page, '奇遇事件').click();
+  await openEncounterPanel(page);
   const encounter = page.getByRole('dialog', { name: '奇遇与事件', exact: true });
   await expect(encounter).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -65,7 +76,7 @@ test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => 
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏').click();
+  await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '灵虫' })
@@ -73,11 +84,7 @@ test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => 
   await expect(page.locator('.pb-card img')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '仙途').click();
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '神道' })
-    .click();
+  await gameNav(page, 'shinto');
   await expect(page.locator('.celestial-gallery img')).toHaveCount(22);
   await expectNoHorizontalOverflow(page);
 });
@@ -89,26 +96,23 @@ test('390px 称号徽章、福地横幅与神通图标无横向溢出', async ({
     domains: { cave: { grade: 2 } },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏').click();
+  await gameNav(page, 'titles');
   await expect(page.locator('.pb-card img')).toHaveCount(16);
-  await page
-    .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '福地' })
-    .click();
-  await expect(page.locator('.pb-page > .plan-b-art img')).toHaveCount(1);
+  await gameNav(page, 'cave');
+  await expect(page.locator('.pb-anchor__art img')).toHaveCount(1);
   await expect(page.locator('.pb-art-gallery img')).toHaveCount(2);
   await expect(page.locator('.pb-card img')).toHaveCount(17);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '行事').click();
-  await actionCard(page, '主动斗法').click();
+  await gameNav(page, 'actions');
+  await actionCard(page, 'start-combat').click();
   await expect(page.locator('.combat-action.has-art img')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
 });
 
 test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => {
   await createCharacter(page);
-  await gameNav(page, '道藏').click();
+  await gameNav(page, 'expansion');
   await page
     .getByRole('navigation', { name: '仙途分类' })
     .getByRole('button', { name: '图腾' })
@@ -116,20 +120,16 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expect(page.locator('.pb-card img')).toHaveCount(11);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '仙途').click();
-  await page
-    .getByRole('navigation', { name: '进阶玩法分类' })
-    .getByRole('button', { name: '元系统' })
-    .click();
+  await gameNav(page, 'meta');
   await expect(page.locator('.ap-card img').first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '构筑').click();
+  await gameNav(page, 'build');
   await expect(page.locator('.bp-combo-grid img')).toHaveCount(8);
   await expectNoHorizontalOverflow(page);
 });
 
-test('390px 灵虫连招与炼炉动画无横向溢出', async ({ page }) => {
+test('390px 蛊巢合击与炼炉动画无横向溢出', async ({ page }) => {
   const combos = (await import('@wendao/content')).CONTENT.SPIRIT_COMBOS as Array<{
     members: string[];
   }>;
@@ -147,15 +147,15 @@ test('390px 灵虫连招与炼炉动画无横向溢出', async ({ page }) => {
     },
   });
   await page.goto('/play');
-  await gameNav(page, '道藏').click();
+  await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '连招' })
+    .getByRole('button', { name: '合击' })
     .click();
   await expect(page.locator('.pb-card img')).toHaveCount(24);
   await expectNoHorizontalOverflow(page);
 
-  await gameNav(page, '百工').click();
+  await gameNav(page, 'craft');
   await page.getByRole('button', { name: '四艺', exact: true }).click();
   await expect(page.locator('.furnace-animation')).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -173,11 +173,16 @@ test('390px 闭关提示与重开确认保持单层模态且无横向溢出', as
   await prompt.getByRole('button', { name: '知道了', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  // P5 收尾：重开终态入口在存档弹层；移动抽屉内操作仍保持单层模态。
+  const savePanel = await openSavePanel(page);
+  await expectNoHorizontalOverflow(page);
   page.once('dialog', async (dialog) => {
-    expect(dialog.message()).toContain('删除当前本地存档');
+    expect(dialog.message()).toContain('重开此世？');
     await dialog.dismiss();
   });
-  await page.getByRole('button', { name: '重开', exact: true }).click();
+  await savePanel.getByRole('button', { name: '重开此世', exact: true }).click();
+  await savePanel.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

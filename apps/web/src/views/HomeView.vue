@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   api,
   ApiError,
@@ -12,7 +13,9 @@ import {
 import { useSession } from '../stores/session';
 import { CLOUD_SLOT, useGame } from '../stores/game';
 import { BOARD_LABEL, endingName } from '../endings';
+import { btnLabel } from '../copy';
 import SceneImage from '../components/SceneImage.vue';
+import InkIcon from '../components/InkIcon.vue';
 import InkBloom from '../components/InkBloom.vue';
 import BrushStroke from '../components/BrushStroke.vue';
 import SvgOrnament from '../components/SvgOrnament.vue';
@@ -39,10 +42,80 @@ const err = ref('');
 
 const entries = computed(() => boards[board.value]);
 
+type Continuation = {
+  status: 'ready' | 'empty' | 'missing';
+  source: 'local' | 'cloud' | null;
+  text: string;
+};
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function realmName(value: unknown): string {
+  const realms = Array.isArray(CONTENT.XIAN_REALMS) ? CONTENT.XIAN_REALMS : [];
+  if (typeof value === 'string' && value.trim()) {
+    const matched = realms.find(
+      (row) => text(record(row).name) === value.trim() || text(record(row).id) === value.trim(),
+    );
+    return text(record(matched).name) || value.trim();
+  }
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return '';
+  const index = Number(value);
+  if (!Number.isInteger(index) || index < 0) return '';
+  return text(record(realms[index]).name);
+}
+
+function validAge(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+const continuation = computed<Continuation>(() => {
+  const local = game.state;
+  if (local) {
+    const meta = record(local.domains.meta);
+    const cultivate = record(local.domains.cultivate);
+    const name = text(meta.name);
+    const realm = realmName(cultivate.xRealm);
+    const age = cultivate.age;
+    const ready = !!name && !!realm && validAge(age);
+    return {
+      status: ready ? 'ready' : 'missing',
+      source: 'local',
+      text: ready ? `前缘：${name} · ${realm} · ${age} 岁。` : '前缘已佚。此世重新落笔。',
+    };
+  }
+
+  const cloud = saves.value.find((save) => save.slot === CLOUD_SLOT);
+  if (!cloud) {
+    return {
+      status: saves.value.length ? 'missing' : 'empty',
+      source: null,
+      text: saves.value.length ? '前缘已佚。此世重新落笔。' : '前缘未启。渡过此世，来日再续。',
+    };
+  }
+
+  const name = text(cloud.meta.dao);
+  const realm = realmName(cloud.meta.realm);
+  const age = cloud.meta.age;
+  const ready = !!name && !!realm && validAge(age);
+  return {
+    status: ready ? 'ready' : 'missing',
+    source: 'cloud',
+    text: ready ? `前缘：${name} · ${realm} · ${age} 岁。` : '前缘已佚。此世重新落笔。',
+  };
+});
+
 function fail(e: unknown): void {
   err.value =
-    e instanceof ApiError
-      ? `${e.message}（${e.code}）`
+    e instanceof ApiError && e.code === 'OFFLINE'
+      ? '离线亦可修行。联网后自动合卷。'
       : e instanceof Error
         ? e.message
         : '请求失败';
@@ -141,7 +214,7 @@ async function download(slot: number): Promise<void> {
 }
 
 async function remove(slot: number): Promise<void> {
-  if (!window.confirm(`删掉槽 ${slot} 的存档？此操作不可撤销。`)) return;
+  if (!window.confirm(`删除此卷？\n槽 ${slot} 的存档删除后无法找回。确定删去这一卷吗？`)) return;
   clear();
   try {
     await api.deleteSave(slot);
@@ -154,16 +227,38 @@ async function remove(slot: number): Promise<void> {
 
 async function continueCloud(): Promise<void> {
   clear();
-  if (game.hasGame && !window.confirm('读取云端槽 0 会替换当前本地进度，是否继续？')) return;
+  if (
+    game.hasGame &&
+    !window.confirm('读取云端？\n读取云端槽 0 会替换本机当前进度。确定舍此取彼吗？')
+  )
+    return;
   busy.value = true;
   try {
     if (await game.loadCloud()) await router.push('/play');
-    else err.value = game.cloudError || '云端槽 0 没有可读取的进度';
+    else err.value = game.cloudError || '云端尚无此卷，本机进度仍在。';
   } catch (e) {
     fail(e);
   } finally {
     busy.value = false;
   }
+}
+
+async function continueEcho(): Promise<void> {
+  if (continuation.value.source === 'cloud') {
+    await continueCloud();
+    return;
+  }
+  await router.push('/play');
+}
+
+function viewCurrentSave(): void {
+  const reduced =
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('saves-title')?.scrollIntoView({
+    behavior: reduced ? 'auto' : 'smooth',
+    block: 'start',
+  });
 }
 
 async function logout(): Promise<void> {
@@ -182,7 +277,8 @@ const fmtTime = (iso: string): string =>
 const metaText = (m: Record<string, unknown>): string => {
   const parts: string[] = [];
   if (typeof m.dao === 'string') parts.push(m.dao);
-  if (typeof m.realm === 'number') parts.push(`${m.realm} 境`);
+  const realm = realmName(m.realm);
+  if (realm) parts.push(realm);
   if (typeof m.age === 'number') parts.push(`${m.age} 岁`);
   return parts.join(' · ') || '—';
 };
@@ -213,25 +309,57 @@ const metaText = (m: Record<string, unknown>): string => {
       </div>
 
       <div class="hero__content">
-        <p class="hero__eyebrow">
-          <span aria-hidden="true"></span>
-          <SvgOrnament name="divider_cloud" class="hero__divider" />
-          山河入卷 · 一念问道
-        </p>
-        <div class="hero__brand">
-          <img class="hero__logo" :src="BRAND_LOGO_URL" alt="问道长生道印" />
-          <h1 id="home-title">问道长生</h1>
+        <div class="hero__copy">
+          <p class="hero__eyebrow">
+            <span aria-hidden="true"></span>
+            <SvgOrnament name="divider_cloud" class="hero__divider" />
+            山河入卷 · 一念问道
+          </p>
+          <div class="hero__brand">
+            <img class="hero__logo" :src="BRAND_LOGO_URL" alt="问道长生道印" />
+            <h1 id="home-title">问道长生</h1>
+          </div>
+          <BrushStroke tone="gold" class="hero__brush" />
+          <p class="hero__tagline">一念入山河，回首已千年；此去蓬莱路，问道即长生。</p>
+          <div class="hero__actions">
+            <!-- 规格 §6.1 / 终审 §5.1：主按钮按存档状态只留一个语义，不再并行两个「继续」。 -->
+            <button
+              v-if="continuation.status === 'ready'"
+              class="btn hero__cta"
+              type="button"
+              :disabled="busy"
+              @click="continueEcho"
+            >
+              {{ btnLabel('btn.continue', '续此前缘') }}
+            </button>
+            <RouterLink v-else class="btn hero__cta" to="/play" data-testid="home-start">
+              {{ btnLabel('btn.start', '开始一世') }}
+            </RouterLink>
+            <button class="btn hero__continue" :disabled="busy" @click="continueCloud">
+              从云端继续（槽 {{ CLOUD_SLOT }}）
+            </button>
+          </div>
         </div>
-        <BrushStroke tone="gold" class="hero__brush" />
-        <p class="hero__tagline">一念入山河，回首已千年；此去蓬莱路，问道即长生。</p>
-        <div class="hero__actions">
-          <RouterLink class="btn hero__cta" to="/play">开始游戏</RouterLink>
-          <button class="btn hero__continue" :disabled="busy" @click="continueCloud">
-            从云端继续（槽 {{ CLOUD_SLOT }}）
-          </button>
-        </div>
+
+        <aside
+          class="echo wd-section"
+          :class="`echo--${continuation.status}`"
+          aria-labelledby="echo-title"
+        >
+          <div class="echo__head">
+            <span class="wd-badge cinnabar echo__seal" aria-hidden="true">缘</span>
+            <div class="echo__heading">
+              <p class="echo__eyebrow">上一世</p>
+              <h2 id="echo-title">前缘</h2>
+            </div>
+          </div>
+          <p class="echo__text">{{ continuation.text }}</p>
+          <div v-if="continuation.status === 'ready'" class="echo__actions">
+            <!-- 继续入口已上移到主按钮，此处只留「查看」，避免同一动作出现两次。 -->
+            <button class="btn ghost sm" type="button" @click="viewCurrentSave">查看此世</button>
+          </div>
+        </aside>
       </div>
-      <span class="hero__seal" aria-hidden="true">长<br />生</span>
     </section>
 
     <p v-if="err" class="err notice" role="alert">{{ err }}</p>
@@ -239,12 +367,15 @@ const metaText = (m: Record<string, unknown>): string => {
 
     <div class="chapters" aria-label="仙途卷宗">
       <!-- 第一回 · 云存档 -->
-      <section class="panel chapter" aria-labelledby="saves-title">
+      <section class="chapter wd-section" aria-labelledby="saves-title">
         <div class="chapter__mast">
           <SceneImage class="chapter__art" asset-key="front_scene_dongfu" />
           <div class="chapter__wash" aria-hidden="true"></div>
           <div class="chapter__heading">
-            <span class="chapter__seal" aria-hidden="true">壹</span>
+            <span class="chapter__seal" aria-hidden="true">
+              <InkIcon name="base" :size="24" />
+              <small>01</small>
+            </span>
             <div>
               <p class="chapter__eyebrow">洞天藏机 · 四槽续道</p>
               <h2 id="saves-title">存档洞天</h2>
@@ -253,7 +384,7 @@ const metaText = (m: Record<string, unknown>): string => {
             </div>
           </div>
         </div>
-        <div class="panel-body">
+        <div class="panel-body wd-section-body">
           <div v-if="saves.length" class="table-scroll">
             <table>
               <caption class="sr-only">
@@ -263,8 +394,8 @@ const metaText = (m: Record<string, unknown>): string => {
                 <tr>
                   <th>槽</th>
                   <th>道号 / 境界 / 年岁</th>
-                  <th>版本</th>
-                  <th>种子</th>
+                  <th class="chapter__optional">版本</th>
+                  <th class="chapter__optional">种子</th>
                   <th>更新</th>
                   <th />
                 </tr>
@@ -273,8 +404,8 @@ const metaText = (m: Record<string, unknown>): string => {
                 <tr v-for="s in saves" :key="s.slot">
                   <td class="num" data-label="槽">{{ s.slot }}</td>
                   <td data-label="道号 / 境界 / 年岁">{{ metaText(s.meta) }}</td>
-                  <td class="num" data-label="版本">v{{ s.version }}</td>
-                  <td class="num note" data-label="种子">{{ s.seed }}</td>
+                  <td class="num chapter__optional" data-label="版本">v{{ s.version }}</td>
+                  <td class="num note chapter__optional" data-label="种子">{{ s.seed }}</td>
                   <td class="num note" data-label="更新">{{ fmtTime(s.updatedAt) }}</td>
                   <td class="ops" data-label="操作">
                     <button class="btn ghost sm" @click="download(s.slot)">导出</button>
@@ -313,12 +444,15 @@ const metaText = (m: Record<string, unknown>): string => {
       </section>
 
       <!-- 第二回 · 结局上报 -->
-      <section class="panel chapter" aria-labelledby="lives-title">
+      <section class="chapter wd-section" aria-labelledby="lives-title">
         <div class="chapter__mast">
           <SceneImage class="chapter__art" asset-key="front_scene_fangshi" />
           <div class="chapter__wash" aria-hidden="true"></div>
           <div class="chapter__heading">
-            <span class="chapter__seal" aria-hidden="true">贰</span>
+            <span class="chapter__seal" aria-hidden="true">
+              <InkIcon name="person" :size="24" />
+              <small>02</small>
+            </span>
             <div>
               <p class="chapter__eyebrow">红尘回望 · 一世一证</p>
               <h2 id="lives-title">前世今生</h2>
@@ -326,7 +460,7 @@ const metaText = (m: Record<string, unknown>): string => {
             </div>
           </div>
         </div>
-        <div class="panel-body">
+        <div class="panel-body wd-section-body">
           <p class="note">
             结局需在游戏结束页自动上报；服务端会重放完整命令链，篡改结局、境界或寿元将被拒绝。
           </p>
@@ -344,34 +478,37 @@ const metaText = (m: Record<string, unknown>): string => {
                     <th>境界</th>
                     <th>寿元</th>
                     <th>得分</th>
-                    <th>时间</th>
+                    <th class="chapter__optional">时间</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="r in runs" :key="r.id">
                     <td data-label="结局">{{ endingName(r.ending) }}</td>
-                    <td class="num" data-label="境界">{{ r.realm }}</td>
+                    <td class="num" data-label="境界">{{ realmName(r.realm) || r.realm }}</td>
                     <td class="num" data-label="寿元">{{ r.age }}</td>
                     <td class="num" data-label="得分">{{ r.score }}</td>
-                    <td class="num note" data-label="时间">{{ fmtTime(r.endedAt) }}</td>
+                    <td class="num note chapter__optional" data-label="时间">
+                      {{ fmtTime(r.endedAt) }}
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
-          <p v-else class="empty" data-mark="世">
-            尚无已验证的结局。进入游戏，走完一世后会自动记录在这里。
-          </p>
+          <p v-else class="empty" data-mark="世"><b>此世未完</b><br />结局未定，笔墨尚在手中。</p>
         </div>
       </section>
 
       <!-- 第三回 · 榜单 -->
-      <section class="panel chapter" aria-labelledby="board-title">
+      <section class="chapter wd-section" aria-labelledby="board-title">
         <div class="chapter__mast">
           <SceneImage class="chapter__art" asset-key="front_scene_xianmeng_hunyuan" />
           <div class="chapter__wash" aria-hidden="true"></div>
           <div class="chapter__heading">
-            <span class="chapter__seal" aria-hidden="true">叁</span>
+            <span class="chapter__seal" aria-hidden="true">
+              <InkIcon name="authority" :size="24" />
+              <small>03</small>
+            </span>
             <div>
               <p class="chapter__eyebrow">仙盟列位 · 众生留名</p>
               <h2 id="board-title">群仙谱</h2>
@@ -379,12 +516,12 @@ const metaText = (m: Record<string, unknown>): string => {
             </div>
           </div>
         </div>
-        <div class="panel-body">
-          <div class="tabs">
+        <div class="panel-body wd-section-body">
+          <div class="tabs wd-chips">
             <span
               v-for="b in ['score', 'realm', 'age'] as Board[]"
               :key="b"
-              class="tab"
+              class="tab wd-chip"
               :class="{ on: board === b }"
               @click="board = b"
               >{{ BOARD_LABEL[b] }}</span
@@ -399,7 +536,7 @@ const metaText = (m: Record<string, unknown>): string => {
                 <tr>
                   <th>#</th>
                   <th>道号</th>
-                  <th>结局</th>
+                  <th class="chapter__optional">结局</th>
                   <th>境界</th>
                   <th>寿元</th>
                   <th>得分</th>
@@ -409,8 +546,8 @@ const metaText = (m: Record<string, unknown>): string => {
                 <tr v-for="e in entries" :key="e.rank">
                   <td class="num" data-label="名次">{{ e.rank }}</td>
                   <td data-label="道号">{{ e.nickname }}</td>
-                  <td data-label="结局">{{ endingName(e.ending) }}</td>
-                  <td class="num" data-label="境界">{{ e.realm }}</td>
+                  <td class="chapter__optional" data-label="结局">{{ endingName(e.ending) }}</td>
+                  <td class="num" data-label="境界">{{ realmName(e.realm) || e.realm }}</td>
                   <td class="num" data-label="寿元">{{ e.age }}</td>
                   <td class="num" data-label="得分">{{ e.score }}</td>
                 </tr>
@@ -439,7 +576,7 @@ const metaText = (m: Record<string, unknown>): string => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: clamp(430px, 48vw, 510px);
+  min-height: clamp(560px, 50vw, 620px);
   padding: 22px clamp(22px, 4vw, 44px) 38px;
   overflow: hidden;
   border: 1px solid var(--gold-dim);
@@ -512,7 +649,7 @@ const metaText = (m: Record<string, unknown>): string => {
   padding: 3px 5px;
   border: 1px solid rgba(229, 138, 127, 0.72);
   color: #f2c5b9;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   letter-spacing: 2px;
   writing-mode: vertical-rl;
@@ -559,8 +696,17 @@ const metaText = (m: Record<string, unknown>): string => {
 .hero__content {
   position: relative;
   z-index: 1;
-  max-width: 720px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 320px);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: end;
+  width: 100%;
   padding-top: 58px;
+}
+
+.hero__copy {
+  min-width: 0;
+  max-width: 720px;
 }
 
 .hero__eyebrow {
@@ -569,7 +715,7 @@ const metaText = (m: Record<string, unknown>): string => {
   gap: 10px;
   margin: 0 0 12px;
   color: #e2c386;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 4px;
 }
 
@@ -626,7 +772,7 @@ const metaText = (m: Record<string, unknown>): string => {
   margin: 0;
   color: #fff3d6;
   font-family: var(--font-title);
-  font-size: clamp(58px, 8vw, 92px);
+  font-size: clamp(64px, 8.5vw, 104px);
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: 0.12em;
@@ -634,9 +780,10 @@ const metaText = (m: Record<string, unknown>): string => {
 }
 
 .hero__tagline {
-  margin: 16px 0 0;
-  color: rgba(246, 236, 210, 0.82);
-  font-size: 14px;
+  max-width: 620px;
+  margin: 18px 0 0;
+  color: rgba(246, 236, 210, 0.86);
+  font-size: 15px;
   line-height: 2;
   letter-spacing: 2px;
 }
@@ -650,8 +797,8 @@ const metaText = (m: Record<string, unknown>): string => {
 
 .hero__cta,
 .hero__continue {
-  min-height: 48px;
-  padding: 11px 25px;
+  min-height: 50px;
+  padding: 12px 26px;
   letter-spacing: 2px;
 }
 
@@ -660,8 +807,8 @@ const metaText = (m: Record<string, unknown>): string => {
   background-color: var(--gold-bright);
   color: var(--button-ink);
   font-family: var(--font-title);
-  font-size: 16px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24);
+  font-size: 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
 .hero__continue {
@@ -682,22 +829,72 @@ const metaText = (m: Record<string, unknown>): string => {
   outline-offset: 3px;
 }
 
-.hero__seal {
-  position: absolute;
-  right: clamp(24px, 4vw, 46px);
-  bottom: 34px;
-  z-index: 1;
-  padding: 8px 5px;
-  border: 1px solid rgba(229, 138, 127, 0.76);
-  background: rgba(160, 63, 52, 0.76);
-  color: #ffe4d7;
+.echo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-self: end;
+  min-width: 0;
+  padding: 20px;
+  color: var(--ink);
+}
+
+.echo__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.echo__seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
   font-family: var(--font-title);
-  font-size: 24px;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.echo__heading {
+  min-width: 0;
+}
+
+.echo__eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.echo__heading h2 {
+  margin: 0;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 25px;
+  font-weight: 400;
   line-height: 1.25;
-  letter-spacing: 3px;
-  text-align: center;
-  transform: rotate(-4deg);
-  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.22);
+  letter-spacing: 4px;
+}
+
+.echo__text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.echo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.echo__cta {
+  flex: 1 1 140px;
+  min-height: 44px;
 }
 
 .notice {
@@ -710,24 +907,49 @@ const metaText = (m: Record<string, unknown>): string => {
 
 /* 三回卷宗：图像只做章回封面，数据始终落在可读的纸面上。 */
 .chapters {
-  display: grid;
-  gap: 20px;
+  display: flex;
+  gap: 14px;
   min-width: 0;
+  padding-bottom: 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scroll-padding-inline: 2px;
 }
 
 .chapter {
+  flex: 0 0 min(86vw, 370px);
   min-width: 0;
   margin: 0;
+  scroll-snap-align: start;
 }
 
 .chapter + .chapter {
   margin-top: 0;
 }
 
+.chapter__optional {
+  display: none;
+}
+
+@media (min-width: 1081px) {
+  .chapters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .chapter {
+    min-width: 0;
+  }
+}
+
 .chapter__mast {
   position: relative;
   isolation: isolate;
-  min-height: 154px;
+  min-height: 136px;
   overflow: hidden;
   background: #202820;
 }
@@ -757,16 +979,19 @@ const metaText = (m: Record<string, unknown>): string => {
   align-items: center;
   gap: 16px;
   min-width: 0;
-  padding: 24px clamp(18px, 3vw, 28px);
+  padding: 20px clamp(16px, 2.5vw, 24px);
 }
 
 .chapter__seal {
   display: grid;
+  grid-template-rows: 1fr auto;
   place-items: center;
   flex: none;
-  width: 44px;
-  aspect-ratio: 1;
+  width: 46px;
+  height: 52px;
+  padding: 5px 0 4px;
   border: 1px solid rgba(226, 195, 134, 0.76);
+  border-radius: 50%;
   background: rgba(160, 63, 52, 0.82);
   color: #ffe5cf;
   font-family: var(--font-title);
@@ -776,6 +1001,13 @@ const metaText = (m: Record<string, unknown>): string => {
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.2);
 }
 
+.chapter__seal small {
+  font-family: var(--font-body);
+  font-size: 8px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
 .chapter__heading > div {
   min-width: 0;
 }
@@ -783,7 +1015,7 @@ const metaText = (m: Record<string, unknown>): string => {
 .chapter__eyebrow {
   margin: 0 0 2px;
   color: #dfc48e;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 3px;
 }
 
@@ -791,10 +1023,10 @@ const metaText = (m: Record<string, unknown>): string => {
   margin: 0 0 3px;
   color: #fff3da;
   font-family: var(--font-title);
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 400;
   line-height: 1.3;
-  letter-spacing: 6px;
+  letter-spacing: 4px;
 }
 
 .chapter .hint {
@@ -803,7 +1035,7 @@ const metaText = (m: Record<string, unknown>): string => {
 }
 
 .chapter .panel-body {
-  padding: 18px clamp(14px, 2.5vw, 22px) 20px;
+  padding: 16px clamp(12px, 2vw, 18px) 18px;
 }
 
 .table-scroll {
@@ -888,7 +1120,7 @@ const metaText = (m: Record<string, unknown>): string => {
 
 @media (max-width: 720px) {
   .hero {
-    min-height: 500px;
+    min-height: 680px;
     padding: 20px;
   }
 
@@ -903,7 +1135,14 @@ const metaText = (m: Record<string, unknown>): string => {
   }
 
   .hero__content {
-    padding-top: 54px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 36px;
+  }
+
+  .echo {
+    width: 100%;
+    max-width: 520px;
   }
 
   .chapter__heading {
@@ -918,7 +1157,7 @@ const metaText = (m: Record<string, unknown>): string => {
 
 @media (max-width: 600px) {
   .hero {
-    min-height: 520px;
+    min-height: 720px;
     padding: 18px;
   }
 
@@ -959,12 +1198,21 @@ const metaText = (m: Record<string, unknown>): string => {
     width: 100%;
   }
 
-  .hero__seal {
-    display: none;
+  .echo {
+    padding: 18px;
+  }
+
+  .echo__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .echo__actions .btn {
+    width: 100%;
   }
 
   .chapter__mast {
-    min-height: 146px;
+    min-height: 128px;
   }
 
   .chapter__heading {
@@ -974,7 +1222,8 @@ const metaText = (m: Record<string, unknown>): string => {
   }
 
   .chapter__seal {
-    width: 36px;
+    width: 40px;
+    height: 46px;
     margin-top: 4px;
     font-size: 19px;
   }
@@ -1039,7 +1288,7 @@ const metaText = (m: Record<string, unknown>): string => {
   .table-scroll td::before {
     content: attr(data-label);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.5px;
   }
@@ -1073,7 +1322,8 @@ const metaText = (m: Record<string, unknown>): string => {
   .chapter__art :deep(img),
   .hero__cta,
   .hero__continue,
-  .hero__tools :deep(.btn) {
+  .hero__tools :deep(.btn),
+  .echo__actions :deep(.btn) {
     transition: none;
   }
 }

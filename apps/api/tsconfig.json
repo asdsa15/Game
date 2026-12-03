@@ -10,6 +10,14 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
+    "baseUrl": ".",
+    "paths": {
+      "@wendao/core": ["../../packages/core/src/index.ts"],
+      "@wendao/content": ["../../packages/content/src/index.ts"],
+      "@wendao/contracts": ["../../packages/contracts/src/index.ts"]
+    },
     "types": ["node"]
   },
   "include": ["src", "test", "scripts"]

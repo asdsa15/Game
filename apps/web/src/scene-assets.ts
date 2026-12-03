@@ -316,6 +316,359 @@ const definitions = {
     shape: 'square',
   },
   ...frontendDefinitions,
+  // P3（§4.1）：既有场景旧 jpg 接线。横幅 1320×570，衬底 1600×900。
+  break_0: {
+    filename: 'break_0',
+    alt: '凡尘破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  break_1: {
+    filename: 'break_1',
+    alt: '炼气破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  break_2: {
+    filename: 'break_2',
+    alt: '筑基破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  break_3: {
+    filename: 'break_3',
+    alt: '金丹破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  break_4: {
+    filename: 'break_4',
+    alt: '元婴破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  break_5: {
+    filename: 'break_5',
+    alt: '化神破境',
+    mark: '破',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  trib_lei: {
+    filename: 'trib_lei',
+    alt: '雷劫',
+    mark: '雷',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  trib_shui: {
+    filename: 'trib_shui',
+    alt: '水劫',
+    mark: '水',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  trib_huo: {
+    filename: 'trib_huo',
+    alt: '火劫',
+    mark: '火',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  trib_feng: {
+    filename: 'trib_feng',
+    alt: '风劫',
+    mark: '风',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  trib_gu: {
+    filename: 'trib_gu',
+    alt: '蛊劫',
+    mark: '蛊',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  end_ascend: {
+    filename: 'end_ascend',
+    alt: '登仙结局',
+    mark: '仙',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_daotai: {
+    filename: 'end_daotai',
+    alt: '道胎结局',
+    mark: '胎',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_guowei: {
+    filename: 'end_guowei',
+    alt: '果位结局',
+    mark: '果',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_zhenjun: {
+    filename: 'end_zhenjun',
+    alt: '法相归位结局',
+    mark: '相',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_shizun: {
+    filename: 'end_shizun',
+    alt: '世尊结局',
+    mark: '尊',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_xianzun: {
+    filename: 'end_xianzun',
+    alt: '仙尊结局',
+    mark: '尊',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_modao: {
+    filename: 'end_modao',
+    alt: '魔道至尊结局',
+    mark: '魔',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_xiaoyao: {
+    filename: 'end_xiaoyao',
+    alt: '逍遥结局',
+    mark: '遥',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_reinc: {
+    filename: 'end_reinc',
+    alt: '百世书结局',
+    mark: '世',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_sit: {
+    filename: 'end_sit',
+    alt: '坐化结局',
+    mark: '化',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_daohua: {
+    filename: 'end_daohua',
+    alt: '道化结局',
+    mark: '道',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  end_fall: {
+    filename: 'end_fall',
+    alt: '陨落结局',
+    mark: '陨',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  pillar_0: {
+    filename: 'pillar_0',
+    alt: '香火柱·一',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_1: {
+    filename: 'pillar_1',
+    alt: '香火柱·二',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_2: {
+    filename: 'pillar_2',
+    alt: '香火柱·三',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_3: {
+    filename: 'pillar_3',
+    alt: '香火柱·四',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_4: {
+    filename: 'pillar_4',
+    alt: '香火柱·五',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_5: {
+    filename: 'pillar_5',
+    alt: '香火柱·六',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_6: {
+    filename: 'pillar_6',
+    alt: '香火柱·七',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  pillar_7: {
+    filename: 'pillar_7',
+    alt: '香火柱·八',
+    mark: '柱',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  zhou_qingyue: {
+    filename: 'zhou_qingyue',
+    alt: '青月州',
+    mark: '青',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  zhou_nanyue: {
+    filename: 'zhou_nanyue',
+    alt: '南岳州',
+    mark: '南',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  zhou_xisha: {
+    filename: 'zhou_xisha',
+    alt: '西煞州',
+    mark: '西',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  zhou_beiyuan: {
+    filename: 'zhou_beiyuan',
+    alt: '北原州',
+    mark: '北',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  zhou_zhongzhou: {
+    filename: 'zhou_zhongzhou',
+    alt: '中州',
+    mark: '中',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  cave: {
+    filename: 'cave',
+    alt: '福地洞天',
+    mark: '洞',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  sect: {
+    filename: 'sect',
+    alt: '宗门大殿',
+    mark: '宗',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  market: {
+    filename: 'market',
+    alt: '坊市街景',
+    mark: '市',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  temple: {
+    filename: 'temple',
+    alt: '家祠香火',
+    mark: '祠',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  dongtian: {
+    filename: 'dongtian',
+    alt: '洞天福地',
+    mark: '天',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
+  dying: {
+    filename: 'dying',
+    alt: '油尽灯枯',
+    mark: '灯',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  over: {
+    filename: 'over',
+    alt: '此世落幕',
+    mark: '终',
+    width: 1600,
+    height: 900,
+    shape: 'banner',
+  },
+  wild: {
+    filename: 'wild',
+    alt: '山野历练',
+    mark: '野',
+    width: 1320,
+    height: 570,
+    shape: 'banner',
+  },
 } as const satisfies Record<string, SceneDefinition>;
 
 export type SceneAssetKey = keyof typeof definitions;
@@ -330,7 +683,7 @@ export interface ResolvedSceneAsset extends SceneAsset {
 
 const extensions = ['avif', 'webp', 'png', 'jpeg', 'jpg'] as const;
 const sceneModules = import.meta.glob<string>(
-  '../../../art/scenes/{natal_*,tx_*,artifact_*,front_*}.{avif,webp,png,jpeg,jpg}',
+  '../../../art/scenes/{natal_*,tx_*,artifact_*,front_*,break_*,pillar_*,trib_*,end_*,zhou_*,cave,sect,market,temple,dongtian,dying,over,wild}.{avif,webp,png,jpeg,jpg}',
   { query: '?url', import: 'default', eager: true },
 );
 
@@ -447,4 +800,67 @@ export function dungeonSceneKey(id: unknown): SceneAssetKey | null {
 export function dungeonBossSceneKey(id: unknown): SceneAssetKey | null {
   const value = String(id ?? '');
   return Object.hasOwn(dungeonBossScenes, value) ? dungeonBossScenes[value]! : null;
+}
+
+/* ===== P3（§4.1）：旧场景映射。键不存在或越界一律回 null，由调用方回退。 ===== */
+
+const tribScenes: Record<string, SceneAssetKey> = {
+  lei: 'trib_lei',
+  shui: 'trib_shui',
+  huo: 'trib_huo',
+  feng: 'trib_feng',
+  gu: 'trib_gu',
+};
+
+const endingScenes: Record<string, SceneAssetKey> = {
+  ascend: 'end_ascend',
+  daotai: 'end_daotai',
+  guowei: 'end_guowei',
+  zhenjun: 'end_zhenjun',
+  shizun: 'end_shizun',
+  xianzun: 'end_xianzun',
+  modao: 'end_modao',
+  xiaoyao: 'end_xiaoyao',
+  reinc: 'end_reinc',
+  sit: 'end_sit',
+  daohua: 'end_daohua',
+  fall: 'end_fall',
+};
+
+const regionScenes: Record<string, SceneAssetKey> = {
+  qingyue: 'zhou_qingyue',
+  nanyue: 'zhou_nanyue',
+  xisha: 'zhou_xisha',
+  beiyuan: 'zhou_beiyuan',
+  zhongzhou: 'zhou_zhongzhou',
+};
+
+/** 破境弹窗横幅：按境界序（0-5）选图，越界取最高阶。 */
+export function breakSceneKey(realmIndex: unknown): SceneAssetKey | null {
+  const index = Math.trunc(Number(realmIndex ?? 0));
+  if (!Number.isFinite(index) || index < 0) return null;
+  return `break_${Math.min(index, 5)}` as SceneAssetKey;
+}
+
+export function tribSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(tribScenes, value) ? tribScenes[value]! : null;
+}
+
+/** 结局卡横幅：正道誓/魔道决无专图，回 null 由调用方兜底。 */
+export function endingSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(endingScenes, value) ? endingScenes[value]! : null;
+}
+
+/** 香火柱衬底：按柱位（0-7）选图，越界取最高柱。 */
+export function pillarSceneKey(pos: unknown): SceneAssetKey | null {
+  const index = Math.trunc(Number(pos ?? 0));
+  if (!Number.isFinite(index) || index < 0) return null;
+  return `pillar_${Math.min(index, 7)}` as SceneAssetKey;
+}
+
+export function regionSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(regionScenes, value) ? regionScenes[value]! : null;
 }

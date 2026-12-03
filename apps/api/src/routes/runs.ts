@@ -24,7 +24,7 @@ const SubmitBody = z.object({
 });
 
 export interface RunRouteOptions {
-  /** @internal 测试可缩短墙钟上限；生产默认 10 秒。 */
+  /** @internal 测试可缩短墙钟上限；生产默认见 replay.ts 的 DEFAULT_REPLAY_TIMEOUT_MS（30 秒）。 */
   replayTimeoutMs?: number;
   /** @internal 用可控 Promise 验证并发闸门，不改变生产执行器。 */
   replayRunner?: typeof replayRunAsync;
@@ -67,10 +67,11 @@ export const registerRunRoutes = (
       const claims = await requireAuth(req, deps);
       const body = parseBody(SubmitBody, req.body);
       if (!KNOWN_ENDINGS.includes(body.ending)) {
-        throw badRequest(
-          'UNKNOWN_ENDING',
-          `未知结局：${body.ending}（需在 lib/score.ts 登记档次）`,
-        );
+        // message 会原样上屏给玩家；维护提示只进 details，不外泄源码路径。
+        throw badRequest('UNKNOWN_ENDING', '此结局尚未收录，暂不能上榜', {
+          ending: body.ending,
+          hint: '新结局需在 apps/api/src/lib/score.ts 的 ENDING_BONUS 登记档次',
+        });
       }
       const requestedVersion = body.contentVersion ?? CONTENT_VERSION;
       const release =

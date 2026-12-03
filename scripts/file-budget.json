@@ -1,0 +1,9 @@
+{
+  "$comment": "关键单体行数上限（维护提速方案 T6）。只降不升：check-file-budget.cjs 会对比 HEAD 版本，调高任何一项即红。基线取 2026-12-03 实测值。",
+  "files": {
+    "apps/web/src/views/PlayView.vue": 2481,
+    "apps/web/src/views/CombatView.vue": 1995,
+    "apps/web/src/styles.css": 2510,
+    "apps/web/src/stores/game.ts": 309
+  }
+}

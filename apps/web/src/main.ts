@@ -3,12 +3,18 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 import './styles.css';
+import './motion.css';
 import { replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
+import { installObservability } from './observability';
 import { getThemeController } from './theme';
 
 // 在异步内容请求前定下主题，避免系统暗色下首屏闪白。
 getThemeController(window);
+
+// 可观测性：全局错误 + 表现层降级计数，批量上报 /analytics/observability。
+// 默认静默：本地单文件版(file:)、离线、未登录都不上报；装配失败不拦住启动。
+installObservability();
 
 async function bootstrap(): Promise<void> {
   if (window.location.protocol !== 'file:') {

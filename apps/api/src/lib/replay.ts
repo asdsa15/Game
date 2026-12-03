@@ -4,33 +4,11 @@ import { z } from 'zod';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import {
   apply,
-  cmdAdvanceXun,
-  cmdAnswerHeartDemon,
-  cmdBreakXian,
-  cmdCombatAction,
-  cmdCombatPrepare,
-  cmdCombatWait,
-  cmdCompleteAfterBreak,
-  cmdConfirmTribulation,
-  cmdContinueAfterBreak,
-  cmdCreate,
-  cmdCultivate,
-  cmdCultivateTo,
-  cmdEquipShentong,
-  cmdEquipSkill,
-  cmdLog,
-  cmdMeditate,
-  cmdPrepareBreak,
-  cmdQuench,
-  cmdSetFlag,
-  cmdStart,
-  cmdStartCombat,
-  cmdUseTalisman,
-  cmdWorldAction,
   CoreError,
   createGame,
   cultivateOf,
   parseGameState,
+  replayCommands,
   stableStringify,
   toLegacyView,
   type Command,
@@ -106,31 +84,12 @@ export interface ReplayCommand {
   args?: unknown;
 }
 
-const COMMANDS: Record<string, Command<unknown>> = {
-  create: cmdCreate as unknown as Command<unknown>,
-  start: cmdStart as unknown as Command<unknown>,
-  'advance-xun': cmdAdvanceXun as unknown as Command<unknown>,
-  log: cmdLog as unknown as Command<unknown>,
-  'set-flag': cmdSetFlag as unknown as Command<unknown>,
-  cultivate: cmdCultivate as unknown as Command<unknown>,
-  'cultivate-to': cmdCultivateTo as unknown as Command<unknown>,
-  meditate: cmdMeditate as unknown as Command<unknown>,
-  'break-xian': cmdBreakXian as unknown as Command<unknown>,
-  'confirm-tribulation': cmdConfirmTribulation as unknown as Command<unknown>,
-  'answer-heart-demon': cmdAnswerHeartDemon as unknown as Command<unknown>,
-  'continue-after-break': cmdContinueAfterBreak as unknown as Command<unknown>,
-  'complete-after-break': cmdCompleteAfterBreak as unknown as Command<unknown>,
-  'world-action': cmdWorldAction as unknown as Command<unknown>,
-  'start-combat': cmdStartCombat as unknown as Command<unknown>,
-  'combat-action': cmdCombatAction as unknown as Command<unknown>,
-  'combat-prepare': cmdCombatPrepare as unknown as Command<unknown>,
-  'combat-wait': cmdCombatWait as unknown as Command<unknown>,
-  'use-talisman': cmdUseTalisman as unknown as Command<unknown>,
-  'equip-skill': cmdEquipSkill as unknown as Command<unknown>,
-  'equip-shentong': cmdEquipShentong as unknown as Command<unknown>,
-  'prepare-break': cmdPrepareBreak as unknown as Command<unknown>,
-  quench: cmdQuench as unknown as Command<unknown>,
-};
+/**
+ * 重放白名单：从 core 的命令注册表派生（架构优化方向一）。
+ * 新增命令只改 `commands/registry.ts` 一处；标了 `replay: false` 的不会进这里。
+ * 参数边界限制（bounded JSON）仍然在这里做——它是服务端闸门，不随注册表放宽。
+ */
+const COMMANDS: Record<string, Command<unknown>> = replayCommands();
 
 export interface ReplaySummary {
   ending: string;
@@ -190,8 +149,9 @@ export const DEFAULT_REPLAY_TIMEOUT_MS = 30_000;
 
 function replayError(err: unknown): HttpError {
   if (err instanceof HttpError) return err;
+  // 非 CoreError 的内部异常原文（TypeError 等）不直接上屏；原始信息只进 details。
   const message = err instanceof Error ? err.message : '未知错误';
-  return badRequest('REPLAY_INVALID', `结局重放失败：${message}`);
+  return badRequest('REPLAY_INVALID', '结局重放失败：命令链未通过校验', { reason: message });
 }
 
 function applyCommand(

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import { migrateState } from '@wendao/core';
+import { PLAY_TABS, mainNavTestId, mainTabOf, subNavTestId, type PlayTab } from '../src/play-tabs';
 import fixture from '../../../packages/sim/fixtures/economy-heavy.json' with { type: 'json' };
 
 /** 游客路径不依赖账号服务；仅拦截登录探针，游戏规则仍走真实前端与 core。 */
@@ -72,8 +73,7 @@ export async function seedFailedBreak(page: Page): Promise<void> {
 
 export async function openCharacterCreation(page: Page): Promise<void> {
   await page.goto('/play');
-  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '踏入仙途', exact: true })).toBeVisible();
+  await expect(page.getByTestId('create-submit')).toBeVisible();
 }
 
 export async function createCharacter(
@@ -87,35 +87,91 @@ export async function createCharacter(
   } = {},
 ): Promise<void> {
   await openCharacterCreation(page);
-  await page.getByLabel('道号', { exact: true }).fill(options.name ?? '黄金散修');
-  if (options.gender) await page.getByLabel('性别', { exact: true }).selectOption(options.gender);
-  if (options.body) await page.getByLabel('体质', { exact: true }).selectOption(options.body);
-  if (options.root) await page.getByLabel('灵根', { exact: true }).selectOption(options.root);
+  await page.getByTestId('create-name').fill(options.name ?? '黄金散修');
+  if (options.gender) await page.getByTestId('create-gender').selectOption(options.gender);
+  if (options.body) await page.getByTestId('create-body').selectOption(options.body);
+  if (options.root) await page.getByTestId('create-root').selectOption(options.root);
   await options.beforeSubmit?.();
-  await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+  await page.getByTestId('create-submit').click();
 
-  await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  await expect(page.getByTestId('nav-main')).toBeVisible();
+  await expect(page.getByTestId('nav-sub')).toBeVisible();
 }
 
-export function gameNav(page: Page, label: string): Locator {
-  return page
-    .getByRole('navigation', { name: '游戏页面' })
-    .getByRole('button', { name: label, exact: true });
+/**
+ * 导航按 `play-tabs.ts` 的机器键点击（T4）。
+ * testid 只由页签 id 派生，所以改文案不会让 e2e 变红。
+ */
+export async function gameNav(page: Page, tab: PlayTab): Promise<void> {
+  const main = mainTabOf(tab);
+  if (!main) throw new Error(`未知页签：${tab}`);
+  await page.getByTestId('nav-main').getByTestId(mainNavTestId(main)).click();
+  // 单页签分组（行囊 / 百工 / 蛊巢）不渲染子导航。
+  if (PLAY_TABS[main].length > 1) {
+    await page.getByTestId('nav-sub').getByTestId(subNavTestId(tab)).click();
+  }
 }
 
-/** 行动卡位于主界面“行事”页，按稳定的标题文本定位，避免与弹窗内同名按钮混淆。 */
-export function actionCard(page: Page, label: string): Locator {
-  return page
-    .locator('main.center-col .action-grid button.action-card')
-    .filter({ has: page.getByText(label, { exact: true }) });
+/** 行动卡按动作 id 定位（testid），不再靠卡片内文字。 */
+export function actionCard(page: Page, action: string): Locator {
+  return page.getByTestId(`action-${action}`);
 }
 
-export function statusValue(page: Page, label: string): Locator {
-  const status = page.getByRole('complementary').filter({
-    has: page.getByRole('heading', { name: '状态', exact: true }),
-  });
-  return status.getByText(label, { exact: true }).locator('xpath=following-sibling::dd[1]');
+/** 修炼主卡：先选时长段，再点唯一的行功键。 */
+export async function cultivate(
+  page: Page,
+  span: 'xun' | 'month' | 'full' = 'month',
+): Promise<void> {
+  const card = page.getByTestId('cultivate-card');
+  await card.getByTestId(`cultivate-span-${span}`).click();
+  await card.getByTestId('cultivate-go').click();
+}
+
+/** 破境入口收在修炼卡内，点击即开破境准备弹窗。 */
+export async function openBreakPreparation(page: Page): Promise<Locator> {
+  await page.getByTestId('open-break').click();
+  return page.getByTestId('dialog-break');
+}
+
+/** 顶栏「存档」是唯一存档入口，本地/云槽/文本码都在这一层。 */
+export async function openSavePanel(page: Page): Promise<Locator> {
+  await page.getByTestId('open-save').click();
+  return page.getByTestId('dialog-save');
+}
+
+/** 道况字段按机器键读取（xiuwei / lingqi / fame / life / stones）。 */
+export function statusValue(
+  page: Page,
+  key: 'xiuwei' | 'lingqi' | 'fame' | 'life' | 'stones',
+): Locator {
+  return page.getByTestId(`status-${key}`);
+}
+
+/** 行囊只留主导航一处（方案 B3）：账目里改文字链，弹窗入口已撤。 */
+export async function openBagPanel(page: Page): Promise<Locator> {
+  await gameNav(page, 'bag');
+  return page.getByTestId('bag-tab');
+}
+
+/** 术法神通改到炼艺页文字链（原行事「详览」卡已撤，方案 B6）。 */
+export async function openArtsPanel(page: Page): Promise<Locator> {
+  await gameNav(page, 'craft');
+  await page.getByTestId('link-arts').click();
+  return page.getByTestId('dialog-arts');
+}
+
+/** 人情关系改到人事页文字链（方案 B4：右栏只做摘要并跳人事）。 */
+export async function openSocialPanel(page: Page): Promise<Locator> {
+  await gameNav(page, 'relations');
+  await page.getByTestId('link-social').click();
+  return page.getByTestId('dialog-social');
+}
+
+/** 奇遇事件改到行事页文字链（原「详览」卡已撤，方案 B6）。 */
+export async function openEncounterPanel(page: Page): Promise<Locator> {
+  await gameNav(page, 'actions');
+  await page.getByTestId('link-encounter').click();
+  return page.getByTestId('dialog-encounter');
 }
 
 export async function numericValue(locator: Locator): Promise<number> {

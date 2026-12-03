@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
+const { copyTreeSync } = require('../copy-tree.cjs');
 
 const contentRoot = path.resolve(__dirname, '../../packages/content');
 
@@ -17,7 +18,9 @@ test('秘境生成器从 content package 动态读取版本', { timeout: 30_000 
     fs.mkdirSync(path.dirname(script), { recursive: true });
     fs.mkdirSync(path.join(content, 'src'), { recursive: true });
     fs.copyFileSync(path.join(contentRoot, 'scripts/generate-dungeons.mjs'), script);
-    fs.cpSync(path.join(contentRoot, 'tables'), path.join(content, 'tables'), { recursive: true });
+    copyTreeSync(path.join(contentRoot, 'tables'), path.join(content, 'tables'), {
+      recursive: true,
+    });
     fs.writeFileSync(path.join(content, 'package.json'), JSON.stringify({ version: '9.8.7' }));
     const generated = spawnSync(process.execPath, [script], { encoding: 'utf8' });
     assert.equal(generated.status, 0, generated.stderr);

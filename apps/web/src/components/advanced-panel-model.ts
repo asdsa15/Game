@@ -1,6 +1,7 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
+import { pillarSceneKey, type SceneAssetKey as AdvancedSceneKey } from '../scene-assets';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -47,6 +48,10 @@ export interface AdvancedPageModel {
   sections: AdvancedSection[];
   empty?: { title: string; text: string };
   footerNote?: string;
+  /** B10：族运分配二选一分段（家族页专用，键即 do_clanluck 的 mode）。 */
+  luckActions?: Record<'xiuwei' | 'shen', AdvancedAction | null>;
+  /** P3：页头横幅（家族=家祠、神道=按柱位选香火柱图），缺省不渲染。 */
+  sceneKey?: AdvancedSceneKey | null;
 }
 
 export interface AdvancedPanelsModel {
@@ -277,9 +282,13 @@ export function buildFamilyModel(
       upgradeReason,
     ),
     playAction(phase, 'do_clanabsorb', [], '招收族人', '以族运换取更多族人'),
-    playAction(phase, 'do_clanluck', ['xiuwei'], '族运助修', '将族运化作修为助力'),
-    playAction(phase, 'do_clanluck', ['shen'], '族运泽信', '将族运化作信众助力'),
   ].filter((action): action is AdvancedAction => !!action);
+
+  // B10：族运助修/泽信不再各占一键，改由族运分配分段（面板侧二选一）。
+  const luckActions = {
+    xiuwei: playAction(phase, 'do_clanluck', ['xiuwei'], '族运助修', '将族运化作修为助力'),
+    shen: playAction(phase, 'do_clanluck', ['shen'], '族运泽信', '将族运化作信众助力'),
+  };
 
   const industryCards = rows(content, 'CLAN_INDUSTRIES').map((industry) => {
     const id = text(industry.id);
@@ -334,6 +343,9 @@ export function buildFamilyModel(
     note: '开祠堂、养族人、积族运；宗门贡献与家族传承分别记录。',
     facts,
     actions,
+    luckActions,
+    // P3：家祠香火衬底。
+    sceneKey: 'temple',
     sections: [
       {
         id: 'rules',
@@ -538,6 +550,8 @@ export function buildShintoModel(
     title: '神道',
     note: '香火养神位，信众承庙祀；晋阶操作仍由主界面修炼流程负责。',
     facts,
+    // P3：香火柱衬底按当前柱位选图。
+    sceneKey: pillarSceneKey(pillarIndex),
     actions: [
       playAction(
         phase,

@@ -11,7 +11,12 @@ import {
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
 import InkIcon from './InkIcon.vue';
-import { dungeonBossSceneKey, dungeonSceneKey, type SceneAssetKey } from '../scene-assets';
+import {
+  dungeonBossSceneKey,
+  dungeonSceneKey,
+  regionSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 
 interface DungeonRow {
   id: string;
@@ -88,6 +93,9 @@ const sceneKey = (dungeon: DungeonRow | null): SceneAssetKey | null =>
   dungeon ? dungeonSceneKey(dungeon.id) : null;
 const bossSceneKey = (dungeon: DungeonRow | null): SceneAssetKey | null =>
   dungeon ? dungeonBossSceneKey(dungeon.id) : null;
+// P3：当前所在州的小横幅（zhou_*），不在五州或无图时回退。
+const regionBannerKey = computed<SceneAssetKey | null>(() => regionSceneKey(legacy.value.place));
+const windowUntil = (dungeon: DungeonRow): number => num(info.value.window[dungeon.id]);
 
 function can(action: string): boolean {
   return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
@@ -169,6 +177,13 @@ function rewardKind(kind: string): string {
 
 <template>
   <section class="dungeon-panel" aria-label="秘境副本面板">
+    <!-- P3：当前所在州小横幅。 -->
+    <SceneImage
+      v-if="regionBannerKey"
+      :asset-key="regionBannerKey"
+      :alt="`${regionName(String(legacy.place ?? ''))}州境`"
+      class="dungeon-region-art"
+    />
     <header class="dungeon-header">
       <div>
         <span class="eyebrow"> repeatable trials · 重复试炼</span>
@@ -317,6 +332,22 @@ function rewardKind(kind: string): string {
               :alt="`${dungeon.name}横幅`"
             />
             <div class="dungeon-card__wash" aria-hidden="true"></div>
+            <SceneImage
+              v-if="bossSceneKey(dungeon)"
+              :asset-key="bossSceneKey(dungeon)!"
+              :alt="`${dungeon.bossName}半立绘`"
+              class="dungeon-card__boss"
+            />
+            <div class="dungeon-card__badges">
+              <span class="wd-badge jade">常境</span>
+              <span class="wd-badge gold">险境</span>
+              <span :class="dungeon.cooldown > turn ? 'wd-badge cinnabar' : 'wd-badge jade'">
+                {{ dungeon.cooldown > turn ? `冷却至 ${dungeon.cooldown} 旬` : '冷却已过' }}
+              </span>
+              <span :class="windowUntil(dungeon) > turn ? 'wd-badge gold' : 'wd-badge ink'">
+                {{ windowUntil(dungeon) > turn ? '窗口开' : '窗口闭' }}
+              </span>
+            </div>
             <span class="dungeon-card__seal">{{ dungeon.cleared ? '通' : '未' }}</span>
             <div class="dungeon-card__title">
               <small>{{ regionName(dungeon.region) }} · 境界 {{ dungeon.minRealm }}</small>
@@ -348,6 +379,7 @@ function rewardKind(kind: string): string {
                 type="button"
                 class="btn"
                 :disabled="!!enterReason(dungeon, 'normal')"
+                :title="enterReason(dungeon, 'normal')"
                 @click="run('do_dungeonenter', [dungeon.id, 'normal'])"
               >
                 进入常境
@@ -356,6 +388,7 @@ function rewardKind(kind: string): string {
                 type="button"
                 class="btn ghost"
                 :disabled="!!enterReason(dungeon, 'hard')"
+                :title="enterReason(dungeon, 'hard')"
                 @click="run('do_dungeonenter', [dungeon.id, 'hard'])"
               >
                 进入险境
@@ -385,6 +418,11 @@ function rewardKind(kind: string): string {
   align-items: flex-end;
   gap: 18px;
   margin-bottom: 16px;
+}
+/* P3：当前州境小横幅。 */
+.dungeon-region-art {
+  height: clamp(88px, 13vw, 132px);
+  margin-bottom: 12px;
 }
 .dungeon-header h2 {
   margin: 2px 0 4px;
@@ -675,7 +713,35 @@ function rewardKind(kind: string): string {
   box-shadow: var(--shadow-ink);
 }
 .dungeon-card__art {
-  height: 170px;
+  height: 210px;
+}
+.dungeon-card__boss {
+  position: absolute;
+  right: 0;
+  bottom: -12%;
+  z-index: 2;
+  width: 42%;
+  height: 132%;
+  pointer-events: none;
+}
+.dungeon-card__boss :deep(.scene-image) {
+  height: 100%;
+}
+.dungeon-card__boss :deep(img) {
+  object-position: center top;
+}
+.dungeon-card__badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: calc(100% - 64px);
+}
+.dungeon-card__title {
+  right: 38%;
 }
 .dungeon-card__seal {
   position: absolute;
@@ -748,6 +814,20 @@ function rewardKind(kind: string): string {
   .dungeon-card__title {
     left: 14px;
     bottom: 14px;
+  }
+  .dungeon-card__art {
+    height: 220px;
+  }
+  .dungeon-card__boss {
+    width: 46%;
+  }
+  .dungeon-card__title {
+    right: 42%;
+  }
+  .dungeon-card__badges {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 56px);
   }
   .run-art__title h3,
   .dungeon-card__title h3 {

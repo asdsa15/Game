@@ -1,12 +1,15 @@
 # 问道长生 · Electron 桌面版
 
-基于最新 Vue portable 产物的离线桌面壳，应用版本 **0.2.0**。
+基于最新 Vue **directory 模式**产物的离线桌面壳，应用版本 **0.2.0**。
+
+> 2026-12-02 起不再吃 `dist-portable` 单文件。那个产物把所有图片 base64 内联，桌面端是文件夹安装包，内联纯属多交约 33% 编码税；改用 `dist/` 后图片外置、按需加载，包体更小、首屏不再解析 25 MB 的 HTML。便携单文件仍保留给网页离线分发使用。
 
 ## 架构
 
-- 页面源产物是 `apps/web/dist-portable/`：`index.html` 内联 JS、CSS 与图片，另有 `build-info.json`、PWA 文件和 `icons/`。
-- `scripts/sync-app.js` 校验构建格式、`mode=portable`、`standalone=true`、版本与旧运行时标记，再**完整递归复制**到 `desktop/app/`，并给入口补桌面 CSP；同步后再次比较完整内容指纹，不按文件修改时间判断新鲜度。
-- Electron 通过 `loadFile` 打开本地 `index.html`，使用 hash 路由，**不启动 HTTP 服务**。页面 API 在 `file://` 下主动进入离线模式，使用构建内内容。
+- 页面源产物是 `apps/web/dist/`：`index.html` + `assets/` + 外置图片 + `build-info.json`、PWA 文件和 `icons/`，`mode=directory`、`standalone=false`。
+- `scripts/sync-app.js` 校验构建格式、`mode=directory`、`standalone=false`、版本与旧运行时标记，再**完整递归复制**到 `desktop/app/`，并给入口补桌面 CSP；同步后再次比较完整内容指纹（基线是 `apps/web/dist/`），不按文件修改时间判断新鲜度。
+- Electron 通过 **`app://` 特权协议**打开本地 `index.html`（`protocol.registerSchemesAsPrivileged` + `protocol.handle`），使用 hash 路由，**不启动 HTTP 服务**。页面 API 在非 http(s) 下主动进入离线模式，使用构建内内容。
+  - 不用 `file://` 的原因：Chromium 把 `file:` 源当作不透明源，外置的 `<script type="module" src>` 会被判 CORS 失败（`ERR_FAILED`），directory 产物因此整页白屏。`app://` 是标准安全源，外置 JS/CSS/图片按同源加载，既保住外置资源的包体优势又不触发 CORS。
 - `desktop/app/` 是生成目录；`npm run sync`、`start`、`pack` 都会以校验后的新产物覆盖它。
 
 ```text
@@ -49,7 +52,7 @@ npm run check:dist
 ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ npm install
 ```
 
-`sync` 要求 `build-info.json` 的 `format=wendao-build`、`mode=portable`、`standalone=true`，且 `appVersion` 与 `desktop/package.json` 一致；根项目、Web、API 与桌面端版本也必须一致。产物含 `WXCS3` 或旧 `SAVE_VER` 标记时会拒绝同步，避免把 legacy 运行时打进桌面包。`check:dist` 会拒绝三端 buildId 或任一载荷文件不一致。
+`sync` 要求 `build-info.json` 的 `format=wendao-build`、`mode=directory`、`standalone=false`，且 `appVersion` 与 `desktop/package.json` 一致；根项目、Web、API 与桌面端版本也必须一致。产物含 `WXCS3` 或旧 `SAVE_VER` 标记时会拒绝同步，避免把 legacy 运行时打进桌面包。`check:dist` 会拒绝三端 buildId 或任一载荷文件不一致（桌面基线与 `apps/web/dist/` 对齐，仅允许固定 CSP 差异）。
 
 ## 产物路径
 
@@ -99,9 +102,9 @@ WENDAO_SMOKE_OUT="C:/temp/wendao-smoke.json" \
 
 确认根项目与 `desktop/package.json` 的版本已统一为 0.2.0，重新执行 `npm run build:web`，再运行 `npm run sync`。
 
-**提示缺少 standalone 构建信息或包含旧标记**
+**提示缺少构建信息或包含旧标记**
 
-不要直接复制旧网页或 legacy 产物；重新构建 `apps/web`，确认生成 `build-info.json` 且 `standalone=true`。
+不要直接复制旧网页或 legacy 产物；重新构建 `apps/web`，确认 `dist/build-info.json` 存在且 `mode=directory`、`standalone=false`。
 
 **打包时卡在下载 Electron**
 

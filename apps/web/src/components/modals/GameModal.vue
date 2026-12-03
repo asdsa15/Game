@@ -9,6 +9,8 @@ let initialFocus: HTMLElement | null = null;
 <script setup lang="ts">
 import './modals.css';
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import SceneImage from '../SceneImage.vue';
+import type { SceneAssetKey } from '../../scene-assets';
 
 const props = withDefaults(
   defineProps<{
@@ -17,8 +19,21 @@ const props = withDefaults(
     description?: string;
     size?: 'small' | 'medium' | 'large';
     closable?: boolean;
+    /** 弹窗 testid：e2e 用机器键定位，不依赖标题文案。 */
+    testId?: string;
+    /** §7.1 弹窗分型：tool＝普通工具纸卡；ritual＝破境/天劫/结局仪式型。 */
+    variant?: 'tool' | 'ritual';
+    /** 仪式型专属插画：一律经注册表取 key，缺失时 SceneImage 落纸面印记，不白屏。 */
+    artKey?: SceneAssetKey;
   }>(),
-  { description: '', size: 'medium', closable: true },
+  {
+    description: '',
+    size: 'medium',
+    closable: true,
+    variant: 'tool',
+    artKey: undefined,
+    testId: undefined,
+  },
 );
 
 const emit = defineEmits<{
@@ -144,13 +159,20 @@ onBeforeUnmount(() => {
         <section
           ref="dialog"
           class="game-modal-dialog"
-          :class="`game-modal-${size}`"
+          :class="[`game-modal-${size}`, { 'game-modal-ritual': variant === 'ritual' }]"
           role="dialog"
+          :data-testid="props.testId"
           aria-modal="true"
           :aria-labelledby="titleId"
           :aria-describedby="description ? descriptionId : undefined"
           tabindex="-1"
         >
+          <SceneImage
+            v-if="variant === 'ritual' && artKey"
+            :asset-key="artKey"
+            eager
+            class="game-modal-art"
+          />
           <header class="game-modal-header">
             <div class="game-modal-heading">
               <h2 :id="titleId">{{ title }}</h2>
@@ -169,6 +191,9 @@ onBeforeUnmount(() => {
           <div class="game-modal-body">
             <slot />
           </div>
+          <footer v-if="$slots.footer" class="game-modal-foot">
+            <slot name="footer" />
+          </footer>
         </section>
       </div>
     </Transition>

@@ -16,6 +16,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/dist-portable/**',
       '**/.test-results/**',
+      '**/_shots/**', // 取证截图与其一次性脚本，不是应用源码
       'wxcs3-*.js', // 旧单文件版，P6 下线前不参与 lint
       'mobile/**',
       'desktop/**',

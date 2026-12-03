@@ -81,8 +81,8 @@ export interface GatherSpotModel {
   id: string;
   name: string;
   drops: string[];
-  once: PanelAction | null;
-  all: PanelAction | null;
+  /** 单键采集走 do_gather [id, n]；n 为步进值或 'max'（=原「采尽本月」）。 */
+  action: PanelAction | null;
 }
 
 export interface CraftModel {
@@ -353,8 +353,7 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
         id,
         name: text(spot.name, id),
         drops,
-        once: makeWorldAction('do_gather', [id, 1], '采集一趟', '往返一趟，推进一月'),
-        all: makeWorldAction('do_gather', [id, 'max'], '采尽本月', '耗去本月余旬'),
+        action: makeWorldAction('do_gather', [id, 1], '采集', '往返一趟，推进一月'),
       });
     }
   }

@@ -5,13 +5,18 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { afterEach, beforeEach, test } = require('node:test');
+const { spawnSync } = require('node:child_process');
 const asar = require('@electron/asar');
 const {
+  assertBuildInfoVersions,
   assertClientVersions,
   assertDistribution,
   fingerprintDistribution,
+  readBuildInfo,
+  validateBuildInfo,
   withDesktopCsp,
 } = require('../check-distribution.cjs');
+const { copyTreeSync } = require('../copy-tree.cjs');
 
 let root;
 const targets = [
@@ -41,7 +46,7 @@ async function rebuildAsar() {
   fs.rmSync(source, { recursive: true, force: true });
   fs.rmSync(archive, { force: true });
   fs.mkdirSync(path.join(source, 'app'), { recursive: true });
-  fs.cpSync(path.join(root, 'desktop/app'), path.join(source, 'app'), { recursive: true });
+  copyTreeSync(path.join(root, 'desktop/app'), path.join(source, 'app'), { recursive: true });
   write('.asar-source/package.json', JSON.stringify({ version: '0.2.0' }));
   write('.asar-source/main.js', '// main');
   write('.asar-source/preload.js', '// preload');
@@ -72,7 +77,7 @@ function fixture() {
     write(relative, JSON.stringify({ version: '0.2.0' }));
   }
   for (const [name, relative] of targets) {
-    const portable = name === 'portable' || name === 'desktop';
+    const portable = name === 'portable';
     const info = {
       format: 'wendao-build',
       standalone: portable,
@@ -112,8 +117,8 @@ test('六端完整内容一致时通过，builtAt 与 APK 打包配置不参与�
   const byName = new Map(result.artifacts.map((item) => [item.name, item.fingerprint]));
   assert.equal(byName.get('web'), byName.get('mobile'));
   assert.equal(byName.get('web'), byName.get('apk'));
-  assert.equal(byName.get('portable'), byName.get('desktop'));
-  assert.equal(byName.get('portable'), byName.get('desktop-asar'));
+  assert.equal(byName.get('web'), byName.get('desktop'));
+  assert.equal(byName.get('web'), byName.get('desktop-asar'));
   assert.notEqual(byName.get('web'), byName.get('portable'));
 });
 
@@ -124,6 +129,15 @@ test('directory 与 portable 模式必须匹配端点', () => {
   info.standalone = true;
   write('apps/web/dist/build-info.json', JSON.stringify(info));
   assert.throws(() => assertDistribution(root), /web 必须是 directory/);
+});
+
+test('桌面必须回到 directory 模式（不接受便携单文件产物）', () => {
+  const file = path.join(root, 'desktop/app/build-info.json');
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.mode = 'portable';
+  info.standalone = true;
+  write('desktop/app/build-info.json', JSON.stringify(info));
+  assert.throws(() => assertDistribution(root), /desktop 必须是 directory 模式产物/);
 });
 
 test('buildId 分叉被拒绝', () => {
@@ -183,11 +197,11 @@ test('桌面归一化指纹与 sync-app 使用同一固定 CSP 变换', () => {
   assert.equal(withDesktopCsp(withDesktopCsp(html)), withDesktopCsp(html));
   assert.equal(
     fingerprintDistribution(path.join(root, 'desktop/app'), { desktop: true }),
-    fingerprintDistribution(path.join(root, 'apps/web/dist-portable')),
+    fingerprintDistribution(path.join(root, 'apps/web/dist')),
   );
 });
 
-test('ASAR buildId 与 portable 不一致被明确拒绝', async () => {
+test('ASAR buildId 与 web 不一致被明确拒绝', async () => {
   const file = path.join(root, '.asar-source/app/build-info.json');
   const info = JSON.parse(fs.readFileSync(file, 'utf8'));
   info.buildId = 'e3ee1c4b1e44';
@@ -195,7 +209,7 @@ test('ASAR buildId 与 portable 不一致被明确拒绝', async () => {
   const archive = path.join(root, archiveRelative);
   fs.rmSync(archive, { force: true });
   await asar.createPackage(path.join(root, '.asar-source'), archive);
-  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ portable/);
+  assert.throws(() => assertDistribution(root), /desktop-asar buildId e3ee1c4b1e44 ≠ web/);
 });
 
 test('ASAR 桌面壳源码陈旧被拒绝', async () => {
@@ -223,6 +237,82 @@ test('ASAR 缺少桌面壳文件被拒绝', async () => {
   fs.rmSync(archive, { force: true });
   await asar.createPackage(path.join(root, '.asar-source'), archive);
   assert.throws(() => assertDistribution(root), /缺少桌面壳文件 preload\.js/);
+});
+
+test('build-info 字段规则只在 check-distribution 里维护一份', () => {
+  const info = {
+    format: 'wendao-build',
+    standalone: false,
+    mode: 'directory',
+    appVersion: '0.2.0',
+    contentVersion: '0.2.0',
+    buildId: '25da674da6bb',
+    builtAt: '2026-11-29T12:05:07.590Z',
+  };
+  assert.equal(validateBuildInfo({ ...info }, 'build-info.json').mode, 'directory');
+  assert.throws(
+    () => validateBuildInfo({ ...info, format: 'other' }, 'build-info.json'),
+    /不是 wendao-build 产物/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, standalone: true }, 'build-info.json'),
+    /standalone 与 mode=directory 不一致/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, mode: 'flat' }, 'build-info.json'),
+    /mode 必须是 directory\/portable/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, buildId: 'ABC' }, 'build-info.json'),
+    /12 位小写十六进制/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, builtAt: '2026-11-29T12:05:07.590' }, 'build-info.json'),
+    /带时区的 ISO 8601/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, builtAt: 'not a date' }, 'build-info.json'),
+    /带时区的 ISO 8601/,
+  );
+  assert.throws(
+    () => validateBuildInfo({ ...info, appVersion: undefined }, 'build-info.json'),
+    /缺少有效字段 appVersion/,
+  );
+});
+
+test('build-info CLI 输出与版本断言供 desktop/mobile 打包脚本共用', () => {
+  assert.deepEqual(assertBuildInfoVersions(readBuildInfo(path.join(root, 'apps/web/dist')), root), {
+    version: '0.2.0',
+    contentVersion: '0.2.0',
+  });
+  const script = path.resolve(__dirname, '../check-distribution.cjs');
+  const file = path.join(root, 'apps/web/dist/build-info.json');
+  const ok = spawnSync(process.execPath, [script, '--build-info', file, '--project', root], {
+    encoding: 'utf8',
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  const parsed = JSON.parse(ok.stdout);
+  assert.equal(parsed.version, '0.2.0');
+  assert.equal(parsed.contentVersion, '0.2.0');
+  assert.equal(parsed.buildInfo, 'apps/web/dist/build-info.json');
+  assert.equal(parsed.info.buildId, '25da674da6bb');
+
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+  info.format = 'stale-build';
+  fs.writeFileSync(file, JSON.stringify(info));
+  const bad = spawnSync(process.execPath, [script, '--build-info', file, '--project', root], {
+    encoding: 'utf8',
+  });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /build-info 校验失败：.*不是 wendao-build 产物/);
+  assert.doesNotMatch(bad.stderr, /\bat .*\.cjs:\d+/);
+});
+
+test('build-info CLI 拒绝未知参数而不是静默忽略', () => {
+  const script = path.resolve(__dirname, '../check-distribution.cjs');
+  const result = spawnSync(process.execPath, [script, '--build-ino', 'x'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /不认识的参数 --build-ino/);
 });
 
 test('ASAR 桌面壳版本分叉被拒绝', async () => {

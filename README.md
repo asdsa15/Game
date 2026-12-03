@@ -24,7 +24,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**128 表 / 1366 条**
-- 验证基线：**768 项单元测试、52 条 Playwright E2E**
+- 验证基线：**871 项单元测试、52 条 Playwright E2E（含 11 条 @smoke）**
 
 ## 快速开始
 
@@ -66,10 +66,9 @@ npm run build:portable
 
 ## 界面预览
 
-<p align="center">
-  <img src="art/preview/frontend_p2p5_play.png" width="49%" alt="问道长生主界面" />
-  <img src="art/preview/frontend_p2p5_combat.png" width="49%" alt="动态战术时钟战斗" />
-</p>
+> 截图属评审素材，2026-12-02 起不随仓库分发（`art/preview` 已出库，本地仍保留），因此这里不放图。
+> 想看界面请直接跑起来：`npm ci && npm run build:portable` → 打开 `开始游戏.html`；
+> 或 `npm run dev` → <http://127.0.0.1:5173>。
 
 ## 当前能力
 
@@ -212,10 +211,10 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 460、sim 22、api 118、web 136，共 **768 项**；本次文档优化前已实际运行并通过。
+- 单元测试：contracts 5、content 27、core 465、sim 22、api 126、web 226，共 **871 项**；2026-12-03 实测通过。
 - Playwright：**52 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
-- 标准构建首屏壳约 **0.64 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
+- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
 - Android 当前只生成 HBuilderX 工程，实际 APK 需云打包；真机验收尚未完成。
 - Electron 安装包打包需要可访问 Electron 下载源；下载超时不会影响 `desktop/app` 同步。
@@ -223,12 +222,12 @@ node art/pipeline/check_icons.js
 
 ## 维护约定
 
-1. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
-2. 新玩法写入 `packages/core` / `packages/content`，不向冻结的 `legacy/` 加功能。
-3. 前端规则判定必须调用 core，不在组件内复制公式。
-4. 图片原图只读；正式产物走压缩、注册、对账流程。
-5. 文档只保留一套现行结论；过期文档先合并摘要，再删除重复原文。
-6. 历史证据放 `docs/99_归档/`，当前状态以 README、项目地图和各总纲为准。
-7. 提交前运行 `npm run verify`、相关 Playwright 与 `git diff --check`。
+协作规则、硬约束、验证分层与改动纪律统一见 [AGENTS.md](AGENTS.md)（人机同一套规则，避免两处维护）。本文件只保留「怎么跑、跑出什么」的事实。
 
-_最后更新：2026-11-30（仓库首页、快速开始、界面预览与测试基线）_
+最低门禁：
+
+1. 提交前 `npm run verify:quick`：只跑受影响 workspace 的增量 typecheck + 单测 + `@smoke`，不跑 build。
+2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build` + `npm run check:dist`。
+3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
+
+_最后更新：2026-12-03（验证分层、源码直连、testid 解耦与体量预算落地）_

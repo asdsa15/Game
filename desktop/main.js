@@ -2,19 +2,77 @@
 //
 // 设计约束：
 //   1. 只做「壳」：页面来自 apps/web/dist 的 Vue standalone 产物，游戏逻辑不在壳里。
-//   2. 完全离线：loadFile + file:// hash 路由，不启动 HTTP 服务；页面 API 主动离线。
+//   2. 完全离线：注册 app:// 特权协议读取本地 app/ 目录（不启动 HTTP 服务）。
+//      不能直接用 file://：Chromium 把 file: 源当作不透明源，带 type="module" 的外置脚本
+//      会被 CORS 判失败（ERR_FAILED），directory 产物因此整页白屏。app:// 是标准源，
+//      外置 JS/CSS/图片均按同源加载，既保住外置资源的包体优势，又不触发 CORS。
 //   3. 存档写入 localStorage —— Electron 把它落在 userData 目录，关掉程序再开还在。
 //   4. 不留后门：nodeIntegration 关、contextIsolation 开、sandbox 开，禁止页内跳走或 window.open。
 
-const { app, BrowserWindow, Menu, screen, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, screen, shell, dialog, ipcMain, protocol, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-const { pathToFileURL } = require('node:url');
 const { restoreWindowBounds } = require('./window-state.js');
 const { readTextFileLimited } = require('./file-import.js');
-const APP_ENTRY = path.join(__dirname, 'app', 'index.html');
-const APP_URL = pathToFileURL(APP_ENTRY).href;
+const APP_ROOT = path.join(__dirname, 'app');
+const APP_ENTRY = path.join(APP_ROOT, 'index.html');
+const APP_SCHEME = 'app';
+// 特权协议必须在 app ready 之前声明；standard+secure 才能让 module、fetch、localStorage 正常工作。
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+  },
+]);
+const APP_URL = APP_SCHEME + '://wendao/index.html';
 const ICON = path.join(__dirname, 'assets', 'icon.ico');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+/** 把 app://wendao/<path> 映射到 app/ 目录；越界路径一律 403。 */
+function resolveAppPath(requestUrl) {
+  const { pathname } = new URL(requestUrl);
+  const relative = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
+  const target = path.join(APP_ROOT, relative);
+  const resolvedRoot = path.resolve(APP_ROOT);
+  const resolvedTarget = path.resolve(target);
+  if (resolvedTarget !== resolvedRoot && !resolvedTarget.startsWith(resolvedRoot + path.sep)) {
+    return null;
+  }
+  return resolvedTarget;
+}
+
+function registerAppProtocol() {
+  protocol.handle(APP_SCHEME, async (request) => {
+    const file = resolveAppPath(request.url);
+    if (!file) return new Response('forbidden', { status: 403 });
+    try {
+      const body = await fs.promises.readFile(file);
+      const type = MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      return new Response(body, { status: 200, headers: { 'content-type': type } });
+    } catch {
+      return new Response('not found', { status: 404 });
+    }
+  });
+}
 
 let win = null;
 
@@ -161,7 +219,13 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
-    if (url !== APP_URL && !url.startsWith(APP_URL + '#')) e.preventDefault();
+    // 只放行 app:// 本页与 hash 跳转；其余导航一律拒绝，外链交给系统浏览器。
+    if (/^https?:/i.test(url)) {
+      shell.openExternal(url);
+      e.preventDefault();
+      return;
+    }
+    if (!url.startsWith(APP_SCHEME + '://wendao/')) e.preventDefault();
   });
 
   // 快捷键：F11 全屏、Ctrl +/- 缩放、Ctrl+0 复位。菜单被藏起来了，这几个得自己接
@@ -284,7 +348,7 @@ function createWindow() {
     });
   }
 
-  win.loadFile(APP_ENTRY);
+  win.loadURL(APP_URL);
 }
 
 // 单实例：第二次双击只是把已有窗口顶到前面，不会开出两份存档
@@ -301,6 +365,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     app.setAppUserModelId('com.wujianchuan.wendao');
+    registerAppProtocol(); // app:// 必须在创建窗口前注册
     buildMenu();          // 游戏 / 视图 / 帮助；没有编辑器式菜单
     registerIpc();
     createWindow();

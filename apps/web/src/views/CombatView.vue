@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView, type CombatState, type FoeState } from '@wendao/core';
+import { toLegacyView, type CombatState, type FoeState, type GameEvent } from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from '../components/SceneImage.vue';
 import PlanBArt from '../components/PlanBArt.vue';
+import InkIcon, { type InkIconName } from '../components/InkIcon.vue';
+import FxSprite from '../components/FxSprite.vue';
+import type { UiFxEvent } from '../ui-art';
+import { combatIntentVisual, foeArtKey } from '../combat-art';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 interface ContentRow {
@@ -40,10 +44,13 @@ interface CombatActionInstance {
 }
 
 interface IntentBeat {
+  id: string;
+  srcId: string;
   at: number;
   type: string;
   name: string;
   tell: string;
+  icon: InkIconName;
   interruptible: boolean;
 }
 
@@ -54,6 +61,10 @@ interface CombatEffect {
   startAt?: number;
   tickAt?: number;
   endAt?: number;
+  ticksLeft?: number;
+  turns?: number;
+  stacks?: number;
+  permanent?: boolean;
   value?: number;
   pct?: number;
   mul?: number;
@@ -67,6 +78,8 @@ interface VitalCue {
   resource: 'hp' | 'mp';
   delta: number;
 }
+
+type ActionGroupId = 'attack' | 'arts' | 'guard' | 'item' | 'utility';
 
 const game = useGame();
 const record = (value: unknown): Record<string, unknown> =>
@@ -96,11 +109,15 @@ const intentQueue = computed<IntentBeat[]>(() => {
     return value
       .map((item) => {
         const row = record(item);
+        const visual = combatIntentVisual(row);
         return {
+          id: String(row.id ?? ''),
+          srcId: String(row.srcId ?? ''),
           at: num(row.at),
           type: String(row.type ?? 'attack'),
-          name: String(row.name ?? '攻击'),
-          tell: String(row.tell ?? row.intent ?? '意图将至'),
+          name: visual.name,
+          tell: visual.gloss,
+          icon: visual.icon,
           interruptible: row.interruptible === true,
         };
       })
@@ -109,12 +126,16 @@ const intentQueue = computed<IntentBeat[]>(() => {
   const legacyIntent = combat.value?.foeIntent;
   if (!legacyIntent || typeof legacyIntent !== 'object' || Array.isArray(legacyIntent)) return [];
   const row = record(legacyIntent);
+  const visual = combatIntentVisual(row);
   return [
     {
+      id: String(row.id ?? ''),
+      srcId: String(row.srcId ?? ''),
       at: num(combat.value?.foeNextAt),
       type: String(row.type ?? 'attack'),
-      name: String(row.name ?? '攻击'),
-      tell: String(row.intent ?? row.tell ?? '意图将至'),
+      name: visual.name,
+      tell: visual.gloss,
+      icon: visual.icon,
       interruptible: row.interruptible === true || row.type === 'charge',
     },
   ];
@@ -128,8 +149,14 @@ const phaseLabels: Record<string, string> = {
   settle: '战斗结算',
 };
 const phaseLabel = computed(() => phaseLabels[phase.value] ?? '玩家可行动');
-const foeNextAt = computed(() => num(combat.value?.foeNextAt));
-const foeIn = computed(() => Math.max(0, foeNextAt.value - clock.value));
+const actionStateLabels: Record<string, string> = {
+  player: '此刻可用',
+  cast: '调息恢复',
+  enemy: '敌将出手',
+  settle: '结算中',
+};
+const actionStateLabel = computed(() => actionStateLabels[phase.value] ?? '此刻可用');
+const actionStateText = computed(() => (canAct.value ? '此刻可用' : actionStateLabel.value));
 const position = computed(() => {
   const value = record(combat.value?.position);
   return {
@@ -165,6 +192,9 @@ const meMpPercent = computed(() =>
 const foeHpPercent = computed(() =>
   Math.min(100, Math.max(0, (num(foe.value?.hp) / Math.max(1, num(foe.value?.hpMax))) * 100)),
 );
+function barValue(percent: number): string {
+  return (Math.min(100, Math.max(0, percent)) / 100).toFixed(3);
+}
 const allLogs = computed(() => {
   const log = record(game.state?.domains.meta).log;
   return Array.isArray(log) ? (log as Record<string, unknown>[]) : [];
@@ -182,6 +212,60 @@ const combatLogs = computed(() => {
 const vitalCues = ref<VitalCue[]>([]);
 const cueTimers = new Map<number, ReturnType<typeof setTimeout>>();
 let cueSequence = 0;
+const foeArt = computed(() => foeArtKey(foe.value));
+
+/* ui-art 战斗 FX（契约 §3.4）：气血/灵力变化与关键行动映射到八事件帧序列；
+   连携后的下一次敌方掉血按暴击播；组件按 key 重放、播完自熄，缺帧不渲染。 */
+interface CombatFx {
+  key: number;
+  event: UiFxEvent;
+}
+const combatFx = ref<{ me: CombatFx | null; foe: CombatFx | null }>({ me: null, foe: null });
+let fxSequence = 0;
+let pendingCrit = false;
+/** 与 useGameMotion 同款批量扫描基线：同 tick 多事件不漏检中间 combo。 */
+let seenEvent: GameEvent | null = game.events[0] ?? null;
+
+function triggerFx(side: 'me' | 'foe', event: UiFxEvent): void {
+  combatFx.value = { ...combatFx.value, [side]: { key: ++fxSequence, event } };
+}
+
+watch(
+  () => game.events[0] ?? null,
+  (latest) => {
+    if (!latest) {
+      seenEvent = null;
+      return;
+    }
+    if (latest === seenEvent) return;
+    const batch: GameEvent[] = [];
+    for (const event of game.events) {
+      if (event === seenEvent) break;
+      batch.push(event);
+    }
+    seenEvent = latest;
+    for (const event of batch) {
+      if (event.type === 'log' && event.cat === 'combat' && event.cls === 'combo') {
+        pendingCrit = true;
+      }
+    }
+  },
+);
+
+// 收束复位：战斗结束（phase 离开 combat）后挂起的暴击标记不得带入下一战。
+watch(
+  () => game.phase,
+  (current) => {
+    if (current !== 'combat') pendingCrit = false;
+  },
+);
+const hitCue = computed(() => {
+  for (let index = vitalCues.value.length - 1; index >= 0; index -= 1) {
+    const cue = vitalCues.value[index];
+    if (cue?.resource === 'hp' && cue.delta < 0) return cue;
+  }
+  return undefined;
+});
 
 function latestVitalCue(
   side: VitalCue['side'],
@@ -217,6 +301,19 @@ watch(
         cueTimers.delete(cue.id);
       }, 1050);
       cueTimers.set(cue.id, timer);
+      if (change.resource === 'hp') {
+        if (change.delta < 0) {
+          if (change.side === 'me') triggerFx('me', 'fx_hit');
+          else {
+            triggerFx('foe', pendingCrit ? 'fx_crit' : 'fx_hit');
+            pendingCrit = false;
+          }
+        } else if (change.side === 'me') {
+          triggerFx('me', 'fx_heal');
+        }
+      } else if (change.side === 'me' && change.delta < 0) {
+        triggerFx('me', 'fx_spirit_activate');
+      }
     }
   },
 );
@@ -295,8 +392,43 @@ const dynamicActions = computed<CombatActionInstance[]>(() => {
     };
   });
 });
-const readyActions = computed(() => dynamicActions.value.filter((action) => action.ready));
-const blockedActions = computed(() => dynamicActions.value.filter((action) => !action.ready));
+
+/* §6.7 行动分组：普攻 / 术法 / 防御 / 道具，周旋承载移距、观察、交涉、遁走与求助。 */
+function actionGroupOf(action: CombatActionInstance): ActionGroupId {
+  if (action.source === 'talisman' || action.source === 'pill') return 'item';
+  if (
+    action.source === 'skill' ||
+    action.source === 'shentong' ||
+    action.source === 'dao' ||
+    action.source === 'authority'
+  ) {
+    return 'arts';
+  }
+  if (action.sub === 'defend' || action.source === 'shi') return 'guard';
+  if (action.source === 'natal') return action.arg === 'bm_pre' ? 'guard' : 'arts';
+  if (action.source === 'beast') {
+    if (action.arg === 'beast_guard') return 'guard';
+    if (action.arg === 'beast_atk') return 'attack';
+    return 'arts';
+  }
+  if (action.sub === 'attack') return 'attack';
+  return 'utility';
+}
+const ACTION_GROUPS: { id: ActionGroupId; label: string }[] = [
+  { id: 'attack', label: '普攻' },
+  { id: 'arts', label: '术法' },
+  { id: 'guard', label: '防御' },
+  { id: 'item', label: '道具' },
+  { id: 'utility', label: '周旋' },
+];
+const actionGroups = computed(() =>
+  ACTION_GROUPS.map((meta) => ({
+    ...meta,
+    items: dynamicActions.value
+      .filter((action) => actionGroupOf(action) === meta.id)
+      .sort((a, b) => Number(b.ready) - Number(a.ready)),
+  })).filter((group) => group.items.length > 0),
+);
 
 const effectNames: Record<string, string> = {
   burn: '灼烧',
@@ -322,48 +454,67 @@ const effectNames: Record<string, string> = {
   counter: '反击',
   mark: '标记',
 };
+const eventEffects = new Set(['defending', 'stun', 'moveUsed']);
+
+function effectCopy(effect: CombatEffect): { label: string; debug?: string } {
+  const name = effectNames[effect.type];
+  if (!name) return { label: '异状', debug: effect.type };
+  const stacks = num(effect.stacks ?? (effect.type === 'mark' ? effect.value : 0));
+  const ticksLeft = num(effect.ticksLeft);
+  const endTurns =
+    num(effect.endAt) > clock.value ? Math.ceil((num(effect.endAt) - clock.value) / 10) : 0;
+  const turns = ticksLeft > 0 ? ticksLeft : endTurns > 0 ? endTurns : num(effect.turns);
+  let suffix = '';
+  if (stacks > 0) suffix = ` · ${Math.round(stacks)} 层`;
+  else if (effect.permanent === true) suffix = ' · 持续';
+  else if (turns > 0 && !eventEffects.has(effect.type))
+    suffix = ` · ${Math.max(1, Math.round(turns))} 回合`;
+  return { label: `${name}${suffix}` };
+}
 
 function effectItems(side: 'me' | 'foe') {
   const value = record(combat.value?.effects)[side];
   if (Array.isArray(value) && value.length > 0) {
     return value.map((item, index) => {
       const effect = record(item) as unknown as CombatEffect;
-      const label = effect.label || effectNames[effect.type] || effect.type;
-      const tickIn = num(effect.tickAt) > clock.value ? num(effect.tickAt) - clock.value : 0;
-      const endIn = num(effect.endAt) > clock.value ? num(effect.endAt) - clock.value : 0;
-      const suffix = tickIn > 0 ? ` · ${tickIn}拍后跳伤` : endIn > 0 ? ` · 余${endIn}拍` : '';
+      const copy = effectCopy(effect);
       const tone = ['burn', 'poison', 'frail', 'stun'].includes(effect.type)
         ? 'danger'
         : ['guard', 'shield', 'dodge', 'meGuard', 'regen', 'mpSave'].includes(effect.type)
           ? 'good'
           : 'neutral';
-      return { id: effect.id || `${effect.type}-${index}`, label: `${label}${suffix}`, tone };
+      return {
+        id: effect.id || `${effect.type}-${index}`,
+        label: copy.label,
+        debug: copy.debug,
+        tone,
+      };
     });
   }
   const c = combat.value;
   if (!c) return [];
-  const status: { id: string; label: string; tone: string }[] = [];
+  const status: { id: string; label: string; tone: string; debug?: string }[] = [];
   const add = (id: string, label: string, tone = 'neutral') => status.push({ id, label, tone });
   if (side === 'me') {
-    if (num(c.mePoison) > 0) add('mePoison', `中毒 ${num(c.mePoison)}`, 'danger');
-    if (num(c.meBurn) > 0) add('meBurn', `灼烧 ${num(c.meBurn)}`, 'danger');
-    if (num(c.meSlow) > 0) add('meSlow', `迟滞 ${num(c.meSlow)}`);
-    if (num(c.meLock) > 0) add('meLock', `锁灵 ${num(c.meLock)}`);
+    if (num(c.mePoison) > 0) add('mePoison', `中毒 · ${num(c.mePoison)} 回合`, 'danger');
+    if (num(c.meBurn) > 0) add('meBurn', `灼烧 · ${num(c.meBurn)} 回合`, 'danger');
+    if (num(c.meSlow) > 0) add('meSlow', `迟滞 · ${num(c.meSlow)} 回合`);
+    if (num(c.meLock) > 0) add('meLock', `锁灵 · ${num(c.meLock)} 回合`);
     if (num(c.meGuard) > 0) add('meGuard', '护脉', 'good');
     if (num(c.talShield) > 0) add('talShield', '符盾', 'good');
     if (c.meDodge) add('meDodge', '神行', 'good');
     if (c.meBurst) add('meBurst', '搏命');
-    if (num(c.meRegen) > 0) add('meRegen', `生息 ${num(c.meRegen)}`, 'good');
+    if (num(c.meRegen) > 0) add('meRegen', `生息 · ${num(c.meRegen)} 回合`, 'good');
     if (c.defending) add('defending', '守势', 'good');
   } else {
-    if (num(c.foePoison) > 0) add('foePoison', `中毒 ${num(c.foePoison)}`, 'danger');
-    if (num(c.foeBurn) > 0) add('foeBurn', `灼烧 ${num(c.foeBurn)}`, 'danger');
-    if (num(c.foeWeaken) > 0) add('foeWeaken', `压制 ${num(c.foeWeaken)}`);
-    if (num(c.foeShred) > 0) add('foeShred', `破甲 ${num(c.foeShred)}`);
-    if (num(c.foeSlow) > 0) add('foeSlow', `迟滞 ${num(c.foeSlow)}`);
+    if (num(c.foePoison) > 0) add('foePoison', `中毒 · ${num(c.foePoison)} 回合`, 'danger');
+    if (num(c.foeBurn) > 0) add('foeBurn', `灼烧 · ${num(c.foeBurn)} 回合`, 'danger');
+    if (num(c.foeWeaken) > 0) add('foeWeaken', `压制 · ${num(c.foeWeaken)} 回合`);
+    if (num(c.foeShred) > 0) add('foeShred', `破甲 · ${num(c.foeShred)} 回合`);
+    if (num(c.foeSlow) > 0) add('foeSlow', `迟滞 · ${num(c.foeSlow)} 回合`);
     if (num(c.foeGuard) > 0) add('foeGuard', '守势', 'good');
-    if (num(c.foeStun) > 0) add('foeStun', '镇压', 'danger');
-    if (num(c.foeCalm) > 0) add('foeCalm', `定神 ${num(c.foeCalm)}`);
+    if (num(c.foeStun) > 0) add('foeStun', `镇压`, 'danger');
+    if (num(c.foeCalm) > 0) add('foeCalm', `定神 · ${num(c.foeCalm)} 回合`);
   }
   return status;
 }
@@ -381,13 +532,13 @@ function actionKey(sub: string): string {
   return Object.entries(actionKeys).find(([, value]) => value === sub)?.[0] ?? '';
 }
 function actionHint(action: CombatActionInstance): string {
-  if (action.reason) return action.reason;
-  if (action.hint) return action.hint;
+  if (action.reason) return action.reason.replaceAll('拍', '回合');
+  if (action.hint) return action.hint.replaceAll('拍', '回合');
   const parts: string[] = [];
-  if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 拍`);
+  if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 回合`);
   if (num(action.cost?.mp) > 0) parts.push(`耗灵 ${num(action.cost?.mp)}`);
-  if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 拍`);
-  if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 拍`);
+  if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 回合`);
+  if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 回合`);
   if (action.requiredRange && action.requiredRange !== 'any')
     parts.push(`需${distanceNames[action.requiredRange] ?? action.requiredRange}距离`);
   if (action.rangeOk === false) parts.push('距离不符');
@@ -397,6 +548,7 @@ function actionHint(action: CombatActionInstance): string {
 }
 function act(action: CombatActionInstance): void {
   if (game.phase !== 'combat' || !canAct.value || !action.ready) return;
+  if (action.sub === 'defend') triggerFx('me', 'fx_guard');
   game.dispatch(
     'combat-action',
     action.arg === undefined ? { sub: action.sub } : { sub: action.sub, arg: action.arg },
@@ -432,203 +584,248 @@ onUnmounted(() => {
 
 <template>
   <div class="combat-shell">
-    <section class="battlefield" aria-label="仙侠战场">
-      <div class="battlefield__backdrop" aria-hidden="true">
-        <SceneImage asset-key="front_moment_combat" eager class="battlefield__art" />
-      </div>
-      <header class="panel combat-header">
-        <div>
-          <span class="eyebrow">斗法 · 战术时钟 {{ clock }} · {{ phaseLabel }}</span>
-          <h1>{{ foe?.name || '无名敌手' }}</h1>
-          <p class="note">
-            {{ styleName }} · {{ elementName }} · {{ traitNames[String(foe?.trait)] || '寻常' }}
-          </p>
+    <!-- 战况（1fr）：立牌、意图、距离、异状与战报 -->
+    <div class="combat-main">
+      <section class="battlefield" aria-label="仙侠战场">
+        <div class="battlefield__backdrop" aria-hidden="true">
+          <SceneImage asset-key="front_moment_combat" eager class="battlefield__art" />
         </div>
-        <div class="intent-card">
-          <span class="note">敌方意图时间轴 · 下一拍 {{ foeIn }} 拍后</span>
+        <div v-if="hitCue" :key="`hit-${hitCue.id}`" class="wd-vignette" aria-hidden="true"></div>
+        <div
+          class="wd-cutscene"
+          data-cutscene-slot="breakthrough-settlement"
+          aria-hidden="true"
+        ></div>
+        <header class="panel combat-header">
+          <div>
+            <span class="eyebrow">斗法 · {{ phaseLabel }}</span>
+            <h1>{{ foe?.name || '无名敌手' }}</h1>
+            <p class="note">
+              {{ styleName }} · {{ elementName }} · {{ traitNames[String(foe?.trait)] || '寻常' }}
+            </p>
+          </div>
+        </header>
+
+        <section class="combatant-stage" aria-label="敌我立牌对峙">
+          <article
+            class="combatant combatant--me"
+            :class="{
+              'is-hit': (latestVitalCue('me', 'hp')?.delta ?? 0) < 0,
+              'is-heal': (latestVitalCue('me', 'hp')?.delta ?? 0) > 0,
+            }"
+          >
+            <SceneImage
+              asset-key="front_hero_sword"
+              eager
+              :alt="`${playerName}御剑立绘`"
+              class="combatant__art"
+            />
+            <FxSprite
+              v-if="combatFx.me"
+              :key="combatFx.me.key"
+              :event="combatFx.me.event"
+              class="combatant-fx"
+            />
+            <div class="combatant__shade" aria-hidden="true"></div>
+            <span class="combatant__banner">我方</span>
+            <div class="combatant__veil">
+              <div class="combatant__identity">
+                <b>{{ playerName }}</b>
+                <small>{{ playerRankLabel }}</small>
+              </div>
+              <div class="wd-meter meter--portrait">
+                <span>气血</span><b>{{ round(legacy.hp) }} / {{ round(legacy.hpMax) }}</b>
+                <i
+                  class="wd-bar hp"
+                  role="progressbar"
+                  aria-label="我方气血"
+                  aria-valuemin="0"
+                  :aria-valuemax="Math.max(1, Math.round(num(legacy.hpMax)))"
+                  :aria-valuenow="Math.round(num(legacy.hp))"
+                >
+                  <em class="wd-bar-fill" :style="{ '--bar-value': barValue(meHpPercent) }"></em>
+                  <span
+                    v-if="latestVitalCue('me', 'hp')"
+                    :key="latestVitalCue('me', 'hp')?.id"
+                    class="meter-pulse"
+                    :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
+                  ></span>
+                </i>
+              </div>
+              <div class="wd-meter meter--mp">
+                <span>灵力</span><b>{{ round(legacy.mp) }} / {{ round(legacy.mpMax) }}</b>
+                <i
+                  class="wd-bar mana"
+                  role="progressbar"
+                  aria-label="我方灵力"
+                  aria-valuemin="0"
+                  :aria-valuemax="Math.max(1, Math.round(num(legacy.mpMax)))"
+                  :aria-valuenow="Math.round(num(legacy.mp))"
+                >
+                  <em class="wd-bar-fill" :style="{ '--bar-value': barValue(meMpPercent) }"></em>
+                </i>
+              </div>
+            </div>
+            <span
+              v-if="latestVitalCue('me', 'hp')"
+              :key="latestVitalCue('me', 'hp')?.id"
+              class="vital-float wd-float"
+              :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
+              aria-hidden="true"
+              >{{ deltaText(latestVitalCue('me', 'hp')) }}</span
+            >
+          </article>
+
+          <div class="standoff-seal" aria-hidden="true">
+            <span>对</span><i></i><small>峙</small>
+          </div>
+
+          <article
+            class="combatant combatant--foe"
+            :class="{
+              'is-hit': (latestVitalCue('foe', 'hp')?.delta ?? 0) < 0,
+              'is-heal': (latestVitalCue('foe', 'hp')?.delta ?? 0) > 0,
+            }"
+          >
+            <SceneImage
+              :asset-key="foeArt"
+              eager
+              :alt="`${foe?.name || '无名敌手'}立绘`"
+              class="combatant__art"
+            />
+            <FxSprite
+              v-if="combatFx.foe"
+              :key="combatFx.foe.key"
+              :event="combatFx.foe.event"
+              class="combatant-fx"
+            />
+            <div class="combatant__shade" aria-hidden="true"></div>
+            <span class="combatant__banner">敌方</span>
+            <div class="combatant__veil">
+              <div class="combatant__identity">
+                <b>{{ foe?.name || '无名敌手' }}</b>
+                <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }}</small>
+                <small class="combatant__power">战力 {{ round(foe?.power) }}</small>
+              </div>
+              <div class="wd-meter meter--portrait">
+                <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
+                <i
+                  class="wd-bar hp"
+                  role="progressbar"
+                  aria-label="敌方气血"
+                  aria-valuemin="0"
+                  :aria-valuemax="Math.max(1, Math.round(num(foe?.hpMax)))"
+                  :aria-valuenow="Math.round(num(foe?.hp))"
+                >
+                  <em class="wd-bar-fill" :style="{ '--bar-value': barValue(foeHpPercent) }"></em>
+                  <span
+                    v-if="latestVitalCue('foe', 'hp')"
+                    :key="latestVitalCue('foe', 'hp')?.id"
+                    class="meter-pulse"
+                    :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
+                  ></span>
+                </i>
+              </div>
+            </div>
+            <span
+              v-if="latestVitalCue('foe', 'hp')"
+              :key="latestVitalCue('foe', 'hp')?.id"
+              class="vital-float wd-float"
+              :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
+              aria-hidden="true"
+              >{{ deltaText(latestVitalCue('foe', 'hp')) }}</span
+            >
+          </article>
+        </section>
+
+        <div class="distance-strip" aria-label="敌我距离">
+          <span>距离</span>
+          <div class="distance-track">
+            <i
+              v-for="step in distanceSteps"
+              :key="step"
+              :class="{ active: position.me === step, foe: position.foe === step }"
+            >
+              <b>{{ distanceNames[step] }}</b><small>我</small><em>敌</em>
+            </i>
+          </div>
+          <small
+            >我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small
+          >
+        </div>
+
+        <section class="intent-card intent-card--stage" aria-label="敌方意图横滑时间轴">
+          <div class="intent-card__head">
+            <span class="note">敌方意图</span>
+            <span class="hint">下一拍最要紧 · 横滑看后续</span>
+          </div>
           <ol class="intent-timeline">
             <li
               v-for="(beat, index) in intentQueue"
               :key="`${beat.at}-${beat.type}-${index}`"
               :class="{
                 current: index === 0,
-                charge: beat.type === 'charge',
+                charge: beat.type === 'charge' || beat.type === 'burst',
                 interruptible: beat.interruptible,
               }"
             >
-              <span class="intent-at">{{ Math.max(0, beat.at - clock) }} 拍</span>
-              <div>
-                <b>{{ beat.name }}</b>
-                <small>{{ beat.tell }}</small>
+              <span class="intent-icon"><InkIcon :name="beat.icon" :size="18" /></span>
+              <div class="intent-chip__body">
+                <span class="intent-chip__top">
+                  <b>{{ beat.name }}</b>
+                  <small>{{ index === 0 ? '下一拍' : '随后' }}</small>
+                </span>
+                <p>{{ beat.tell }}</p>
               </div>
-              <em v-if="beat.interruptible">可打断</em>
+              <em v-if="beat.interruptible" class="intent-break">可打断</em>
             </li>
           </ol>
           <p v-if="!intentQueue.length" class="note">敌方意图未定</p>
-        </div>
-      </header>
-
-      <section class="combatant-stage" aria-label="敌我立牌对峙">
-        <article
-          class="combatant combatant--me"
-          :class="{
-            'is-hit': (latestVitalCue('me', 'hp')?.delta ?? 0) < 0,
-            'is-heal': (latestVitalCue('me', 'hp')?.delta ?? 0) > 0,
-          }"
-        >
-          <SceneImage
-            asset-key="front_hero_sword"
-            eager
-            :alt="`${playerName}御剑立绘`"
-            class="combatant__art"
-          />
-          <div class="combatant__shade" aria-hidden="true"></div>
-          <span class="combatant__banner">我方</span>
-          <div class="combatant__veil">
-            <div class="combatant__identity">
-              <b>{{ playerName }}</b>
-              <small>{{ playerRankLabel }}</small>
-            </div>
-            <div class="meter meter--portrait">
-              <span>气血</span><b>{{ round(legacy.hp) }} / {{ round(legacy.hpMax) }}</b>
-              <i
-                role="progressbar"
-                aria-label="我方气血"
-                aria-valuemin="0"
-                :aria-valuemax="Math.max(1, Math.round(num(legacy.hpMax)))"
-                :aria-valuenow="Math.round(num(legacy.hp))"
-              >
-                <em :style="{ width: `${meHpPercent}%` }"></em>
-                <span
-                  v-if="latestVitalCue('me', 'hp')"
-                  :key="latestVitalCue('me', 'hp')?.id"
-                  class="meter-pulse"
-                  :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                ></span>
-              </i>
-            </div>
-            <div class="meter meter--portrait">
-              <span>灵力</span><b>{{ round(legacy.mp) }} / {{ round(legacy.mpMax) }}</b>
-              <i
-                role="progressbar"
-                aria-label="我方灵力"
-                aria-valuemin="0"
-                :aria-valuemax="Math.max(1, Math.round(num(legacy.mpMax)))"
-                :aria-valuenow="Math.round(num(legacy.mp))"
-              >
-                <em class="mana" :style="{ width: `${meMpPercent}%` }"></em>
-                <span
-                  v-if="latestVitalCue('me', 'mp')"
-                  :key="latestVitalCue('me', 'mp')?.id"
-                  class="meter-pulse"
-                  :class="(latestVitalCue('me', 'mp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                ></span>
-              </i>
-            </div>
-            <div class="chips combatant__status">
-              <span v-if="shiLayers">势 {{ shiLayers }} 层</span>
-              <span v-for="item in meStatus" :key="item.id" :class="item.tone">{{
-                item.label
-              }}</span>
-            </div>
-          </div>
-          <span
-            v-if="latestVitalCue('me', 'hp')"
-            :key="latestVitalCue('me', 'hp')?.id"
-            class="vital-float"
-            :class="(latestVitalCue('me', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-            aria-hidden="true"
-            >{{ deltaText(latestVitalCue('me', 'hp')) }}</span
-          >
-        </article>
-
-        <div class="standoff-seal" aria-hidden="true"><span>对</span><i></i><small>峙</small></div>
-
-        <article
-          class="combatant combatant--foe"
-          :class="{
-            'is-hit': (latestVitalCue('foe', 'hp')?.delta ?? 0) < 0,
-            'is-heal': (latestVitalCue('foe', 'hp')?.delta ?? 0) > 0,
-          }"
-        >
-          <SceneImage
-            asset-key="front_foe_demon"
-            eager
-            :alt="`${foe?.name || '无名敌手'}立绘`"
-            class="combatant__art"
-          />
-          <div class="combatant__shade" aria-hidden="true"></div>
-          <span class="combatant__banner">敌方</span>
-          <div class="combatant__veil">
-            <div class="combatant__identity">
-              <b>{{ foe?.name || '无名敌手' }}</b>
-              <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }}</small>
-              <small class="combatant__power">战力 {{ round(foe?.power) }}</small>
-            </div>
-            <div class="meter meter--portrait">
-              <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
-              <i
-                role="progressbar"
-                aria-label="敌方气血"
-                aria-valuemin="0"
-                :aria-valuemax="Math.max(1, Math.round(num(foe?.hpMax)))"
-                :aria-valuenow="Math.round(num(foe?.hp))"
-              >
-                <em :style="{ width: `${foeHpPercent}%` }"></em>
-                <span
-                  v-if="latestVitalCue('foe', 'hp')"
-                  :key="latestVitalCue('foe', 'hp')?.id"
-                  class="meter-pulse"
-                  :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-                ></span>
-              </i>
-            </div>
-            <div class="chips combatant__status">
-              <span v-for="item in foeStatus" :key="item.id" :class="item.tone">{{
-                item.label
-              }}</span>
-            </div>
-          </div>
-          <span
-            v-if="latestVitalCue('foe', 'hp')"
-            :key="latestVitalCue('foe', 'hp')?.id"
-            class="vital-float"
-            :class="(latestVitalCue('foe', 'hp')?.delta ?? 0) < 0 ? 'is-damage' : 'is-heal'"
-            aria-hidden="true"
-            >{{ deltaText(latestVitalCue('foe', 'hp')) }}</span
-          >
-        </article>
+        </section>
       </section>
-    </section>
 
-    <div class="combat-grid">
-      <main class="panel combat-main">
+      <section class="panel rail-status" aria-label="战斗状态">
+        <div class="panel-head">
+          <h2>状态</h2>
+          <span class="hint">敌我异状</span>
+        </div>
+        <div class="panel-body status-grid">
+          <div class="status-group">
+            <h3>我方</h3>
+            <div class="chips">
+              <span v-if="shiLayers">势 · {{ shiLayers }} 层</span>
+              <span
+                v-for="item in meStatus"
+                :key="item.id"
+                :class="item.tone"
+                :title="item.debug ? `effect.type: ${item.debug}` : undefined"
+                >{{ item.label }}</span
+              >
+              <span v-if="!shiLayers && !meStatus.length" class="is-empty">无异状</span>
+            </div>
+          </div>
+          <div class="status-group">
+            <h3>敌方</h3>
+            <div class="chips">
+              <span
+                v-for="item in foeStatus"
+                :key="item.id"
+                :class="item.tone"
+                :title="item.debug ? `effect.type: ${item.debug}` : undefined"
+                >{{ item.label }}</span
+              >
+              <span v-if="!foeStatus.length" class="is-empty">无异状</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel combat-main-panel rail-log" aria-label="战斗日志">
         <div class="panel-head">
           <h2>战况</h2>
           <span class="hint">最近 {{ combatLogs.length }} 条</span>
         </div>
         <div class="panel-body">
-          <div class="distance-strip" aria-label="敌我距离">
-            <span>距离</span>
-            <div class="distance-track">
-              <i
-                v-for="step in distanceSteps"
-                :key="step"
-                :class="{ active: position.me === step, foe: position.foe === step }"
-              >
-                <b>{{ distanceNames[step] }}</b><small>我</small><em>敌</em>
-              </i>
-            </div>
-            <small
-              >我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small
-            >
-          </div>
-          <div class="chips me-chips">
-            <span v-if="shiLayers">势 {{ shiLayers }} 层</span
-            ><span v-for="item in meStatus" :key="item.id" :class="item.tone">{{
-              item.label
-            }}</span>
-          </div>
           <p v-if="game.error" class="err">{{ game.error }}</p>
           <p v-else-if="game.notice" class="ok">{{ game.notice }}</p>
           <p
@@ -653,51 +850,32 @@ onUnmounted(() => {
           </ol>
           <p v-if="!combatLogs.length" class="empty">兵刃未动。先看敌人意图，再定进退。</p>
         </div>
-      </main>
+      </section>
+    </div>
 
-      <aside class="panel combat-side action-card">
+    <!-- 行动（300px）：桌面吸顶、移动端贴底常驻 -->
+    <aside class="combat-command-rail" aria-label="战斗指挥">
+      <section class="panel combat-side action-card rail-actions" aria-label="战斗行动">
         <div class="panel-head">
           <h2>行动</h2>
-          <span class="hint">数字键 1–6</span>
+          <span class="action-state" :class="{ 'is-ready': canAct }">{{ actionStateText }}</span>
         </div>
         <div class="panel-body">
+          <p class="key-hint">数字键 1–6 直达 · Space 等待</p>
           <button class="wait-action" :disabled="phase === 'settle'" @click="wait">
-            <b>等待至下一事件</b><small>Space · 敌方行动或恢复完成</small>
+            <b>等待至下一事件</b><small>敌方行动或恢复完成</small>
           </button>
-          <section v-if="readyActions.length" class="combat-gear action-group">
-            <h3>此刻可用</h3>
+          <section v-for="group in actionGroups" :key="group.id" class="combat-gear action-group">
+            <h3>{{ group.label }}</h3>
             <div class="action-list dynamic-action-list">
               <button
-                v-for="action in readyActions"
+                v-for="action in group.items"
                 :key="action.id"
                 class="combat-action"
                 :class="{ 'has-key': !!actionKey(action.sub), 'has-art': !!action.artKey }"
                 :data-test="`action-${action.id}`"
-                :disabled="!canAct"
+                :disabled="!canAct || !action.ready"
                 @click="act(action)"
-              >
-                <span v-if="actionKey(action.sub)" class="key">{{ actionKey(action.sub) }}</span>
-                <PlanBArt
-                  v-if="action.artKey"
-                  :art-key="action.artKey"
-                  :label="action.label"
-                  size="sm"
-                />
-                <b>{{ action.label }}</b><small>{{ actionHint(action) }}</small>
-              </button>
-            </div>
-          </section>
-
-          <section v-if="blockedActions.length" class="combat-gear action-group">
-            <h3>暂不可用</h3>
-            <div class="action-list dynamic-action-list">
-              <button
-                v-for="action in blockedActions"
-                :key="action.id"
-                class="combat-action is-blocked"
-                :class="{ 'has-key': !!actionKey(action.sub), 'has-art': !!action.artKey }"
-                :data-test="`action-${action.id}`"
-                disabled
               >
                 <span v-if="actionKey(action.sub)" class="key">{{ actionKey(action.sub) }}</span>
                 <PlanBArt
@@ -712,8 +890,8 @@ onUnmounted(() => {
           </section>
           <p v-if="!dynamicActions.length" class="empty">正在推演本局可用行动……</p>
         </div>
-      </aside>
-    </div>
+      </section>
+    </aside>
   </div>
 </template>
 
@@ -721,6 +899,12 @@ onUnmounted(() => {
 .combat-shell {
   display: grid;
   gap: 14px;
+}
+.combat-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
 }
 .battlefield {
   position: relative;
@@ -734,6 +918,36 @@ onUnmounted(() => {
   border-radius: 8px;
   background: var(--paper2);
   box-shadow: var(--shadow-ink);
+}
+.wd-vignette,
+.wd-cutscene {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.wd-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 38%,
+    color-mix(in srgb, var(--cinnabar) 46%, transparent) 100%
+  );
+  animation: wd-hit-vignette var(--dur-2, 200ms) ease-out both;
+}
+.wd-cutscene {
+  z-index: 7;
+}
+/* 空槽位不吃全局过场底色：未注入突破结算内容前保持透明，战场立绘可见。 */
+.wd-cutscene[data-cutscene-slot]:empty {
+  visibility: hidden;
+}
+@keyframes wd-hit-vignette {
+  from {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+  }
 }
 .battlefield::before,
 .battlefield::after {
@@ -797,8 +1011,21 @@ onUnmounted(() => {
 .combat-header {
   position: relative;
   z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 18px;
   background: color-mix(in srgb, var(--panel-surface) 90%, transparent);
   backdrop-filter: blur(5px);
+}
+.combat-header h1 {
+  margin: 4px 0 0;
+  font-size: 28px;
+  letter-spacing: 5px;
+}
+.combat-header p {
+  margin: 2px 0;
 }
 .combatant-stage {
   position: relative;
@@ -814,7 +1041,8 @@ onUnmounted(() => {
 .combatant {
   position: relative;
   min-width: 0;
-  height: clamp(280px, 30vw, 350px);
+  /* §6.7：立绘 280–340px，避免把行动区挤出首屏 */
+  height: clamp(280px, 40vh, 340px);
   overflow: hidden;
   border: 1px solid var(--gold-dim);
   border-radius: 8px;
@@ -822,8 +1050,8 @@ onUnmounted(() => {
   box-shadow: 0 12px 28px rgba(24, 23, 18, 0.18);
   isolation: isolate;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    border-color var(--dur-2, 200ms) ease,
+    box-shadow var(--dur-2, 200ms) ease;
 }
 .combatant.is-hit {
   border-color: var(--cinnabar);
@@ -853,6 +1081,18 @@ onUnmounted(() => {
 }
 .combatant .combatant__art::after {
   border: 0;
+}
+.combatant-fx {
+  z-index: 2;
+  --fx-width: 92%;
+  --fx-height: 92%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combatant-fx {
+    --fx-width: 64%;
+    --fx-height: 64%;
+  }
 }
 .combatant__shade {
   position: absolute;
@@ -919,47 +1159,90 @@ onUnmounted(() => {
   margin-top: 2px;
   overflow: hidden;
   color: var(--gold-bright);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   letter-spacing: 1px;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.meter--portrait {
+.wd-meter {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   margin: 10px 0 0;
-  color: var(--paper);
-  font-size: 11px;
+  font-size: 12px;
 }
-.meter--portrait > span {
-  color: var(--paper);
-}
-.meter--portrait b {
-  color: var(--strong);
+.wd-meter > b {
+  min-width: 0;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(24, 23, 18, 0.8);
 }
-.meter--portrait i {
-  height: 5px;
-  background: rgba(250, 246, 238, 0.2);
+.meter--portrait .wd-bar {
+  grid-column: 1 / -1;
+  height: 7px;
+  margin-top: 3px;
+  /* 立牌暗底上的轨道压暗；配色与 scaleX 基线归 A 线 styles.css，过渡归 motion.css */
+  background: rgba(24, 23, 18, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(250, 246, 238, 0.16);
 }
-.combatant__status {
-  max-height: 44px;
-  margin-top: 8px;
-  overflow: auto;
+.meter--mp .wd-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  margin-top: 3px;
+  background: rgba(24, 23, 18, 0.42);
 }
-.combatant__status span {
-  max-width: 100%;
-  border: 1px solid var(--edge-faint);
-  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
-  color: var(--ink);
-  overflow-wrap: anywhere;
+.meter-pulse {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
-.combatant__status span.good {
-  color: var(--jade-deep);
+.meter-pulse.is-damage {
+  background: color-mix(in srgb, var(--cinnabar) 72%, transparent);
+  animation: meter-damage 620ms ease-out both;
 }
-.combatant__status span.danger {
+.meter-pulse.is-heal {
+  background: color-mix(in srgb, var(--jade) 68%, transparent);
+  animation: meter-heal 720ms ease-out both;
+}
+.vital-float {
+  position: absolute;
+  top: 37%;
+  right: 12px;
+  z-index: 4;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 8px var(--paper);
+}
+.vital-float.is-damage {
   color: var(--cinnabar);
+}
+.vital-float.is-heal {
+  color: var(--jade);
+}
+.combatant > .vital-float.is-heal {
+  color: var(--jade);
+}
+@keyframes meter-damage {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes meter-heal {
+  0% {
+    opacity: 0.86;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 .standoff-seal {
   display: flex;
@@ -995,36 +1278,34 @@ onUnmounted(() => {
   font-size: 13px;
   letter-spacing: 5px;
 }
-.combat-header {
+.intent-card--stage {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
+}
+.intent-card__head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 18px;
+  gap: 12px;
 }
-.combat-header h1 {
-  margin: 4px 0 0;
-  font-size: 28px;
-  letter-spacing: 5px;
-}
-.combat-header p {
-  margin: 2px 0;
-}
-.intent-card {
-  min-width: 260px;
-  max-width: 420px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--cinnabar);
-  background: var(--paper2);
-  border-radius: 0 6px 6px 0;
+.intent-card__head .hint {
+  color: var(--muted);
+  font-size: 12px;
 }
 .intent-card b {
   display: block;
   color: var(--cinnabar);
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 .intent-card p {
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .intent-timeline {
   list-style: none;
@@ -1033,20 +1314,23 @@ onUnmounted(() => {
   margin: 8px 0 0;
   padding: 0 0 4px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
 }
 .intent-timeline li {
   position: relative;
   isolation: isolate;
-  flex: 0 0 150px;
+  flex: 0 0 232px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: 2px 8px;
   min-width: 0;
-  padding: 8px;
+  padding: 9px;
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: 6px;
   background: var(--panel-surface);
+  scroll-snap-align: start;
 }
 .intent-timeline li > * {
   position: relative;
@@ -1059,11 +1343,49 @@ onUnmounted(() => {
   z-index: 0;
   background: radial-gradient(circle, var(--gold-dim), transparent 62%);
   pointer-events: none;
-  animation: intent-condense 480ms ease-out both;
+  animation: intent-condense var(--dur-4, 400ms) ease-out both;
+}
+.intent-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--cinnabar);
+}
+.intent-chip__body {
+  min-width: 0;
+}
+.intent-chip__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.intent-chip__top small {
+  flex: none;
+  color: var(--gold);
+  font-size: 12px;
+}
+.intent-chip__body p {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .intent-timeline li.current {
+  /* 下一拍最醒目：更宽的卡身 + 朱砂描边 + 微光 */
+  flex-basis: 268px;
   border-color: var(--cinnabar);
-  box-shadow: inset 0 -2px 0 var(--cinnabar);
+  box-shadow:
+    inset 0 -2px 0 var(--cinnabar),
+    0 0 0 1px color-mix(in srgb, var(--cinnabar) 34%, transparent);
+}
+.intent-timeline li.current .intent-chip__top b {
+  font-size: 15px;
+  letter-spacing: 2px;
 }
 .intent-timeline li.current::after {
   content: '';
@@ -1086,16 +1408,32 @@ onUnmounted(() => {
     transparent 66%
   );
 }
-.intent-timeline li.charge .intent-at,
-.intent-timeline li.charge b,
-.intent-timeline li.charge em {
+.intent-timeline li.charge .intent-icon,
+.intent-timeline li.charge b {
   color: var(--gold-bright);
 }
 .intent-timeline li.current.charge::after {
   border-color: var(--gold);
 }
-.intent-timeline li.interruptible {
-  border-color: var(--gold);
+/* 可打断朱砂标记：与行动键徽标同语言的小徽章 */
+.intent-break {
+  grid-column: 1 / -1;
+  justify-self: end;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 1px 8px;
+  border: 1px solid var(--cinnabar);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cinnabar) 8%, var(--panel-surface));
+  color: var(--cinnabar);
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 2px;
+}
+.intent-timeline li.charge .intent-break {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
 }
 @keyframes intent-condense {
   from {
@@ -1120,11 +1458,6 @@ onUnmounted(() => {
     box-shadow: inset 0 0 16px 0 color-mix(in srgb, var(--cinnabar) 20%, transparent);
   }
 }
-.intent-at {
-  color: var(--gold);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
 .intent-timeline b {
   display: block;
   color: var(--strong);
@@ -1132,29 +1465,61 @@ onUnmounted(() => {
 }
 .intent-timeline small {
   display: block;
-  grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
-.intent-timeline em {
-  grid-column: 1 / -1;
-  color: var(--gold);
-  font-size: 11px;
-  font-style: normal;
-}
-.combat-grid {
+.combat-command-rail {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
   gap: 14px;
-  align-items: start;
+  min-width: 0;
+  align-content: start;
 }
-.combat-side,
-.combat-main {
+.combat-side {
   min-width: 0;
 }
-.combat-main .panel-body {
-  padding: 12px 14px;
+.action-state {
+  flex: none;
+  padding: 1px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--paper2);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.action-state.is-ready {
+  border-color: color-mix(in srgb, var(--jade) 55%, transparent);
+  background: color-mix(in srgb, var(--jade) 10%, var(--paper2));
+  color: var(--jade-deep);
+}
+.key-hint {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.status-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.status-group {
+  min-width: 0;
+}
+.status-group h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 2px;
+}
+.status-grid .chips {
+  margin-top: 6px;
+}
+.status-grid .chips span.is-empty {
+  color: var(--muted);
+  background: transparent;
 }
 .distance-strip {
   display: grid;
@@ -1163,7 +1528,7 @@ onUnmounted(() => {
   gap: 10px;
   margin-bottom: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .distance-track {
   display: grid;
@@ -1195,7 +1560,7 @@ onUnmounted(() => {
 .distance-track em {
   position: absolute;
   top: 2px;
-  font-size: 9px;
+  font-size: 10px;
   font-style: normal;
 }
 .distance-track small {
@@ -1205,124 +1570,6 @@ onUnmounted(() => {
 .distance-track em {
   right: 4px;
   color: var(--cinnabar);
-}
-.meter {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  margin-bottom: 12px;
-  font-size: 12px;
-}
-.meter > span:first-child,
-.meter > b {
-  min-width: 0;
-}
-.meter > b {
-  font-variant-numeric: tabular-nums;
-}
-.meter i {
-  position: relative;
-  grid-column: 1 / -1;
-  height: 6px;
-  background: var(--paper2);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.meter em {
-  display: block;
-  height: 100%;
-  background: var(--cinnabar);
-  transition: width 360ms cubic-bezier(0.22, 0.75, 0.24, 1);
-}
-.meter em.mana {
-  background: var(--jade);
-}
-.meter-pulse {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-.meter-pulse.is-damage {
-  background: color-mix(in srgb, var(--cinnabar) 72%, transparent);
-  animation: meter-damage 620ms ease-out both;
-}
-.meter-pulse.is-heal {
-  background: color-mix(in srgb, var(--jade) 68%, transparent);
-  animation: meter-heal 720ms ease-out both;
-}
-.vital-float {
-  pointer-events: none;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 8px var(--paper);
-  animation: vital-rise 1s ease-out both;
-}
-.vital-float--inline {
-  min-width: 34px;
-  text-align: right;
-  font-size: 11px;
-}
-.combatant > .vital-float {
-  position: absolute;
-  top: 37%;
-  right: 12px;
-  z-index: 4;
-  font-size: 16px;
-  letter-spacing: 1px;
-}
-.vital-float.is-damage {
-  color: var(--cinnabar);
-}
-.vital-float.is-heal {
-  color: var(--jade-deep);
-}
-.combatant > .vital-float.is-heal {
-  color: var(--jade);
-}
-@keyframes meter-damage {
-  0% {
-    opacity: 0.92;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes meter-heal {
-  0% {
-    opacity: 0.86;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes vital-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.92);
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-22px) scale(1.04);
-  }
-}
-.status-list {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-  margin: 0;
-  font-size: 13px;
-}
-.status-list dt {
-  color: var(--muted);
-}
-.status-list dd {
-  margin: 0;
 }
 .chips {
   display: flex;
@@ -1335,7 +1582,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: var(--paper2);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .chips span.good {
   color: var(--jade-deep);
@@ -1345,8 +1592,8 @@ onUnmounted(() => {
   color: var(--cinnabar);
   background: color-mix(in srgb, var(--cinnabar) 10%, var(--paper2));
 }
-.me-chips {
-  margin: 2px 0 10px;
+.combat-main-panel .panel-body {
+  padding: 12px 14px;
 }
 .combat-log {
   list-style: none;
@@ -1375,7 +1622,7 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--gold) 8%, transparent);
 }
 .combat-log li.is-latest-key {
-  animation: key-log-arrive 460ms ease-out both;
+  animation: key-log-arrive var(--dur-4, 400ms) ease-out both;
 }
 .combat-log p {
   margin: 0;
@@ -1448,7 +1695,7 @@ onUnmounted(() => {
 }
 .wait-action small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .wait-action:disabled,
 .combat-action:disabled {
@@ -1505,19 +1752,20 @@ onUnmounted(() => {
 }
 .combat-action small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
+/* 数字键提示：辅助级，不与行动名称和消耗竞争 */
 .key {
   position: absolute;
   left: 7px;
   top: 8px;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   display: grid;
   place-items: center;
   border-radius: 3px;
-  background: var(--paper2);
+  background: transparent;
   color: var(--muted);
   font:
     11px ui-monospace,
@@ -1535,46 +1783,61 @@ onUnmounted(() => {
   letter-spacing: 2px;
   font-weight: 400;
 }
-.gear-row {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 7px 8px;
-  margin-top: 5px;
-  text-align: left;
-  font: inherit;
-  color: var(--ink);
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  background: var(--field-surface);
-  cursor: pointer;
-}
-.gear-row:hover:not(:disabled) {
-  border-color: var(--jade);
-}
-.gear-row:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.gear-row b {
-  color: var(--jade-deep);
-  font-size: 13px;
-}
-.gear-row span {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-@media (max-width: 1080px) {
-  .combat-grid {
+@media (min-width: 1081px) {
+  .combat-shell {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+  .battlefield {
+    display: flex;
+    flex-direction: column;
+  }
+  .combatant-stage {
+    flex: 1;
+    width: 100%;
+  }
+  .combat-command-rail {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    overflow: auto;
+    padding-right: 2px;
+  }
+  .rail-actions {
+    order: 0;
+  }
+  .status-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .action-card {
-    grid-column: 1 / -1;
+  .dynamic-action-list {
+    max-height: none;
+    overflow: visible;
+  }
+  .rail-log .combat-log {
+    max-height: 260px;
+  }
+}
+@media (max-width: 1080px) {
+  /* 真实滚动容器是外层 .stage；单列网格里行动区的网格行=自身高，sticky 无行程。
+     改纵向 flex 后包含块=整个 shell，行动区才能全程贴底。 */
+  .combat-shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .combat-command-rail {
+    /* §6.7：移动端主行动区贴底常驻，内部滚动，避免反复纵向滚动 */
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    max-height: min(56vh, 480px);
+    overflow: auto;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--panel-surface) 96%, transparent);
+    box-shadow: 0 -8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
   }
   .action-list {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 720px) {
@@ -1592,18 +1855,21 @@ onUnmounted(() => {
     font-size: 24px;
     letter-spacing: 3px;
   }
-  .intent-card {
-    min-width: 0;
-    width: 100%;
-    max-width: none;
-    padding: 10px;
+  .intent-card--stage {
+    padding: 8px;
+  }
+  .intent-timeline li {
+    flex-basis: 210px;
+  }
+  .intent-timeline li.current {
+    flex-basis: 240px;
   }
   .combatant-stage {
     grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
     gap: 6px;
   }
   .combatant {
-    height: 250px;
+    height: 280px;
     border-radius: 6px;
   }
   .combatant__banner {
@@ -1624,22 +1890,20 @@ onUnmounted(() => {
     letter-spacing: 1px;
   }
   .combatant__identity small {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0;
   }
-  .meter--portrait {
-    gap: 3px;
-    margin-top: 8px;
-    font-size: 10px;
+  .meter--portrait .wd-bar,
+  .meter--mp .wd-bar {
+    height: 6px;
+    margin-top: 2px;
   }
-  .combatant__status {
-    max-height: 38px;
-    gap: 3px;
-    margin-top: 6px;
+  .meter--mp .wd-bar {
+    height: 4px;
   }
-  .combatant__status span {
-    padding: 1px 5px;
-    font-size: 9px;
+  .wd-meter {
+    font-size: 11px;
+    gap: 3px;
   }
   .combatant > .vital-float {
     right: 8px;
@@ -1659,14 +1923,8 @@ onUnmounted(() => {
     font-size: 10px;
     letter-spacing: 2px;
   }
-  .combat-grid {
-    grid-template-columns: 1fr;
-  }
-  .action-card {
-    grid-column: auto;
-  }
   .action-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .combat-log {
     max-height: 300px;
@@ -1692,7 +1950,7 @@ onUnmounted(() => {
     gap: 4px;
   }
   .combatant {
-    height: 236px;
+    height: 264px;
   }
   .combatant__veil {
     padding: 8px;
@@ -1703,11 +1961,8 @@ onUnmounted(() => {
   .combatant__identity small {
     -webkit-line-clamp: 1;
   }
-  .meter--portrait {
-    font-size: 9px;
-  }
-  .combatant__status {
-    max-height: 34px;
+  .combat-command-rail {
+    max-height: 48vh;
   }
   .standoff-seal span {
     width: 25px;
@@ -1715,15 +1970,16 @@ onUnmounted(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .combatant,
-  .meter em {
+  .combatant {
     transition: none;
+  }
+  .wd-vignette {
+    display: none;
   }
   .intent-timeline li::before,
   .intent-timeline li.current::after,
   .combat-log li.is-latest-key,
-  .interrupt-banner,
-  .vital-float {
+  .interrupt-banner {
     animation: none;
   }
   .intent-timeline li::before {

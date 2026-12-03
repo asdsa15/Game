@@ -110,8 +110,8 @@ describe('panel model', () => {
     expect(art?.recipes[0]?.action).toMatchObject({ name: 'do_craftgo', args: ['dan_test'] });
     expect(art?.recipes[0]?.action?.disabledReason).toContain('灵草');
     expect(art?.books[0]?.action).toMatchObject({ name: 'do_learnart', args: ['book_dan'] });
-    expect(model.spots[0]?.once?.args).toEqual(['spot', 1]);
-    expect(model.spots[0]?.all?.args).toEqual(['spot', 'max']);
+    // B9：双键合一后只保留单个 action；一趟/采尽由前端步进器决定参数。
+    expect(model.spots[0]?.action).toMatchObject({ name: 'do_gather', args: ['spot', 1] });
     expect(buildCraftModel({}, CONTENT).spots).toEqual([]);
   });
 

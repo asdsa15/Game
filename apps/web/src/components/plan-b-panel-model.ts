@@ -57,7 +57,8 @@ export interface PlanBPage {
   artItems?: Array<{ artKey: string; label: string; shape: 'banner' | 'square' }>;
   facts: Array<{ label: string; value: string }>;
   actions: PlanBAction[];
-  empty?: { title: string; text: string };
+  /** variant 透传给 EmptyState，对应文案包里的拆分态键（如福地 unlocked_empty）。 */
+  empty?: { title: string; text: string; variant?: string };
   cards: Array<{
     id: string;
     title: string;
@@ -250,6 +251,13 @@ function buildCodex(ctx: CmdCtx): PlanBPage {
 
 function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
   const model = page('spirits', '灵虫灵兽', '每旬饥饿增长；饥饿会削弱战力，达到上限将死亡。');
+  /** P3：品阶中文名（框色与徽标共用）。 */
+  const RARITY_NAMES: Record<string, string> = {
+    common: '凡品',
+    rare: '灵品',
+    epic: '珍品',
+    legendary: '仙品',
+  };
   const state = spiritStateView(ctx);
   const equipped = Object.values(state.owned).filter((entry) => entry.equipped).length;
   const modifiers = spiritCombatModifiers(ctx);
@@ -283,7 +291,7 @@ function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
         id: definition.id,
         title: definition.name,
         tags: [
-          definition.rarity,
+          RARITY_NAMES[definition.rarity] ?? definition.rarity,
           spiritQuality(entry.xp),
           entry.equipped ? '出战' : '休养',
           entry.refined ? '已炼化' : '未炼化',
@@ -322,7 +330,8 @@ function buildSpirits(ctx: CmdCtx, content: Content): PlanBPage {
       };
     });
   if (!model.cards.length)
-    model.empty = { title: '尚未收服灵虫', text: '历练、秘境、坊市与炼制均可能获得灵虫。' };
+    // T10：空态口径对齐方案 C 文案包。
+    model.empty = { title: '尚无伴生', text: '秘境、坊市与炉中皆可结缘。' };
   return model;
 }
 
@@ -445,8 +454,18 @@ function buildCave(ctx: CmdCtx, content: Content): PlanBPage {
       };
     }),
   ];
-  if (!model.cards.length)
-    model.empty = { title: '福地待开辟', text: '继续积累底蕴与境界，解锁更多设施。' };
+  if (!model.cards.length) {
+    // 「已辟但无设施」与「境界未至」是两种玩家状态：前者品阶已升或已有设施/灵植。
+    // 拆分态交给文案包 empty.fudi 的 unlocked_empty，避免已解锁玩家读到「境界未至」。
+    const hasFacility = Object.keys(cave.facilities ?? {}).length > 0;
+    const hasPlant = Object.values(cave.plants ?? {}).some((count) => num(count) > 0);
+    const unlocked = grade > 0 || hasFacility || hasPlant;
+    model.empty = {
+      title: '福地待开辟',
+      text: '继续积累底蕴与境界，解锁更多设施。',
+      ...(unlocked ? { variant: 'unlocked_empty' } : {}),
+    };
+  }
   return model;
 }
 

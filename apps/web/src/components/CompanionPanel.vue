@@ -5,7 +5,9 @@ import { toLegacyView, warBeast, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { natalSceneKey } from '../scene-assets';
 import { NATAL_TIER_LABELS } from '../motion-model';
+import { spiritArtKey } from '../plan-b-art';
 import LightMotion from './LightMotion.vue';
+import PlanBArt from './PlanBArt.vue';
 import SceneImage from './SceneImage.vue';
 
 const game = useGame();
@@ -14,6 +16,10 @@ const tab = ref<'benming' | 'beast'>('benming');
 const form = ref('sword');
 const element = ref('metal');
 const name = ref('');
+/** B7：祭炼/进阶/修器收进一个流程弹层，弹层内分步选动作再确认。 */
+const refineOpen = ref(false);
+/** B7：喂养/调教合为「照料」分段；shen 道另有封兽官，保持独立键。 */
+const careAction = ref<'feed' | 'train'>('feed');
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -40,6 +46,13 @@ const activeForm = computed(
 );
 const currentNatalScene = computed(() => natalSceneKey(benming.value.form));
 const previewNatalScene = computed(() => natalSceneKey(form.value));
+const beastArtKey = (beast: Record<string, unknown>): string | null =>
+  spiritArtKey(String(beast.id ?? ''));
+const hungryMonths = computed(() =>
+  Math.max(0, (game.state?.meta.turn ?? 0) - Number(legacy.value.beastFedMonth ?? 0) - 1),
+);
+const beastHungry = (beast: Record<string, unknown>): boolean =>
+  war.value?.name === beast.name && hungryMonths.value >= 1;
 const currentTier = computed(() =>
   Math.min(4, Math.max(1, Math.trunc(Number(benming.value.tier ?? 1)))),
 );
@@ -57,6 +70,50 @@ function can(action: string): boolean {
 function run(action: string, args: unknown[] = []): void {
   if (can(action)) game.dispatch('world-action', { name: action, args });
 }
+
+/** 祭炼流程里三步各自的可执行态；disabledReason 直接做键上说明。 */
+const refineSteps = computed(() => {
+  const xp = Number(benming.value.xp ?? 0);
+  const dmg = Number(benming.value.dmg ?? 0);
+  const tier = Number(benming.value.tier ?? 1);
+  return [
+    {
+      id: 'refine',
+      label: '祭炼 · 15 石 · 一旬',
+      action: 'do_bmrefine',
+      disabledReason: can('do_bmrefine') ? '' : '当前不可祭炼',
+    },
+    {
+      id: 'advance',
+      label: '进阶',
+      action: 'do_bmadv',
+      disabledReason: !can('do_bmadv')
+        ? '当前不可进阶'
+        : xp < 100
+          ? '祭炼未满 100'
+          : tier >= 4
+            ? '已至四阶圆满'
+            : '',
+    },
+    {
+      id: 'repair',
+      label: '修器 · 30 石 · 一旬',
+      action: 'do_bmrepair',
+      disabledReason: !can('do_bmrepair') ? '当前不可修器' : dmg <= 0 ? '器身无损' : '',
+    },
+  ];
+});
+const refineChoice = ref('');
+const refineStep = computed(
+  () => refineSteps.value.find((step) => step.id === refineChoice.value) ?? null,
+);
+function confirmRefine(): void {
+  if (refineStep.value && !refineStep.value.disabledReason) {
+    run(refineStep.value.action);
+    refineOpen.value = false;
+    refineChoice.value = '';
+  }
+}
 </script>
 
 <template>
@@ -65,21 +122,47 @@ function run(action: string, args: unknown[] = []): void {
       <h2>伴生 · 本命与灵兽</h2>
       <p>本命终身一件；灵兽以亲密与妖力两轴养成。器损、饥饿与月账都会留下后果。</p>
     </header>
-    <nav class="cp-tabs" aria-label="伴生分类">
-      <button type="button" :aria-pressed="tab === 'benming'" @click="tab = 'benming'">本命</button>
-      <button type="button" :aria-pressed="tab === 'beast'" @click="tab = 'beast'">灵兽</button>
+    <nav class="wd-chips cp-tabs" aria-label="伴生分类">
+      <button
+        type="button"
+        class="wd-chip"
+        :class="{ on: tab === 'benming' }"
+        :aria-pressed="tab === 'benming'"
+        @click="tab = 'benming'"
+      >
+        本命
+      </button>
+      <button
+        type="button"
+        class="wd-chip"
+        :class="{ on: tab === 'beast' }"
+        :aria-pressed="tab === 'beast'"
+        @click="tab = 'beast'"
+      >
+        灵兽
+      </button>
     </nav>
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
 
     <template v-if="tab === 'benming'">
       <template v-if="benming.form">
-        <section class="cp-card cp-natal-card">
-          <SceneImage :asset-key="currentNatalScene" eager class="cp-natal-art" />
+        <section class="panel cp-card cp-natal-card">
+          <div class="wd-collect cp-natal-summary">
+            <span class="wd-collect-art">
+              <SceneImage :asset-key="currentNatalScene" eager />
+            </span>
+            <span class="wd-collect-copy">
+              <strong class="wd-collect-name">{{ benming.name ?? activeForm?.name }}</strong>
+              <span class="wd-collect-sub">
+                {{ NATAL_TIER_LABELS[currentTier - 1] }} · {{ activeForm?.name ?? benming.form }}
+              </span>
+            </span>
+            <span class="wd-collect-badges">
+              <span class="wd-badge gold">本命</span>
+              <span v-if="Number(benming.tier) >= 2" class="wd-badge jade">温养</span>
+            </span>
+          </div>
           <div class="cp-natal-copy">
-            <div class="cp-head">
-              <h3>{{ benming.name ?? activeForm?.name }}</h3>
-              <span>{{ NATAL_TIER_LABELS[currentTier - 1] }}</span>
-            </div>
             <dl class="cp-facts">
               <dt>器形</dt>
               <dd>{{ activeForm?.name ?? benming.form }}</dd>
@@ -95,25 +178,47 @@ function run(action: string, args: unknown[] = []): void {
               法技：{{ activeForm?.skill }} · 灵力 {{ activeForm?.skillCost }} · 器损 +6
             </p>
             <div class="cp-actions">
-              <button type="button" :disabled="!can('do_bmrefine')" @click="run('do_bmrefine')">
-                祭炼 · 15 石 · 一旬
-              </button>
-              <button
-                type="button"
-                :disabled="
-                  !can('do_bmadv') || Number(benming.xp ?? 0) < 100 || Number(benming.tier) >= 4
-                "
-                @click="run('do_bmadv')"
-              >
-                进阶
-              </button>
-              <button
-                type="button"
-                :disabled="!can('do_bmrepair') || Number(benming.dmg ?? 0) <= 0"
-                @click="run('do_bmrepair')"
-              >
-                修器 · 30 石 · 一旬
-              </button>
+              <button type="button" class="btn sm" @click="refineOpen = true">祭炼</button>
+            </div>
+            <div v-if="refineOpen" class="cp-refine" role="group" aria-label="祭炼流程">
+              <div class="cp-refine-steps">
+                <button
+                  v-for="step in refineSteps"
+                  :key="step.id"
+                  type="button"
+                  class="btn ghost sm"
+                  :class="{ on: refineChoice === step.id }"
+                  :disabled="!!step.disabledReason"
+                  :title="step.disabledReason || undefined"
+                  :aria-pressed="refineChoice === step.id"
+                  @click="refineChoice = step.id"
+                >
+                  {{ step.label }}
+                </button>
+              </div>
+              <p v-if="refineStep" class="note">
+                {{ refineStep.disabledReason || '确认后即执行，占一旬。' }}
+              </p>
+              <div class="cp-refine-run">
+                <button
+                  type="button"
+                  class="btn sm"
+                  :disabled="!refineStep?.id || !!refineStep?.disabledReason"
+                  @click="confirmRefine"
+                >
+                  确认{{ refineStep ? ` · ${refineStep.label.split(' · ')[0]}` : '' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn ghost sm"
+                  @click="
+                    refineOpen = false;
+                    refineChoice = '';
+                  "
+                >
+                  收起
+                </button>
+              </div>
             </div>
             <label
               >正名
@@ -122,30 +227,32 @@ function run(action: string, args: unknown[] = []): void {
                 maxlength="12"
                 @keydown.enter="run('do_bmname', [($event.target as HTMLInputElement).value])"
             /></label>
-            <div class="cp-tier-path" aria-label="本命四阶">
-              <div
+            <ol class="wd-steps cp-tier-path" aria-label="本命四阶">
+              <li
                 v-for="(tier, index) in NATAL_TIER_LABELS"
                 :key="tier"
-                class="cp-tier-step"
+                class="wd-step"
                 :class="{
-                  'is-current': currentTier === index + 1,
-                  'is-passed': currentTier > index + 1,
+                  on: currentTier === index + 1,
+                  done: currentTier > index + 1,
                 }"
               >
-                <LightMotion
-                  v-if="currentTier === index + 1"
-                  :key="currentTier"
-                  :variant="tierMotions[index]"
-                  class="cp-tier-motion"
-                />
-                <span v-else class="cp-tier-dot" />
-                <span>{{ tier }}</span>
-              </div>
-            </div>
+                <span class="wd-step-dot">
+                  <LightMotion
+                    v-if="currentTier === index + 1"
+                    :key="currentTier"
+                    :variant="tierMotions[index]"
+                    class="cp-tier-motion"
+                  />
+                  <span v-else>{{ currentTier > index + 1 ? '✓' : index + 1 }}</span>
+                </span>
+                <span class="wd-step-label">{{ tier }}</span>
+              </li>
+            </ol>
           </div>
         </section>
       </template>
-      <section v-else class="cp-card cp-forge-card">
+      <section v-else class="panel cp-card cp-forge-card">
         <div class="cp-forge-layout">
           <SceneImage :asset-key="previewNatalScene" eager class="cp-forge-art" />
           <div class="cp-forge-copy">
@@ -174,6 +281,7 @@ function run(action: string, args: unknown[] = []): void {
               <p>{{ forms.find((item) => item.id === form)?.passive }}</p>
               <button
                 type="button"
+                class="btn"
                 :disabled="!can('do_bmforge')"
                 @click="run('do_bmforge', [form, element, name])"
               >
@@ -186,28 +294,45 @@ function run(action: string, args: unknown[] = []): void {
     </template>
 
     <template v-else>
-      <article v-for="(beast, index) in beasts" :key="index" class="cp-card">
-        <div class="cp-head">
-          <h3>{{ beast.name }}</h3>
-          <span>{{ war?.name === beast.name ? '主战' : '兽栏' }}</span>
-        </div>
-        <dl class="cp-facts">
-          <dt>亲密</dt>
-          <dd>{{ beast.bond }}</dd>
-          <dt>五行</dt>
-          <dd>{{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}</dd>
-        </dl>
-        <button
-          v-if="war?.name !== beast.name"
-          type="button"
-          :disabled="!can('do_beastwar')"
-          @click="run('do_beastwar', [index])"
+      <div v-if="beasts.length" class="wd-collect-grid cp-beast-grid">
+        <article
+          v-for="(beast, index) in beasts"
+          :key="index"
+          class="wd-collect cp-beast-card"
+          :class="{ on: war?.name === beast.name }"
         >
-          设为主战
-        </button>
-      </article>
-      <p v-if="!beasts.length" class="cp-empty">兽栏空着。救下受伤妖物后可建立契约。</p>
-      <section class="cp-card">
+          <span class="wd-collect-art">
+            <PlanBArt :art-key="beastArtKey(beast)" :label="String(beast.name ?? '灵兽')" />
+          </span>
+          <span class="wd-collect-copy">
+            <strong class="wd-collect-name">{{ beast.name }}</strong>
+            <span class="wd-collect-sub">
+              亲密 {{ beast.bond }} ·
+              {{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}
+            </span>
+          </span>
+          <span class="wd-collect-badges">
+            <span v-if="war?.name === beast.name" class="wd-badge jade">主战</span>
+            <span :class="beastHungry(beast) ? 'wd-badge cinnabar' : 'wd-badge jade'">
+              {{ beastHungry(beast) ? '饥饿' : '温养' }}
+            </span>
+          </span>
+          <button
+            v-if="war?.name !== beast.name"
+            type="button"
+            class="btn ghost sm cp-beast-action"
+            :disabled="!can('do_beastwar')"
+            @click="run('do_beastwar', [index])"
+          >
+            设为主战
+          </button>
+        </article>
+      </div>
+      <div v-if="!beasts.length" class="empty cp-empty">
+        <b>尚无伴生</b>
+        <p>秘境、坊市与炉中皆可结缘。</p>
+      </div>
+      <section class="panel cp-card">
         <h3>温养</h3>
         <p>
           主战：{{ war?.name ?? '无' }} · 妖力 ×{{ legacy.beastPower ?? 1 }} · 饱腹记账
@@ -216,25 +341,44 @@ function run(action: string, args: unknown[] = []): void {
         <div class="cp-actions">
           <button
             type="button"
-            :disabled="!can('do_beastfeed') || !beasts.length"
-            @click="run('do_beastfeed')"
+            class="btn sm"
+            :disabled="
+              !can(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain') || !beasts.length
+            "
+            @click="run(careAction === 'feed' ? 'do_beastfeed' : 'do_beasttrain')"
           >
-            喂养 · 120 石 · 亲密 +6
-          </button>
-          <button
-            type="button"
-            :disabled="!can('do_beasttrain') || !beasts.length"
-            @click="run('do_beasttrain')"
-          >
-            调教 · 一旬 · 妖力 +6%
+            照料 · {{ careAction === 'feed' ? '喂养 120 石，亲密 +6' : '调教一旬，妖力 +6%' }}
           </button>
           <button
             v-if="legacy.cultivation === 'shen'"
             type="button"
+            class="btn ghost sm"
             :disabled="!can('do_beastofficer') || !beasts.length"
             @click="run('do_beastofficer')"
           >
             封兽官 · 香火 30
+          </button>
+        </div>
+        <div class="cp-care" role="radiogroup" aria-label="照料方式">
+          <button
+            type="button"
+            class="btn ghost sm"
+            :class="{ on: careAction === 'feed' }"
+            role="radio"
+            :aria-checked="careAction === 'feed'"
+            @click="careAction = 'feed'"
+          >
+            喂养
+          </button>
+          <button
+            type="button"
+            class="btn ghost sm"
+            :class="{ on: careAction === 'train' }"
+            role="radio"
+            :aria-checked="careAction === 'train'"
+            @click="careAction = 'train'"
+          >
+            调教
           </button>
         </div>
       </section>
@@ -245,17 +389,10 @@ function run(action: string, args: unknown[] = []): void {
 <style scoped>
 .companion-panel {
   min-width: 0;
-  color: var(--ink);
 }
 .companion-panel h2,
 .companion-panel h3 {
   margin: 0;
-  color: var(--jade-deep);
-  letter-spacing: 2px;
-}
-.companion-panel header p {
-  color: var(--muted);
-  line-height: 1.7;
 }
 .cp-tabs,
 .cp-actions {
@@ -264,48 +401,17 @@ function run(action: string, args: unknown[] = []): void {
   gap: 8px;
   margin: 14px 0;
 }
-.cp-tabs button,
-.cp-actions button,
-.cp-card > button {
-  font: inherit;
-  padding: 7px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  background: #fffdf8;
-  color: var(--ink);
-  cursor: pointer;
-}
-.cp-tabs button[aria-pressed='true'] {
-  background: var(--jade-deep);
-  color: #fff;
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 .cp-card {
   margin-top: 12px;
   padding: 12px;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: #fffdf8;
 }
-.cp-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.cp-head span,
-.cp-empty {
-  color: var(--muted);
+.cp-natal-summary {
+  margin-bottom: 12px;
 }
 .cp-facts {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr);
   gap: 6px 12px;
-}
-.cp-facts dt {
-  color: var(--muted);
 }
 .cp-facts dd {
   margin: 0;
@@ -318,14 +424,9 @@ label {
 }
 select,
 input {
-  font: inherit;
-  padding: 6px 8px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
   min-width: 0;
   max-width: 100%;
 }
-.cp-natal-card,
 .cp-forge-layout {
   display: grid;
   grid-template-columns: minmax(130px, 180px) minmax(0, 1fr);
@@ -336,7 +437,6 @@ input {
 .cp-forge-copy {
   min-width: 0;
 }
-.cp-natal-art,
 .cp-forge-art {
   width: 100%;
 }
@@ -352,48 +452,53 @@ input {
   width: 100%;
 }
 .cp-tier-path {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px dotted var(--edge);
-}
-.cp-tier-step {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
-}
-.cp-tier-step.is-current {
-  color: var(--jade-deep);
-}
-.cp-tier-step.is-passed {
-  color: var(--gold);
 }
 .cp-tier-motion {
-  --motion-size: 38px;
+  --motion-size: 18px;
 }
-.cp-tier-dot {
-  width: 10px;
-  height: 10px;
-  margin: 14px 0;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  opacity: 0.55;
+.cp-beast-grid {
+  margin-top: 12px;
 }
-.cp-tier-step.is-passed .cp-tier-dot {
-  background: currentColor;
+.cp-beast-action {
+  width: 100%;
+  margin-top: auto;
+}
+.cp-empty {
+  margin-top: 12px;
+}
+/* B7：祭炼流程与照料分段的内嵌样式。 */
+.cp-refine {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.cp-refine-steps,
+.cp-refine-run,
+.cp-care {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cp-refine-run {
+  margin-top: 8px;
+}
+.cp-refine .note {
+  margin: 6px 0 0;
+}
+.cp-refine-steps .btn.on,
+.cp-care .btn.on {
+  border-color: var(--gold);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
 }
 @media (max-width: 560px) {
-  .cp-natal-card,
   .cp-forge-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cp-natal-art,
   .cp-forge-art {
     max-width: 230px;
     margin-inline: auto;

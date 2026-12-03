@@ -5,7 +5,9 @@ import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { CORE_ARTIFACT_IDS, CORE_ARTIFACT_SCENES } from '../../scene-assets';
 import SceneImage from '../SceneImage.vue';
+import ItemIcon from '../ItemIcon.vue';
 import { buildArtsModel, buildBagModel, type BagItemModel } from '../modal-model';
+import EmptyState from '../ui/EmptyState.vue';
 import { runModalAction } from './useModalActions';
 
 type BagFilter = 'all' | BagItemModel['category'];
@@ -100,9 +102,12 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
       <div v-if="shownItems.length" class="modal-card-grid">
         <article v-for="item in shownItems" :key="`${item.category}:${item.id}`" class="modal-card">
-          <div class="modal-card-title">
-            <b>{{ item.name }}</b>
-            <span class="modal-tag">{{ categoryNames[item.category] }} ×{{ item.count }}</span>
+          <div class="bag-item-head">
+            <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+            <div class="modal-card-title">
+              <b>{{ item.name }}</b>
+              <span class="modal-tag">{{ categoryNames[item.category] }} ×{{ item.count }}</span>
+            </div>
           </div>
           <p v-if="item.description" class="modal-description">{{ item.description }}</p>
           <p v-else class="modal-description muted">暂无说明</p>
@@ -117,7 +122,22 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           </button>
         </article>
       </div>
-      <p v-else class="modal-empty">行囊中暂无此类物品。</p>
+      <div v-else-if="bag.items.length" class="modal-empty">
+        <b>此类暂空</b>
+        <p>他物或可一用。</p>
+        <button
+          v-if="bag.items.length"
+          type="button"
+          class="modal-button ghost"
+          @click="filter = 'all'"
+        >
+          查看全部
+        </button>
+      </div>
+      <EmptyState v-else copy-key="empty.xingnang" art="ui_empty_bag">
+        <b>行囊空空</b>
+        <p>去坊市置办，或开炉炼一炉丹。</p>
+      </EmptyState>
     </section>
 
     <section v-if="coreArtifacts.length" class="modal-section">
@@ -145,9 +165,12 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       <h3>身外之物</h3>
       <div v-if="bag.equipped.length" class="modal-card-grid">
         <article v-for="item in bag.equipped" :key="`${item.slot}:${item.id}`" class="modal-card">
-          <div class="modal-card-title">
-            <b>{{ item.name }}</b>
-            <span class="modal-tag">{{ slotNames[item.slot] ?? item.slotName }}</span>
+          <div class="bag-item-head">
+            <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+            <div class="modal-card-title">
+              <b>{{ item.name }}</b>
+              <span class="modal-tag">{{ slotNames[item.slot] ?? item.slotName }}</span>
+            </div>
           </div>
           <p v-if="item.description" class="modal-description">{{ item.description }}</p>
         </article>
@@ -160,14 +183,18 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         <h3>已装术法</h3>
         <p v-if="!bag.skillsEquip.length" class="modal-empty">尚未装配术法。</p>
         <ul v-else class="modal-chip-list">
-          <li v-for="id in bag.skillsEquip" :key="id">{{ id }}</li>
+          <li v-for="art in bag.skillsEquip" :key="art.id" :title="`skill.id: ${art.id}`">
+            {{ art.label }}
+          </li>
         </ul>
       </div>
       <div>
         <h3>已装神通</h3>
         <p v-if="!bag.stEquip.length" class="modal-empty">尚未装配神通。</p>
         <ul v-else class="modal-chip-list">
-          <li v-for="id in bag.stEquip" :key="id">{{ id }}</li>
+          <li v-for="art in bag.stEquip" :key="art.id" :title="`shentong.id: ${art.id}`">
+            {{ art.label }}
+          </li>
         </ul>
       </div>
     </section>
@@ -225,6 +252,16 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 </template>
 
 <style scoped>
+.bag-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.bag-item-head .modal-card-title {
+  flex: 1;
+  min-width: 0;
+}
 .artifact-card {
   display: grid;
   grid-template-columns: minmax(84px, 116px) minmax(0, 1fr);

@@ -44,7 +44,7 @@ function clientId(): string {
 
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
   if (globalThis.location?.protocol === 'file:') {
-    throw new ApiError(0, { code: 'OFFLINE', message: '当前离线单机版，未连接云端服务' });
+    throw new ApiError(0, { code: 'OFFLINE', message: '离线亦可修行。联网后自动合卷。' });
   }
   const headers = new Headers(init.headers);
   headers.set('x-wendao-client', clientId());

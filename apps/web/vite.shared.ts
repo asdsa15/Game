@@ -115,6 +115,14 @@ function pwaBuild(options: PwaBuildOptions): Plugin {
           }
           await writeFile(entry, html);
           await Promise.all([...inlined].map((file) => rm(file, { force: true })));
+        } else {
+          // directory 产物要能被 file:// 直开（桌面壳 desktop/app、单机直开、PWA 草稿）。
+          // Chromium 在 file: 源下会以 CORS 拒绝 crossorigin 的 module script 与 stylesheet，
+          // 结果整页白屏（#app 为空）。同源本地文件不需要 CORS 语义，去掉属性即可。
+          const stripped = html
+            .replace(/<script\b([^>]*?)\scrossorigin(?:="[^"]*")?(?=[\s>])/gi, '<script$1')
+            .replace(/<link\b([^>]*?)\scrossorigin(?:="[^"]*")?(?=[\s>])/gi, '<link$1');
+          if (stripped !== html) await writeFile(entry, stripped);
         }
 
         const files = (await filesUnder(outDir))
@@ -174,6 +182,63 @@ function pwaBuild(options: PwaBuildOptions): Plugin {
   };
 }
 
+/**
+ * art 子域 → chunk 名。顺序即优先级（先匹配先返回），更具体的前缀排在前面。
+ * 路径统一按 `/` 归一化后再匹配，Windows 的反斜杠不会漏。
+ */
+const ART_CHUNK_RULES: ReadonlyArray<{ name: string; test: RegExp }> = [
+  { name: 'art-ui-banner', test: /\/art\/ui\/banner\// },
+  { name: 'art-ui-empty', test: /\/art\/ui\/empty\// },
+  { name: 'art-ui-fx', test: /\/art\/ui\/fx\// },
+  { name: 'art-plan-b', test: /\/art\/plan-b\// },
+  { name: 'art-scenes', test: /\/art\/scenes\// },
+  { name: 'art-icons', test: /\/art\/icons\// },
+  { name: 'art-brand', test: /\/art\/brand\// },
+  { name: 'art-batch9', test: /\/art\/batch9\// },
+];
+
+/**
+ * 模块 id 的纯路径部分。
+ * `?url` 之类查询串必须剥掉：资源模块 id 长成 `.../x.webp?url`，拿整串匹配会让规则
+ * 永远不命中——这是分包规则"看起来生效其实没生效"的常见原因。
+ */
+function modulePath(id: string): string {
+  const query = id.indexOf('?');
+  const hash = id.indexOf('#');
+  let cut = id.length;
+  if (query !== -1) cut = Math.min(cut, query);
+  if (hash !== -1) cut = Math.min(cut, hash);
+  return id.slice(0, cut).replaceAll('\\', '/');
+}
+
+/**
+ * 分包规则（方向三·步骤 1「图片按域分包」）：只作用于 **directory 产物**。
+ * 便携单文件必须全内联——Chromium 在 file:// 下会以 CORS 拦掉外置 module 脚本，
+ * 那是本仓修过的 P0 白屏根因；所以这里被 `codeSplitting: !shape.portable` 与
+ * `shape.portable ? {} : {...}` 双层挡住，portable 分支一个字节都不受影响。
+ *
+ * 收益口径：图片本来就是独立文件 + `loading="lazy"` 按需取，这里动的是 **URL 表** 所在
+ * chunk 的归属。把 251 张方案 B 图的 URL 表从 PlayView 那个 249 KB 的页面 chunk 里挪出来，
+ * 换来"页面 chunk 改动不再连坐美术表缓存，美术换图也不连坐页面 chunk"，不是减少下载量。
+ *
+ * 导出成纯函数是为了可测：真实 build 才会跑到这里，写错的表现是**静默不分包**
+ * （构建照样成功，chunk 名回不到预期），只能靠单测钉住。
+ */
+export function manualChunks(id: string): string | undefined {
+  if (typeof id !== 'string' || id.length === 0) return undefined;
+  const path = modulePath(id);
+  if (path.includes('/node_modules/') && /(?:^|\/)(?:vue|pinia|vue-router|@vue)\//.test(path)) {
+    return 'vendor';
+  }
+  for (const rule of ART_CHUNK_RULES) {
+    if (rule.test.test(path)) return rule.name;
+  }
+  return undefined;
+}
+
+/** 让"分包了哪些域"可枚举，而不是散落在正则里。 */
+export const ART_CHUNK_NAMES = ART_CHUNK_RULES.map((rule) => rule.name);
+
 export function defineWebConfig(shape: BuildShape) {
   return defineConfig(async ({ command, mode }) => {
     const env = loadEnv(mode, WEB_ROOT, '');
@@ -191,6 +256,22 @@ export function defineWebConfig(shape: BuildShape) {
           API_PREFIXES.map((prefix) => [prefix, { target: API_TARGET, changeOrigin: false }]),
         ),
       },
+      /**
+       * 开发态源码直连（维护提速方案 T3）：仅 serve / vitest 生效。
+       * 没有这段时，workspace symlink 把 `@wendao/core` 解析到 dist——改内核要手动重建才能看到效果。
+       * build 分支一个字节都不加：产物仍走各包 exports，口径与 CI 指纹一致。
+       */
+      ...(command === 'build'
+        ? {}
+        : {
+            resolve: {
+              alias: {
+                '@wendao/core': resolve(WEB_ROOT, '../../packages/core/src/index.ts'),
+                '@wendao/content': resolve(WEB_ROOT, '../../packages/content/src/index.ts'),
+                '@wendao/contracts': resolve(WEB_ROOT, '../../packages/contracts/src/index.ts'),
+              },
+            },
+          }),
       build: {
         outDir: shape.outDir,
         sourcemap: false,
@@ -203,16 +284,7 @@ export function defineWebConfig(shape: BuildShape) {
             ...(shape.portable
               ? {}
               : {
-                  manualChunks(id: string) {
-                    const normalized = id.replaceAll('\\', '/');
-                    if (
-                      normalized.includes('/node_modules/') &&
-                      /(?:^|\/)(?:vue|pinia|vue-router|@vue)\//.test(normalized)
-                    ) {
-                      return 'vendor';
-                    }
-                    return undefined;
-                  },
+                  manualChunks,
                 }),
           },
         },

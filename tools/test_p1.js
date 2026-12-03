@@ -180,11 +180,9 @@ ok(/if \(box && box\.innerHTML\.includes\('机缘 · '\)\) clearModalBody\(\)/.t
 
 /* ============ 5. 产物新鲜度闸门 ============ */
 console.log('=== 5. 产物新鲜度闸门 ===');
-const syncApp = fs.readFileSync(path.join(ROOT, 'desktop', 'scripts', 'sync-app.js'), 'utf8');
+// sync-app 的新鲜度/旧运行时排除由 desktop/test/sync-app.test.cjs 做行为级覆盖，
+// 此处不再用正则锁源码文本（签名一重构就假红）。
 const syncApk = fs.readFileSync(path.join(ROOT, 'mobile', 'sync_apk.py'), 'utf8');
-ok(/validateBuild\(\);/.test(syncApp), 'sync-app 同步前校验产物新鲜度');
-ok(/filesUnder\(SRC\)/.test(syncApp) && /WXCS3/.test(syncApp),
-  'sync-app 校验完整 standalone 产物且排除旧运行时');
 ok(/validate_dist\(WEB_DIST\)/.test(syncApk) && /payload_files\(source\)/.test(syncApk),
   'sync_apk 用全量源文件清单');
 ok(/content_fingerprint\(DIST\)/.test(syncApk) && /content_fingerprint\(target\)/.test(syncApk),

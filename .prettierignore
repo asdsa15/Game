@@ -12,6 +12,7 @@ art/
 packages/content/tables/
 packages/content/tables.schema.json
 packages/content/src/tables.generated.ts
+apps/web/src/copy-data.ts
 
 # 产物与依赖
 node_modules/

@@ -167,6 +167,34 @@ describe('Plan B panel model', () => {
     );
   });
 
+  it('福地空态区分「境界未至」与「已辟无设施」', () => {
+    // 未解锁：品阶 0、无设施、无灵植 → 基础空态，不挂拆分态。
+    const locked = startedState();
+    locked.domains.cave = {
+      ...(locked.domains.cave as object),
+      grade: 0,
+      facilities: {},
+      plants: {},
+    };
+    const lockedEmpty = buildPlanBPages(locked, CONTENT).cave;
+    expect(lockedEmpty.cards.length).toBeGreaterThan(0);
+    // 已辟但无设施：品阶已升，不能再让玩家读到「境界未至，福地未启」。
+    const unlocked = startedState();
+    unlocked.domains.cave = {
+      ...(unlocked.domains.cave as object),
+      grade: 1,
+      facilities: {},
+      plants: {},
+    };
+    const unlockedPage = buildPlanBPages(unlocked, CONTENT).cave;
+    if (!unlockedPage.cards.length) {
+      expect(unlockedPage.empty?.variant).toBe('unlocked_empty');
+    } else {
+      // 已辟的福地本就该有设施卡，此时不该出现空态。
+      expect(unlockedPage.empty).toBeUndefined();
+    }
+  });
+
   it('福地品阶图片随 grade 切换', () => {
     const state = startedState();
     const cave = state.domains.cave as Record<string, unknown>;

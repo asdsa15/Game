@@ -1,12 +1,13 @@
 export const NATAL_TIER_LABELS = ['认主', '通灵', '共命', '合道'] as const;
 
 export const MOTION_DURATION = {
-  'natal-tier-1': 760,
+  // 层时长必须 ≥ FxSprite 九帧总时长（9×90ms=810ms），否则帧序被截在倒数第二帧。
+  'natal-tier-1': 840,
   'natal-tier-2': 840,
   'natal-tier-3': 920,
   'natal-tier-4': 1_080,
   'break-success': 1_040,
-  'break-fail': 760,
+  'break-fail': 840,
   combo: 480,
   victory: 1_100,
   defeat: 920,

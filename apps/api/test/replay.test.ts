@@ -502,4 +502,64 @@ describe('结局重放线程', () => {
       await app.close();
     }
   });
+
+  it('zhengjue/mojue 已登记：POST /runs 过白名单并计入服务端档位', async () => {
+    const factionUser = await registerUser(ctx, 'replay-zhengjue@example.com', '正道誓');
+    const factionHashes: Record<string, string> = {
+      zhengjue: 'a'.repeat(64),
+      mojue: 'b'.repeat(64),
+    };
+    for (const [ending, bonus] of [
+      ['zhengjue', 1200],
+      ['mojue', 800],
+    ] as const) {
+      const factionResult: ReplayResult = {
+        ...replay,
+        summary: { ending, realm: 3, age: 210 },
+        replayHash: factionHashes[ending],
+      };
+      const app = Fastify();
+      app.setErrorHandler((err, _req, reply) => {
+        if (err instanceof HttpError) {
+          return reply.code(err.status).send({
+            error: { code: err.code, message: err.message, details: err.details },
+          });
+        }
+        throw err;
+      });
+      registerRunRoutes(
+        app,
+        {
+          config: testConfig,
+          db: ctx.db,
+          tokens: makeTokens(TEST_SECRET, testConfig.accessTtl),
+        },
+        { replayRunner: async () => factionResult },
+      );
+      await app.ready();
+      try {
+        const res = await app.inject({
+          method: 'POST',
+          url: '/runs',
+          payload: {
+            seed: 'faction-seed',
+            ending,
+            realm: 3,
+            age: 210,
+            commands,
+          },
+          headers: auth(factionUser.access),
+        });
+        expect(res.statusCode).not.toBe(400);
+        expect(res.statusCode).toBe(201);
+        expect(res.json()).toMatchObject({
+          ending,
+          verified: true,
+          score: 3 * 1000 + 210 * 10 + bonus,
+        });
+      } finally {
+        await app.close();
+      }
+    }
+  });
 });

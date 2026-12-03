@@ -3,12 +3,17 @@ import {
   CORE_ARTIFACT_IDS,
   SCENE_ASSETS,
   artifactSceneKey,
+  breakSceneKey,
   dungeonBossSceneKey,
   dungeonSceneKey,
+  endingSceneKey,
   hasSceneSource,
   natalSceneKey,
+  pillarSceneKey,
+  regionSceneKey,
   resolveSceneAsset,
   transmissionSceneKey,
+  tribSceneKey,
   wuxingSceneKey,
   type SceneAssetKey,
 } from './scene-assets';
@@ -30,7 +35,7 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(52);
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(96);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -94,5 +99,28 @@ describe('scene asset registry', () => {
     expect(artifactSceneKey('wanlingfan')).toBe('artifact_wanling');
     expect(artifactSceneKey('pillHp')).toBeNull();
     expect(artifactSceneKey('toString')).toBeNull();
+  });
+
+  it('maps P3 ritual, ending and region scenes (§4.1)', () => {
+    expect(breakSceneKey(0)).toBe('break_0');
+    expect(breakSceneKey(4)).toBe('break_4');
+    expect(breakSceneKey(9)).toBe('break_5'); // 越界取最高阶
+    expect(breakSceneKey(-1)).toBeNull();
+    expect(tribSceneKey('lei')).toBe('trib_lei');
+    expect(tribSceneKey('gu')).toBe('trib_gu');
+    expect(tribSceneKey('yan')).toBeNull();
+    expect(endingSceneKey('ascend')).toBe('end_ascend');
+    expect(endingSceneKey('zhengjue')).toBeNull(); // 无专图，调用方兜底
+    expect(pillarSceneKey(3)).toBe('pillar_3');
+    expect(pillarSceneKey(12)).toBe('pillar_7');
+    expect(pillarSceneKey(-2)).toBeNull();
+    expect(regionSceneKey('zhongzhou')).toBe('zhou_zhongzhou');
+    expect(regionSceneKey('nowhere')).toBeNull();
+    expect(SCENE_ASSETS.trib_gu).toMatchObject({ width: 1320, height: 570, shape: 'banner' });
+    expect(SCENE_ASSETS.end_fall).toMatchObject({ width: 1600, height: 900, shape: 'banner' });
+    expect(hasSceneSource('break_0')).toBe(true);
+    expect(hasSceneSource('trib_gu')).toBe(true);
+    expect(hasSceneSource('pillar_7')).toBe(true);
+    expect(hasSceneSource('wild')).toBe(true);
   });
 });

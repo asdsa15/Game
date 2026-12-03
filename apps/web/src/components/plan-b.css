@@ -1,0 +1,501 @@
+.plan-b .pb-corner {
+  color: var(--gold);
+  opacity: 0.55;
+}
+.plan-b .pb-heading h3,
+.plan-b .pb-anchor h4,
+.plan-b .wd-section-head h4 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--strong);
+}
+.plan-b .pb-heading h3 {
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.25;
+}
+.plan-b .pb-heading p,
+.plan-b .pb-anchor__copy p,
+.plan-b .wd-section-head p {
+  margin: 0;
+}
+.plan-b .pb-heading p,
+.plan-b .pb-note,
+.plan-b .pb-desc,
+.plan-b .wd-section-head p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.plan-b .pb-alignment {
+  color: var(--gold);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-b .pb-alignment b {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.plan-b .pb-alignment small {
+  color: var(--muted);
+}
+.plan-b .pb-eyebrow {
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.plan-b .pb-brush {
+  opacity: 0.62;
+}
+
+.plan-b .wd-chips {
+  border-bottom: 1px solid var(--edge-faint);
+}
+.plan-b .wd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+.plan-b .wd-chip:hover {
+  border-color: var(--gold-dim);
+  color: var(--strong);
+}
+.plan-b .wd-chip:active {
+  transform: translateY(1px);
+}
+.plan-b .wd-chip.on {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, var(--panel-surface), var(--paper2));
+  color: var(--strong);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+.plan-b .wd-section {
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow-ink);
+}
+.plan-b .wd-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold-dim) 18%,
+    var(--gold) 50%,
+    var(--gold-dim) 82%,
+    transparent
+  );
+  opacity: 0.75;
+}
+.plan-b .wd-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--edge-faint);
+  border-left: 3px solid var(--jade);
+  background: linear-gradient(var(--panel-surface), var(--panel-head-to));
+}
+.plan-b .wd-section-head h4 {
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+.plan-b .wd-section-head-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.plan-b .wd-section-body {
+  background: var(--panel-surface);
+}
+
+.plan-b .wd-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper2) 72%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.plan-b .wd-badge.jade {
+  border-color: color-mix(in srgb, var(--jade) 48%, var(--edge));
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+  color: var(--jade-deep);
+}
+.plan-b .wd-badge.gold {
+  border-color: color-mix(in srgb, var(--gold) 52%, var(--edge));
+  background: color-mix(in srgb, var(--gold) 11%, var(--panel-surface));
+  color: var(--gold);
+}
+.plan-b .wd-badge.cinnabar {
+  border-color: color-mix(in srgb, var(--cinnabar) 48%, var(--edge));
+  background: color-mix(in srgb, var(--cinnabar) 9%, var(--panel-surface));
+  color: var(--cinnabar);
+}
+.plan-b .wd-badge.ink {
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--ink) 5%, var(--panel-surface));
+  color: var(--muted);
+}
+
+.plan-b .pb-anchor {
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow-ink);
+  color: var(--ink);
+}
+.plan-b .pb-anchor--banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 24%,
+    color-mix(in srgb, var(--panel-surface) 58%, transparent) 62%,
+    color-mix(in srgb, var(--panel-surface) 96%, transparent) 100%
+  );
+}
+.plan-b .pb-anchor--banner .plan-b-art {
+  border: 0;
+  border-radius: 0;
+}
+.plan-b .pb-anchor--banner .pb-anchor__copy {
+  color: var(--strong);
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--paper) 82%, transparent);
+}
+.plan-b .pb-anchor--banner .pb-anchor__copy p {
+  max-width: 56ch;
+  color: var(--ink);
+}
+.plan-b .pb-anchor--square {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--jade) 8%, var(--panel-surface)),
+    var(--panel-surface) 58%,
+    color-mix(in srgb, var(--gold) 7%, var(--panel-surface))
+  );
+}
+.plan-b .pb-anchor--square .plan-b-art {
+  border-color: var(--gold-dim);
+  box-shadow: var(--shadow);
+}
+.plan-b .pb-anchor h4 {
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.3;
+}
+.plan-b .pb-anchor__gallery {
+  padding: 0 12px 12px;
+}
+.plan-b .pb-anchor__gallery figcaption {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plan-b .pb-facts {
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--paper2) 42%, var(--panel-surface));
+}
+.plan-b .pb-facts dt,
+.plan-b .pb-card-facts dt,
+.plan-b .pb-rail-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.plan-b .pb-facts dd,
+.plan-b .pb-card-facts dd,
+.plan-b .pb-rail-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-b .pb-omen {
+  padding: 10px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 7%, var(--panel-surface));
+}
+.plan-b .pb-omen.is-danger {
+  border-color: color-mix(in srgb, var(--cinnabar) 55%, var(--edge));
+  background: color-mix(in srgb, var(--cinnabar) 8%, var(--panel-surface));
+}
+.plan-b .pb-omen b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.plan-b .pb-omen p {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.plan-b .pb-omen small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.plan-b .pb-actions {
+  align-items: flex-start;
+}
+.plan-b .pb-actionbar {
+  padding: 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 94%, transparent);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+.plan-b .pb-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-soft);
+  background: var(--gold);
+  color: var(--button-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 1px 0 var(--gold-dim);
+  transition:
+    transform 120ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.plan-b .pb-button:hover:not(:disabled) {
+  border-color: var(--gold-bright);
+  background: var(--gold-bright);
+  box-shadow: 0 3px 12px var(--gold-dim);
+}
+.plan-b .pb-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.plan-b .pb-button.ghost {
+  border-color: var(--edge);
+  background: var(--panel-surface);
+  color: var(--jade-deep);
+  box-shadow: none;
+}
+.plan-b .pb-button.ghost:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--paper2);
+}
+.plan-b .pb-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.plan-b .pb-action-reason {
+  max-width: 180px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.plan-b .pb-card {
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.plan-b .pb-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  opacity: 0.7;
+}
+.plan-b .pb-card > * {
+  position: relative;
+  z-index: 1;
+}
+.plan-b .pb-card-title b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.plan-b .pb-card-title .plan-b-art {
+  border-color: var(--edge-faint);
+}
+.plan-b .pb-card-facts {
+  padding-top: 8px;
+  border-top: 1px dotted var(--edge-faint);
+}
+.plan-b .pb-card-actions {
+  align-items: flex-start;
+}
+.plan-b .pb-card-actions .pb-button {
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+.plan-b .pb-empty {
+  border: 1px dashed var(--gold-dim);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--paper2) 34%, var(--panel-surface));
+  color: var(--muted);
+}
+.plan-b .pb-empty b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 600;
+}
+.plan-b .pb-empty p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.plan-b .pb-message {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid currentColor;
+  background: var(--panel-surface);
+  font-size: 12px;
+}
+.plan-b .pb-message.err {
+  color: var(--cinnabar);
+}
+.plan-b .pb-message.ok {
+  color: var(--jade-deep);
+}
+.plan-b .pb-message.note {
+  color: var(--muted);
+}
+
+.plan-b .pb-rail-facts > div {
+  border-bottom: 1px dotted var(--edge-faint);
+}
+.plan-b .pb-rail-facts > div:last-child {
+  border-bottom: 0;
+}
+.plan-b .pb-rail-facts dd {
+  color: var(--strong);
+  font-size: 13px;
+}
+
+:root[data-theme='dark'] .plan-b .plan-b-art {
+  border-color: var(--edge-faint);
+  background: var(--paper2);
+  color: var(--gold);
+}
+:root[data-theme='dark'] .plan-b .pb-anchor--banner .pb-anchor__copy {
+  text-shadow: none;
+}
+
+@media (hover: hover) and (min-width: 1081px) {
+  .plan-b .pb-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--gold);
+    box-shadow:
+      0 10px 24px color-mix(in srgb, var(--gold) 12%, transparent),
+      var(--shadow-ink);
+  }
+}
+
+@media (max-width: 720px) {
+  .plan-b .wd-chip,
+  .plan-b .pb-card-actions .pb-button {
+    min-height: 44px;
+  }
+  .plan-b .pb-actionbar {
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-color: var(--gold-dim);
+    background: color-mix(in srgb, var(--panel-surface) 97%, transparent);
+    box-shadow: 0 -8px 24px color-mix(in srgb, var(--paper) 72%, transparent);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .plan-b .plan-b-art {
+    border-color: var(--edge-faint);
+    background: var(--paper2);
+    color: var(--gold);
+  }
+  :root:not([data-theme='light']) .plan-b .pb-anchor--banner .pb-anchor__copy {
+    text-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-b .pb-card,
+  .plan-b .pb-button,
+  .plan-b .wd-chip {
+    transition: none;
+  }
+  .plan-b .pb-card:hover,
+  .plan-b .pb-button:active:not(:disabled),
+  .plan-b .wd-chip:active {
+    transform: none;
+  }
+}
+
+/* ui-art 页头横幅（契约 §3.4）：蛊巢 / 道藏页头，缺图整条隐去。 */
+.pb-banner {
+  height: clamp(96px, 14vh, 132px);
+  margin: 0 0 var(--sp-3, 12px);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-card, 8px);
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.9;
+}
+
+:root:not([data-theme='light']) .plan-b .pb-banner {
+  filter: brightness(0.82) saturate(0.92);
+}

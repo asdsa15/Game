@@ -239,7 +239,7 @@ describe('game store', () => {
       expect(game.create({ name: '无存储', rootEls: ['water'] })).toBe(true);
       expect(game.state?.domains.meta).toMatchObject({ name: '无存储' });
       expect(game.saving).toBe('error');
-      expect(game.error).toContain('本地存档失败');
+      expect(game.error).toBe('本机纸卷未落墨。重试一次？');
     }
   });
 
@@ -379,8 +379,62 @@ describe('game store', () => {
     await expect(game.syncNow()).resolves.toBe(false);
     expect(putSave).not.toHaveBeenCalled();
     expect(game.cloudStatus).toBe('error');
-    expect(game.cloudError).toBe('读取云端版本失败');
+    expect(game.cloudError).toBe('合卷未成，本机进度已保留。');
     expect(game.state?.domains.meta).toMatchObject({ name: '读版本重试' });
+  });
+
+  it('云写 429 属瞬时故障：2 秒后自动补试，成功后解除错误态', async () => {
+    vi.useFakeTimers();
+    const game = useGame();
+    game.create({ name: '补试道人', rootEls: ['wood'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    putSave.mockRejectedValueOnce(new ApiError(429, { code: 'RATE_LIMIT', message: '落墨未干' }));
+    putSave.mockClear();
+    expect(game.dispatch('cultivate')).toBe(true);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(game.cloudStatus).toBe('error');
+    expect(game.cloudError).toBe('合卷未成，本机进度已保留。');
+    putSave.mockClear();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(putSave).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(putSave).toHaveBeenCalledTimes(1);
+    await flushPromises();
+    expect(game.cloudStatus).toBe('success');
+    expect(game.cloudError).toBe('');
+  });
+
+  it('5xx 连续失败自动补试至多两次，不再骚扰服务端', async () => {
+    vi.useFakeTimers();
+    const game = useGame();
+    game.create({ name: '断链道人', rootEls: ['wood'] });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+    putSave.mockRejectedValue(new ApiError(503, { code: 'DB_DOWN', message: '云路暂断' }));
+    putSave.mockClear();
+    expect(game.dispatch('cultivate')).toBe(true);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(putSave).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(putSave).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(putSave).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(putSave).toHaveBeenCalledTimes(3);
+    expect(game.cloudStatus).toBe('error');
   });
 
   it('重开中断旧云读取后，新一局仍可同步且不被旧响应锁住', async () => {
@@ -451,7 +505,7 @@ describe('game store', () => {
     expect(await game.syncNow()).toBe(false);
     expect(game.cloudStatus).toBe('conflict');
     expect(game.cloudVersion).toBe(2);
-    expect(game.cloudError).toContain('本地进度已保留');
+    expect(game.cloudError).toBe('云端与本机各执一词。择一而续。');
     expect(JSON.stringify(game.state)).not.toBe(before);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(putSave).toHaveBeenCalledTimes(1);
@@ -545,7 +599,7 @@ describe('game store', () => {
     expect(await loading).toBe(false);
     expect(JSON.stringify(game.state)).toBe(current);
     expect(game.cloudStatus).toBe('conflict');
-    expect(game.cloudError).toContain('本地进度已变化');
+    expect(game.cloudError).toBe('云端与本机各执一词。择一而续。');
   });
 
   it('读取云端槽 0 会恢复状态和命令历史', async () => {

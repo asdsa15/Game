@@ -29,7 +29,7 @@ async function submit(): Promise<void> {
 
 <template>
   <div class="auth">
-    <section class="scroll" aria-labelledby="auth-title">
+    <section class="scroll wd-section" aria-labelledby="auth-title">
       <SceneImage class="scroll__art" asset-key="front_scene_dongfu" eager />
       <div class="scroll__wash" aria-hidden="true"></div>
       <div class="scroll__inner">
@@ -41,8 +41,8 @@ async function submit(): Promise<void> {
         </div>
         <div class="scroll__lore">
           <p class="note">
-            这是本地跑的服务：账号存在 <code>apps/api/data/pg</code>，不联网。<br />
-            没有账号就先「立册」——邮箱不必真实，本地自己能收到即可。
+            此界为单机道场：道籍录于本机，不联网、不外传。<br />
+            没有道籍先「立册」——邮箱不必当真，写下即可。
           </p>
           <ul class="facts">
             <li>云存档四槽，带版本冲突检测</li>
@@ -54,13 +54,15 @@ async function submit(): Promise<void> {
       <span class="scroll__seal" aria-hidden="true">归</span>
     </section>
 
-    <form class="panel card" @submit.prevent="submit">
-      <div class="panel-head">
-        <h2>{{ title }}</h2>
-        <span class="hint">{{ mode === 'login' ? '已有牒文' : '初次入山' }}</span>
+    <form class="card wd-section" @submit.prevent="submit">
+      <div class="panel-head wd-section-head">
+        <div class="wd-section-heading">
+          <h2>{{ title }}</h2>
+          <span class="hint wd-section-hint">{{ mode === 'login' ? '已有牒文' : '初次入山' }}</span>
+        </div>
         <span class="card__seal" aria-hidden="true">牒</span>
       </div>
-      <div class="panel-body">
+      <div class="panel-body wd-section-body">
         <div v-if="mode === 'register'" class="field">
           <label for="nickname">道号</label>
           <input
@@ -116,6 +118,10 @@ async function submit(): Promise<void> {
   padding: 32px 0;
 }
 
+.auth > .wd-section + .wd-section {
+  margin-top: 0;
+}
+
 /* 洞府淡墨为卷，登录卡片是落笔的牒文。 */
 .scroll {
   position: relative;
@@ -124,7 +130,7 @@ async function submit(): Promise<void> {
   min-height: 560px;
   overflow: hidden;
   border: 1px solid var(--edge);
-  border-radius: var(--radius-soft);
+  border-radius: var(--radius-card, 10px);
   background: var(--panel-surface);
   box-shadow: var(--shadow-ink);
 }
@@ -173,7 +179,7 @@ async function submit(): Promise<void> {
   display: flex;
   flex-direction: column;
   min-height: 560px;
-  padding: clamp(28px, 4vw, 42px);
+  padding: clamp(24px, 3vw, 36px);
 }
 
 .scroll__intro {
@@ -200,7 +206,7 @@ async function submit(): Promise<void> {
   margin: 0 0 10px;
   color: #fff3d6;
   font-family: var(--font-title);
-  font-size: clamp(44px, 6vw, 68px);
+  font-size: clamp(42px, 5vw, 60px);
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0.12em;
@@ -251,7 +257,6 @@ async function submit(): Promise<void> {
   margin: 0;
   color: color-mix(in srgb, var(--ink) 88%, transparent);
   font-size: 12.5px;
-  text-shadow: 0 1px 6px rgba(250, 246, 238, 0.85);
 }
 
 .facts {
@@ -288,6 +293,8 @@ async function submit(): Promise<void> {
   position: relative;
   align-self: center;
   min-width: 0;
+  margin-top: 0;
+  border-radius: var(--radius-card, 10px);
   border-color: var(--gold-dim);
   background: color-mix(in srgb, var(--panel-surface) 95%, transparent);
   backdrop-filter: blur(12px);
@@ -295,12 +302,12 @@ async function submit(): Promise<void> {
 
 .card .panel-head {
   position: relative;
-  padding: 20px 64px 20px 22px;
+  padding: 20px 64px 20px clamp(24px, 3vw, 36px);
 }
 
 .card .panel-head h2 {
   font-family: var(--font-title);
-  font-size: 25px;
+  font-size: clamp(26px, 3vw, 32px);
   font-weight: 400;
   letter-spacing: 5px;
 }
@@ -322,7 +329,7 @@ async function submit(): Promise<void> {
 }
 
 .card .panel-body {
-  padding: 24px 22px;
+  padding: clamp(24px, 3vw, 36px);
 }
 
 .card input {
@@ -423,7 +430,7 @@ async function submit(): Promise<void> {
   }
 
   .card .panel-head {
-    padding: 18px 56px 18px 18px;
+    padding: 18px 56px 18px 20px;
   }
 
   .card .panel-head h2 {
@@ -436,7 +443,7 @@ async function submit(): Promise<void> {
   }
 
   .card .panel-body {
-    padding: 20px 18px;
+    padding: 20px;
   }
 
   .actions {

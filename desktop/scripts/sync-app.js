@@ -1,5 +1,6 @@
-// 把 apps/web/dist-portable 的 Vue portable 产物完整复制到 desktop/app。
+// 把 apps/web/dist（标准 directory 产物）完整复制到 desktop/app。
 // Electron 仍通过 file:// 加载 index.html；复制后开发态与 asar 包共用同一路径。
+// 不用 dist-portable：那个单文件把所有图片 base64 内联，桌面是文件夹安装包，内联纯属多交 33% 编码税。
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,10 +11,11 @@ const {
   readBuildInfo,
   withDesktopCsp,
 } = require('../../scripts/check-distribution.cjs');
+const { copyTreeSync } = require('../../scripts/copy-tree.cjs');
 
 const ROOT = path.dirname(__dirname); // desktop/
 const PROJECT = path.join(ROOT, '..');
-const SRC = path.join(PROJECT, 'apps', 'web', 'dist-portable');
+const SRC = path.join(PROJECT, 'apps', 'web', 'dist');
 const DST = path.join(ROOT, 'app');
 const OLD_SAVE_VER = /(?:^|[^A-Za-z0-9_$])SAVE_VER(?:$|[^A-Za-z0-9_$])/;
 
@@ -43,28 +45,25 @@ function filesUnder(dir, sourceRoot = dir) {
 function validateBuild(source = SRC, project = PROJECT, desktopRoot = ROOT) {
   const entry = path.join(source, 'index.html');
   const buildInfo = path.join(source, 'build-info.json');
+  const sourceLabel = path.relative(PROJECT, source).split(path.sep).join('/');
   if (!fs.existsSync(entry) || !fs.statSync(entry).isFile()) {
-    fail('缺少 apps/web/dist-portable/index.html，请先在项目根执行：npm run build:portable');
+    fail(`缺少 ${sourceLabel}/index.html，请先在项目根执行：npm run build:web`);
   }
   if (!fs.existsSync(buildInfo)) {
-    fail('缺少 apps/web/dist-portable/build-info.json，请重新构建 Vue portable 产物');
+    fail(`缺少 ${sourceLabel}/build-info.json，请重新构建 Vue directory 产物`);
   }
 
   const pkg = readJson(path.join(desktopRoot, 'package.json'));
   const rootPkg = readJson(path.join(project, 'package.json'));
   const contentPkg = readJson(path.join(project, 'packages', 'content', 'package.json'));
+  // build-info 的字段规则（format / standalone / mode / buildId / builtAt）唯一真源在
+  // scripts/check-distribution.cjs；readBuildInfo 内部即走 validateBuildInfo，
+  // 这里只补桌面端特有的跨文件版本断言，确保新增字段只需改一处。
   const info = readBuildInfo(source);
+  const mode = info.mode;
   assertClientVersions(project);
   const problems = [];
 
-  if (info.format !== 'wendao-build') problems.push('build-info.format 必须为 wendao-build');
-  const mode = info.mode ?? (info.standalone ? 'portable' : 'directory');
-  if (!['directory', 'portable'].includes(mode)) {
-    problems.push('build-info.mode 必须为 directory/portable');
-  }
-  if (info.standalone !== (mode === 'portable')) {
-    problems.push('build-info.standalone 与 mode 不一致');
-  }
   if (info.appVersion !== pkg.version) {
     problems.push('build-info.appVersion ' + info.appVersion + ' ≠ desktop/package.json ' + pkg.version);
   }
@@ -148,11 +147,11 @@ function syncApp(options = {}) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   const staging = fs.mkdtempSync(path.join(path.dirname(destination), '.app.staging-'));
   try {
-    const cpSync = options.cpSync || fs.cpSync;
-    cpSync(source, staging, { recursive: true, force: true });
+    const copyTree = options.cpSync || copyTreeSync;
+    copyTree(source, staging, { recursive: true, force: true });
     applyDesktopCsp(path.join(staging, 'index.html'));
     if (fingerprintDistribution(staging, { desktop: true }) !== expectedFingerprint) {
-      fail('desktop/app 同步后的完整内容指纹与 apps/web/dist-portable 不一致');
+      fail('desktop/app 同步后的完整内容指纹与 ' + path.relative(PROJECT, source).split(path.sep).join('/') + ' 不一致');
     }
     replaceTree(staging, destination, options.renameSync);
   } finally {
@@ -167,8 +166,8 @@ function syncApp(options = {}) {
 function main() {
   try {
     const result = syncApp();
-    console.log('已完整同步 apps/web/dist-portable → desktop/app（' + result.files + ' 个文件，' +
-      (result.bytes / 1024).toFixed(1) + ' KB）');
+    console.log('已完整同步 ' + path.relative(PROJECT, SRC).split(path.sep).join('/') +
+      ' → desktop/app（' + result.files + ' 个文件，' + (result.bytes / 1024).toFixed(1) + ' KB）');
   } catch (error) {
     console.error('✗ ' + String((error && error.message) || error));
     process.exitCode = 1;

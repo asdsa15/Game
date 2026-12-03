@@ -1,4 +1,4 @@
-import { computed, shallowRef, watch } from 'vue';
+import { computed, getCurrentScope, onScopeDispose, shallowRef, watch, type Ref } from 'vue';
 import { toLegacyView, type GameEvent } from '@wendao/core';
 import {
   NATAL_TIER_LABELS,
@@ -19,6 +19,114 @@ function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+interface MotionEnv {
+  matchMedia?: (query: string) => {
+    matches: boolean;
+    addEventListener?: (type: 'change', listener: (event: { matches: boolean }) => void) => void;
+    removeEventListener?: (type: 'change', listener: (event: { matches: boolean }) => void) => void;
+  };
+  requestAnimationFrame?: (callback: (now: number) => void) => number;
+  cancelAnimationFrame?: (handle: number) => void;
+}
+
+/** 浏览器与测试环境共用的惰性取全局动效设施；node 下缺省即降级直出。 */
+function motionEnv(): MotionEnv {
+  const scope = globalThis as Record<string, unknown>;
+  const env: MotionEnv = {};
+  if (typeof scope.matchMedia === 'function') {
+    env.matchMedia = scope.matchMedia as NonNullable<MotionEnv['matchMedia']>;
+  }
+  if (typeof scope.requestAnimationFrame === 'function') {
+    env.requestAnimationFrame = scope.requestAnimationFrame as NonNullable<
+      MotionEnv['requestAnimationFrame']
+    >;
+  }
+  if (typeof scope.cancelAnimationFrame === 'function') {
+    env.cancelAnimationFrame = scope.cancelAnimationFrame as NonNullable<
+      MotionEnv['cancelAnimationFrame']
+    >;
+  }
+  return env;
+}
+
+const EASE_OUT_CUBIC = (progress: number): number => 1 - (1 - progress) ** 3;
+
+/**
+ * 数值滚动（契约 §3.2）：默认 260ms、precision 0，只返回数值 ref；
+ * 业务格式化由消费方完成。reduced-motion 或无 rAF 环境直接透传终值。
+ */
+export function useNumRoll(
+  target: Readonly<Ref<number>>,
+  options?: { duration?: number; precision?: number },
+): Readonly<Ref<number>> {
+  const duration = Math.max(0, options?.duration ?? 260);
+  const factor = 10 ** Math.max(0, Math.trunc(options?.precision ?? 0));
+  const env = motionEnv();
+  const media = env.matchMedia?.('(prefers-reduced-motion: reduce)');
+
+  const snap = (value: number): number =>
+    Number.isFinite(value) ? Math.round(value * factor) / factor : value;
+
+  if (duration === 0 || !env.requestAnimationFrame || media?.matches) {
+    return computed(() => target.value);
+  }
+
+  const rolled = shallowRef(snap(target.value));
+  let handle: number | undefined;
+  let fromValue = rolled.value;
+  let toValue = target.value;
+  let startedAt = -1;
+
+  function stop(): void {
+    if (handle !== undefined) env.cancelAnimationFrame?.(handle);
+    handle = undefined;
+  }
+
+  function frame(now: number): void {
+    handle = undefined;
+    if (startedAt === -1) startedAt = now;
+    const progress = Math.min(1, (now - startedAt) / duration);
+    rolled.value = snap(fromValue + (toValue - fromValue) * EASE_OUT_CUBIC(progress));
+    if (progress >= 1 || media?.matches) {
+      rolled.value = snap(toValue);
+      return;
+    }
+    handle = env.requestAnimationFrame!(frame);
+  }
+
+  function retarget(next: number): void {
+    if (media?.matches || !Number.isFinite(next) || rolled.value === next) {
+      stop();
+      rolled.value = snap(next);
+      return;
+    }
+    stop();
+    fromValue = rolled.value;
+    toValue = next;
+    startedAt = -1;
+    handle = env.requestAnimationFrame!(frame);
+  }
+
+  watch(target, retarget);
+
+  function onMotionPreference(event: { matches: boolean }): void {
+    if (event.matches) {
+      stop();
+      rolled.value = snap(target.value);
+    }
+  }
+  media?.addEventListener?.('change', onMotionPreference);
+
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      stop();
+      media?.removeEventListener?.('change', onMotionPreference);
+    });
+  }
+
+  return rolled;
+}
+
 const priority: Record<MotionVariant, number> = {
   'natal-tier-1': 2,
   'natal-tier-2': 2,
@@ -37,6 +145,8 @@ export function useGameMotion() {
   const cue = shallowRef<MotionCue | null>(null);
   let sequence = 0;
   let seenEvent: GameEvent | null = game.events[0] ?? null;
+  /** 装载帧抑制：applyLoaded/reset 后置位，本命基线随之重置，避免读档突变被当成锻造误播。 */
+  let natalRebaseline = false;
 
   const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
   const combatSnapshot = computed(() => ({
@@ -103,10 +213,23 @@ export function useGameMotion() {
     }
   });
 
+  // 装载帧 watcher 必须先于本命 watcher 建立：Vue 按创建顺序 flush，
+  // 先置抑制位，本命 watcher 随后看到即跳过发布，仅同步基线。
+  watch(
+    () => game.motionEpoch,
+    () => {
+      natalRebaseline = true;
+    },
+  );
+
   watch(
     () => `${natalSnapshot.value.form}\u0000${natalSnapshot.value.tier}`,
     (current, previous) => {
       if (previous === undefined) return;
+      if (natalRebaseline) {
+        natalRebaseline = false;
+        return;
+      }
       const natal = natalSnapshot.value;
       if (!natal.form) return;
       const [oldForm, oldTierText] = previous.split('\u0000');
