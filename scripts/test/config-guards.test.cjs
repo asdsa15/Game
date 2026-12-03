@@ -7,9 +7,13 @@ const { test } = require('node:test');
 
 const root = path.resolve(__dirname, '../..');
 
-test('CI Playwright 不复用已有 server', () => {
+test('Playwright 端口守卫：默认不复用已有 server', () => {
   const config = fs.readFileSync(path.join(root, 'apps/web/playwright.config.ts'), 'utf8');
-  assert.match(config, /reuseExistingServer:\s*!process\.env\.CI/);
+  // 维护提速方案 T7：本地也默认 false，手动 dev server 占用 5173 时先报错而不是静默复用旧页面。
+  assert.match(config, /reuseExistingServer:\s*process\.env\.E2E_REUSE === '1'/);
+  assert.match(config, /assert-port-free\.mjs 5173/);
+  assert.equal(fs.existsSync(path.join(root, 'scripts/assert-port-free.mjs')), true);
+  assert.doesNotMatch(config, /reuseExistingServer:\s*!process\.env\.CI/);
 });
 
 test('lint 与 format:check 覆盖 apps', () => {
