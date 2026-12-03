@@ -25,6 +25,7 @@ import { npcDisplayName } from '../content-name';
 import BagPanel from '../components/modals/BagPanel.vue';
 import EndingCard from './play/EndingCard.vue';
 import ChronicleTab from './play/ChronicleTab.vue';
+import SideRail from './play/SideRail.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -36,8 +37,6 @@ import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
 import SceneImage from '../components/SceneImage.vue';
 import PlanBArt from '../components/PlanBArt.vue';
-import BrushStroke from '../components/BrushStroke.vue';
-import SeasonWeather from '../components/SeasonWeather.vue';
 import MainNav from '../components/ui/MainNav.vue';
 import TopStatusBar from '../components/ui/TopStatusBar.vue';
 import SectionCard from '../components/ui/SectionCard.vue';
@@ -270,6 +269,21 @@ function selectLogFilter(id: string): void {
   logFilter.value = id as typeof logFilter.value;
   moreOpen.value = false;
 }
+const railNpcs = computed(() =>
+  npcs.value.slice(0, railRelationLimit).map((n) => ({
+    id: String(n.id),
+    name: npcDisplayName(n.name),
+    fav: round(n.fav),
+    artKey: npcArtKey(String(n.id)),
+  })),
+);
+const railLingqiName = computed(() => {
+  const row = record(CONTENT.LINGQI)[String(legacy.value.lingqi)];
+  return row ? String(record(row).name ?? legacy.value.lingqi) : String(legacy.value.lingqi);
+});
+const railTribName = computed(() =>
+  cultivate.value?.trib ? String(record(cultivate.value.trib).name ?? '') : '',
+);
 const ledger = computed(() => record(legacy.value.ledger));
 const income = computed(() =>
   Array.isArray(ledger.value.income) ? (ledger.value.income as Record<string, unknown>[]) : [],
@@ -1222,119 +1236,27 @@ onMounted(() => {
             </template>
           </main>
 
-          <aside class="right-col">
-            <!-- 三卡合一（方案 §2.2）：状态 / 关系 / 异常 收进一张卡，靠分隔线分段，省两套 head 与 padding。 -->
-            <section class="panel status-panel">
-              <div class="panel-head status-head">
-                <!-- P3：当前境界小徽记（32px，境界立绘裁圆）。 -->
-                <PlanBArt
-                  v-if="portraitArtKey"
-                  :art-key="portraitArtKey"
-                  :label="realmName"
-                  size="sm"
-                  class="realm-mark"
-                />
-                <h2>道况</h2>
-                <SeasonWeather :season="currentSeason" />
-              </div>
-              <div class="panel-body rail-body">
-                <!-- P5（规格书 §5.3）：右栏顺序＝当前目标 → 摘要 → 关系 → 异常；
-                     气血/灵力只在顶栏一处，不再重复。 -->
-                <div class="rail-block rail-goal">
-                  <div class="rail-block-head"><h3>当前目标</h3></div>
-                  <p class="rail-goal-text wd-goal-glow">{{ currentGoal.text }}</p>
-                  <button
-                    v-if="game.phase === 'play'"
-                    class="btn ghost sm goal-cta"
-                    type="button"
-                    @click="followGoal"
-                  >
-                    {{ goalCta }}<i aria-hidden="true">→</i>
-                  </button>
-                </div>
-                <div class="rail-block">
-                  <div class="rail-block-head"><h3>摘要</h3></div>
-                  <dl class="status-list">
-                    <dt>修为</dt>
-                    <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-                    <dt>灵气</dt>
-                    <dd data-testid="status-lingqi">
-                      {{
-                        record(CONTENT.LINGQI)[String(legacy.lingqi)]
-                          ? record(record(CONTENT.LINGQI)[String(legacy.lingqi)]).name
-                          : legacy.lingqi
-                      }}
-                    </dd>
-                    <dt>声望</dt>
-                    <dd data-testid="status-fame">{{ round(legacy.fame) }}</dd>
-                    <dt>寿元</dt>
-                    <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
-                    <dt>灵石</dt>
-                    <dd data-testid="status-stones">{{ round(legacy.stones) }}</dd>
-                  </dl>
-                </div>
-                <div class="rail-block">
-                  <div class="rail-block-head">
-                    <h3>关系</h3>
-                    <button
-                      v-if="npcs.length > railRelationLimit"
-                      class="rail-link"
-                      type="button"
-                      @click="selectTab('relations')"
-                    >
-                      查看全部 {{ npcs.length }} 人
-                    </button>
-                    <button
-                      v-else-if="npcs.length"
-                      class="rail-link"
-                      type="button"
-                      @click="selectTab('relations')"
-                    >
-                      入人事
-                    </button>
-                  </div>
-                  <p v-if="!npcs.length" class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
-                  <p
-                    v-for="n in npcs.slice(0, railRelationLimit)"
-                    :key="n.id"
-                    class="relation"
-                    :title="`npc.id: ${n.id}`"
-                  >
-                    <!-- P3：NPC 头像小圆（plan-b npcs 19 张）。 -->
-                    <PlanBArt
-                      :art-key="npcArtKey(String(n.id))"
-                      :label="npcDisplayName(n.name)"
-                      size="sm"
-                      class="relation-avatar"
-                    />
-                    {{ npcDisplayName(n.name) }} <span>好感 {{ round(n.fav) }}</span>
-                  </p>
-                </div>
-                <div class="rail-block">
-                  <div class="rail-block-head"><h3>异常</h3></div>
-                  <p v-if="cultivate?.trib" class="danger">
-                    天劫临身：{{ record(cultivate.trib).name }}
-                  </p>
-                  <p v-if="cultivate?.prep" class="note">破境准备已备</p>
-                  <p v-if="caveAlert" class="danger">
-                    <BrushStroke tone="cinnabar" class="alert-brush" />
-                    {{ caveAlert }}
-                  </p>
-                  <button
-                    v-if="caveAlert"
-                    class="btn ghost sm"
-                    type="button"
-                    @click="selectTab('expansion')"
-                  >
-                    查看福地
-                  </button>
-                  <p v-if="!cultivate?.trib && !cultivate?.prep && !caveAlert" class="note">
-                    气机平稳，无异状。
-                  </p>
-                </div>
-              </div>
-            </section>
-          </aside>
+          <SideRail
+            :portrait-art-key="portraitArtKey"
+            :realm-name="realmName"
+            :season="currentSeason"
+            :goal-text="currentGoal.text"
+            :goal-cta="goalCta"
+            :can-follow="game.phase === 'play'"
+            :xiuwei="xiuwei"
+            :lingqi-name="railLingqiName"
+            :fame="round(legacy.fame)"
+            :life="life"
+            :stones="round(legacy.stones)"
+            :npcs="railNpcs"
+            :relation-limit="railRelationLimit"
+            :trib-name="railTribName"
+            :has-prep="Boolean(cultivate?.prep)"
+            :cave-alert="caveAlert"
+            @follow="followGoal"
+            @relations="selectTab('relations')"
+            @expansion="selectTab('expansion')"
+          />
         </div>
       </div>
 
@@ -1431,11 +1353,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.alert-brush {
-  width: 120px;
-  margin-bottom: 2px;
-  opacity: 0.55;
-}
 .play {
   animation: none;
   max-width: 1480px;
@@ -1525,24 +1442,6 @@ onMounted(() => {
 .goal-cta i {
   margin-left: 3px;
   font-style: normal;
-}
-.status-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-/* P3：境界徽记（32px 圆形，取当前境界立绘）。 */
-.realm-mark.plan-b-art,
-.realm-mark :deep(.plan-b-art) {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-}
-.status-head h2 {
-  margin-right: auto;
 }
 .bag-tab {
   padding: 12px;
@@ -1929,64 +1828,6 @@ onMounted(() => {
 .facts-grid dd {
   margin: 0;
 }
-.status-panel .panel-body {
-  padding: 12px;
-}
-/* 三卡合一后的段：段间用细线分隔，不再各自起一张卡。 */
-.rail-body {
-  display: grid;
-  gap: 10px;
-  padding: 10px 12px 12px;
-}
-.rail-block {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.rail-block + .rail-block {
-  padding-top: 9px;
-  border-top: 1px solid var(--edge-faint);
-}
-.rail-block-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.rail-block-head h3 {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  color: var(--muted);
-}
-.rail-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  letter-spacing: 1px;
-  color: var(--jade-deep);
-  cursor: pointer;
-}
-.rail-link:hover {
-  color: var(--strong);
-}
-/* P5 右栏首块：当前目标 + 唯一「前往」（规格书 §5.3）；wd-goal-glow 为 B 线动效挂钩。 */
-.rail-goal {
-  gap: 6px;
-}
-.rail-goal-text {
-  margin: 0;
-  color: var(--strong);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.55;
-}
-.rail-goal .goal-cta {
-  justify-self: start;
-}
 /* 页内文字链：替代原来的弹窗入口卡，只留「去哪」不占卡位（方案 B3/B4/B6）。 */
 .page-links {
   display: flex;
@@ -2008,43 +1849,6 @@ onMounted(() => {
 .page-link:hover {
   color: var(--strong);
   border-bottom-color: var(--gold);
-}
-.rail-block .status-list {
-  margin-bottom: 0;
-}
-.status-list {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-  margin: 0;
-  font-size: 13px;
-}
-.status-list dt {
-  color: var(--muted);
-}
-.status-list dd {
-  margin: 0;
-}
-.relation {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0;
-  font-size: 13px;
-}
-/* P3：NPC 头像小圆（24px，缺图回退首字）。 */
-.relation-avatar {
-  flex: none;
-}
-.relation-avatar :deep(.plan-b-art),
-.relation-avatar.plan-b-art {
-  width: 24px;
-  height: 24px;
-}
-.relation span {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12px;
 }
 .ending-card,
 .dying-card {
