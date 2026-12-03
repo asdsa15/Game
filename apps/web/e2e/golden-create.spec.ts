@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+import { createCharacter, gameNav, statusValue, prepareGuest } from './support';
+
+test.beforeEach(async ({ page }) => {
+  await prepareGuest(page);
+});
+
+test('@smoke 游客从登录页直接创角并进入主界面', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+  await expect(page.locator('.scroll__art img')).toBeVisible();
+  await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/play$/);
+  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+  await expect(page.locator('.create-scene img')).toBeVisible();
+  await expect(page.locator('.element-card')).toHaveCount(5);
+  await page.getByLabel('道号', { exact: true }).fill('游客青玄');
+  await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+
+  await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: '游戏页面' }).getByRole('button')).toHaveCount(
+    7,
+  );
+  await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  await expect(statusValue(page, 'stones')).toHaveText('200');
+});
+
+test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
+  await createCharacter(page, { name: '青霓', gender: '女' });
+  await gameNav(page, 'foundation');
+  // P5 收尾：圆形徽记已删，立绘终态在人物名片左位（规格书 §6.5）。
+  const art = page.locator('.person-portrait img');
+  await expect(art).toHaveCount(1);
+  await expect
+    .poll(() => art.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('六种尺寸下主要页面无横向溢出或脚本异常', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await createCharacter(page);
+  for (const viewport of [
+    { width: 1366, height: 900 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 390, height: 844 },
+    { width: 412, height: 915 },
+    { width: 496, height: 915 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const tab of [
+      'build',
+      'timed',
+      'relations',
+      'companions',
+      'ruin',
+      'auction',
+      'family',
+      'spirits',
+    ] as const) {
+      const started = Date.now();
+      await gameNav(page, tab);
+      await expect(page.locator('main.center-col')).toBeVisible();
+      expect(Date.now() - started, `${viewport.width}px ${tab} 交互响应`).toBeLessThan(1500);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        `${viewport.width}px ${tab} 不应横向溢出`,
+      ).toBe(true);
+    }
+  }
+  expect(errors).toEqual([]);
+});

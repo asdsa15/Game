@@ -11,7 +11,7 @@ export default defineConfig({
   fullyParallel: true,
   // 页面初始化会拉取内容快照并加载多张场景图；本机双 worker 曾因资源竞争超时。
   // 单 worker 全量约 35 秒，稳定优先于并行度。
-  workers: 1,
+  workers: 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
@@ -40,7 +40,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: '**/golden-paths.spec.ts',
+      testMatch: '**/golden-*.spec.ts',
     },
     {
       name: 'mobile-chromium',

@@ -4,6 +4,11 @@
     "apps/web/src/views/PlayView.vue": 799,
     "apps/web/src/views/CombatView.vue": 1995,
     "apps/web/src/styles.css": 2510,
-    "apps/web/src/stores/game.ts": 309
+    "apps/web/src/stores/game.ts": 309,
+    "apps/web/e2e/golden-create.spec.ts": 300,
+    "apps/web/e2e/golden-cultivate.spec.ts": 300,
+    "apps/web/e2e/golden-combat.spec.ts": 300,
+    "apps/web/e2e/golden-economy.spec.ts": 300,
+    "apps/web/e2e/golden-save.spec.ts": 300
   }
 }

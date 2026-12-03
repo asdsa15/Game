@@ -5,6 +5,42 @@ import { PLAY_TABS, mainNavTestId, mainTabOf, subNavTestId, type PlayTab } from 
 import fixture from '../../../packages/sim/fixtures/economy-heavy.json' with { type: 'json' };
 
 /** 游客路径不依赖账号服务；仅拦截登录探针，游戏规则仍走真实前端与 core。 */
+/** 已登录态主页：拦截鉴权与空存档，供结局上报类用例复用。 */
+export async function prepareAuthenticatedHome(page: Page): Promise<void> {
+  await page.unroute('**/auth/**');
+  await page.route('**/auth/refresh', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"accessToken":"e2e"}' }),
+  );
+  await page.route('**/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e-user',
+          email: 'e2e@local',
+          nickname: '青玄',
+          role: 'player',
+          createdAt: '2026-01-01',
+        },
+      }),
+    }),
+  );
+  await page.route('**/saves', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"saves":[]}' }),
+  );
+  await page.route('**/runs/mine', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"runs":[]}' }),
+  );
+  await page.route('**/leaderboard?*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"board":"score","entries":[]}',
+    }),
+  );
+}
+
 export async function prepareGuest(page: Page): Promise<void> {
   await page.route('**/auth/**', (route) =>
     route.fulfill({
