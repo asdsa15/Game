@@ -111,10 +111,10 @@ test('标准目录构建外置脚本、样式和图片并按需加载路由', as
           .length,
     );
     expect(initialScripts).toBeGreaterThan(1);
-    await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
-    await page.getByLabel('道号', { exact: true }).fill('分包青玄');
-    await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+    await page.getByTestId('home-start').click();
+    await expect(page.getByTestId('create-submit')).toBeVisible();
+    await page.getByTestId('create-name').fill('分包青玄');
+    await page.getByTestId('create-submit').click();
     await expect(page.getByRole('heading', { name: '分包青玄', exact: true })).toBeVisible();
   } finally {
     await server.close();

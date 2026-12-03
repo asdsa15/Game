@@ -218,7 +218,9 @@ export function useGameMotion() {
   watch(
     () => game.motionEpoch,
     () => {
-      natalRebaseline = true;
+      // 只有装载后确实带本命时才需要抑制首次发布：读入带本命的旧档，突变不算“锻造”；
+      // 读入无本命的存档后首次铸器是真实动作，必须出动画（否则 e2e 与玩家都看不到反馈）。
+      natalRebaseline = Boolean(natalSnapshot.value.form);
     },
   );
 

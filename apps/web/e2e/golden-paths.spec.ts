@@ -842,7 +842,7 @@ test('六种尺寸下主要页面无横向溢出或脚本异常', async ({ page 
       expect(Date.now() - started, `${viewport.width}px ${tab} 交互响应`).toBeLessThan(1500);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        `${viewport.width}px ${label} 不应横向溢出`,
+        `${viewport.width}px ${tab} 不应横向溢出`,
       ).toBe(true);
     }
   }
