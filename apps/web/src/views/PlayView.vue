@@ -28,6 +28,10 @@ import ChronicleTab from './play/ChronicleTab.vue';
 import SideRail from './play/SideRail.vue';
 import CultivateCard from './play/CultivateCard.vue';
 import ActionsTab from './play/ActionsTab.vue';
+import CraftTab from './play/CraftTab.vue';
+import BuildTab from './play/BuildTab.vue';
+import RelationsTab from './play/RelationsTab.vue';
+import BagTab from './play/BagTab.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -718,67 +722,23 @@ onMounted(() => {
                   @open-encounter="modals.open('encounter')"
                 />
 
-                <section v-else-if="tab === 'craft'" class="tab-page">
-                  <div class="tab-scene" aria-hidden="true">
-                    <img
-                      v-if="bannerFangshi"
-                      class="tab-scene-banner"
-                      :src="bannerFangshi"
-                      alt=""
-                      draggable="false"
-                    />
-                    <SceneImage v-else asset-key="market" alt="修真坊市" />
-                    <span>坊市</span>
-                  </div>
-                  <div class="page-links">
-                    <button
-                      class="page-link"
-                      type="button"
-                      data-testid="link-arts"
-                      @click="modals.open('arts')"
-                    >
-                      术法神通 · 查看所学与装配 →
-                    </button>
-                  </div>
-                  <GamePanels />
-                </section>
+                <CraftTab
+                  v-else-if="tab === 'craft'"
+                  :banner="bannerFangshi"
+                  @open-arts="modals.open('arts')"
+                />
 
-                <section v-else-if="tab === 'build'" class="tab-page">
-                  <div class="tab-scene" aria-hidden="true">
-                    <SceneImage asset-key="dongtian" alt="洞天福地" />
-                    <span>洞府</span>
-                  </div>
-                  <BuildPanel />
-                </section>
+                <BuildTab v-else-if="tab === 'build'" />
 
                 <section v-else-if="tab === 'timed'" class="tab-page">
                   <TimedPanel />
                 </section>
 
-                <section v-else-if="tab === 'relations'" class="tab-page">
-                  <div class="tab-scene" aria-hidden="true">
-                    <img
-                      v-if="bannerRenshi"
-                      class="tab-scene-banner"
-                      :src="bannerRenshi"
-                      alt=""
-                      draggable="false"
-                    />
-                    <SceneImage v-else asset-key="sect" alt="宗门大殿" />
-                    <span>人事</span>
-                  </div>
-                  <div class="page-links">
-                    <button
-                      class="page-link"
-                      type="button"
-                      data-testid="link-social"
-                      @click="modals.open('social')"
-                    >
-                      故人名册 · 牵绊与旧约 →
-                    </button>
-                  </div>
-                  <RelationsPanel />
-                </section>
+                <RelationsTab
+                  v-else-if="tab === 'relations'"
+                  :banner="bannerRenshi"
+                  @open-social="modals.open('social')"
+                />
 
                 <section v-else-if="tab === 'companions'" class="tab-page">
                   <CompanionPanel />
@@ -902,14 +862,7 @@ onMounted(() => {
                   </div>
                 </section>
 
-                <section v-else-if="tab === 'bag'" class="tab-page bag-tab" data-testid="bag-tab">
-                  <PageHeader
-                    title="行囊"
-                    note="丹药、材料与符箓，随行随用。"
-                    banner="ui_banner_xingnang"
-                  />
-                  <BagPanel />
-                </section>
+                <BagTab v-else-if="tab === 'bag'" />
 
                 <section v-else-if="tab === 'foundation'" class="tab-page person-page">
                   <PageHeader title="人物" note="道基在身，山河入卷。" banner="ui_banner_renwu" />
