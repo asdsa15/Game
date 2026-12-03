@@ -32,6 +32,7 @@ import CraftTab from './play/CraftTab.vue';
 import BuildTab from './play/BuildTab.vue';
 import RelationsTab from './play/RelationsTab.vue';
 import BagTab from './play/BagTab.vue';
+import LedgerTab from './play/LedgerTab.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
 import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
@@ -295,6 +296,24 @@ const income = computed(() =>
 );
 const expense = computed(() =>
   Array.isArray(ledger.value.expense) ? (ledger.value.expense as Record<string, unknown>[]) : [],
+);
+const ledgerRows = computed(() => [
+  ...income.value.map((r) => ({
+    kind: '收入',
+    label: String(r.label ?? ''),
+    amount: round(r.amount),
+  })),
+  ...expense.value.map((r) => ({
+    kind: '支出',
+    label: String(r.label ?? ''),
+    amount: round(r.amount),
+  })),
+]);
+const ledgerIncomeTotal = computed(() =>
+  round(income.value.reduce((s, r) => s + num(r.amount), 0)),
+);
+const ledgerExpenseTotal = computed(() =>
+  round(expense.value.reduce((s, r) => s + num(r.amount), 0)),
 );
 const realm = computed(() => realms.value[cultivate.value?.xRealm ?? 0]);
 const realmName = computed(() => {
@@ -811,56 +830,16 @@ onMounted(() => {
                   />
                 </section>
 
-                <section v-else-if="tab === 'ledger'" class="tab-page">
-                  <div class="section-title">
-                    <h2>账目</h2>
-                    <span class="hint">随身灵石 {{ round(legacy.stones) }}</span>
-                  </div>
-                  <div class="stat-pair">
-                    <span
-                      >收入 <b>{{ round(income.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
-                    ><span
-                      >支出 <b>{{ round(expense.reduce((s, r) => s + num(r.amount), 0)) }}</b></span
-                    >
-                  </div>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>方向</th>
-                        <th>名目</th>
-                        <th>灵石</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr
-                        v-for="(r, i) in [
-                          ...income.map((r) => ({ ...r, kind: '收入' }) as Record<string, unknown>),
-                          ...expense.map(
-                            (r) => ({ ...r, kind: '支出' }) as Record<string, unknown>,
-                          ),
-                        ]"
-                        :key="i"
-                      >
-                        <td>{{ r.kind }}</td>
-                        <td>{{ r.label }}</td>
-                        <td class="num">{{ round(r.amount) }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <EmptyState
-                    v-if="!income.length && !expense.length"
-                    copy-key="empty.zhangmu"
-                    art="ui_empty_fortune"
-                  >
-                    <b>账上清白</b>
-                    <p>尚无往来。</p>
-                  </EmptyState>
-                  <div v-else class="page-links">
-                    <button class="page-link" type="button" @click="selectTab('bag')">
-                      查看行囊 {{ bagCount }} 项 →
-                    </button>
-                  </div>
-                </section>
+                <LedgerTab
+                  v-else-if="tab === 'ledger'"
+                  :stones="round(legacy.stones)"
+                  :income-total="ledgerIncomeTotal"
+                  :expense-total="ledgerExpenseTotal"
+                  :rows="ledgerRows"
+                  :bag-count="bagCount"
+                  :has-entries="Boolean(income.length || expense.length)"
+                  @open-bag="selectTab('bag')"
+                />
 
                 <BagTab v-else-if="tab === 'bag'" />
 
@@ -1420,11 +1399,6 @@ onMounted(() => {
   font-size: 18px;
   letter-spacing: 4px;
   margin: 0;
-}
-.stat-pair {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 12px;
 }
 .facts-grid {
   display: grid;
