@@ -285,7 +285,7 @@ function assertBuildInfoVersions(info, projectRoot = PROJECT_ROOT, label = 'buil
   return { version, contentVersion };
 }
 
-function assertDistribution(projectRoot = PROJECT_ROOT) {
+function assertDistribution(projectRoot = PROJECT_ROOT, options = {}) {
   projectRoot = path.resolve(projectRoot);
   const version = assertClientVersions(projectRoot);
   const contentVersion = readJson(path.join(projectRoot, CONTENT_PACKAGE)).version;
@@ -381,6 +381,11 @@ function assertDistribution(projectRoot = PROJECT_ROOT) {
   });
 
   const archive = path.join(projectRoot, path.relative(PROJECT_ROOT, DESKTOP_ASAR));
+  // ASAR 只由 `desktop pack` 生成且不入库；CI 不打包时显式跳过（可用开关锁定，默认仍严格）。
+  if (!fs.existsSync(archive) && options.allowMissingAsar) {
+    console.warn('[check:dist] 未发现桌面 ASAR（未执行 desktop pack），跳过 ASAR 校验');
+    return { version, contentVersion, buildId: identity.buildId, artifacts };
+  }
   const { entries, shell } = readAsarApp(archive);
   for (const relative of DESKTOP_SHELL_FILES) {
     const source = fs.readFileSync(path.join(projectRoot, 'desktop', relative));
@@ -464,7 +469,9 @@ function main(argv = process.argv.slice(2)) {
       console.log(JSON.stringify(checkBuildInfo(argv)));
       return;
     }
-    const result = assertDistribution();
+    const result = assertDistribution(PROJECT_ROOT, {
+      allowMissingAsar: process.env.WENDAO_ALLOW_MISSING_ASAR === '1',
+    });
     console.log(
       `分发一致性通过：${result.version} ｜ 内容 ${result.contentVersion} ｜ buildId ${result.buildId} ｜ ` +
         result.artifacts

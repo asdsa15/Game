@@ -100,4 +100,8 @@ jobs:
         run: npm run check:budget
 
       - name: 四端完整内容指纹门禁
+        env:
+          # CI 不跑 desktop pack（需 Electron 下载），ASAR 必然缺失；显式跳过并告警，其余四端仍严格比对。
+          # 本地 `npm run verify` 不设此变量，仍要求 ASAR 参与校验。
+          WENDAO_ALLOW_MISSING_ASAR: '1'
         run: npm run check:dist
