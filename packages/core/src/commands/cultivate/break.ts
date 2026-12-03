@@ -32,6 +32,61 @@ import {
 } from '../../rules/break.ts';
 import { afterAction, consumeQuality, requirePlay } from './shared.ts';
 
+/**
+ * 心魔问真人：问题必须指向玩家这一局真实做过的事，从 chronicle 年谱里取。
+ * 只叙述已发生的事实，禁止虚构 NPC 或事件。
+ */
+function chronicleQuestion(
+  ctx: CmdCtx,
+): { q: string; source: string } | null {
+  const meta =
+    ctx.s.domains.meta && typeof ctx.s.domains.meta === 'object' && !Array.isArray(ctx.s.domains.meta)
+      ? (ctx.s.domains.meta as Record<string, unknown>)
+      : {};
+  const raw = meta.chronicle;
+  if (!Array.isArray(raw)) return null;
+  const entries = raw.filter(
+    (item): item is Record<string, unknown> =>
+      item !== null && typeof item === 'object' && typeof (item as Record<string, unknown>).txt === 'string',
+  );
+  if (entries.length === 0) return null;
+
+  // 优先取 danger / combat / npc 类的真实事迹，这些最有"心魔"重量。
+  const weight = (e: Record<string, unknown>): number => {
+    const cls = String(e.cls ?? '');
+    const cat = String(e.cat ?? '');
+    const txt = String(e.txt ?? '');
+    let s = 0;
+    if (cls === 'danger') s += 30;
+    if (cat === 'combat') s += 20 + (/死|败|逃|斩|杀/.test(txt) ? 15 : 0);
+    if (cat === 'npc') s += 15 + (/别|亡|誓|恩|债|负/.test(txt) ? 15 : 0);
+    if (cat === 'story') s += 10;
+    return s;
+  };
+  const scored = entries
+    .map((e) => ({ e, s: weight(e) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || Number(a.e.turn ?? 0) - Number(b.e.turn ?? 0));
+  const pick = scored[0]?.e;
+  if (!pick) return null;
+
+  const txt = String(pick.txt ?? '').trim();
+  const cat = String(pick.cat ?? '');
+  const stem =
+    cat === 'combat'
+      ? '你曾亲身历此——'
+      : cat === 'npc'
+        ? '你曾与此人有一段未了——'
+        : '你曾亲手种下这一段——';
+  const tail =
+    cat === 'combat'
+      ? '——今日破境，那口气还压得住么？'
+      : cat === 'npc'
+        ? '——如今要往前走了，这段因果放得下么？'
+        : '——回首之际，你可无悔？';
+  return { q: `${stem}${txt}${tail}`, source: txt };
+}
+
 export interface PrepareBreakArgs {
   kind: 'place' | 'pill' | 'guard';
   value: string;
@@ -282,7 +337,7 @@ export const cmdBreakXian: Command = (ctx) => {
         type: 'prompt',
         promptId: 'heart-demon',
         title: `心魔 · ${realmName(ctx, c)}`,
-        payload: { rate },
+        payload: { rate, question: chronicleQuestion(ctx) },
       });
       return;
     }

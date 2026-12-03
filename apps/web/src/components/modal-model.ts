@@ -124,6 +124,10 @@ export interface NpcModel {
   favor: number;
   met: boolean;
   alive: boolean;
+  /** 当前境界名（NPC 自主生命线，随月推进自行破境） */
+  realmName: string;
+  /** 结局标记（寿终等），存续中为空 */
+  fate: string;
   asks: NpcAskModel[];
 }
 
@@ -520,6 +524,20 @@ function npcName(_id: string, npcRows: Map<string, Record<string, unknown>>): st
   return npcDisplayName(npcRows.get(_id)?.name);
 }
 
+/**
+ * NPC 当前境界名（方向四 · 自主生命线）。
+ * 优先取 NPC 身上演进的 realm，缺省回退内容表的初始 realm。
+ */
+function npcRealmName(
+  content: ContentSource,
+  npc: Record<string, unknown>,
+  row: Record<string, unknown>,
+): string {
+  const realms = rows(content, 'XIAN_REALMS');
+  const idx = Math.max(0, num(npc.realm, num(row.realm)));
+  return text((realms[idx] ?? {}).name);
+}
+
 export function buildSocialModel(
   legacy: LegacyView,
   content: ContentSource = CONTENT,
@@ -543,6 +561,8 @@ export function buildSocialModel(
       favor: Math.max(0, num(npc.fav)),
       met: npc.met !== false,
       alive: npc.alive !== false,
+      realmName: npcRealmName(content, npc, row),
+      fate: text(npc.fate),
       asks,
     };
   });

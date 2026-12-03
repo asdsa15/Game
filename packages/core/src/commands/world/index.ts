@@ -993,6 +993,23 @@ function doHookPay(ctx: CmdCtx): void {
   set(ctx, 'hookPending', null);
   log(ctx, `你以 ${cost} 灵石了断这段人情。`, '', 'npc');
 }
+function doPayDebt(ctx: CmdCtx): void {
+  const debt = vn(ctx, 'debt');
+  const arrears = vn(ctx, 'arrears');
+  if (debt <= 0 && arrears <= 0) {
+    notice(ctx, '并无亏欠');
+    return;
+  }
+  // 每单位欠账折 60 灵石，向上取整。
+  const cost = Math.max(60, Math.round((debt + arrears) * 60));
+  if (!spend(ctx, cost, '还清人情')) {
+    notice(ctx, '灵石不足，还得再攒些');
+    return;
+  }
+  set(ctx, 'arrears', 0);
+  set(ctx, 'debt', 0);
+  log(ctx, `你散去 ${cost} 灵石，把欠下的人情一一补上。行走时腰杆直了几分。`, 'good', 'npc');
+}
 
 function doEncounter(ctx: CmdCtx, args: unknown[]): void {
   const [id, opt] = args.map(String).join(':').split(':');
@@ -1364,6 +1381,7 @@ export const WORLD_ACTIONS = [
   'do_npc',
   'do_favor',
   'do_hookpay',
+  'do_paydebt',
   'do_tx',
   'do_veng',
   'do_enc',
@@ -2351,6 +2369,9 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
       return;
     case 'do_hookpay':
       doHookPay(ctx);
+      return;
+    case 'do_paydebt':
+      doPayDebt(ctx);
       return;
     case 'do_claim':
     case 'do_retry':

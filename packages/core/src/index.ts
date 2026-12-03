@@ -488,3 +488,11 @@ export {
   type ImportSaveOptions,
   type ImportSaveResult,
 } from './state/save.ts';
+export { buildChronicle } from './chronicle/index.ts';
+export type {
+  ChronicleBook,
+  ChronicleChapter,
+  ChronicleEntry,
+  ChronicleLine,
+  ChapterId,
+} from './chronicle/index.ts';

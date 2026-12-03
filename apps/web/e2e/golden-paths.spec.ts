@@ -471,6 +471,16 @@ test('@smoke 打坐后修为增加且纪事记录收益', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('@smoke 观此生传记可打开起居注面板', async ({ page }) => {
+  await createCharacter(page);
+  await cultivate(page, 'month');
+  await gameNav(page, 'chronicle');
+  await page.getByTestId('chronicle-read').click();
+  const dialog = page.getByTestId('dialog-chronicle');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: /起居注/ })).toBeVisible();
+});
+
 test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) => {
   await createCharacter(page, { body: 'dao' });
 

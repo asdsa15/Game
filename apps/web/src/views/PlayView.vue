@@ -23,7 +23,10 @@ import {
 import { endingName } from '../endings';
 import { npcDisplayName } from '../content-name';
 import BagPanel from '../components/modals/BagPanel.vue';
+import EndingCard from './play/EndingCard.vue';
+import ChronicleTab from './play/ChronicleTab.vue';
 import FateChoicePanel from '../components/modals/FateChoicePanel.vue';
+import DebtCallPanel from '../components/modals/DebtCallPanel.vue';
 import GameModal from '../components/modals/GameModal.vue';
 import ModalHost from '../components/modals/ModalHost.vue';
 import GameMotionLayer from '../components/GameMotionLayer.vue';
@@ -255,6 +258,18 @@ const logs = computed(() => {
 const chronicleRows = computed(() =>
   logs.value.map((log) => ({ log, tag: chronTag(log.cat, log.cls, log.txt) })),
 );
+type ChronicleRowView = {
+  log: Record<string, unknown>;
+  tag: { tone: string; label: string } | null;
+};
+const chronicleView = computed<ChronicleRowView[]>(
+  () => chronicleRows.value as unknown as ChronicleRowView[],
+);
+/** 纪事筛选：切类目同时收合「更多」菜单。 */
+function selectLogFilter(id: string): void {
+  logFilter.value = id as typeof logFilter.value;
+  moreOpen.value = false;
+}
 const ledger = computed(() => record(legacy.value.ledger));
 const income = computed(() =>
   Array.isArray(ledger.value.income) ? (ledger.value.income as Record<string, unknown>[]) : [],
@@ -466,10 +481,16 @@ const RITUAL_PROMPT_IDS = [
   'after-break:forge',
   'after-break:xianji',
   'heart-demon',
+  'debt-call',
 ];
 const promptVariant = computed<'tool' | 'ritual'>(() =>
   game.prompt && RITUAL_PROMPT_IDS.includes(game.prompt.promptId) ? 'ritual' : 'tool',
 );
+// 心魔问真人：问题来自本局真实年谱；无事迹时回退通用一问。
+const heartDemonQ = computed<string>(() => {
+  const q = record(promptPayload('heart-demon').question).q;
+  return typeof q === 'string' && q ? q : '心魔问：这一路，你可曾无悔？';
+});
 const promptArtKey = computed<SceneAssetKey | undefined>(() => {
   const prompt = game.prompt;
   if (!prompt) return undefined;
@@ -637,43 +658,24 @@ onMounted(() => {
           </aside>
 
           <main class="center-col panel">
-            <div v-if="game.phase === 'over'" class="ending-card">
-              <div class="scene-backdrop" aria-hidden="true">
-                <SceneImage :asset-key="endingScene" alt="此世落幕" eager />
-              </div>
-              <div class="scene-content">
-                <span class="eyebrow">此世落幕</span>
-                <h2>{{ ending }}</h2>
-                <p>{{ legacy.deathReason || '一生修行，至此落笔。' }}</p>
-                <!-- §5：结局长文本，图上文下；默认只显题诗与留白，正文可展开。 -->
-                <template v-if="endingText">
-                  <blockquote class="ending-poem">
-                    <span v-for="line in endingText.poem" :key="line">{{ line }}</span>
-                    <footer>{{ endingText.epigraph }}</footer>
-                  </blockquote>
-                  <details class="ending-full">
-                    <summary>展开此世长文</summary>
-                    <p v-for="(para, index) in endingText.paragraphs" :key="index">{{ para }}</p>
-                  </details>
-                </template>
-                <p>
-                  寿元 {{ cultivate?.age }} · {{ realmName }} · 共 {{ game.commands.length }} 道命令
-                </p>
-                <p v-if="submitMessage" :class="submitFailed ? 'err' : 'ok'">{{ submitMessage }}</p>
-                <p v-else-if="session.user && submitting" class="note">正在推演并上报结局…</p>
-                <p v-else-if="session.user && submitted" class="note">此世结局已上报</p>
-                <p v-else-if="session.user" class="note">结局尚未上报。</p>
-                <p v-else class="note">登录后可把这一世写入结局榜。</p>
-                <button
-                  v-if="session.user && submitFailed && !submitting"
-                  class="btn"
-                  @click="submitEnding"
-                >
-                  重试上报
-                </button>
-                <button class="btn" @click="restart">再入轮回</button>
-              </div>
-            </div>
+            <EndingCard
+              v-if="game.phase === 'over'"
+              :scene="endingScene"
+              :ending="ending"
+              :death-reason="String(legacy.deathReason ?? '')"
+              :poem="endingText"
+              :age="cultivate?.age"
+              :realm-name="realmName"
+              :command-count="game.commands.length"
+              :submit-message="submitMessage"
+              :submit-failed="submitFailed"
+              :submitting="submitting"
+              :submitted="submitted"
+              :logged-in="Boolean(session.user)"
+              @submit="submitEnding"
+              @restart="restart"
+              @chronicle="modals.open('chronicle')"
+            />
             <template v-else>
               <nav
                 v-if="currentSubTabs.length > 1"
@@ -995,64 +997,17 @@ onMounted(() => {
                 </section>
 
                 <section v-else-if="tab === 'chronicle'" class="tab-page">
-                  <div class="section-title">
-                    <h2>纪事</h2>
-                    <span class="hint">最近 {{ logs.length }} 条</span>
-                  </div>
-                  <div class="log-filter">
-                    <button
-                      v-for="c in categories"
-                      :key="c.id"
-                      :class="{ on: logFilter === c.id }"
-                      @click="
-                        logFilter = c.id;
-                        moreOpen = false;
-                      "
-                    >
-                      {{ c.name }}
-                    </button>
-                    <!-- §2.5：更多下拉收纳 5 个次要类目。 -->
-                    <span
-                      class="log-more"
-                      :class="{
-                        open: moreOpen,
-                        on: moreCategories.some((c) => c.id === logFilter),
-                      }"
-                      @click.stop="moreOpen = !moreOpen"
-                    >
-                      <button type="button">更多 ▾</button>
-                      <span v-if="moreOpen" class="log-more-menu">
-                        <button
-                          v-for="c in moreCategories"
-                          :key="c.id"
-                          :class="{ on: logFilter === c.id }"
-                          @click.stop="
-                            logFilter = c.id;
-                            moreOpen = false;
-                          "
-                        >
-                          {{ c.name }}
-                        </button>
-                      </span>
-                    </span>
-                  </div>
-                  <ol v-if="chronicleRows.length" class="chronicle">
-                    <li
-                      v-for="(row, i) in chronicleRows"
-                      :key="Number(row.log.seq ?? i)"
-                      :class="String(row.log.cls ?? '')"
-                    >
-                      <span class="note">{{ row.log.t }}</span>
-                      <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">
-                        {{ row.tag.label }}
-                      </span>
-                      <p>{{ row.log.txt }}</p>
-                    </li>
-                  </ol>
-                  <EmptyState v-else copy-key="empty.jishi" art="ui_empty_chronicle">
-                    <b>此世尚未落笔</b>
-                    <p>行过一事，便记一笔。</p>
-                  </EmptyState>
+                  <ChronicleTab
+                    :categories="categories"
+                    :more-categories="moreCategories"
+                    :filter="logFilter"
+                    :more-open="moreOpen"
+                    :count="logs.length"
+                    :rows="chronicleView"
+                    @select="selectLogFilter"
+                    @update:more-open="moreOpen = $event"
+                    @chronicle="modals.open('chronicle')"
+                  />
                 </section>
 
                 <section v-else-if="tab === 'ledger'" class="tab-page">
@@ -1419,13 +1374,14 @@ onMounted(() => {
           <CompanionPanel />
         </template>
         <template v-else-if="game.prompt.promptId === 'heart-demon'"
-          ><p>心魔问：这一路，你可曾无悔？</p>
+          ><p>{{ heartDemonQ }}</p>
           <div class="prompt-actions">
             <button class="btn ghost" @click="answer('admit')">坦白</button
             ><button class="btn" @click="answer('fight')">斩心魔</button
             ><button class="btn danger" @click="answer('borrow')">借其力</button>
           </div></template
         >
+        <template v-else-if="game.prompt.promptId === 'debt-call'"><DebtCallPanel /></template>
         <template v-else-if="game.prompt.promptId === 'break-result'"
           ><p>{{ game.prompt.title }}</p>
           <p v-if="promptPayload('break-result').poem" class="verse-small">
@@ -1955,99 +1911,6 @@ onMounted(() => {
 }
 .world-title {
   margin-top: 24px;
-}
-.log-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 12px;
-}
-.log-filter button {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 2px 7px;
-  cursor: pointer;
-  border-radius: 4px;
-}
-.log-filter button.on {
-  color: var(--jade-deep);
-  background: var(--paper2);
-}
-/* §2.5：更多下拉。 */
-.log-more {
-  position: relative;
-  display: inline-flex;
-}
-.log-more > button {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 2px 7px;
-  cursor: pointer;
-  border-radius: 4px;
-}
-.log-more.open > button,
-.log-more.on > button {
-  color: var(--jade-deep);
-  background: var(--paper2);
-}
-.log-more-menu {
-  position: absolute;
-  z-index: 6;
-  top: calc(100% + 4px);
-  right: 0;
-  display: grid;
-  min-width: 72px;
-  padding: 4px;
-  gap: 2px;
-  background: var(--paper);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
-}
-.log-more-menu button {
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  color: var(--muted);
-  padding: 4px 8px;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 4px;
-}
-.log-more-menu button.on,
-.log-more-menu button:hover {
-  color: var(--jade-deep);
-  background: var(--paper2);
-}
-.chronicle {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 520px;
-  overflow: auto;
-}
-.chronicle li {
-  border-bottom: 1px dotted var(--edge);
-  padding: 6px 0;
-}
-.chronicle p {
-  margin: 2px 0;
-  /* 日志密度：行高 1.75 → 1.55、字号 15 → 14，同屏多 3-4 条（方案 §6）。 */
-  font-size: 14px;
-  line-height: 1.55;
-}
-.chronicle .good p {
-  color: var(--jade-deep);
-}
-.chronicle .danger p {
-  color: var(--cinnabar);
 }
 .stat-pair {
   display: flex;
