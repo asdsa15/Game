@@ -9,7 +9,7 @@
   },
   "scripts": {
     "predev": "npm -w @wendao/core run build",
-    "dev": "node --watch --env-file-if-exists=.env src/server.ts",
+    "dev": "node --import ../../scripts/source-alias.mjs --watch --env-file-if-exists=.env src/server.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
     "test": "vitest run",
     "test:watch": "vitest",

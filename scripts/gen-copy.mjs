@@ -58,10 +58,7 @@ for (const entry of pack.entries) {
   if (entry.variants) {
     body.push('    variants: {');
     for (const [name, variant] of Object.entries(entry.variants)) {
-      const v = [
-        `        scene: ${q(variant.scene ?? '')},`,
-        `        text: ${q(variant.text)},`,
-      ];
+      const v = [`        scene: ${q(variant.scene ?? '')},`, `        text: ${q(variant.text)},`];
       if (variant.next) v.push(`        next: ${q(variant.next)},`);
       if (variant.target) v.push(`        target: ${q(variant.target)},`);
       if (variant.inPanel) v.push('        inPanel: true,');

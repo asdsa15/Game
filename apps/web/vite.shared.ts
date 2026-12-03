@@ -256,6 +256,22 @@ export function defineWebConfig(shape: BuildShape) {
           API_PREFIXES.map((prefix) => [prefix, { target: API_TARGET, changeOrigin: false }]),
         ),
       },
+      /**
+       * 开发态源码直连（维护提速方案 T3）：仅 serve / vitest 生效。
+       * 没有这段时，workspace symlink 把 `@wendao/core` 解析到 dist——改内核要手动重建才能看到效果。
+       * build 分支一个字节都不加：产物仍走各包 exports，口径与 CI 指纹一致。
+       */
+      ...(command === 'build'
+        ? {}
+        : {
+            resolve: {
+              alias: {
+                '@wendao/core': resolve(WEB_ROOT, '../../packages/core/src/index.ts'),
+                '@wendao/content': resolve(WEB_ROOT, '../../packages/content/src/index.ts'),
+                '@wendao/contracts': resolve(WEB_ROOT, '../../packages/contracts/src/index.ts'),
+              },
+            },
+          }),
       build: {
         outDir: shape.outDir,
         sourcemap: false,

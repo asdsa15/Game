@@ -17,27 +17,13 @@
  *
  * 退出码：0 = 全部一致；1 = 有漂移或输入不合法。
  */
-import { registerHooks } from 'node:module';
 import { readdirSync, readFileSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// 源码别名：绕开各包 dist，避免比对的是上次构建的内核（T3 共用同一份注册器）。
+import './source-alias.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-// 源码别名：绕开各包 dist，避免比对的是上次构建的内核。
-const SOURCE_ALIAS = {
-  '@wendao/core': join(ROOT, 'packages/core/src/index.ts'),
-  '@wendao/content': join(ROOT, 'packages/content/src/index.ts'),
-  '@wendao/contracts': join(ROOT, 'packages/contracts/src/index.ts'),
-};
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const target = SOURCE_ALIAS[specifier];
-    if (target) return { url: pathToFileURL(target).href, shortCircuit: true };
-    return nextResolve(specifier, context);
-  },
-});
 
 const core = await import('@wendao/core');
 const content = await import('@wendao/content');

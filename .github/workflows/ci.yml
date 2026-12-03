@@ -2,7 +2,8 @@ name: ci
 
 on:
   push:
-    branches: [master, main]
+    # p5-* 是各条并行线的分支：推送即触发全量门禁，替代本地四件套（维护提速方案 T2）。
+    branches: [master, main, 'p5-*']
   pull_request:
 
 # 合并门槛（方案 §10）：
@@ -94,6 +95,9 @@ jobs:
 
       - name: 同步桌面产物
         run: npm --prefix desktop run sync
+
+      - name: 文件体量预算
+        run: npm run check:budget
 
       - name: 四端完整内容指纹门禁
         run: npm run check:dist

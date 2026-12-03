@@ -45,6 +45,9 @@ apps/web/_shot*.cjs
 # desktop 同步脚本的同级回滚备份
 desktop/.app.backup-*/
 
+# ===== TypeScript 增量缓存（incremental: true）=====
+*.tsbuildinfo
+
 # ===== Python / 系统 =====
 __pycache__/
 *.pyc
