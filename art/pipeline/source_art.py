@@ -19,6 +19,15 @@ def source_roots() -> tuple[Path, ...]:
     return tuple(roots)
 
 
+def sources_available() -> bool:
+    """原图仓是否存在。
+
+    CI 与干净克隆没有 `D:\\wendao-art-source`（`art/generated` 亦不入库），
+    此时 `--check` 必须降级为「对账已提交产物」，否则门禁在无人为错的机器上必红。
+    """
+    return any(root.is_dir() for root in source_roots())
+
+
 def resolve_source(relative: str) -> Path:
     for root in source_roots():
         candidate = root / relative

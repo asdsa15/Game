@@ -95,6 +95,7 @@
 | `verify` 卡在 art/copy 脚本 | 本机 `python`=3.13 无 Pillow | 已机制化：所有 Python 脚本经 `node scripts/py.mjs` 探测（优先 `py -3.12`），可用 `WENDAO_PYTHON` 覆盖 |
 | e2e 41 条假红 | 5173 被手动 dev server 占用 | 已机制化：`scripts/assert-port-free.mjs` 先探测 5173 并给出下一步；`reuseExistingServer` 本地也默认 false，需复用设 `E2E_REUSE=1` |
 | 改 core 后页面没变 | exports 指向 `dist` | 按 T3 用源码 alias（serve 生效、build 不变） |
+| CI 上 `check:art:*` 红 | 原图仓只在开发机（`D:\wendao-art-source`） | 已机制化：无原图仓时 `--check` 降级为已提交产物对账；有源仍做源重建比对 |
 | 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
 
 ---

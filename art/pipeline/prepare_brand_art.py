@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from source_art import logical_source, relative_source, resolve_source
+from source_art import logical_source, relative_source, resolve_source, sources_available
 
 ROOT = Path(__file__).resolve().parents[2]
 BRAND = ROOT / "art" / "brand"
@@ -164,16 +164,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="只校验新鲜度，不写文件")
     args = parser.parse_args()
-    manifest = build_manifest()
     if args.check:
         if not MANIFEST.is_file():
             raise SystemExit("缺少品牌资源清单，请先运行 prepare_brand_art.py")
-        if json.loads(MANIFEST.read_text(encoding="utf-8")) != manifest:
-            raise SystemExit("品牌资源源或产物已变化，请重新生成")
-        validate_outputs(manifest)
-        print(f"品牌资源新鲜度通过：{manifest['count']} 项")
+        committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        # 原图仓只在开发机存在；CI / 干净克隆降级为对账已提交产物。
+        if sources_available():
+            if committed != build_manifest():
+                raise SystemExit("品牌资源源或产物已变化，请重新生成")
+        else:
+            print("原图仓不可用（CI/干净克隆）：跳过源重建比对，仅对账已提交产物")
+        validate_outputs(committed)
+        print(f"品牌资源新鲜度通过：{committed['count']} 项")
         return
 
+    manifest = build_manifest()
     for row in outputs():
         target = ROOT / row["file"]
         if row["key"] == "brand_logo":
