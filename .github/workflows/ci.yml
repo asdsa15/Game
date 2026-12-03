@@ -105,3 +105,15 @@ jobs:
           # 本地 `npm run verify` 不设此变量，仍要求 ASAR 参与校验。
           WENDAO_ALLOW_MISSING_ASAR: '1'
         run: npm run check:dist
+
+      # 失败可观测（P1）：e2e 红时直接拿到 trace 与 error-context，不用靠日志猜。
+      - name: 上传测试失败现场
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failures
+          path: |
+            test-results
+            apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
