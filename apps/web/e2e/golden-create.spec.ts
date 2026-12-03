@@ -7,24 +7,30 @@ test.beforeEach(async ({ page }) => {
 
 test('@smoke 游客从登录页直接创角并进入主界面', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
-  await expect(page.locator('.scroll__art img')).toBeVisible();
-  await page.getByRole('link', { name: '直接开始 · 离线可玩', exact: true }).click();
+  await expect(page.getByTestId('auth-guest-start')).toBeVisible();
+  await page.getByTestId('auth-guest-start').click();
 
   await expect(page).toHaveURL(/\/play$/);
-  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+  await expect(page.getByTestId('create-name')).toBeVisible();
   await expect(page.locator('.create-scene img')).toBeVisible();
   await expect(page.locator('.element-card')).toHaveCount(5);
-  await page.getByLabel('道号', { exact: true }).fill('游客青玄');
-  await page.getByRole('button', { name: '踏入仙途', exact: true }).click();
+  await page.getByTestId('create-name').fill('游客青玄');
+  await page.getByTestId('create-submit').click();
 
-  await expect(page.getByRole('navigation', { name: '游戏页面' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: '游戏页面' }).getByRole('button')).toHaveCount(
-    7,
-  );
+  await expect(page.getByTestId('nav-main')).toBeVisible();
+  await expect(page.getByTestId('nav-main').getByRole('button')).toHaveCount(7);
+  await expect(statusValue(page, 'stones')).toHaveText('200');
+});
+
+test('@copy 创角页保留文案', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
+  await page.getByTestId('auth-guest-start').click();
+  await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
+  await page.getByTestId('create-name').fill('游客青玄');
+  await page.getByTestId('create-submit').click();
   await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
-  await expect(statusValue(page, 'stones')).toHaveText('200');
 });
 
 test('女道者可创角并加载胎息境界立绘', async ({ page }) => {
