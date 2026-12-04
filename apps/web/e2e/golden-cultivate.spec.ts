@@ -43,7 +43,7 @@ test('@smoke 打坐后修为增加且纪事记录收益', async ({ page }) => {
   // 单月结算可能弹出见闻；关闭提示不改变本次修炼收益。
   const prompt = page.getByRole('dialog');
   if (await prompt.isVisible()) {
-    const acknowledge = prompt.getByRole('button', { name: '知道了', exact: true });
+    const acknowledge = prompt.getByTestId('prompt-ack');
     if (await acknowledge.isVisible()) await acknowledge.click();
   }
 
@@ -72,23 +72,23 @@ test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) =>
   await createCharacter(page, { body: 'dao' });
 
   await page.getByLabel('年', { exact: true }).fill('100');
-  await page.getByRole('button', { name: '闭关', exact: true }).click();
+  await page.getByTestId('cultivate-meditate').click();
   const meditationResult = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   await expect(meditationResult).toBeVisible();
   await meditationResult.getByRole('button', { name: '知道了', exact: true }).click();
   await expect.poll(() => numericValue(statusValue(page, 'xiuwei'))).toBe(30);
 
   const preparation = await openBreakPreparation(page);
-  await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
+  await preparation.getByTestId('break-confirm').click();
   await expect(page.locator('.wd-statusbar-realm')).toContainText('胎息 · 承明轮');
   await expect(statusValue(page, 'xiuwei')).toHaveText('0 / 30');
 
   // 破境入口合并后，成功结果就地显示在准备弹窗里，关掉即回行事。
   const result = page.getByRole('dialog', { name: /^破境(?: · |未成 · )/ });
   if (await result.isVisible()) {
-    await result.getByRole('button', { name: '继续', exact: true }).click();
+    await result.getByTestId('prompt-continue').click();
   } else {
-    await preparation.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+    await preparation.getByTestId('modal-close').click();
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
@@ -98,7 +98,7 @@ test('破境准备后的失败结果可刷新恢复并一次点击继续游戏',
   await seedFailedBreak(page);
   await page.goto('/play');
   const preparation = await openBreakPreparation(page);
-  await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
+  await preparation.getByTestId('break-confirm').click();
 
   const result = page.getByRole('dialog', { name: /^破境未成 · / });
   await expect(result).toBeVisible();
@@ -115,7 +115,7 @@ test('破境准备后的失败结果可刷新恢复并一次点击继续游戏',
   await page.reload();
   const restored = page.getByRole('dialog', { name: /^破境未成 · / });
   await expect(restored).toBeVisible();
-  const continueButton = restored.getByRole('button', { name: '继续', exact: true });
+  const continueButton = restored.getByTestId('prompt-continue');
   const box = await continueButton.boundingBox();
   expect(box).not.toBeNull();
   const hit = await page.evaluate(
@@ -187,10 +187,10 @@ test('筑基后可补铸本命并正名', async ({ page }) => {
   await gameNav(page, 'companions');
   const panel = page.getByRole('region', { name: '本命与灵兽面板', exact: true });
   await panel.getByLabel('器名', { exact: true }).fill('照影剑');
-  await panel.getByRole('button', { name: '就此铸成', exact: true }).click();
+  await panel.getByTestId('benming-confirm').click();
   const motion = page.locator('.game-motion-layer');
   await expect(motion).toContainText('本命 · 认主');
-  await motion.getByRole('button', { name: '跳过动效', exact: true }).click();
+  await motion.getByTestId('motion-skip').click();
   await expect(motion).toHaveCount(0);
   await expect(panel.getByText('照影剑', { exact: true })).toBeVisible();
 });
@@ -223,7 +223,7 @@ test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page 
   await expect(dialog.getByRole('progressbar')).toBeVisible();
   await dialog.getByRole('button', { name: /^洞府\s+点击准备$/ }).click();
   await expect(dialog.getByRole('button', { name: /^洞府\s+已选择$/ })).toBeVisible();
-  await dialog.getByRole('button', { name: '关闭弹窗', exact: true }).click();
+  await dialog.getByTestId('modal-close').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await gameNav(page, 'family');
@@ -239,12 +239,12 @@ test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page 
 test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹窗不叠加', async ({ page }) => {
   await createCharacter(page);
   await page.getByLabel('年', { exact: true }).fill('100');
-  const meditate = page.getByRole('button', { name: '闭关', exact: true });
+  const meditate = page.getByTestId('cultivate-meditate');
   await meditate.click();
 
   const prompt = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   const close = prompt.getByRole('button', { name: '关闭弹窗', exact: true });
-  const acknowledge = prompt.getByRole('button', { name: '知道了', exact: true });
+  const acknowledge = prompt.getByTestId('prompt-ack');
   await expect(prompt).toBeVisible();
   await expect(page.locator('.game-modal-backdrop')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
@@ -279,11 +279,11 @@ test('破境结果不可随意关闭，Esc 和遮罩不会跳过强制流程', a
   await seedFailedBreak(page);
   await page.goto('/play');
   const preparation = await openBreakPreparation(page);
-  await preparation.getByRole('button', { name: '尝试破境', exact: true }).click();
+  await preparation.getByTestId('break-confirm').click();
   const result = page.getByRole('dialog', { name: /^破境未成 · / });
   await expect(result).toBeVisible();
   await expect(result.getByRole('button', { name: '关闭弹窗', exact: true })).toHaveCount(0);
-  const continueButton = result.getByRole('button', { name: '继续', exact: true });
+  const continueButton = result.getByTestId('prompt-continue');
   await expect(continueButton).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(result).toBeVisible();

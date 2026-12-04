@@ -182,6 +182,7 @@ onBeforeUnmount(() => {
               v-if="closable"
               class="game-modal-close"
               type="button"
+              data-testid="modal-close"
               aria-label="关闭弹窗"
               @click="requestClose"
             >

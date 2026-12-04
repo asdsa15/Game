@@ -154,7 +154,9 @@ onBeforeUnmount(() => {
         <b class="game-motion-layer__label">{{ cue.label }}</b>
         <span v-if="cue.detail" class="game-motion-layer__detail">{{ cue.detail }}</span>
       </div>
-      <button type="button" class="game-motion-layer__skip" @click="skip">跳过动效</button>
+      <button type="button" class="game-motion-layer__skip" data-testid="motion-skip" @click="skip">
+        跳过动效
+      </button>
     </div>
   </Teleport>
 </template>

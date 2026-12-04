@@ -258,7 +258,13 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         >
           {{ model.quenchAction.disabledReason ?? model.quenchAction.label }}
         </button>
-        <button type="button" class="btn" :disabled="!canAct" @click="run(model.breakAction)">
+        <button
+          type="button"
+          class="btn"
+          data-testid="break-confirm"
+          :disabled="!canAct"
+          @click="run(model.breakAction)"
+        >
           {{ model.breakAction.label }}
         </button>
       </div>

@@ -127,6 +127,7 @@ function runCultivate(): void {
         <button
           class="btn ghost sm"
           type="button"
+          data-testid="cultivate-meditate"
           @click="game.dispatch('meditate', { years: Number(years) })"
         >
           {{ btnLabel('btn.seclude', '闭关') }}

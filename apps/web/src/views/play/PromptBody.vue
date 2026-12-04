@@ -76,7 +76,9 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     <p v-if="promptPayload('break-result').fail" class="err">
       破境未成，气血 −{{ round(promptPayload('break-result').damage) }}
     </p>
-    <button class="btn" @click="game.dispatch('continue-after-break')">继续</button></template
+    <button class="btn" data-testid="prompt-continue" @click="game.dispatch('continue-after-break')">
+      继续
+    </button></template
   >
   <template v-else-if="game.prompt?.promptId.startsWith('after-break:')"
     ><p>{{ game.prompt.title }}</p>
@@ -107,7 +109,7 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     <p v-if="promptPayload(game.prompt?.promptId ?? '').stopped" class="note">
       {{ promptPayload(game.prompt?.promptId ?? '').stopped }}
     </p>
-    <button class="btn" @click="game.closePrompt">知道了</button></template
+    <button class="btn" data-testid="prompt-ack" @click="game.closePrompt">知道了</button></template
   >
 </template>
 

@@ -282,6 +282,7 @@ function confirmRefine(): void {
               <button
                 type="button"
                 class="btn"
+                data-testid="benming-confirm"
                 :disabled="!can('do_bmforge')"
                 @click="run('do_bmforge', [form, element, name])"
               >
