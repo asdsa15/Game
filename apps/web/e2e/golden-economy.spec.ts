@@ -254,10 +254,10 @@ test('拍卖年可寄存物品并看到底价', async ({ page }) => {
   await seedGame(page, { year: 390, bag: { [String(pill.id)]: 2 }, aucSell: [], aucYear: 0 });
   await page.goto('/play');
   await gameNav(page, 'auction');
-  const panel = page.getByRole('region', { name: '拍卖会面板', exact: true });
-  await expect(panel.getByRole('heading', { name: '可寄存', exact: true })).toBeVisible();
-  await panel.getByRole('button', { name: '寄存', exact: true }).first().click();
-  await expect(panel.getByText('1/3', { exact: true })).toBeVisible();
+  const panel = page.getByTestId('auction-panel');
+  await expect(panel.getByTestId('auction-deposit').first()).toBeVisible();
+  await panel.getByTestId('auction-deposit').first().click();
+  await expect(panel.getByTestId('auction-count')).toHaveText('1/3');
 });
 
 test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) => {

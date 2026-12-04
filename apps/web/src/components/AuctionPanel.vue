@@ -37,7 +37,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="auction-panel" aria-label="拍卖会面板">
+  <section class="auction-panel" aria-label="拍卖会面板" data-testid="auction-panel">
     <header class="auction-anchor panel">
       <span class="auction-anchor-mark" aria-hidden="true">
         <InkIcon name="authority" :size="26" />
@@ -95,7 +95,9 @@ onMounted(() => {
             <h3>已寄存</h3>
           </div>
           <div class="wd-section-head-right">
-            <span class="wd-badge ink">{{ info.consigned.length }}/3</span>
+            <span class="wd-badge ink" data-testid="auction-count"
+              >{{ info.consigned.length }}/3</span
+            >
           </div>
         </header>
         <div class="wd-section-body">
@@ -161,6 +163,7 @@ onMounted(() => {
                 <button
                   type="button"
                   class="btn ghost sm"
+                  data-testid="auction-deposit"
                   :disabled="!can('do_aucadd')"
                   @click="run('do_aucadd', [item.kind, item.id, item.q])"
                 >
