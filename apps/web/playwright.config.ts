@@ -43,6 +43,14 @@ export default defineConfig({
       testMatch: '**/golden-*.spec.ts',
     },
     {
+      name: 'visual-chromium',
+      testMatch: '**/visual.spec.ts',
+      use: {
+        viewport: { width: 1280, height: 900 },
+        deviceScaleFactor: 1,
+      },
+    },
+    {
       name: 'mobile-chromium',
       testMatch: '**/mobile.spec.ts',
       use: {

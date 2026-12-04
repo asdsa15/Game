@@ -12,7 +12,8 @@
     "preview": "vite preview --port 4173",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run src",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:visual": "set VISUAL=1&& playwright test --project=visual-chromium"
   },
   "dependencies": {
     "@wendao/content": "*",

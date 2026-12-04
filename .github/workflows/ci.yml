@@ -117,3 +117,33 @@ jobs:
             apps/web/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  # 视觉回归（P1）：基线按平台命名（win32），固定在 windows runner 比对，避免跨平台字体差异误报。
+  visual:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 安装 Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: 关键 6 屏视觉比对
+        run: npm -w @wendao/web run test:visual
+
+      - name: 上传视觉失败现场
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-failures
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
