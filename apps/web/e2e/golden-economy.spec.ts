@@ -151,17 +151,14 @@ test('福地 17 张设施与灵植图片全部加载', async ({ page }) => {
 test('四艺页炼炉可开合并播放十二帧资源', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'craft');
-  await page.getByRole('button', { name: '四艺', exact: true }).click();
+  await page.getByTestId('panel-tab-craft').click();
   const furnace = page.locator('.furnace-animation');
   await expect(furnace).toBeVisible();
   expect(
     await furnace.evaluate((node) => getComputedStyle(node).getPropertyValue('--furnace-11')),
   ).toContain('url(');
-  await page.getByRole('button', { name: '打开炼炉', exact: true }).click();
-  await expect(page.getByRole('button', { name: '合上炼炉', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await page.getByTestId('craft-furnace').click();
+  await expect(page.getByTestId('craft-furnace')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {

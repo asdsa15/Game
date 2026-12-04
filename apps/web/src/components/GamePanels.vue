@@ -123,6 +123,7 @@ onBeforeUnmount(() => {
       <button
         v-for="item in tabs"
         :key="item.id"
+        :data-testid="'panel-tab-' + item.id"
         type="button"
         class="tab wd-chip"
         :class="{ on: tab === item.id }"
@@ -321,6 +322,7 @@ onBeforeUnmount(() => {
           <button
             class="gp-furnace btn ghost"
             type="button"
+            data-testid="craft-furnace"
             :aria-pressed="furnaceOpen"
             :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
             @click="furnaceOpen = !furnaceOpen"
