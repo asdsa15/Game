@@ -227,19 +227,19 @@ test('@smoke 百工坊市购买回春丹后灵石减少', async ({ page }) => {
   await expect(statusValue(page, 'stones')).toHaveText('200');
   await gameNav(page, 'craft');
 
-  const market = page.getByRole('region', { name: '玩法面板', exact: true });
+  const market = page.getByTestId('market-buy');
   await expect(market).toBeVisible();
-  await market.getByRole('button', { name: '丹药', exact: true }).click();
-  const purchase = market.getByRole('region', { name: '购入', exact: true });
-  const pill = purchase.getByRole('article').filter({
-    has: page.getByText('回春丹', { exact: true }),
-  });
-  await expect(pill.getByRole('button', { name: '购入', exact: true })).toBeEnabled();
-  const owned = pill.getByText(/^持有 \d+$/);
+  await market.getByTestId('market-filter-pill').click();
+  const row = CONTENT.SHOP.find((r) => r.name === '回春丹');
+  const id = String(row?.id ?? '');
+  const buy = page.getByTestId(`buy-${id}`);
+  await expect(buy).toBeEnabled();
+  const card = page.getByTestId(`buy-card-${id}`);
+  const owned = card.getByText(/^持有 \d+$/);
   await expect(owned).toBeVisible();
   const before = Number((await owned.textContent())?.replaceAll(/\D/g, ''));
-  const bundle = Number(CONTENT.SHOP.find((row) => row.name === '回春丹')?.bundle ?? 1);
-  await pill.getByRole('button', { name: '购入', exact: true }).click();
+  const bundle = Number(row?.bundle ?? 1);
+  await buy.click();
 
   await expect(statusValue(page, 'stones')).toHaveText('150');
   await expect

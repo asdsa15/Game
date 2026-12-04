@@ -150,7 +150,11 @@ onBeforeUnmount(() => {
         >
       </header>
 
-      <section class="gp-section wd-section" aria-labelledby="gp-buy-title">
+      <section
+        class="gp-section wd-section"
+        aria-labelledby="gp-buy-title"
+        data-testid="market-buy"
+      >
         <header class="gp-section-head wd-section-head">
           <div class="wd-section-heading">
             <h4 id="gp-buy-title">购入</h4>
@@ -161,6 +165,7 @@ onBeforeUnmount(() => {
               :key="item.id"
               type="button"
               class="tab wd-chip"
+              :data-testid="'market-filter-' + item.id"
               :class="{ on: marketFilter === item.id }"
               :aria-pressed="marketFilter === item.id"
               @click="marketFilter = item.id"
@@ -178,6 +183,7 @@ onBeforeUnmount(() => {
               v-for="item in visibleItems(shownBuy, 'market-buy')"
               :key="item.id"
               class="gp-card wd-item"
+              :data-testid="'buy-card-' + item.id"
             >
               <div class="wd-item-art" aria-hidden="true">
                 <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
@@ -200,6 +206,7 @@ onBeforeUnmount(() => {
                 <button
                   class="gp-button btn"
                   type="button"
+                  :data-testid="'buy-' + item.id"
                   :disabled="!canAct || !!item.disabledReason"
                   :title="item.disabledReason"
                   @click="
