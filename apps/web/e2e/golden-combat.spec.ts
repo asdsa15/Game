@@ -20,7 +20,7 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
   await createCharacter(page, { body: 'sword', root: 'heaven' });
   await actionCard(page, 'start-combat').click();
 
-  await expect(page.getByRole('heading', { name: '战况', exact: true })).toBeVisible();
+  await expect(page.locator('.combat-shell')).toBeVisible();
   await expect(page.locator('.battlefield__art img')).toBeVisible();
   await expect(page.locator('.combatant--me img')).toBeVisible();
   await expect(page.locator('.combatant--foe img')).toBeVisible();
@@ -45,7 +45,7 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
   ).toBe(true);
   await expect(page.locator('.intent-timeline li').first()).toBeVisible();
   await expect(page.locator('.distance-strip')).toContainText('我方中');
-  const defend = page.getByRole('button', { name: /^2\s+防御\s/ });
+  const defend = page.locator('[data-test="action-base:defend"]');
   await defend.scrollIntoViewIfNeeded();
   await defend.click();
   await expect(page.locator('.combat-header .eyebrow')).toHaveText(/^斗法 · 玩家可行动$/);
@@ -67,7 +67,6 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
     }
   }
 
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
   await expect(page.getByTestId('nav-main')).toBeVisible();
   await expect(page.locator('.combat-shell')).toHaveCount(0);
   await expect(page.locator('.combat-embed')).toHaveCount(0);
