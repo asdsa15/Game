@@ -20,6 +20,7 @@
 | 对照 | `packages/sim` + `legacy/` | 黄金样本回归；`legacy/` **冻结只读** |
 
 当前基线以 `README.md` 和 `docs/00_项目地图.md` 为准，不凭记忆答数字。
+架构分层、模块依赖、数据流与“旧文档易误读”清单见 `架构分析文档.md`；数字冲突时以代码/实测/CI 为准。
 
 ---
 
@@ -45,7 +46,7 @@
 | 内容/数值 | `packages/content/` 真源 + 生成器约定 | `tables*.generated.ts`（禁止手改） |
 | 云存档/榜单 | `apps/api/src/repo/` + `contracts/save.ts` | 视图层 |
 | 契约字段 | `packages/contracts/src/` | 各 app 的本地副本 |
-| 判断当前状态 | `README.md` + `docs/00_项目地图.md` | 十几份落地记录 |
+| 判断当前状态 | `README.md` + `docs/00_项目地图.md` + `架构分析文档.md` | 十几份落地记录 |
 | 历史为什么这么改 | `docs/99_归档/` | 现行文档 |
 
 ---
