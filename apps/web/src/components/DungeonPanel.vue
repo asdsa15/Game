@@ -279,6 +279,7 @@ function rewardKind(kind: string): string {
               <button
                 v-for="option in options"
                 :key="option.key"
+                :data-testid="'dungeon-choice-' + option.key"
                 type="button"
                 class="dungeon-option"
                 :disabled="!can('do_dungeonchoose') || !!optionReason(option)"

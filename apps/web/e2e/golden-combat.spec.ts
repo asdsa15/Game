@@ -137,7 +137,7 @@ test('@smoke 秘境可从卷宗进入并推进首个房间', async ({ page }) =>
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: '进入常境', exact: true }).click();
   await expect(page.getByRole('heading', { name: '药庐残垣', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /缴纳灵石入谷/ }).click();
+  await page.getByTestId('dungeon-choice-enter').click();
   await expect(page.getByRole('heading', { name: '毒雾回廊', exact: true })).toBeVisible();
   await expect(page.locator('.route-track i.active')).toHaveCount(1);
 });
