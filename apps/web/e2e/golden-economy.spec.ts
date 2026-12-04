@@ -25,12 +25,12 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
   await gameNav(page, 'expansion');
   const apertureChips = page.getByRole('navigation', { name: '仙途分类' });
   await expect(apertureChips.getByRole('button')).toHaveCount(3);
-  for (const [name, heading] of [
-    ['道痕', '道痕'],
-    ['图腾', '道脉图腾'],
-    ['共鸣', '共鸣图鉴'],
+  for (const [id, heading] of [
+    ['daotrace', '道痕'],
+    ['totems', '道脉图腾'],
+    ['codex', '共鸣图鉴'],
   ] as const) {
-    await apertureChips.getByRole('button', { name }).click();
+    await apertureChips.getByTestId(`panel-chip-${id}`).click();
     await expect(page.locator('#pb-section-title')).toHaveText(heading);
   }
   await expect(page.locator('.pb-cards')).toBeVisible();
@@ -39,7 +39,7 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
   await expect(page.getByRole('heading', { name: '蛊巢', exact: true })).toBeVisible();
   const nestChips = page.getByRole('navigation', { name: '仙途分类' });
   await expect(nestChips.getByRole('button')).toHaveCount(2);
-  await nestChips.getByRole('button', { name: '灵虫' }).click();
+  await nestChips.getByTestId('panel-chip-spirits').click();
   await expect(page.locator('#pb-section-title')).toHaveText('灵虫灵兽');
 
   await gameNav(page, 'cave');
@@ -49,10 +49,7 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
 test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'expansion');
-  await page
-    .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '图腾' })
-    .click();
+  await page.getByRole('navigation', { name: '仙途分类' }).getByTestId('panel-chip-totems').click();
   const art = page.locator('.pb-card img');
   await expect(art).toHaveCount(11);
   await expect
@@ -119,7 +116,7 @@ test('蛊巢合击页加载 24 张图片并标记激活组合', async ({ page })
   await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '合击' })
+    .getByTestId('panel-chip-spiritCombos')
     .click();
   const cards = page.locator('.pb-card');
   await expect(cards).toHaveCount(24);
@@ -176,7 +173,7 @@ test('灵虫卡片按内容 art 键显示真实图片', async ({ page }) => {
   await gameNav(page, 'spirits');
   await page
     .getByRole('navigation', { name: '仙途分类' })
-    .getByRole('button', { name: '灵虫' })
+    .getByTestId('panel-chip-spirits')
     .click();
   const art = page.locator('.pb-card img');
   await expect(art).toHaveCount(1);

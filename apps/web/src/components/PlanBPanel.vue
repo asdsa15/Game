@@ -426,6 +426,7 @@ function fmt(value: number): string {
       <button
         v-for="item in allowedTabs"
         :key="item.id"
+        :data-testid="'panel-chip-' + item.id"
         class="wd-chip"
         type="button"
         :class="{ on: tab === item.id }"
