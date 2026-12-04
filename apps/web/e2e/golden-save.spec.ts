@@ -168,7 +168,7 @@ test('结局成功标记按用户和种子持久化，去主页再进入不会�
   const savePanel = await openSavePanel(page);
   await savePanel.getByTestId('save-cloud').click();
   await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: '开始一世', exact: true }).click();
+  await page.getByTestId('home-start').click();
   await expect(page.locator('.ending-card')).toContainText('此世结局已上报');
   await expect.poll(() => posts).toBe(1);
 });

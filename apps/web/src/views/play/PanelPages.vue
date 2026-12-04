@@ -15,7 +15,15 @@ const AsyncPanelError = {
   setup: () => () =>
     h('div', { class: 'async-panel-state is-error', role: 'alert' }, [
       h('p', '此处卷宗未能展开，可能是页面资源加载失败。'),
-      h('button', { class: 'btn ghost', onClick: () => window.location.reload() }, '重新展开'),
+      h(
+        'button',
+        {
+          class: 'btn ghost',
+          'data-testid': 'async-retry',
+          onClick: () => window.location.reload(),
+        },
+        '重新展开',
+      ),
     ]),
 };
 const asyncPanel = <T,>(loader: () => Promise<T>) =>

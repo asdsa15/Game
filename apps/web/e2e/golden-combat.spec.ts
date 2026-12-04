@@ -107,7 +107,7 @@ test('异步面板加载失败显示可恢复错误', async ({ page }) => {
 
   const alert = page.getByRole('alert').filter({ hasText: '此处卷宗未能展开' });
   await expect(alert).toBeVisible();
-  await expect(alert.getByRole('button', { name: '重新展开', exact: true })).toBeVisible();
+  await expect(alert.getByTestId('async-retry')).toBeVisible();
 });
 
 test('路由 chunk 首次失败自动重试并恢复', async ({ page }) => {
