@@ -93,13 +93,13 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
 test('@smoke 存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {
   await createCharacter(page, { name: '文本码守卫' });
   await openSavePanel(page);
-  await page.getByRole('button', { name: '导出文本码', exact: true }).click();
-  const input = page.getByRole('textbox', { name: 'WDS2 存档文本码' });
+  await page.getByTestId('save-export').click();
+  const input = page.getByTestId('save-code');
   await expect(input).toHaveValue(/^WDS2\./);
   const code = await input.inputValue();
   await input.fill(`${code[0] === 'A' ? 'B' : 'A'}${code.slice(1)}`);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: '导入文本码', exact: true }).click();
+  await page.getByTestId('save-import').click();
   await expect(page.getByRole('alert')).toContainText(/文码残缺|签名无效|格式无效/);
   await expect(page.getByRole('heading', { name: '文本码守卫', exact: true })).toBeVisible();
 });
@@ -110,7 +110,7 @@ test('@smoke 重开先确认，取消保留本地档，确认后才删除并回�
   expect(before).not.toBeNull();
   // P5 收尾：重开终态入口在存档弹层（规格书 §5.2），顶栏与道况卡不再常驻。
   const savePanel = await openSavePanel(page);
-  const restart = savePanel.getByRole('button', { name: '重开此世', exact: true });
+  const restart = savePanel.getByTestId('save-restart');
 
   page.once('dialog', async (dialog) => {
     expect(dialog.message()).toContain('重开此世？');
@@ -127,7 +127,7 @@ test('@smoke 重开先确认，取消保留本地档，确认后才删除并回�
     expect(dialog.message()).toContain('重开此世？');
     await dialog.accept();
   });
-  await savePanelAgain.getByRole('button', { name: '重开此世', exact: true }).click();
+  await savePanelAgain.getByTestId('save-restart').click();
   await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBeNull();
 });
@@ -166,7 +166,7 @@ test('结局成功标记按用户和种子持久化，去主页再进入不会�
     .toEqual({ 'guest:e2e-seed': true, 'e2e-user:e2e-seed': true });
 
   const savePanel = await openSavePanel(page);
-  await savePanel.getByRole('link', { name: '云存档四槽', exact: true }).click();
+  await savePanel.getByTestId('save-cloud').click();
   await expect(page.getByRole('heading', { name: '问道长生', exact: true })).toBeVisible();
   await page.getByRole('link', { name: '开始一世', exact: true }).click();
   await expect(page.locator('.ending-card')).toContainText('此世结局已上报');
@@ -208,7 +208,7 @@ test('结局上报失败不写成功标记，可显式重试', async ({ page }) 
   await expect(ending.locator('.ok')).toHaveCount(0);
   await expect(ending).not.toContainText('此世结局已上报');
   expect(await page.evaluate(() => localStorage.getItem('wendao.submitted-runs.v1'))).toBeNull();
-  const retry = ending.getByRole('button', { name: '重试上报', exact: true });
+  const retry = ending.getByTestId('ending-retry');
   await expect(retry).toBeVisible();
   await retry.click();
   await expect(ending.locator('.err')).toHaveCount(0);

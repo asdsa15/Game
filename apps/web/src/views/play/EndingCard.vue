@@ -62,7 +62,12 @@ defineEmits<{
       <p v-else-if="loggedIn && submitted" class="note">此世结局已上报</p>
       <p v-else-if="loggedIn" class="note">结局尚未上报。</p>
       <p v-else class="note">登录后可把这一世写入结局榜。</p>
-      <button v-if="loggedIn && submitFailed && !submitting" class="btn" @click="$emit('submit')">
+      <button
+        v-if="loggedIn && submitFailed && !submitting"
+        class="btn"
+        data-testid="ending-retry"
+        @click="$emit('submit')"
+      >
         重试上报
       </button>
       <button class="btn ghost" data-testid="chronicle-read" @click="$emit('chronicle')">
