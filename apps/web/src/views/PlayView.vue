@@ -61,10 +61,9 @@ import {
   type PlayTab,
 } from '../play-tabs';
 import { npcArtKey, realmArtKey } from '../plan-b-art';
+import { usePromptVisual } from '../prompt-visual';
 import {
-  breakSceneKey,
   endingSceneKey,
-  tribSceneKey,
   wuxingSceneKey,
   type SceneAssetKey,
 } from '../scene-assets';
@@ -487,36 +486,7 @@ function onCreated(): void {
 function promptPayload(promptId: string): Record<string, unknown> {
   return record(game.prompt?.promptId === promptId ? game.prompt.payload : null);
 }
-/* 变更请求_B §4：仪式型 prompt 弹窗接线（tribulation / break-result / fate-choice 等），
-   插画经注册表取键，缺键由 GameModal 落纸面印记。 */
-const RITUAL_PROMPT_IDS = [
-  'tribulation',
-  'break-result',
-  'fate-choice',
-  'after-break:fate',
-  'after-break:forge',
-  'after-break:xianji',
-  'heart-demon',
-  'debt-call',
-];
-const promptVariant = computed<'tool' | 'ritual'>(() =>
-  game.prompt && RITUAL_PROMPT_IDS.includes(game.prompt.promptId) ? 'ritual' : 'tool',
-);
-const promptArtKey = computed<SceneAssetKey | undefined>(() => {
-  const prompt = game.prompt;
-  if (!prompt) return undefined;
-  if (prompt.promptId === 'tribulation') {
-    return (
-      tribSceneKey(record(promptPayload('tribulation').tribulation).id) ??
-      breakSceneKey(cultivate.value?.xRealm ?? 0) ??
-      undefined
-    );
-  }
-  if (prompt.promptId === 'break-result' || prompt.promptId.startsWith('after-break:')) {
-    return breakSceneKey(cultivate.value?.xRealm ?? 0) ?? undefined;
-  }
-  return undefined;
-});
+const { promptVariant, promptArtKey } = usePromptVisual(cultivate);
 function restart(): void {
   if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
   game.reset();

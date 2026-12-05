@@ -134,6 +134,13 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         <div class="wd-section-body">
           <span class="modal-eyebrow">旧怨</span>
           <h3>{{ model.vengeanceSource }}寻上门来</h3>
+          <SceneImage
+            v-if="model.vengeanceArt"
+            :asset-key="model.vengeanceArt"
+            :alt="`${model.vengeanceSource}寻仇`"
+            class="encounter-art"
+            eager
+          />
           <p class="modal-description">一战可雪旧恨，也可破财平息；取舍在你。</p>
           <div class="modal-inline-actions">
             <button

@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import CompanionPanel from '../../components/CompanionPanel.vue';
 import DebtCallPanel from '../../components/modals/DebtCallPanel.vue';
 import FateChoicePanel from '../../components/modals/FateChoicePanel.vue';
+import BreakthroughRitual from '../../components/BreakthroughRitual.vue';
 import { useGame } from '../../stores/game';
 
 const game = useGame();
@@ -68,17 +69,23 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     </div></template
   >
   <template v-else-if="game.prompt?.promptId === 'debt-call'"><DebtCallPanel /></template>
-  <template v-else-if="game.prompt?.promptId === 'break-result'"
-    ><p>{{ game.prompt.title }}</p>
-    <p v-if="promptPayload('break-result').poem" class="verse-small">
-      {{ promptPayload('break-result').poem }}
-    </p>
-    <p v-if="promptPayload('break-result').fail" class="err">
-      破境未成，气血 −{{ round(promptPayload('break-result').damage) }}
-    </p>
-    <button class="btn" data-testid="prompt-continue" @click="game.dispatch('continue-after-break')">
-      继续
-    </button></template
+  <template v-else-if="game.prompt?.promptId === 'break-result'">
+    <!-- L11：成功破境 / 飞升走全屏仪式页；失败保持原文本（不必仪式）。 -->
+    <BreakthroughRitual v-if="!promptPayload('break-result').fail" />
+    <template v-else>
+      <p>{{ game.prompt.title }}</p>
+      <p v-if="promptPayload('break-result').poem" class="verse-small">
+        {{ promptPayload('break-result').poem }}
+      </p>
+      <p class="err">破境未成，气血 −{{ round(promptPayload('break-result').damage) }}</p>
+      <button
+        class="btn"
+        data-testid="prompt-continue"
+        @click="game.dispatch('continue-after-break')"
+      >
+        继续
+      </button>
+    </template></template
   >
   <template v-else-if="game.prompt?.promptId.startsWith('after-break:')"
     ><p>{{ game.prompt.title }}</p>

@@ -173,6 +173,8 @@ export interface EncounterModel {
   encounterArt: SceneAssetKey | null;
   vengeance: boolean;
   vengeanceSource: string;
+  /** 旧怨插画（展示侧解析，缺图回 null）。 */
+  vengeanceArt: SceneAssetKey | null;
   vengeanceActions: ModalAction[];
   eventTitle: string;
   eventDescription: string;
@@ -704,6 +706,10 @@ export function buildEncounterModel(
     ? makeModalWorldAction(rawAction, eventArgs, text(eventRow.label, '处理此事'))
     : null;
   const vengeance = legacy.pendingVengeance === true || typeof legacy.pendingVengeance === 'string';
+  // 旧怨插画：按仇家名走 danger 主题图（寻仇=险情），无命中回 null 由 SceneImage 出文字标记。
+  const vengeanceArt = vengeance
+    ? eventArtKey({ id: `vengeance:${text(legacy.vengeanceSrc, '旧怨')}`, name: '旧怨寻仇', text: '仇 杀 战 怨 险' })
+    : null;
 
   return {
     pending: !!id,
@@ -714,6 +720,7 @@ export function buildEncounterModel(
     encounterArt: id ? eventArtKey(encounter) : null,
     vengeance,
     vengeanceSource: text(legacy.vengeanceSrc, '旧怨'),
+    vengeanceArt,
     vengeanceActions: vengeance
       ? [
           makeModalWorldAction('do_veng', ['fight'], '拔剑了断', '与仇家一战'),
