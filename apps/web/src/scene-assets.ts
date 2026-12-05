@@ -1382,7 +1382,14 @@ export function eventArtKey(row: unknown): SceneAssetKey | null {
   const id = String(value.id ?? '');
   const explicit = sceneKey(value.art);
   if (explicit) return explicit;
-  const themed = eventThemeSceneKey(value.theme, value.themeIndex ?? stableIndex(id, 9));
+  // 主题下标必须按**该主题自己的图数**取：早先这里写死 stableIndex(id, 9)，
+  // 只要散列落在 4~9 就超出 calamity(2)/enlighten(2)/market(2)/secret(3) 的上限，
+  // eventThemeSceneKey 返回 null → 事件明明有主题却不出图。
+  const themeName = String(value.theme ?? '');
+  const themeCount = eventThemeCounts[themeName] ?? 0;
+  const themed = themeCount
+    ? eventThemeSceneKey(themeName, value.themeIndex ?? stableIndex(id, themeCount))
+    : null;
   if (themed) return themed;
   const special = eventSceneKey(id);
   if (special) return special;

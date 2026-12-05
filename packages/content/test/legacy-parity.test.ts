@@ -31,6 +31,7 @@ const NEW_TABLES = [
   'LOCATIONS',
   'ROUTES',
   'TRIALS',
+  'EVENT_THEMES',
 ].sort();
 
 /**

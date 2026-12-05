@@ -137,5 +137,28 @@
         }
       }
     }
+  },
+  "EVENT_THEMES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "table": {
+          "t": "string"
+        },
+        "sourceId": {
+          "t": "string"
+        },
+        "theme": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "art"
+      ]
+    }
   }
 }

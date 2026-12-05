@@ -10,6 +10,7 @@ import {
 } from '../content-name';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
 import { eventArtKey, type SceneAssetKey } from '../scene-assets';
+import { withEventTheme } from '../event-theme';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -717,7 +718,8 @@ export function buildEncounterModel(
     description: text(encounter.text, id ? '一段奇遇正在等待你的回应。' : '此刻没有待处理的奇遇。'),
     poem: text(encounter.poem),
     options,
-    encounterArt: id ? eventArtKey(encounter) : null,
+    // F14：主题表优先（内容层显式登记），查不到仍回退关键词判定。
+    encounterArt: id ? eventArtKey(withEventTheme('ENCOUNTERS', encounter)) : null,
     vengeance,
     vengeanceSource: text(legacy.vengeanceSrc, '旧怨'),
     vengeanceArt,
@@ -729,7 +731,9 @@ export function buildEncounterModel(
       : [],
     eventTitle: text(eventContent.name) || text(eventRow.name) || text(eventRow.title) || eventId,
     eventDescription: text(eventContent.text) || text(eventRow.text) || text(eventRow.desc),
-    eventArt: eventId ? eventArtKey(eventContent.id ? eventContent : eventRow) : null,
+    eventArt: eventId
+      ? eventArtKey(withEventTheme('EVENTS', (eventContent.id ? eventContent : eventRow) as Record<string, unknown>))
+      : null,
     eventAction,
     unknownAction: rawAction && !eventAction ? rawAction : null,
   };

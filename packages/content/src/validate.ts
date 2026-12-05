@@ -1150,6 +1150,17 @@ const LOCATION_ACTION_KINDS = new Set([
   'ruinsearch',
 ]);
 const LOCATION_ART = /^front_(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+/** 事件主题八取值（对应 `front_event_<theme>_<n>` 的 21 张图）。 */
+const EVENT_THEME_KINDS = new Set([
+  'calamity',
+  'danger',
+  'enlighten',
+  'hermit',
+  'human',
+  'market',
+  'secret',
+  'spirit',
+]);
 
 function checkWorldExt(content: Dict, issues: Issue[]): void {
   const locations = asArray(content.LOCATIONS);
@@ -1202,6 +1213,42 @@ function checkWorldExt(content: Dict, issues: Issue[]): void {
     const realm = row.needRealm;
     if (!Number.isInteger(realm) || Number(realm) < 0 || Number(realm) >= realms.length)
       reject('ROUTES', `${at}.needRealm`, '建议境界序号不存在');
+  }
+
+  // EVENT_THEMES（F14）：主题必须落在前端能解析的八主题内，且每个源事件都要有归属。
+  const themes = asArray(content.EVENT_THEMES);
+  if (!themes.length) return;
+  const eventSourceIds: Record<string, Set<unknown>> = {
+    EVENTS: new Set(asArray(content.EVENTS).map((row) => row.id)),
+    ENCOUNTERS: new Set(asArray(content.ENCOUNTERS).map((row) => row.id)),
+  };
+  const seen = new Set<string>();
+  for (const [i, row] of themes.entries()) {
+    const at = `[${i}]`;
+    const table = String(row.table);
+    if (!Object.hasOwn(eventSourceIds, table)) {
+      reject('EVENT_THEMES', `${at}.table`, `主题来源表非法：${table}`);
+      continue;
+    }
+    const id = String(row.sourceId);
+    if (!eventSourceIds[table].has(id)) {
+      reject('EVENT_THEMES', `${at}.sourceId`, `${table} 中不存在：${id}`);
+    }
+    if (!EVENT_THEME_KINDS.has(String(row.theme))) {
+      reject('EVENT_THEMES', `${at}.theme`, `主题非法：${String(row.theme)}`);
+    }
+    const pair = `${table}:${id}`;
+    if (seen.has(pair)) reject('EVENT_THEMES', `${at}.sourceId`, `重复登记：${pair}`);
+    seen.add(pair);
+    if (row.art !== undefined && !/^front_event_[a-z0-9_]+$/.test(String(row.art))) {
+      reject('EVENT_THEMES', `${at}.art`, `显式插画必须是 front_event_*：${String(row.art)}`);
+    }
+  }
+  for (const [table, ids] of Object.entries(eventSourceIds)) {
+    for (const id of ids) {
+      if (!seen.has(`${table}:${String(id)}`))
+        reject('EVENT_THEMES', table, `${String(id)} 缺主题登记`);
+    }
   }
 }
 

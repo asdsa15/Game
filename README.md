@@ -23,7 +23,7 @@
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
-- 内容包：**134 表 / 1479 条**（指纹 `a86115d9d731ef6a`，2026-12-05 `world-ext` 层落地 LOCATIONS 44 + ROUTES 28 + TRIALS 15）
+- 内容包：**135 表 / 1614 条**（指纹 `7b9d584ec7b7f08e`，`world-ext` 层：LOCATIONS 44 + ROUTES 28 + TRIALS 15 + **EVENT_THEMES 135**）
 - 验证基线：**979 项单元测试；Playwright 63 条 E2E（含 17 条 @smoke）——2026-12-06 `npm test` / `playwright test --list` 实测**
 
 ## 快速开始
@@ -115,7 +115,7 @@ npm run build:portable
 │  └─ api/                  Fastify + PGlite 服务端
 ├─ packages/
 │  ├─ contracts/            双端契约与存档信封
-│  ├─ content/              134 表 JSON、schema、校验与生成器
+│  ├─ content/              135 表 JSON、schema、校验与生成器
 │  ├─ core/                 规则内核、命令、状态域与迁移
 │  └─ sim/                  旧引擎适配与黄金样本
 ├─ art/

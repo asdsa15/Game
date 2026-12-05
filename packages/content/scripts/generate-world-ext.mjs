@@ -21,8 +21,21 @@ const SOURCE = path.join(ROOT, 'world-ext');
 const CHECK = process.argv.includes('--check');
 
 /** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
-const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS'];
-const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15 };
+const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES'];
+const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15, EVENT_THEMES: 135 };
+/** 事件主题的八个取值：前端 `eventThemeSceneKey()` 只认这八个，多一个就是死图。 */
+const EVENT_THEMES = new Set([
+  'calamity',
+  'danger',
+  'enlighten',
+  'hermit',
+  'human',
+  'market',
+  'secret',
+  'spirit',
+]);
+/** 主题表可以指向的源表（旧事件 60 条 + 奇遇 75 条）。 */
+const EVENT_SOURCES = new Set(['EVENTS', 'ENCOUNTERS']);
 
 const LEGACY_DOMAINS = [
   'meta',
@@ -167,11 +180,10 @@ assert(
   '上游 plan-b 清单必须是 131 表，请先重跑 generate:plan-b',
 );
 
+/** 表名 → 真源文件名（下划线转连字符：EVENT_THEMES → event-themes.json）。 */
+const fileNameOf = (name) => `${name.toLowerCase().replace(/_/g, '-')}.json`;
 const source = Object.fromEntries(
-  TABLE_NAMES.map((name) => [
-    name,
-    readJson(path.join(SOURCE, 'tables', `${name.toLowerCase()}.json`)),
-  ]),
+  TABLE_NAMES.map((name) => [name, readJson(path.join(SOURCE, 'tables', fileNameOf(name)))]),
 );
 assert(
   JSON.stringify(Object.keys(source)) === JSON.stringify(TABLE_NAMES),
@@ -360,6 +372,40 @@ for (const [region, orders] of ordersByRegion) {
   }
 }
 
+/* ---------- EVENT_THEMES ---------- */
+const eventThemes = source.EVENT_THEMES;
+assertRows(eventThemes, EXPECTED_ROWS.EVENT_THEMES, 'EVENT_THEMES');
+const worldTable = readJson(path.join(ROOT, 'tables', 'world.json'));
+const sourceIds = {
+  EVENTS: new Set((worldTable.EVENTS ?? []).map((row) => row.id)),
+  ENCOUNTERS: new Set((worldTable.ENCOUNTERS ?? []).map((row) => row.id)),
+};
+const themed = new Set();
+const EVENT_ART = /^front_event_[a-z0-9_]+$/;
+for (const [index, row] of eventThemes.entries()) {
+  const at = `EVENT_THEMES[${index}]`;
+  // 字段名用 sourceId 而不是 id：checkIdentities 会按表做**全局 id 唯一**校验，
+  // 而 EVENTS 与 ENCOUNTERS 里本来就有同名 id（storm / jade…），用 id 会造出假冲突。
+  const keys = row.art === undefined ? ['table', 'sourceId', 'theme'] : ['table', 'sourceId', 'theme', 'art'];
+  exactKeys(row, keys, at);
+  assert(EVENT_SOURCES.has(row.table), `${at}.table 非法：${row.table}`);
+  assert(sourceIds[row.table].has(row.sourceId), `${at}.sourceId 在 ${row.table} 中不存在：${row.sourceId}`);
+  assert(EVENT_THEMES.has(row.theme), `${at}.theme 必须是八主题之一：${row.theme}`);
+  // 同一源事件只许有一条主题：重复会让前端按表序取到不确定的那条。
+  const pair = `${row.table}:${row.sourceId}`;
+  assert(!themed.has(pair), `${at} 重复登记：${pair}`);
+  themed.add(pair);
+  // 显式 art 必须指向 front_event_*（主题图 / 专图都在这个前缀下）。
+  if (row.art !== undefined) assert(EVENT_ART.test(row.art), `${at}.art 必须是 front_event_*：${row.art}`);
+}
+// 全覆盖：两条源表里的每个事件都必须在主题表里有归属，否则前端只能靠关键词兜底。
+for (const table of ['EVENTS', 'ENCOUNTERS']) {
+  for (const id of sourceIds[table]) {
+    assert(themed.has(`${table}:${id}`), `${table} 的 ${id} 缺主题登记`);
+  }
+}
+assert(themed.size === EXPECTED_ROWS.EVENT_THEMES, '主题表存在重复登记');
+
 /* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
 const base = {};
 for (const domain of LEGACY_DOMAINS) {
@@ -456,6 +502,7 @@ const generated = [
   "import locations from '../world-ext/tables/locations.json' with { type: 'json' };",
   "import routes from '../world-ext/tables/routes.json' with { type: 'json' };",
   "import trials from '../world-ext/tables/trials.json' with { type: 'json' };",
+  "import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'json' };",
   '',
   'export const WORLD_EXT_MANIFEST = manifest;',
   'export const WORLD_EXT_TABLE_SHAPES = shapes;',
@@ -463,6 +510,7 @@ const generated = [
   '  LOCATIONS: locations,',
   '  ROUTES: routes,',
   '  TRIALS: trials,',
+  '  EVENT_THEMES: eventThemes,',
   '};',
   ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
   '',
