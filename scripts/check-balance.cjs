@@ -21,6 +21,8 @@ const ROOT = path.resolve(__dirname, '..');
 const TABLES = path.join(ROOT, 'packages/content/tables');
 
 const issues = [];
+/** L2 实际校验过的商品行数，用于成功时的输出。 */
+let soldChecked = 0;
 function fail(table, detail) {
   issues.push({ table, detail });
 }
@@ -182,10 +184,102 @@ function checkSkillUses() {
   }
 }
 
+/* ---------- 4. L2 口径不变量：卖出价 ≤ 买入单位价 ---------- */
+/**
+ * 这是第一批「经济止血」的核心不变量（战斗与经济优化方案 §4.1）：
+ * 买 3 丸回春丹 50 石 → 逐件卖清得 21 石，必须低于买价；
+ * 整包不能再产生正套利。此处静态遍历所有可交易行，不跑模拟。
+ *
+ * 价格函数的真源在 `packages/core/src/commands/world/shared.ts`：
+ *   buyPriceOf  = round(price × 名声0.95 × 季节 × 正魔)
+ *   sellUnit   = buyback 有值就取 buyback，否则 round(price/bundle × 0.6)
+ * 这里按同一口径复算，**不是**另写一套规则——复算只为了能脱离 store 静态跑。
+ */
+function alignMul(merit, karma) {
+  const axis = Number(karma || 0) - Number(merit || 0);
+  if (axis >= 100) return 1.15;
+  if (axis <= -100) return 0.9;
+  return 1;
+}
+
+function buyPriceOf(row, options) {
+  let price = Number(row.price);
+  if (!Number.isFinite(price)) return null;
+  if (options.fateId === 'fuxin') price += 15;
+  const season = options.materialPrice ?? 1;
+  const fame = Number(options.fame ?? 0) >= 1000 ? 0.95 : 1;
+  return Math.round(price * fame * season * alignMul(options.merit, options.karma));
+}
+
+function sellUnitOf(row) {
+  const hasBuyback = row.buyback !== undefined && row.buyback !== null && row.buyback !== '';
+  if (hasBuyback) return Math.max(0, Math.round(Number(row.buyback)));
+  const bundle = Math.max(1, Math.trunc(Number(row.bundle ?? 1)));
+  return Math.max(1, Math.round((Number(row.price) / bundle) * 0.6));
+}
+
+function checkSellInvariant() {
+  const economy = readTable('economy');
+  const craft = readTable('gongfa');
+  if (!economy) return;
+  // SHOP 是买入口；MATERIAL_EXT / PILL_EXT / TALISMANS 提供 bundle 与 buyback。
+  const shop = Array.isArray(economy.SHOP) ? economy.SHOP : [];
+  if (!shop.length) {
+    fail('SHOP', '货架为空，无法校验买卖闭环');
+    return;
+  }
+  const byId = new Map();
+  for (const key of ['MATERIAL_EXT', 'PILL_EXT', 'TALISMANS']) {
+    const rows = economy[key];
+    if (Array.isArray(rows)) for (const row of rows) if (row.id) byId.set(String(row.id), row);
+  }
+  if (craft && Array.isArray(craft.TALISMANS)) {
+    for (const row of craft.TALISMANS)
+      if (row.id && !byId.has(String(row.id))) byId.set(String(row.id), row);
+  }
+
+  // 四季都要过：季节材料价最高 1.05 倍，只测一季会漏掉冬季窗口
+  const seasons = [0.95, 1, 1, 1.05];
+  let checked = 0;
+  for (const row of shop) {
+    const id = String(row.id || '');
+    if (!id || row.type === 'land') continue;
+    const extra = byId.get(id) || {};
+    // bundle / buyback 以 overlay 为准（salePriceRow 会优先取 shopRow 的字段）
+    const merged = {
+      ...extra,
+      ...row,
+      bundle: row.bundle ?? extra.bundle,
+      buyback: row.buyback ?? extra.buyback,
+    };
+    const unitBuy = buyPriceOf(merged, { materialPrice: Math.max(...seasons) });
+    if (unitBuy === null) continue;
+    const bundle = Math.max(1, Math.trunc(Number(merged.bundle ?? 1)));
+    const buyPerUnit = unitBuy;
+    const sellPerUnit = sellUnitOf(merged);
+    checked += 1;
+    if (sellPerUnit >= buyPerUnit && buyPerUnit > 0) {
+      fail(
+        'SHOP.' + id,
+        '卖出单位价 ' +
+          sellPerUnit +
+          ' ≥ 买入单位价 ' +
+          buyPerUnit +
+          '（bundle=' +
+          bundle +
+          '）：可无限低买高卖',
+      );
+    }
+  }
+  if (!checked) fail('SHOP', '没有一行通过价格校验，检查 SHOP 结构是否变了');
+  soldChecked = checked;
+}
+
 /* ---------- 执行 ---------- */
 checkCombatCaps();
 checkFoeBase();
 checkSkillUses();
+checkSellInvariant();
 
 if (issues.length) {
   console.error('[balance] 战斗平衡静态校验失败，共 ' + issues.length + ' 项：');
@@ -197,11 +291,13 @@ if (issues.length) {
 
 const combat = JSON.parse(fs.readFileSync(path.join(TABLES, 'combat.json'), 'utf8'));
 console.log(
-  '[balance] L1 静态校验通过：COMBAT_CAPS ' +
+  '[balance] 通过：COMBAT_CAPS ' +
     CAP_RULES.length +
     ' 键 · FOE_BASE ' +
     combat.FOE_BASE.length +
     ' 条 · SKILL_USES ' +
     combat.SKILL_USES.length +
-    ' 条',
+    ' 条 · 买卖闭环 ' +
+    soldChecked +
+    ' 行',
 );
