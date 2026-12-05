@@ -521,6 +521,33 @@ const frontendDefinitions = {
   front_ui_auction: front('front_ui_auction', '拍卖行', '拍', 1320, 570, 'banner'),
   front_ui_ruins: front('front_ui_ruins', '遗迹', '迹', 1320, 570, 'banner'),
   front_ui_timed: front('front_ui_timed', '限时', '时', 1320, 570, 'banner'),
+  // ===== trials 批（2026-12-05）：历练关卡 Boss 6 + 机缘/传道插画 4 + 加载/过渡 2 =====
+  front_trial_boss_1: front('front_trial_boss_1', '裂风狼王', '狼', 512, 768, 'portrait'),
+  front_trial_boss_2: front('front_trial_boss_2', '赤焰山魈', '魈', 512, 768, 'portrait'),
+  front_trial_boss_3: front('front_trial_boss_3', '噬魂魔影', '魔', 512, 768, 'portrait'),
+  front_trial_boss_4: front('front_trial_boss_4', '冰魄雪猿', '猿', 512, 768, 'portrait'),
+  front_trial_boss_5: front('front_trial_boss_5', '天机残傀', '傀', 512, 768, 'portrait'),
+  front_trial_boss_6: front('front_trial_boss_6', '天阙守将', '将', 512, 768, 'portrait'),
+  front_event_fortune_1: front('front_event_fortune_1', '机缘·灵物现世', '缘', 1320, 570, 'banner'),
+  front_event_fortune_2: front('front_event_fortune_2', '机缘·古修遗泽', '泽', 1320, 570, 'banner'),
+  front_event_transmission_1: front(
+    'front_event_transmission_1',
+    '传道·残魂授法',
+    '传',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_transmission_2: front(
+    'front_event_transmission_2',
+    '传道·道统印记',
+    '印',
+    1320,
+    570,
+    'banner',
+  ),
+  front_ui_loading: front('front_ui_loading', '加载', '载', 1320, 570, 'banner'),
+  front_ui_transition: front('front_ui_transition', '过渡', '渡', 1320, 570, 'banner'),
 } as const satisfies Record<string, SceneDefinition>;
 
 /** 稳定 key 与文件名分离：素材后补、扩展名变化或暂时缺图都不影响调用方。 */

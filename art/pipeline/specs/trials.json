@@ -1,0 +1,29 @@
+{
+  "format": "wendao-trials-spec",
+  "version": 1,
+  "batch": "trials_20261205",
+  "sourceDir": "trials_20261205",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.trials.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "portrait": { "width": 512, "height": 768 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_trial_boss_1": { "shape": "portrait", "category": "trial_boss" },
+    "front_trial_boss_2": { "shape": "portrait", "category": "trial_boss" },
+    "front_trial_boss_3": { "shape": "portrait", "category": "trial_boss" },
+    "front_trial_boss_4": { "shape": "portrait", "category": "trial_boss" },
+    "front_trial_boss_5": { "shape": "portrait", "category": "trial_boss" },
+    "front_trial_boss_6": { "shape": "portrait", "category": "trial_boss" },
+    "front_event_fortune_1": { "shape": "banner", "category": "event" },
+    "front_event_fortune_2": { "shape": "banner", "category": "event" },
+    "front_event_transmission_1": { "shape": "banner", "category": "event" },
+    "front_event_transmission_2": { "shape": "banner", "category": "event" },
+    "front_ui_loading": { "shape": "banner", "category": "ui" },
+    "front_ui_transition": { "shape": "banner", "category": "ui" }
+  }
+}
