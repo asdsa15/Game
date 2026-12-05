@@ -335,6 +335,7 @@ export {
   currentXun,
   daotraceCap,
   daotraceMultiplier,
+  getDaotraceOverview,
   DAOTRACE_SWITCH_COOLDOWN_XUN,
   effectiveDaotrace,
   gainCombatDaotrace,

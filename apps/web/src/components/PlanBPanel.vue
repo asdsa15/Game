@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { runtimeContent } from '@wendao/content';
-import { deriveGoal } from '@wendao/core';
+import { deriveGoal, getDaotraceOverview } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { microNotice } from '../copy';
 import EmptyState from './ui/EmptyState.vue';
 import PlanBArt from './PlanBArt.vue';
 import BrushStroke from './BrushStroke.vue';
+import DaotraceRing from './DaotraceRing.vue';
 import SeasonWeather from './SeasonWeather.vue';
 import SvgOrnament from './SvgOrnament.vue';
 import { resolveUiBanner, type UiBannerKey, type UiEmptyKey } from '../ui-art';
@@ -417,6 +418,27 @@ function run(action: PlanBAction): void {
 function fmt(value: number): string {
   return Math.round(value).toLocaleString('zh-CN');
 }
+
+// L8：道痕环形概览（主修 / 副修 / 上限 / 改修冷却），纯展示。
+const daotraceRing = computed(() => {
+  if (tab.value !== 'daotrace' || !game.state) return null;
+  const overview = getDaotraceOverview(game.state, runtimeContent);
+  const daotong = record(runtimeContent.DAOTONG);
+  const nameOf = (id: string | null): string => {
+    if (!id) return '';
+    const row = daotong[id];
+    return row && typeof row === 'object' ? String((row as Record<string, unknown>).name ?? id) : id;
+  };
+  return {
+    mainName: nameOf(overview.mainId) || '未定主修',
+    subName: nameOf(overview.subId),
+    mainTrace: overview.mainTrace,
+    mainEffective: overview.mainEffective,
+    cap: overview.cap,
+    mainMultiplier: overview.mainMultiplier,
+    cooldownXun: overview.cooldownXun,
+  };
+});
 </script>
 
 <template>
@@ -503,6 +525,9 @@ function fmt(value: number): string {
           </header>
 
           <div class="wd-section-body">
+            <!-- L8：道痕环形概览（截图 5 范式），仅道痕页且已启程时渲染。 -->
+            <DaotraceRing v-if="daotraceRing" v-bind="daotraceRing" />
+
             <dl v-if="active.facts.length" class="pb-facts">
               <template v-for="fact in active.facts" :key="fact.label">
                 <dt>{{ fact.label }}</dt>
