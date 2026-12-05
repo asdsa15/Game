@@ -24,7 +24,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
 - 内容包：**137 表 / 1640 条**（指纹 `b423c0cee4a07124`，`world-ext` 层：LOCATIONS 44 + ROUTES 28 + TRIALS 15 + EVENT_THEMES 135 + QUESTS 16 + **TRIB_LAYERS 10**）
-- 验证基线：**979 项单元测试；Playwright 63 条 E2E（含 17 条 @smoke）——2026-12-06 `npm test` / `playwright test --list` 实测**
+- 验证基线：**1001 项单元测试；Playwright 67 条 E2E（含 21 条 @smoke）——2026-12-06 `npm test` / `playwright test --list` 实测**
 
 ## 快速开始
 
@@ -227,8 +227,8 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 40、core 531、sim 35、api 129、web 239，共 **979 项**（2026-12-06 `npm test` 实测全绿）。
-- Playwright：**63 条**（2026-12-06 `--list` 实测，17 条 `@smoke`），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
+- 单元测试：contracts 5、content 40、core 547、sim 35、api 129、web 245，共 **1001 项**（2026-12-06 `npm test` 实测全绿）。
+- Playwright：**67 条**（2026-12-06 `--list` 实测，21 条 `@smoke`），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
 - 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **29,218,452 B（约 27.86 MiB，2026-12-03 产物）**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
