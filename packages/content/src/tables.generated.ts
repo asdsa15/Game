@@ -46,6 +46,7 @@ export const TABLE_NAMES = [
   "CAP_STAGE_STEP",
   "CLAN",
   "CLAN_INDUSTRIES",
+  "COMBAT_CAPS",
   "COMBAT_TEXT",
   "COMBOS",
   "CRAFT_ARTS",

@@ -25,6 +25,7 @@ const NEW_TABLES = [
   'SPIRIT_COMBOS',
   'SKILL_ALLOWLIST',
   'CAVE',
+  'COMBAT_CAPS',
 ].sort();
 
 /**

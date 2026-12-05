@@ -58,7 +58,8 @@ function versionOf(input: unknown): number {
 
 /** 把任意历史形态的 state 爬到当前版本，并在出口做一次完整校验。 */
 export function migrateState(input: unknown, ctx: MigrateContext): GameState {
-  if (isGameState(input) && input.meta.stateVersion === STATE_VERSION) return input;
+  // 当前版本也要过严格校验：外壳合法不等于域内容合法。
+  if (isGameState(input) && input.meta.stateVersion === STATE_VERSION) return parseGameState(input);
 
   let current = input as Record<string, unknown>;
   let version = versionOf(input);

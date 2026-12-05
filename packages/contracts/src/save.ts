@@ -16,6 +16,8 @@ import { z } from 'zod';
 export const SAVE_FORMAT_V2 = 'wendao-save';
 export const SAVE_FORMAT_LEGACY = 'wxcs3-save';
 export const SAVE_VERSION_V2 = 2;
+export const SAVE_META_MAX_BYTES = 4 * 1024;
+export const SAVE_COMMANDS_MAX = 5000;
 
 const ContentVersion = z.string().min(1).max(64);
 const Seed = z.string().min(1).max(128);
@@ -58,6 +60,44 @@ export const SaveSummarySchema = z.object({
 });
 
 export type SaveSummary = z.infer<typeof SaveSummarySchema>;
+
+const SaveCommandSchema = z
+  .object({ name: z.string().min(1).max(64), args: z.unknown().optional() })
+  .strict();
+
+/**
+ * 服务端写入边界使用的严格摘要。
+ *
+ * 信封本身仍允许任意 meta（旧客户端/扩展字段不应被信封层拒绝）；
+ * 需要“可信摘要”的写入方使用本 schema，避免各端再抄一份字段表。
+ */
+export const SaveMetaSchema = z
+  .object({
+    dao: z.string().max(64).optional(),
+    realm: z.number().int().min(0).max(12).optional(),
+    age: z.number().int().min(0).max(2000).optional(),
+    turn: z.number().int().min(0).max(1_000_000_000).optional(),
+    cultivation: z.string().max(64).optional(),
+    commands: z.array(SaveCommandSchema).max(SAVE_COMMANDS_MAX).optional(),
+  })
+  .strict()
+  .superRefine((meta, ctx) => {
+    const summary = { ...meta };
+    delete summary.commands;
+    if (jsonBytes(summary) > SAVE_META_MAX_BYTES) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['meta'],
+        message: `meta 摘要不能超过 ${SAVE_META_MAX_BYTES} 字节`,
+      });
+    }
+  });
+
+export type SaveMeta = z.infer<typeof SaveMetaSchema>;
+
+export function jsonBytes(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value) ?? 'null').byteLength;
+}
 
 /**
  * 从任意历史形态的 state 里摘出列表页要用的摘要。

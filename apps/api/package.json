@@ -28,6 +28,7 @@
     "@fastify/static": "^11.0.0",
     "@sentry/node": "^10.78.0",
     "@wendao/content": "*",
+    "@wendao/contracts": "*",
     "@wendao/core": "*",
     "fastify": "^5.2.0",
     "jose": "^5.9.6",

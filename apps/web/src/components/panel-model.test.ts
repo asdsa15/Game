@@ -3,10 +3,13 @@ import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import {
   WORLD_ACTIONS,
   apply,
+  buyPriceOf,
   cmdCreate,
   cmdStart,
   cmdWorldAction,
   createGame,
+  salePriceRow,
+  sellUnitPriceOf,
   toLegacyView,
   type GameState,
 } from '@wendao/core';
@@ -57,12 +60,51 @@ describe('panel model', () => {
     expect(model.buy.find((item) => item.id === 'ningYing')?.disabledReason).toBe('灵石不足');
     expect(model.sell).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: 'pillHp', category: 'pill', count: 2, unitPrice: 30 }),
-        expect.objectContaining({ id: 'buqiCao', category: 'mat', count: 3, unitPrice: 36 }),
-        expect.objectContaining({ id: 'fuHuo', category: 'tal', count: 1, unitPrice: 66 }),
+        expect.objectContaining({ id: 'pillHp', category: 'pill', count: 2, unitPrice: 7 }),
+        expect.objectContaining({ id: 'buqiCao', category: 'mat', count: 3, unitPrice: 5 }),
+        expect.objectContaining({ id: 'fuHuo', category: 'tal', count: 1, unitPrice: 44 }),
       ]),
     );
     expect(model.sell.some((item) => item.id === 'unknown')).toBe(false);
+  });
+
+  it('出售显示价与买入显示价都直接读取 core 口径，不复制规则', () => {
+    const legacy = {
+      ...startedLegacy(),
+      stones: 1000,
+      month: 12,
+      merit: 120,
+      karma: 0,
+      bag: { pillHp: 2 },
+      bagMat: { buqiCao: 3 },
+      talismans: { fuHuo: 1 },
+    };
+    const model = buildMarketModel(legacy);
+    const rowsOf = (key: string) => CONTENT[key] as Record<string, unknown>[];
+    const shop = rowsOf('SHOP');
+    const sourceOf = (id: string, category: string) =>
+      category === 'pill'
+        ? rowsOf('PILL_EXT').find((row) => row.id === id)
+        : category === 'tal'
+          ? rowsOf('TALISMANS').find((row) => row.id === id)
+          : rowsOf('MATERIAL_EXT').find((row) => row.id === id);
+    for (const item of model.sell) {
+      const quote = salePriceRow(
+        sourceOf(item.id, item.category),
+        shop.find((row) => row.id === item.id),
+      );
+      expect(item.unitPrice).toBe(sellUnitPriceOf(quote));
+    }
+    const material = shop.find((row) => row.id === 'buqiCao')!;
+    expect(model.buy.find((item) => item.id === 'buqiCao')?.price).toBe(
+      buyPriceOf(material, {
+        fateId: '',
+        fame: 0,
+        month: 12,
+        merit: 120,
+        karma: 0,
+      }),
+    );
   });
 
   it('声望折扣和空数据不会产生非法动作', () => {

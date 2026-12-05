@@ -64,6 +64,26 @@ describe('云存档', () => {
     });
   });
 
+  it('If-Match 指向已删除槽位：409，且不复活存档', async () => {
+    const created = await put(6, makeSave('deleted-slot'));
+    expect(created.statusCode).toBe(201);
+    const version = created.json().version as number;
+
+    const deleted = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/saves/6',
+      headers: auth(token),
+    });
+    expect(deleted.statusCode).toBe(204);
+
+    const res = await put(6, makeSave('deleted-slot'), { 'if-match': `"${version}"` });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: { code: 'SAVE_CONFLICT' } });
+
+    const gone = await ctx.app.inject({ method: 'GET', url: '/saves/6', headers: auth(token) });
+    expect(gone.statusCode).toBe(404);
+  });
+
   it('畸形 If-Match：400，不静默当作缺失或强制覆盖', async () => {
     for (const header of ['2', 'W/2', '"x"', '1, "2"', '"0"', 'W/ "2"']) {
       const res = await put(1, makeSave('must-not-write'), { 'if-match': header });

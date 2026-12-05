@@ -1,11 +1,40 @@
 // 世界动作分发·economy 域（从 dispatch.ts 拆出）。
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { table } from '../../rules/cultivate.ts';
-import { addBag, advance, arr, hasShen, ledger, log, n, notice, rec, set, spend, v, vn } from '../../rules/world.ts';
+import {
+  addBag,
+  advance,
+  arr,
+  hasShen,
+  ledger,
+  log,
+  n,
+  notice,
+  rec,
+  set,
+  spend,
+  v,
+  vn,
+} from '../../rules/world.ts';
 import { cmdTrustee } from './misc.ts';
 import { cmdBenmingRefine, cmdEquipSwap } from './companions.ts';
 import { cmdTryRefine } from './spirits.ts';
-import { rows, arg, learnSkill, doBuy, doSell, doBook, doGather, doCraft, cmdRefineBatch, emitBatchNotice } from './handlers.ts';
+import {
+  rows,
+  optionalRows,
+  arg,
+  learnSkill,
+  doBuy,
+  doSell,
+  doBook,
+  doGather,
+  doCraft,
+  cmdRefineBatch,
+  emitBatchNotice,
+  salePriceRow,
+  sellUnitPriceOf,
+  marketSellFull,
+} from './handlers.ts';
 import type { Rows } from './handlers.ts';
 
 export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): boolean {
@@ -122,6 +151,10 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     }
     case 'do_miaosell': {
+      if (!hasShen(ctx)) {
+        notice(ctx, '此术唯神道可用');
+        return true;
+      }
       const id = arg(values);
       const isPill = arg(values, 1) === 'pill';
       const item = rows<Rows[number]>(ctx, isPill ? 'PILL_EXT' : 'TALISMANS').find(
@@ -132,11 +165,22 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
         notice(ctx, '没有');
         return true;
       }
+      if (marketSellFull(ctx)) {
+        notice(ctx, '坊市摊位本月已满');
+        return true;
+      }
+      const quote = salePriceRow(
+        item,
+        optionalRows<Rows[number]>(ctx, 'SHOP').find((row) => row.id === id),
+      );
       bag[id] = n(bag[id]) - 1;
       set(ctx, isPill ? 'bag' : 'talismans', bag);
-      const price = Math.max(1, Math.round(n(item.price) * 0.7));
+      const price = sellUnitPriceOf(quote, { isolateWorld: ctx.isolateWorld });
       set(ctx, 'stones', vn(ctx, 'stones') + price);
       ledger(ctx, 'in', '香客代卖', price);
+      const month = rec(v(ctx).sellMonth);
+      month.market = n(month.market) + 1;
+      set(ctx, 'sellMonth', month);
       log(ctx, `${item.name}经香客出手，得灵石 ${price}。`, 'good', 'trade');
       return true;
     }

@@ -19,6 +19,7 @@ export {
   STATE_VERSION,
   XUN_PER_MONTH,
   isGameState,
+  isLoadableState,
   parseGameState,
   type GameState,
   type GameMeta,
@@ -92,6 +93,15 @@ export {
   type CultivateState as CultivationRulesState,
 } from './rules/cultivate.ts';
 export { cmdWorldAction, WORLD_ACTIONS, type WorldActionArgs } from './commands/world/index.ts';
+export {
+  buyPriceOf,
+  marketSellFull,
+  marketSellLimit,
+  salePriceRow,
+  sellUnitPriceOf,
+  type SellPriceOptions,
+  type ShopPriceOptions,
+} from './commands/world/shared.ts';
 export {
   cmdDungeonClaim,
   cmdDungeonChoose,
@@ -236,6 +246,17 @@ export {
   resolveShi,
   resolveTalisman,
 } from './rules/combat-resolvers.ts';
+export {
+  DEFAULT_COMBAT_CAPS,
+  clampBurnMul,
+  clampGuard,
+  clampHealBonus,
+  clampPoisonPct,
+  clampShred,
+  combatCaps,
+  readCombatCaps,
+  type CombatCaps,
+} from './rules/combat-caps.ts';
 export {
   CombatOriginSchema,
   CombatStateSchema,

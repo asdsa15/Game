@@ -36,6 +36,10 @@ describe('P2c 世界域命令', () => {
     expect(new Set(WORLD_ACTIONS).size).toBe(WORLD_ACTIONS.length);
   });
 
+  it('未知世界动作明确报错，不静默成功', () => {
+    expect(() => run(fresh(), 'not-a-real-action')).toThrow(/未知世界动作/);
+  });
+
   it('买入扣款、入包并写月账', () => {
     const before = fresh({ stones: 1000, bag: {} });
     const result = run(before, 'do_buy', ['pillHp']);
@@ -48,25 +52,25 @@ describe('P2c 世界域命令', () => {
     });
   });
 
-  it('材料出售按六成回收且不写纪事', () => {
+  it('材料出售按件回收且不写纪事', () => {
     const result = run(fresh({ stones: 0, bagMat: { lanyouCao: 2 } }), 'do_sellmat', ['lanyouCao']);
     const view = toLegacyView(result.state);
-    expect(view.stones).toBe(56);
+    expect(view.stones).toBe(6);
     expect((view.bagMat as Record<string, number>).lanyouCao).toBe(1);
     expect(result.events.filter((event) => event.type === 'log')).toHaveLength(0);
   });
 
-  it('buyback 优先于旧回收价，unit 透传账目与日志；缺省仍走旧价', () => {
+  it('SHOP 的按件 buyback 优先于旧回收价，unit 透传账目与日志', () => {
     const content = {
       ...CONTENT,
-      MATERIAL_EXT: (CONTENT.MATERIAL_EXT as Record<string, unknown>[]).map((row) =>
-        row.id === 'lanyouCao' ? { ...row, buyback: 7, unit: '片' } : row,
-      ),
-      PILL_EXT: (CONTENT.PILL_EXT as Record<string, unknown>[]).map((row) =>
-        row.id === 'pillHp' ? { ...row, buyback: 11, unit: '丸' } : row,
-      ),
-      TALISMANS: (CONTENT.TALISMANS as Record<string, unknown>[]).map((row) =>
-        row.id === 'fuHuo' ? { ...row, buyback: 13, unit: '张' } : row,
+      SHOP: (CONTENT.SHOP as Record<string, unknown>[]).map((row) =>
+        row.id === 'lanyouCao'
+          ? { ...row, buyback: 7, unit: '片' }
+          : row.id === 'pillHp'
+            ? { ...row, buyback: 11, unit: '丸' }
+            : row.id === 'fuHuo'
+              ? { ...row, buyback: 13, unit: '张' }
+              : row,
       ),
     };
     const mat = run(
@@ -111,9 +115,9 @@ describe('P2c 世界域命令', () => {
   it('符箓出售写摊位额度与最高售价', () => {
     const result = run(fresh({ stones: 0, talismans: { fuHuo: 2 } }), 'do_selltal', ['fuHuo']);
     const view = toLegacyView(result.state);
-    expect(view.stones).toBe(66);
+    expect(view.stones).toBe(44);
     expect((view.sellMonth as Record<string, number>).market).toBe(1);
-    expect((view.tally as Record<string, number>).sellMax).toBe(66);
+    expect((view.tally as Record<string, number>).sellMax).toBe(44);
   });
 
   it('道书购买与阅读分别入架、推进旬并增加悟道', () => {
@@ -235,7 +239,13 @@ describe('P2c 世界域命令', () => {
   });
 
   it('当前迁移链把经济、战斗、宗门字段放入对应域', () => {
-    const state = fresh({ stones: 123, combat: { foe: { hp: 1 } }, sect: { rank: 1 } });
+    const state = fresh({
+      stones: 123,
+      combat: {
+        foe: { name: '试敌', rank: 0, power: 1, hp: 1, hpMax: 1, trait: '', style: '' },
+      },
+      sect: { rank: 1 },
+    });
     expect(state.meta.stateVersion).toBe(STATE_VERSION);
     expect(state.domains.economy).toMatchObject({ stones: 123 });
     expect(state.domains.combat).toMatchObject({ combat: { foe: { hp: 1 } } });

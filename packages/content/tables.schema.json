@@ -2857,6 +2857,32 @@
       "t": "string"
     }
   },
+  "COMBAT_CAPS": {
+    "t": "object",
+    "fields": {
+      "PLAYER_GUARD_CAP": {
+        "t": "number"
+      },
+      "SHRED_CAP": {
+        "t": "number"
+      },
+      "BURN_MUL_CAP": {
+        "t": "number"
+      },
+      "POISON_PCT_CAP": {
+        "t": "number"
+      },
+      "HEAL_BONUS_CAP": {
+        "t": "number"
+      },
+      "CTRL_IMMUNE_TURNS": {
+        "t": "integer"
+      },
+      "MAX_TICKS": {
+        "t": "integer"
+      }
+    }
+  },
   "RECIPES": {
     "t": "array",
     "of": {

@@ -6,9 +6,25 @@
  * 本模块只回答两个问题：**信封长什么样**、**写失败/读失败怎么表达**。
  * 状态持有与命home调度仍留在 store。
  */
-import { isGameState, type GameState } from '@wendao/core';
+import {
+  isGameState,
+  migrateState,
+  parseGameState,
+  STATE_VERSION,
+  type GameState,
+} from '@wendao/core';
 
 export const SAVE_KEY = 'wendao.play.v1';
+
+/** 服务端 "/runs" 与云存档 meta 的硬上限；客户端必须提前拦住，不能等 400。 */
+export const MAX_COMMAND_HISTORY = 5000;
+
+export const COMMAND_HISTORY_LIMIT_MESSAGE = `本局命令记录已达 ${MAX_COMMAND_HISTORY} 条上限，无法继续记录。请先导出存档并重开新局。`;
+
+/** 命令史是否还能完整重放；超过上限的旧档可以读，但不能继续写命令。 */
+export function isCommandHistoryComplete(commands: readonly GameCommand[]): boolean {
+  return commands.length <= MAX_COMMAND_HISTORY;
+}
 
 export type LocalSaveStatus = 'unsaved' | 'saved' | 'error';
 
@@ -47,6 +63,24 @@ export function readCommands(value: unknown): GameCommand[] {
           !!item && typeof item.name === 'string' && item.name.length <= 80,
       )
     : [];
+}
+
+/**
+ * 把本地/云端读到的状态统一迁到当前版本。
+ *
+ * `isGameState` 只是外壳门禁；真正的迁移与域校验必须在这里完成，
+ * 否则旧版本档会绕过迁移链直接进入规则层。
+ */
+export function migrateLoadedState(state: GameState, from: string): GameState {
+  if (state.meta.stateVersion === STATE_VERSION) return parseGameState(state);
+  return parseGameState(
+    migrateState(state, {
+      contentVersion: state.meta.contentVersion,
+      savedAt: state.meta.createdAt,
+      from: `load/${from}`,
+      seed: state.meta.seed,
+    }),
+  );
 }
 
 /** 写存档；失败抛错，由调用方决定用哪句玩家文案。 */

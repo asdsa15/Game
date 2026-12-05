@@ -207,6 +207,24 @@ const frontendDefinitions = {
   front_wuxing_mu: front('front_wuxing_mu', '五行木图腾', '木', 320, 320, 'square'),
   front_wuxing_huo: front('front_wuxing_huo', '五行火图腾', '火', 320, 320, 'square'),
   front_wuxing_tu: front('front_wuxing_tu', '五行土图腾', '土', 320, 320, 'square'),
+  // ── 批次 world_20261204（生图需求总表 P0：世界地图 / 地点类型 / 战斗背景 / 敌人立绘）──
+  front_world_map: front('front_world_map', '九州舆图', '图', 1600, 900, 'banner'),
+  front_kind_sect: front('front_kind_sect', '宗门山门', '门', 1320, 570, 'banner'),
+  front_kind_market: front('front_kind_market', '修真坊市', '市', 1320, 570, 'banner'),
+  front_kind_village: front('front_kind_village', '凡人村落', '村', 1320, 570, 'banner'),
+  front_kind_cave: front('front_kind_cave', '洞天福地', '洞', 1320, 570, 'banner'),
+  front_kind_dungeon_gate: front('front_kind_dungeon_gate', '秘境入口', '秘', 1320, 570, 'banner'),
+  front_kind_ruin: front('front_kind_ruin', '上古遗迹', '迹', 1320, 570, 'banner'),
+  front_kind_danger: front('front_kind_danger', '妖兽险地', '险', 1320, 570, 'banner'),
+  front_combat_cave: front('front_combat_cave', '洞窟战场', '窟', 1600, 960, 'banner'),
+  front_combat_ruin: front('front_combat_ruin', '遗迹战场', '阵', 1600, 960, 'banner'),
+  front_combat_snow: front('front_combat_snow', '雪原战场', '雪', 1600, 960, 'banner'),
+  front_combat_volcano: front('front_combat_volcano', '炎脉战场', '炎', 1600, 960, 'banner'),
+  front_foe_sword_low: front('front_foe_sword_low', '低阶剑修', '剑', 512, 768, 'portrait'),
+  front_foe_spell_mid: front('front_foe_spell_mid', '中阶法修', '法', 512, 768, 'portrait'),
+  front_foe_beast_low: front('front_foe_beast_low', '低阶妖兽', '兽', 512, 768, 'portrait'),
+  front_foe_ghost_mid: front('front_foe_ghost_mid', '中阶诡修', '诡', 512, 768, 'portrait'),
+  front_boss_secret: front('front_boss_secret', '秘境古妖王', '王', 512, 768, 'portrait'),
 } as const satisfies Record<string, SceneDefinition>;
 
 /** 稳定 key 与文件名分离：素材后补、扩展名变化或暂时缺图都不影响调用方。 */

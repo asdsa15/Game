@@ -5,14 +5,46 @@ import { requireCultivate } from '../../state/cultivate.ts';
 import { clamp } from '../../rules/cultivate.ts';
 import { fateAdd } from '../../rules/fate.ts';
 import { revealRuin } from '../../rules/ruin.ts';
-import { addBag, addMat, addTalisman, advance, arr, hasShen, ledger, log, n, notice, rec, set, spend, stat, v, vn } from '../../rules/world.ts';
+import {
+  addBag,
+  addMat,
+  addTalisman,
+  advance,
+  arr,
+  hasShen,
+  ledger,
+  log,
+  n,
+  notice,
+  rec,
+  set,
+  spend,
+  stat,
+  v,
+  vn,
+} from '../../rules/world.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 import { seasonFactors } from '../../rules/season.ts';
 import { craftSpeedBonus, craftSpeedMultiplier } from '../../rules/bonus.ts';
 import { batchNoticeText, batchResult } from '../../rules/batch.ts';
 import { daotraceMultiplier, gainCraftDaotrace } from '../../rules/daotrace.ts';
 import { recordCodexSeen, resonanceBonus } from '../../rules/codex.ts';
-import { rows, arg, integer, maybeAcquireSpirit, craftDaotong, itemName, buyPrice, sellPrice, itemUnit, itemBundle, unitText } from './shared.ts';
+import {
+  rows,
+  optionalRows,
+  arg,
+  integer,
+  maybeAcquireSpirit,
+  craftDaotong,
+  itemName,
+  buyPrice,
+  salePriceRow,
+  sellUnitPriceOf,
+  marketSellFull,
+  itemUnit,
+  itemBundle,
+  unitText,
+} from './shared.ts';
 import type { Rows } from './shared.ts';
 
 export function doBuy(ctx: CmdCtx, args: unknown[]): void {
@@ -57,6 +89,7 @@ export function doBuy(ctx: CmdCtx, args: unknown[]): void {
     set(ctx, 'arts', arts);
   } else if (rows<Rows[number]>(ctx, 'TALISMANS').some((item) => item.id === id))
     addTalisman(ctx, id, bundle);
+  else if (row.cat === 'mat' || row.type === 'mat') addMat(ctx, id, bundle);
   else addBag(ctx, id, bundle);
   const metadata = bundle > 1 || itemUnit(row) ? ` ×${bundle}${unitText(row)}` : '';
   log(ctx, `购得「${row.name}」${metadata}。`, 'good', 'trade');
@@ -64,7 +97,6 @@ export function doBuy(ctx: CmdCtx, args: unknown[]): void {
 }
 export function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
   const id = arg(args);
-  let base = 0;
   let name = id;
   let bagKey = 'bag';
   let source: Rows[number] | undefined;
@@ -72,27 +104,23 @@ export function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
     const row = rows<Rows[number]>(ctx, 'PILL_EXT').find((item) => item.id === id);
     if (!row) return;
     source = row;
-    base = n(row.price);
     name = String(row.name);
   } else if (kind === 'tal') {
     const row = rows<Rows[number]>(ctx, 'TALISMANS').find((item) => item.id === id);
     if (!row) return;
     source = row;
-    base = n(row.price);
     name = String(row.name);
     bagKey = 'talismans';
   } else if (kind === 'mat') {
     const row = rows<Rows[number]>(ctx, 'MATERIAL_EXT').find((item) => item.id === id);
     if (!row) return;
     source = row;
-    base = n(row.price);
     name = String(row.name);
     bagKey = 'bagMat';
   } else {
     const row = rows<Rows[number]>(ctx, 'SHOP').find((item) => item.id === id);
     if (!row) return;
     source = row;
-    base = n(row.price);
     name = String(row.name);
   }
   const bag = rec(v(ctx)[bagKey]);
@@ -100,16 +128,19 @@ export function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
     notice(ctx, '没有');
     return;
   }
+  if (marketSellFull(ctx)) {
+    notice(ctx, '坊市摊位本月已满');
+    return;
+  }
+  const quote = salePriceRow(
+    source,
+    optionalRows<Rows[number]>(ctx, 'SHOP').find((item) => item.id === id),
+  );
+  if (!quote) return;
   bag[id] = n(bag[id]) - 1;
   set(ctx, bagKey, bag);
-  const price =
-    ctx.isolateWorld ||
-    source?.buyback === undefined ||
-    source.buyback === null ||
-    source.buyback === ''
-      ? sellPrice(ctx, base)
-      : Math.max(0, Math.trunc(n(source.buyback)));
-  const unit = unitText(source);
+  const price = sellUnitPriceOf(quote, { isolateWorld: ctx.isolateWorld });
+  const unit = unitText(quote);
   set(ctx, 'stones', vn(ctx, 'stones') + price);
   ledger(ctx, 'in', `卖 ${name}${unit}${kind === 'mat' ? '' : '（中品）'}`, price);
   const tally = rec(v(ctx).tally);
@@ -263,7 +294,10 @@ export function doGather(ctx: CmdCtx, args: unknown[]): void {
     maybeAcquireSpirit(ctx, 'drop', 0.08);
   }
 }
-export function craftMaterialFailure(recipe: Rows[number], bag: Record<string, unknown>): string | null {
+export function craftMaterialFailure(
+  recipe: Rows[number],
+  bag: Record<string, unknown>,
+): string | null {
   for (const [key, count] of Object.entries(rec(recipe.mats)))
     if (n(bag[key]) < n(count)) return '材料不足';
   return null;

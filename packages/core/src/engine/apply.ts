@@ -2,9 +2,8 @@ import { systemNow } from './clock.ts';
 import type { CmdCtx, Command } from './ctx.ts';
 import type { GameEvent } from './events.ts';
 import { makeRng } from './rng.ts';
-import { hashState } from './hash.ts';
 import { parseGameState, type GameState } from '../state/types.ts';
-import { refreshTitles } from '../rules/titles.ts';
+import { hasTitleContent, refreshTitles, titleInputsFingerprint } from '../rules/titles.ts';
 
 /**
  * 唯一入口：进一个快照，出一个新快照 + 一串事件。
@@ -158,8 +157,14 @@ export function apply<A = undefined>(
   (cmd as (c: CmdCtx, a?: A) => void)(ctx, args);
 
   // 自动授予是命令出口结算，不再调用 apply，避免递归与重复事务。
-  // 业务前置条件拒绝（只发 notice、未改状态）不触发称号，保持失败命令零写入。
-  if (!ctx.isolateWorld && hashState(state) !== hashState(draft)) refreshTitles(ctx);
+  // 只比较称号条件读取的小型投影，避免每条命令做两次全量状态 hash；
+  // 业务前置条件拒绝（只发 notice、未改状态）仍不会触发称号。
+  if (
+    !ctx.isolateWorld &&
+    hasTitleContent(ctx) &&
+    titleInputsFingerprint(state) !== titleInputsFingerprint(draft)
+  )
+    refreshTitles(ctx);
   draft.meta.rngState = rng.state();
   draft.meta.rngDraws += rng.draws();
   recordLogs(draft, events, stamps);

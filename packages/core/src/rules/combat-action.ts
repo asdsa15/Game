@@ -29,6 +29,7 @@ import {
   view,
 } from './combat-model.ts';
 import { gainSkillDaotrace } from './combat-daotrace.ts';
+import { clampHealBonus, combatCaps } from './combat-caps.ts';
 import {
   calcGap,
   resolveDamage,
@@ -357,7 +358,9 @@ export function executeCombatAction(
     for (const part of sp.parts) {
       if (part === '术') applyEffect(ctx, c, 'foe', { type: 'weaken', turns: 2 });
       else if (part === '身') {
-        let heal = Math.round(vnum(ctx, 'hpMax') * 0.12 * (1 + n(gongfaEffect(ctx).heal)));
+        // 治疗量本身已被 hpMax 截断；缺上限的是这个加成系数，内容表可给任意大值。
+        const healBonus = clampHealBonus(n(gongfaEffect(ctx).heal), combatCaps(ctx));
+        let heal = Math.round(vnum(ctx, 'hpMax') * 0.12 * (1 + healBonus));
         if (sp.variant === 'fanzhuan') heal *= 2;
         setv(ctx, 'hp', Math.min(vnum(ctx, 'hpMax'), vnum(ctx, 'hp') + heal));
         applyEffect(ctx, c, 'me', { type: 'defending', source: name });

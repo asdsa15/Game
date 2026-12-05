@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGameState, STATE_VERSION, type GameState } from '../src/index.ts';
+import { CULTIVATE_DEFAULTS, parseGameState, STATE_VERSION, type GameState } from '../src/index.ts';
 import { buildChronicle } from '../src/chronicle/index.ts';
 
 function makeState(chronicle: unknown[]): GameState {
@@ -21,19 +21,79 @@ function makeState(chronicle: unknown[]): GameState {
     },
     domains: {
       meta: { chronicle },
-      cultivate: { cultivation: 'xian', age: 33, xRealm: 0, xStage: 0 },
+      cultivate: {
+        ...structuredClone(CULTIVATE_DEFAULTS),
+        cultivation: 'xian',
+        age: 33,
+        xRealm: 0,
+        xStage: 0,
+      },
     },
   };
   return parseGameState(raw);
 }
 
 const sample = [
-  { age: 16, cat: 'story', cls: '', month: 1, realm: '练气·一层', turn: 1, txt: '你踏入仙门，从此不再是山野村夫。', year: 405 },
-  { age: 18, cat: 'cult', cls: 'good', month: 2, realm: '练气·三层', turn: 20, txt: '你成功突破至练气三层。', year: 407 },
-  { age: 22, cat: 'combat', cls: 'danger', month: 5, realm: '练气·五层', turn: 60, txt: '你败给了山中妖狼，仓皇逃回。', year: 411 },
-  { age: 25, cat: 'npc', cls: '', month: 8, realm: '筑基·初期', turn: 120, txt: '故人顾清玄与你道别，远赴北漠。', year: 414 },
-  { age: 30, cat: 'story', cls: 'good', month: 3, realm: '筑基·中期', turn: 200, txt: '你获得了一件上古法器。', year: 419 },
-  { age: 33, cat: 'enc', cls: '', month: 4, realm: '筑基·中期', turn: 240, txt: '你在秘境中遇见一位卖药行商。', year: 420 },
+  {
+    age: 16,
+    cat: 'story',
+    cls: '',
+    month: 1,
+    realm: '练气·一层',
+    turn: 1,
+    txt: '你踏入仙门，从此不再是山野村夫。',
+    year: 405,
+  },
+  {
+    age: 18,
+    cat: 'cult',
+    cls: 'good',
+    month: 2,
+    realm: '练气·三层',
+    turn: 20,
+    txt: '你成功突破至练气三层。',
+    year: 407,
+  },
+  {
+    age: 22,
+    cat: 'combat',
+    cls: 'danger',
+    month: 5,
+    realm: '练气·五层',
+    turn: 60,
+    txt: '你败给了山中妖狼，仓皇逃回。',
+    year: 411,
+  },
+  {
+    age: 25,
+    cat: 'npc',
+    cls: '',
+    month: 8,
+    realm: '筑基·初期',
+    turn: 120,
+    txt: '故人顾清玄与你道别，远赴北漠。',
+    year: 414,
+  },
+  {
+    age: 30,
+    cat: 'story',
+    cls: 'good',
+    month: 3,
+    realm: '筑基·中期',
+    turn: 200,
+    txt: '你获得了一件上古法器。',
+    year: 419,
+  },
+  {
+    age: 33,
+    cat: 'enc',
+    cls: '',
+    month: 4,
+    realm: '筑基·中期',
+    turn: 240,
+    txt: '你在秘境中遇见一位卖药行商。',
+    year: 420,
+  },
 ];
 
 describe('修仙传记生成 buildChronicle', () => {
@@ -77,8 +137,26 @@ describe('修仙传记生成 buildChronicle', () => {
 
   it('同 cat 前 8 字重复条目只留首次（去重）', () => {
     const state = makeState([
-      { age: 20, cat: 'cult', cls: '', month: 1, realm: '练气', turn: 10, txt: '打坐炼气，气息微涨。', year: 409 },
-      { age: 21, cat: 'cult', cls: '', month: 2, realm: '练气', turn: 11, txt: '打坐炼气，气息微涨。', year: 410 },
+      {
+        age: 20,
+        cat: 'cult',
+        cls: '',
+        month: 1,
+        realm: '练气',
+        turn: 10,
+        txt: '打坐炼气，气息微涨。',
+        year: 409,
+      },
+      {
+        age: 21,
+        cat: 'cult',
+        cls: '',
+        month: 2,
+        realm: '练气',
+        turn: 11,
+        txt: '打坐炼气，气息微涨。',
+        year: 410,
+      },
     ]);
     const book = buildChronicle(state);
     const allLines = book.chapters.flatMap((c) => c.entries);
@@ -107,10 +185,46 @@ describe('修仙传记生成 buildChronicle', () => {
 
   it('成文不修改原文事实（只做轻量前缀润色）', () => {
     const state = makeState([
-      { age: 30, cat: 'story', cls: 'good', month: 3, realm: '筑基', turn: 200, txt: '你获得了一件上古法器。', year: 419 },
-      { age: 31, cat: 'cult', cls: '', month: 4, realm: '筑基', turn: 210, txt: '打坐炼气。', year: 420 },
-      { age: 32, cat: 'cult', cls: '', month: 5, realm: '筑基', turn: 220, txt: '打坐炼气二。', year: 420 },
-      { age: 33, cat: 'cult', cls: '', month: 6, realm: '筑基', turn: 230, txt: '打坐炼气三。', year: 420 },
+      {
+        age: 30,
+        cat: 'story',
+        cls: 'good',
+        month: 3,
+        realm: '筑基',
+        turn: 200,
+        txt: '你获得了一件上古法器。',
+        year: 419,
+      },
+      {
+        age: 31,
+        cat: 'cult',
+        cls: '',
+        month: 4,
+        realm: '筑基',
+        turn: 210,
+        txt: '打坐炼气。',
+        year: 420,
+      },
+      {
+        age: 32,
+        cat: 'cult',
+        cls: '',
+        month: 5,
+        realm: '筑基',
+        turn: 220,
+        txt: '打坐炼气二。',
+        year: 420,
+      },
+      {
+        age: 33,
+        cat: 'cult',
+        cls: '',
+        month: 6,
+        realm: '筑基',
+        turn: 230,
+        txt: '打坐炼气三。',
+        year: 420,
+      },
     ]);
     const book = buildChronicle(state);
     const allTxt = book.chapters.flatMap((c) => c.entries.map((e) => e.txt)).join('|');

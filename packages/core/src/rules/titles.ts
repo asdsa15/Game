@@ -3,7 +3,9 @@ import { CoreError } from '../errors.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { requireTitles } from '../state/titles.ts';
 import { gameView } from '../state/view.ts';
+import type { GameState } from '../state/types.ts';
 import { normalizeTitleBonus, wornTitleBonuses } from './bonus.ts';
+import { stableStringify } from '../engine/hash.ts';
 
 export const TITLE_CONDITION_TYPES = [
   'achieve',
@@ -73,6 +75,38 @@ export function titleDefinitions(ctx: CmdCtx): TitleDefinition[] {
     });
   }
   return out;
+}
+
+/** 内容表里是否有可参与授予的称号定义；空表时 apply 不必做任何探测。 */
+export function hasTitleContent(ctx: CmdCtx): boolean {
+  const raw = ctx.c.TITLES;
+  return Array.isArray(raw)
+    ? raw.length > 0
+    : !!raw && typeof raw === 'object' && Object.keys(raw).length > 0;
+}
+
+/**
+ * 称号条件只读取这些字段；用它们做小型指纹，替代 apply 出口的全量状态 hash。
+ * 新增称号条件类型时必须同步这里，详见 titleConditionMet。
+ */
+export function titleInputsFingerprint(state: GameState): string {
+  const view = gameView(state);
+  const cultivate = state.domains.cultivate as Record<string, unknown> | undefined;
+  return stableStringify({
+    ach: view.ach,
+    fate: view.fate,
+    flags: view.flags ?? null,
+    logSeq: view.logSeq ?? 0,
+    fatePoints: view.fatePoints ?? view.fate_points ?? null,
+    endingId: view.endingId ?? null,
+    craft: view.craft ?? null,
+    craftLv: view.craftLv ?? null,
+    fame: view.fame ?? null,
+    tally: view.tally ?? null,
+    cultivate: cultivate
+      ? { xRealm: cultivate.xRealm, pillar: cultivate.pillar, age: cultivate.age }
+      : null,
+  });
 }
 
 function conditionValue(

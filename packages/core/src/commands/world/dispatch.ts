@@ -1,72 +1,9 @@
 // 世界动作注册表与分发（从 index.ts 拆出），处理器实现见 handlers.ts。
 import type { Command } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
-import { requireCultivate } from '../../state/cultivate.ts';
-import { clamp, followLimit, recalcCaps, syncLifeBonus, table } from '../../rules/cultivate.ts';
-import { fateMul } from '../../rules/fate.ts';
-import { chooseRuin, leaveRuin, searchRuin, startRuin, stepRuin, takeRuin } from '../../rules/ruin.ts';
-import { addBag, advance, applyEffect, arr, bump, hasShen, ledger, log, n, notice, rec, set, spend, stat, v, vn } from '../../rules/world.ts';
 import { requirePlay } from '../cultivate/shared.ts';
-import { cmdFateAdvance, cmdFatePick, cmdFateReroll } from './fate.ts';
-import {
-  cmdDungeonClaim,
-  cmdDungeonChoose,
-  cmdDungeonEnter,
-  cmdDungeonRetreat,
-} from './dungeon.ts';
-import { cmdExplore, cmdIndustry, cmdTrustee, cmdUseArt } from './misc.ts';
-import {
-  addAuctionItem,
-  bidAuction,
-  openAuction,
-  removeAuctionItem,
-  setAuctionFloor,
-  startAuction,
-} from '../../rules/auction.ts';
-import { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './timed.ts';
-import { cmdTitleWear } from '../../rules/titles.ts';
-import {
-  cmdBeastFeed,
-  cmdBeastOfficer,
-  cmdBeastTrain,
-  cmdBeastWar,
-  cmdBenmingAdvance,
-  cmdBenmingForge,
-  cmdBenmingName,
-  cmdBenmingPre,
-  cmdBenmingRefine,
-  cmdBenmingRepair,
-  cmdEquipSwap,
-  cmdFeedBatch,
-} from './companions.ts';
-import {
-  cmdDiscipleAdd,
-  cmdDiscipleBetray,
-  cmdDiscipleGraduate,
-  cmdDiscipleSend,
-  cmdDiscipleStay,
-  cmdDiscipleTeach,
-  cmdMasterTaken,
-  cmdSchoolFound,
-  cmdSchoolLecture,
-  cmdSchoolMove,
-  cmdSchoolRule,
-} from './relations.ts';
-import { cmdCaveHarvest, cmdCavePlant, cmdCavePromote, cmdCaveUpgradeFacility } from './cave.ts';
-import {
-  cmdEquipSpirit,
-  cmdFeed,
-  cmdNatalBind,
-  cmdRefineSpirit,
-  cmdTryRefine,
-  cmdUnequipSpirit,
-  feedSpiritBatch,
-} from './spirits.ts';
-import { spiritDefinition } from '../../rules/spirits.ts';
-import { settleCaveDisaster } from '../../rules/cave.ts';
-import { setDaotraceMain, setDaotraceSub } from '../../rules/daotrace.ts';
-import { rows, arg, integer, maybeAcquireSpirit, learnSkill, usePill, doBuy, doSell, doBook, doGather, doCraft, cmdRefineBatch, emitBatchNotice, doSect, doClan, doNpc, doTransmission, doVengeance, doNpcCall, doFavor, doHookPay, doPayDebt, doEncounter, doShinto, doLife } from './handlers.ts';
-import type { WorldActionArgs, Rows } from './handlers.ts';
+import { cmdBenmingPre } from './companions.ts';
+import { doLife, type WorldActionArgs } from './handlers.ts';
 
 export const WORLD_ACTIONS = [
   'do_buy',
@@ -251,6 +188,5 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (dispatchFate(ctx, name, values)) return;
   if (dispatchExplore(ctx, name, values)) return;
   if (dispatchMisc(ctx, name, values)) return;
+  throw new CoreError('COMMAND_PRECONDITION', `未知世界动作：${name}`);
 };
-
-

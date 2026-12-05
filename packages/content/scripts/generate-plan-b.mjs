@@ -172,8 +172,9 @@ for (const domain of LEGACY_DOMAINS) {
 const base = { ...legacy, ...readJson(path.join(ROOT, 'tables', 'dungeons.json')) };
 const legacyManifest = readJson(path.join(ROOT, 'tables', 'manifest.json'));
 const baseManifest = readJson(path.join(ROOT, 'tables', 'dungeon-manifest.json'));
-assert(Object.keys(base).length === 119, '合并基线必须是旧 116 表 + 秘境 3 表');
-assert(baseManifest.tables === 119 && digestOf(base) === baseManifest.digest, '旧 119 表清单过期');
+// 旧提取 116 表 + combat 域补充表 COMBAT_CAPS = 117，再加秘境 3 表 = 120。
+assert(Object.keys(base).length === 120, '合并基线必须是旧 117 表（116 + COMBAT_CAPS）+ 秘境 3 表');
+assert(baseManifest.tables === 120 && digestOf(base) === baseManifest.digest, '旧 120 表清单过期');
 assert(
   legacyManifest.digest === baseManifest.legacyDigest,
   'legacyDigest 必须从旧提取清单原样传递',
@@ -570,8 +571,8 @@ for (const table of ['SHOP', 'MATERIAL_EXT', 'PILL_EXT']) {
     assert(typeof patch.unit === 'string' && patch.unit.trim(), `${at}.unit 为空`);
     assert(positiveInt(patch.bundle), `${at}.bundle 必须为正整数`);
     assert(
-      nonNegativeInt(patch.buyback) && patch.buyback <= row.price,
-      `${at}.buyback 必须为非负整数且不高于售价`,
+      nonNegativeInt(patch.buyback) && patch.buyback <= row.price / patch.bundle,
+      `${at}.buyback 必须为非负整数且不高于单位售价`,
     );
   });
   patchedItems[table] = rows;
@@ -626,9 +627,11 @@ const merged = {
   ENDINGS: [...base.ENDINGS, ...endingRows],
   ...source,
 };
+// combat 域多一张内容层补充表（COMBAT_CAPS，见 tools/extract-content.mjs 的 EXTRA_TABLES），
+// 它随旧提取产物一起签入，所以基线仍是 119，合并总数变成 129。
 assert(
-  Object.keys(merged).length === 128,
-  `合并结果必须是 128 张表，实际 ${Object.keys(merged).length}`,
+  Object.keys(merged).length === 129,
+  `合并结果必须是 129 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 

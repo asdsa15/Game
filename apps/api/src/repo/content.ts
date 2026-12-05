@@ -4,7 +4,7 @@ import type {
   ContentReleaseCreateBody,
   ContentReleaseDetail,
   ContentReleaseSummary,
-} from '../../../../packages/contracts/src/content.ts';
+} from '@wendao/contracts';
 import type { Db } from '../db.ts';
 import { conflict, badRequest, notFound } from '../lib/errors.ts';
 import { hashString, stableStringify } from '@wendao/core';
@@ -63,6 +63,18 @@ function toAuditRow(row: AuditRow): AdminAuditRow {
   };
 }
 
+/** 发布/提升灰度/重放前的统一内容边界：没有完整 tables 或语义校验失败都拒绝。 */
+export function assertReleasePayload(payload: Record<string, unknown>): void {
+  const tables = payload.tables;
+  if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+    throw badRequest('CONTENT_INVALID', '内容发布必须包含完整 tables 对象');
+  }
+  const result = validateContent(tables as Record<string, unknown>);
+  if (result.issues.length) {
+    throw badRequest('CONTENT_INVALID', result.issues[0]?.message ?? '内容校验失败');
+  }
+}
+
 function isUniqueViolation(err: unknown): boolean {
   return (
     typeof err === 'object' &&
@@ -105,15 +117,8 @@ export const content = {
       return await db.tx(async (tx) => {
         const id = randomUUID();
         const digest = hashString(stableStringify(input.payload)).slice(0, 16);
-        if (input.rolloutPercent > 0) {
-          const tables = input.payload.tables;
-          if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
-            throw badRequest('CONTENT_INVALID', '灰度发布必须包含完整 tables 对象');
-          }
-          const result = validateContent(tables as Record<string, unknown>);
-          if (result.issues.length)
-            throw badRequest('CONTENT_INVALID', result.issues[0]?.message ?? '内容校验失败');
-        }
+        // rollout=0 允许先存档草稿；一旦对外可见（>0）就必须通过完整校验。
+        if (input.rolloutPercent > 0) assertReleasePayload(input.payload);
         const inserted = await tx.query<ReleaseRow>(
           `insert into content_releases (id, version, payload, note, author_id, rollout_percent, digest)
            values ($1, $2, $3::jsonb, $4, $5, $6, $7)
@@ -172,7 +177,7 @@ export const content = {
 
   async releaseForBucket(db: Db, bucket: number): Promise<ContentReleaseDetail | null> {
     const r = await db.query<ReleaseRow>(
-      `select ${RELEASE_COLUMNS}, r.rollout_percent, r.digest
+      `select ${RELEASE_COLUMNS}
          from content_releases r
          join users u on u.id = r.author_id
         where r.rollout_percent > $1
@@ -198,6 +203,7 @@ export const content = {
       );
       const row = updated.rows[0];
       if (!row) throw notFound('RELEASE_NOT_FOUND', '内容发布不存在');
+      if (rolloutPercent > 0) assertReleasePayload(row.payload);
       const author = await tx.query<{ nickname: string }>(
         'select nickname from users where id = $1',
         [authorId],

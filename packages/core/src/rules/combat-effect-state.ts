@@ -1,7 +1,8 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, EffectState } from '../state/combat.ts';
 import { interruptCurrentIntent } from './combat-intent.ts';
-import { arr, log, n, rec } from './combat-model.ts';
+import { combatCaps } from './combat-caps.ts';
+import { arr, logCombat as log, n, rec } from './base.ts';
 
 export const EFFECT_TICK_INTERVAL = 4;
 export const DOT_TYPES = new Set(['burn', 'poison', 'regen']);
@@ -173,6 +174,14 @@ export function applyEffect(ctx: CmdCtx, c: CombatState, side: Side, ef: EffectS
     log(ctx, '定神之中，硬控化为压制。', 'good');
     return true;
   }
+  // 硬控免疫：stun 结束后进入免疫窗口，连续硬控第 2 次起降级为压制。
+  // 这是方案 §3.1 的 CTRL_IMMUNE_TURNS —— 原设计想把控制条做在层数上，但 addEffect
+  // 对同类型是替换不叠层，层数控制根本不成立，只能按"次数/窗口"做。
+  if (type === 'stun' && side === 'foe' && hasEffect(c, 'foe', 'ctrlImmune')) {
+    applyEffect(ctx, c, 'foe', { type: 'weaken', turns: n(ef.turns, 1) + 1 });
+    log(ctx, '对方控心已起抗力，硬控化作压制。', 'good');
+    return true;
+  }
   if (type === 'mpSave' && hasEffect(c, side, type)) return false;
   if (type === 'burst' && hasEffect(c, side, type)) return false;
   const turns = Math.max(1, n(ef.turns, type === 'poison' ? 3 : type === 'regen' ? 3 : 2));
@@ -196,6 +205,17 @@ export function applyEffect(ctx: CmdCtx, c: CombatState, side: Side, ef: EffectS
     effect.value = n(ef.value, 0.5);
   } else if (type === 'stun' && side === 'foe') {
     effect.endAt = n(ef.endAt, nextEnemyEvent(c));
+    // 免疫窗口与硬控同拍开始计算：下一次硬控落在窗口内就会被降级。
+    // 用 effects 数组承载，不改 CombatStateSchema（.catchall 已兼容，无需迁移）。
+    addEffect(c, 'foe', {
+      id: `ctrlImmune:${at}`,
+      type: 'ctrlImmune',
+      source: 'stun',
+      startAt: at,
+      // 一个敌方行动间隔 = 一次"回合"；免疫按回合计而不是按拍计。
+      endAt: at + Math.max(1, combatCaps(ctx).ctrlImmuneTurns) * 10,
+      value: combatCaps(ctx).ctrlImmuneTurns,
+    });
   } else if (type === 'moveUsed') {
     effect.endAt = n(ef.endAt, nextEnemyEvent(c));
   } else if (

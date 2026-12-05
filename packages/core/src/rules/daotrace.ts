@@ -4,7 +4,7 @@ import { CoreError } from '../errors.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { requireDaotrace, type DaotraceState } from '../state/daotrace.ts';
 import { XUN_PER_MONTH } from '../state/types.ts';
-import { num } from './cultivate.ts';
+import { num } from './base.ts';
 
 export const DAOTRACE_SWITCH_COOLDOWN_XUN = 3;
 

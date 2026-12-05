@@ -4,19 +4,19 @@
       "id": "pillHp",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 20
+      "buyback": 7
     },
     {
       "id": "xiaoSheng",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 56
+      "buyback": 19
     },
     {
       "id": "shengji",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 192
+      "buyback": 96
     },
     {
       "id": "fuYuan",
@@ -34,7 +34,7 @@
       "id": "heal",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 32
+      "buyback": 11
     },
     {
       "id": "xuming",
@@ -46,37 +46,37 @@
       "id": "jiebang",
       "unit": "贴",
       "bundle": 3,
-      "buyback": 104
+      "buyback": 35
     },
     {
       "id": "pillMp",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 16
+      "buyback": 5
     },
     {
       "id": "huiLing",
       "unit": "散",
       "bundle": 3,
-      "buyback": 72
+      "buyback": 24
     },
     {
       "id": "yuhuaShui",
       "unit": "瓶",
       "bundle": 2,
-      "buyback": 304
+      "buyback": 152
     },
     {
       "id": "clear",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 48
+      "buyback": 16
     },
     {
       "id": "ningShen",
       "unit": "散",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     },
     {
       "id": "xiaoPo",
@@ -112,79 +112,79 @@
       "id": "huMai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 64
+      "buyback": 21
     },
     {
       "id": "qingShen",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 60
+      "buyback": 20
     },
     {
       "id": "jieDu",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 52
+      "buyback": 17
     },
     {
       "id": "lieYuan",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 152
+      "buyback": 76
     },
     {
       "id": "shengSheng",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     },
     {
       "id": "guiYuan",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 208
+      "buyback": 104
     },
     {
       "id": "kaiMai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 112
+      "buyback": 37
     },
     {
       "id": "wuXin",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 120
+      "buyback": 40
     },
     {
       "id": "qyPeiyuan",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 48
+      "buyback": 16
     },
     {
       "id": "nyHuodan",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 64
+      "buyback": 21
     },
     {
       "id": "xsJingxin",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 80
+      "buyback": 27
     },
     {
       "id": "byHumai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 96
+      "buyback": 32
     },
     {
       "id": "zzJuling",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     },
     {
       "id": "qingyezhou",
@@ -322,25 +322,25 @@
       "id": "buqiCao",
       "unit": "株",
       "bundle": 5,
-      "buyback": 24
+      "buyback": 5
     },
     {
       "id": "heshenHua",
       "unit": "朵",
       "bundle": 5,
-      "buyback": 36
+      "buyback": 7
     },
     {
       "id": "yuhuaYu",
       "unit": "份",
       "bundle": 3,
-      "buyback": 88
+      "buyback": 29
     },
     {
       "id": "gulingHua",
       "unit": "朵",
       "bundle": 3,
-      "buyback": 152
+      "buyback": 51
     },
     {
       "id": "tianying",
@@ -358,13 +358,13 @@
       "id": "wuxingling",
       "unit": "枚",
       "bundle": 2,
-      "buyback": 264
+      "buyback": 132
     },
     {
       "id": "starSand",
       "unit": "份",
       "bundle": 5,
-      "buyback": 600
+      "buyback": 120
     },
     {
       "id": "mudanYao",
@@ -376,7 +376,7 @@
       "id": "qunfangSui",
       "unit": "份",
       "bundle": 2,
-      "buyback": 168
+      "buyback": 84
     },
     {
       "id": "wulianXue",
@@ -388,19 +388,19 @@
       "id": "lanyouCao",
       "unit": "株",
       "bundle": 10,
-      "buyback": 56
+      "buyback": 6
     },
     {
       "id": "fuZhi",
       "unit": "张",
       "bundle": 10,
-      "buyback": 8
+      "buyback": 1
     },
     {
       "id": "zhuSha",
       "unit": "包",
       "bundle": 5,
-      "buyback": 12
+      "buyback": 2
     },
     {
       "id": "zhenQi",
@@ -412,19 +412,19 @@
       "id": "huanShi",
       "unit": "块",
       "bundle": 5,
-      "buyback": 72
+      "buyback": 14
     },
     {
       "id": "jinLing",
       "unit": "份",
       "bundle": 5,
-      "buyback": 80
+      "buyback": 16
     },
     {
       "id": "tieMu",
       "unit": "块",
       "bundle": 2,
-      "buyback": 60
+      "buyback": 30
     },
     {
       "id": "longYan",
@@ -442,25 +442,25 @@
       "id": "yueYunZhi",
       "unit": "株",
       "bundle": 3,
-      "buyback": 96
+      "buyback": 32
     },
     {
       "id": "chiYangSha",
       "unit": "份",
       "bundle": 5,
-      "buyback": 128
+      "buyback": 26
     },
     {
       "id": "liuShaJing",
       "unit": "份",
       "bundle": 5,
-      "buyback": 112
+      "buyback": 22
     },
     {
       "id": "hanYuanYu",
       "unit": "块",
       "bundle": 2,
-      "buyback": 184
+      "buyback": 92
     },
     {
       "id": "tianQueJin",
@@ -480,25 +480,25 @@
       "id": "buqiCao",
       "unit": "株",
       "bundle": 5,
-      "buyback": 24
+      "buyback": 5
     },
     {
       "id": "heshenHua",
       "unit": "朵",
       "bundle": 5,
-      "buyback": 36
+      "buyback": 7
     },
     {
       "id": "yuhuaYu",
       "unit": "份",
       "bundle": 3,
-      "buyback": 88
+      "buyback": 29
     },
     {
       "id": "gulingHua",
       "unit": "朵",
       "bundle": 3,
-      "buyback": 152
+      "buyback": 51
     },
     {
       "id": "tianying",
@@ -516,13 +516,13 @@
       "id": "wuxingling",
       "unit": "枚",
       "bundle": 2,
-      "buyback": 264
+      "buyback": 132
     },
     {
       "id": "starSand",
       "unit": "份",
       "bundle": 5,
-      "buyback": 600
+      "buyback": 120
     },
     {
       "id": "mudanYao",
@@ -534,7 +534,7 @@
       "id": "qunfangSui",
       "unit": "份",
       "bundle": 2,
-      "buyback": 168
+      "buyback": 84
     },
     {
       "id": "wulianXue",
@@ -546,19 +546,19 @@
       "id": "lanyouCao",
       "unit": "株",
       "bundle": 10,
-      "buyback": 56
+      "buyback": 6
     },
     {
       "id": "fuZhi",
       "unit": "张",
       "bundle": 10,
-      "buyback": 8
+      "buyback": 1
     },
     {
       "id": "zhuSha",
       "unit": "包",
       "bundle": 5,
-      "buyback": 12
+      "buyback": 2
     },
     {
       "id": "zhenQi",
@@ -570,19 +570,19 @@
       "id": "huanShi",
       "unit": "块",
       "bundle": 5,
-      "buyback": 72
+      "buyback": 14
     },
     {
       "id": "jinLing",
       "unit": "份",
       "bundle": 5,
-      "buyback": 80
+      "buyback": 16
     },
     {
       "id": "tieMu",
       "unit": "块",
       "bundle": 2,
-      "buyback": 60
+      "buyback": 30
     },
     {
       "id": "longYan",
@@ -600,25 +600,25 @@
       "id": "yueYunZhi",
       "unit": "株",
       "bundle": 3,
-      "buyback": 96
+      "buyback": 32
     },
     {
       "id": "chiYangSha",
       "unit": "份",
       "bundle": 5,
-      "buyback": 128
+      "buyback": 26
     },
     {
       "id": "liuShaJing",
       "unit": "份",
       "bundle": 5,
-      "buyback": 112
+      "buyback": 22
     },
     {
       "id": "hanYuanYu",
       "unit": "块",
       "bundle": 2,
-      "buyback": 184
+      "buyback": 92
     },
     {
       "id": "tianQueJin",
@@ -632,19 +632,19 @@
       "id": "pillHp",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 20
+      "buyback": 7
     },
     {
       "id": "xiaoSheng",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 56
+      "buyback": 19
     },
     {
       "id": "shengji",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 192
+      "buyback": 96
     },
     {
       "id": "fuYuan",
@@ -662,7 +662,7 @@
       "id": "heal",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 32
+      "buyback": 11
     },
     {
       "id": "xuming",
@@ -674,37 +674,37 @@
       "id": "jiebang",
       "unit": "贴",
       "bundle": 3,
-      "buyback": 104
+      "buyback": 35
     },
     {
       "id": "pillMp",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 16
+      "buyback": 5
     },
     {
       "id": "huiLing",
       "unit": "散",
       "bundle": 3,
-      "buyback": 72
+      "buyback": 24
     },
     {
       "id": "yuhuaShui",
       "unit": "瓶",
       "bundle": 2,
-      "buyback": 304
+      "buyback": 152
     },
     {
       "id": "clear",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 48
+      "buyback": 16
     },
     {
       "id": "ningShen",
       "unit": "散",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     },
     {
       "id": "xiaoPo",
@@ -740,85 +740,85 @@
       "id": "xiang",
       "unit": "柱",
       "bundle": 3,
-      "buyback": 12
+      "buyback": 4
     },
     {
       "id": "huMai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 64
+      "buyback": 21
     },
     {
       "id": "qingShen",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 60
+      "buyback": 20
     },
     {
       "id": "jieDu",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 52
+      "buyback": 17
     },
     {
       "id": "lieYuan",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 152
+      "buyback": 76
     },
     {
       "id": "shengSheng",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     },
     {
       "id": "guiYuan",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 208
+      "buyback": 104
     },
     {
       "id": "kaiMai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 112
+      "buyback": 37
     },
     {
       "id": "wuXin",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 120
+      "buyback": 40
     },
     {
       "id": "qyPeiyuan",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 48
+      "buyback": 16
     },
     {
       "id": "nyHuodan",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 64
+      "buyback": 21
     },
     {
       "id": "xsJingxin",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 80
+      "buyback": 27
     },
     {
       "id": "byHumai",
       "unit": "丸",
       "bundle": 3,
-      "buyback": 96
+      "buyback": 32
     },
     {
       "id": "zzJuling",
       "unit": "丸",
       "bundle": 2,
-      "buyback": 128
+      "buyback": 64
     }
   ]
 }

@@ -90,6 +90,13 @@ export const saves = {
       );
       const created = ins.rows[0];
       if (created) {
+        // 带 If-Match 说明客户端认为槽位仍存在；不能静默插入成 version 1。
+        if (expected !== null) {
+          throw conflict('SAVE_CONFLICT', '存档槽位已不存在，无法按版本更新', {
+            currentVersion: 0,
+            requiresReload: true,
+          });
+        }
         return {
           version: Number(created.version),
           updatedAt: new Date(created.updated_at).toISOString(),

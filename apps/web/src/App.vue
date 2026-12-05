@@ -11,6 +11,7 @@ const version = ref('');
 const routeError = ref('');
 const routeRetrying = ref(false);
 let timer = 0;
+let pinging = false;
 
 function handleRouteError(event: Event): void {
   const detail = (event as CustomEvent<{ message?: string; retrying?: boolean }>).detail;
@@ -33,12 +34,16 @@ function retryRoute(): void {
 }
 
 async function ping(): Promise<void> {
+  if (pinging) return;
+  pinging = true;
   try {
     const h = await api.health();
     status.value = h.ok ? 'ok' : 'down';
     version.value = h.version;
   } catch {
     status.value = 'down';
+  } finally {
+    pinging = false;
   }
 }
 

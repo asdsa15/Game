@@ -1,8 +1,20 @@
 // 世界动作分发·creatures 域（从 dispatch.ts 拆出）。
 import type { CmdCtx } from '../../engine/ctx.ts';
-import { n } from '../../rules/world.ts';
-import { cmdBeastFeed, cmdBeastOfficer, cmdBeastTrain, cmdBeastWar, cmdFeedBatch } from './companions.ts';
-import { cmdEquipSpirit, cmdFeed, cmdNatalBind, cmdRefineSpirit, cmdUnequipSpirit, feedSpiritBatch } from './spirits.ts';
+import {
+  cmdBeastFeed,
+  cmdBeastOfficer,
+  cmdBeastTrain,
+  cmdBeastWar,
+  cmdFeedBatch,
+} from './companions.ts';
+import {
+  cmdEquipSpirit,
+  cmdFeed,
+  cmdNatalBind,
+  cmdRefineSpirit,
+  cmdUnequipSpirit,
+  feedSpiritBatch,
+} from './spirits.ts';
 import { spiritDefinition } from '../../rules/spirits.ts';
 import { arg, integer, emitBatchNotice } from './handlers.ts';
 

@@ -9,7 +9,9 @@ import {
 } from './combat-effects.ts';
 import { burstOf, intentFromRow, nextIntent, syncFoeNextAt } from './combat-intent.ts';
 import { combatPosition } from './combat-position.ts';
-import { n, rec } from './combat-model.ts';
+import { log, n, rec, vnum } from './combat-model.ts';
+import { combatCaps } from './combat-caps.ts';
+import { settleLose, settleWin } from './combat-effects.ts';
 
 export const COMBAT_CLOCK_VERSION = 2;
 export const INITIAL_FOE_DELAY = 10;
@@ -219,10 +221,27 @@ function resolveFoeEvent(ctx: CmdCtx, c: CombatState, at: number): boolean {
   return true;
 }
 
+/**
+ * 按气血比例判定超时胜负。建在 `c.clock`（拍）而非 `c.round`：
+ * schema 已声明 round「仅用于展示与旧接口」，且敌方无意图时 round 根本不涨
+ * （`foeTurn` 在 `if (!intent) return true` 处提前返回），用它做超时会被绕过。
+ */
+function settleByTimeout(ctx: CmdCtx, c: CombatState): boolean {
+  const foe = rec(c.foe);
+  const foeRatio = n(foe.hpMax) > 0 ? n(foe.hp) / n(foe.hpMax) : 1;
+  const meRatio = vnum(ctx, 'hpMax') > 0 ? vnum(ctx, 'hp') / vnum(ctx, 'hpMax') : 0;
+  log(ctx, '久战不决，双方气机俱疲，各退一步。');
+  if (foeRatio < meRatio) settleWin(ctx, c);
+  else settleLose(ctx, c);
+  return false;
+}
+
 export function advanceCombatClock(ctx: CmdCtx, c: CombatState): boolean {
   ensureCombatClock(c);
   if (c.phase === 'settle' || ctx.s.meta.phase !== 'combat') return false;
   if (!tickCombatEffects(ctx, c, n(c.clock))) return false;
+  // 时间上限：超过 MAX_TICKS 逻辑拍必结束，避免无限防御/调息把战斗拖死。
+  if (n(c.clock) >= combatCaps(ctx).maxTicks) return settleByTimeout(ctx, c);
   const waitingAtPlayer = c.phase === 'player';
   let crossedEvent = false;
   let guard = 0;

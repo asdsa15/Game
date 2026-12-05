@@ -1,8 +1,10 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { STATE_VERSION, type GameState } from '@wendao/core';
 import { api, ApiError, type SaveDetail, type User } from '../api';
 import { useSession } from './session';
 import { CLOUD_SLOT, SAVE_KEY, useGame } from './game';
+import { MAX_COMMAND_HISTORY } from './local-save';
 
 vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api')>();
@@ -76,6 +78,84 @@ describe('game store', () => {
     expect(logs.some((log) => log.txt.includes('修为'))).toBe(true);
     expect(game.events.some((event) => event.type === 'log')).toBe(true);
     expect(globalThis.localStorage.getItem(SAVE_KEY)).toBeTruthy();
+  });
+
+  it('旧版本本地档加载时先迁移到当前版本', () => {
+    const game = useGame();
+    game.create({ name: '旧本地档', rootEls: ['water'] });
+    const old = JSON.parse(JSON.stringify(game.state)) as GameState;
+    old.meta.stateVersion = STATE_VERSION - 1;
+    delete old.domains.daotrace;
+    delete old.domains.codex;
+    delete old.domains.spirits;
+    delete old.domains.cave;
+    globalThis.localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        format: 'wendao-play',
+        version: 1,
+        state: old,
+        commands: game.commands,
+      }),
+    );
+
+    setActivePinia(createPinia());
+    const restored = useGame();
+    expect(restored.loadLocal()).toBe(true);
+    expect(restored.state?.meta.stateVersion).toBe(STATE_VERSION);
+    expect(restored.state?.domains.daotrace).toBeDefined();
+    expect(restored.state?.domains.codex).toBeDefined();
+  });
+
+  it('旧版本云端档恢复时先迁移到当前版本', async () => {
+    const game = useGame();
+    game.create({ name: '旧云档', rootEls: ['wood'] });
+    const old = JSON.parse(JSON.stringify(game.state)) as GameState;
+    old.meta.stateVersion = STATE_VERSION - 1;
+    delete old.domains.daotrace;
+    delete old.domains.codex;
+    delete old.domains.spirits;
+    delete old.domains.cave;
+    const commands = JSON.parse(JSON.stringify(game.commands)) as typeof game.commands;
+    game.reset();
+
+    getSave.mockResolvedValue({
+      slot: CLOUD_SLOT,
+      version: 3,
+      contentVersion: old.meta.contentVersion,
+      seed: old.meta.seed,
+      updatedAt: '2026-12-04T00:00:00.000Z',
+      meta: { commands },
+      state: old as unknown as Record<string, unknown>,
+    });
+    useSession().user = {
+      id: 'u1',
+      email: 'a@b.c',
+      nickname: '道友',
+      role: 'player',
+      createdAt: '',
+    };
+    await flushPromises();
+
+    expect(game.state?.meta.stateVersion).toBe(STATE_VERSION);
+    expect(game.state?.domains.daotrace).toBeDefined();
+    expect(game.cloudStatus).toBe('success');
+  });
+
+  it('命令史达到上限后拒绝继续记录，且不改变当前状态', () => {
+    const game = useGame();
+    game.create({ name: '命令上限', rootEls: ['earth'] });
+    for (let i = game.commands.length; i < MAX_COMMAND_HISTORY; i += 1) {
+      game.commands.push({ name: 'log' });
+    }
+    const before = JSON.stringify(game.state);
+
+    expect(game.dispatch('cultivate')).toBe(false);
+    expect(game.error).toContain(String(MAX_COMMAND_HISTORY));
+    expect(JSON.stringify(game.state)).toBe(before);
+
+    game.commands.push({ name: 'log' });
+    expect(game.historyComplete).toBe(false);
   });
 
   it('重开 store 后可恢复本地状态、命令与纪事', () => {
@@ -293,7 +373,7 @@ describe('game store', () => {
     };
     useSession().user = user;
     await flushPromises();
-    expect(getSave).toHaveBeenCalledWith(CLOUD_SLOT);
+    expect(getSave).toHaveBeenCalledWith(CLOUD_SLOT, expect.anything());
     expect(putSave).toHaveBeenCalledWith(
       CLOUD_SLOT,
       expect.objectContaining({
@@ -305,6 +385,7 @@ describe('game store', () => {
         meta: expect.objectContaining({ commands: game.commands }),
       }),
       undefined,
+      expect.anything(),
     );
     expect(game.cloudStatus).toBe('success');
     expect(game.cloudVersion).toBe(1);
@@ -335,7 +416,7 @@ describe('game store', () => {
     };
     await flushPromises();
     expect(getSave).toHaveBeenCalledTimes(2);
-    expect(putSave).toHaveBeenCalledWith(CLOUD_SLOT, expect.anything(), 7);
+    expect(putSave).toHaveBeenCalledWith(CLOUD_SLOT, expect.anything(), 7, expect.anything());
     expect(game.cloudVersion).toBe(8);
   });
 

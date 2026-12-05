@@ -182,6 +182,127 @@ function checkNumbers(content: Dict, issues: Issue[]): void {
   });
 }
 
+/* ---------- 3b. 战斗上限 ---------- */
+/**
+ * 七个键的名字是 `packages/core/src/rules/combat-caps.ts` 的 TABLE_KEYS 逐字副本。
+ * 必须同名：规则层找不到某个键时会**静默**回落到 DEFAULT_COMBAT_CAPS——表还在、
+ * 看起来一切正常，其实那个 cap 根本没生效。所以缺键与多键都在这里报错，
+ * 把"看着有其实没读"挡在构建期而不是线上。
+ *
+ * 区间上界按"这一项失控会出什么事"定，不按现值定：现值改了不该动这里，
+ * 但把 PLAYER_GUARD_CAP 写到 1.5（伤害变负）必须当场红。
+ */
+const COMBAT_CAP_RULES: ReadonlyArray<{
+  key: string;
+  valid: (value: number) => boolean;
+  rule: string;
+}> = [
+  {
+    key: 'PLAYER_GUARD_CAP',
+    valid: (v) => v > 0 && v <= 1,
+    rule: '必须位于 (0, 1]：减伤比例超过 1，1 - guard 为负，伤害会变成加血',
+  },
+  {
+    key: 'SHRED_CAP',
+    valid: (v) => v > 0 && v <= 5,
+    rule: '必须位于 (0, 5]：增伤倍率上界，5 已是"一刀五倍"的极限',
+  },
+  {
+    key: 'BURN_MUL_CAP',
+    valid: (v) => v > 0 && v <= 10,
+    rule: '必须位于 (0, 10]：灼烧跳伤倍率上界（方案按 ×2 = 9%/跳设计）',
+  },
+  {
+    key: 'POISON_PCT_CAP',
+    valid: (v) => v > 0 && v <= 1,
+    rule: '必须位于 (0, 1]：每跳占目标最大气血的比例，超过 1 是一跳必死',
+  },
+  {
+    key: 'HEAL_BONUS_CAP',
+    valid: (v) => v > 0 && v <= 5,
+    rule: '必须位于 (0, 5]：治疗加成系数上界',
+  },
+  {
+    key: 'CTRL_IMMUNE_TURNS',
+    valid: (v) => Number.isInteger(v) && v >= 1 && v <= 20,
+    rule: '必须为 1~20 的整数：硬控后的免疫回合数，0 等于没有免疫',
+  },
+  {
+    key: 'MAX_TICKS',
+    valid: (v) => Number.isInteger(v) && v >= 10 && v <= 100000,
+    rule: '必须为 10~100000 的整数：整场战斗的拍上限，太小会误杀正常战斗',
+  },
+];
+
+function checkCombatCaps(content: Dict, issues: Issue[]): void {
+  const raw = content.COMBAT_CAPS;
+  if (raw === undefined) {
+    issues.push({
+      table: 'COMBAT_CAPS',
+      path: '(root)',
+      message: '战斗上限表缺失：规则层会静默回落到默认值，表驱动等于没接',
+    });
+    return;
+  }
+
+  // 两种形态都合法，与规则层 readCombatCaps 保持一致：
+  // 键值对象 { KEY: 值 } 与行数组 [{ id, value }]。
+  const table: Dict = {};
+  if (Array.isArray(raw)) {
+    const seen = new Set<string>();
+    raw.forEach((row, i) => {
+      const item = asDict(row);
+      const key = String(item.id ?? item.key ?? '');
+      if (!key) {
+        issues.push({ table: 'COMBAT_CAPS', path: `[${i}].id`, message: 'id 不能为空' });
+        return;
+      }
+      if (seen.has(key)) {
+        issues.push({ table: 'COMBAT_CAPS', path: `[${i}].id`, message: `id 重复：${key}` });
+        return;
+      }
+      seen.add(key);
+      table[key] = item.value ?? item.v;
+    });
+  } else {
+    Object.assign(table, asDict(raw));
+  }
+
+  const known = new Set(COMBAT_CAP_RULES.map((item) => item.key));
+  for (const key of Object.keys(table)) {
+    if (!known.has(key)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: '未知键：规则层不读这个键，写进来只会制造"看着有其实没读"的假象',
+      });
+    }
+  }
+
+  for (const { key, valid, rule } of COMBAT_CAP_RULES) {
+    if (!(key in table)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: '缺少必需的键：规则层会静默回落到默认值',
+      });
+      continue;
+    }
+    const value = table[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: `必须是有限数字：${String(value)}`,
+      });
+      continue;
+    }
+    if (!valid(value)) {
+      issues.push({ table: 'COMBAT_CAPS', path: key, message: `${rule}，实际 ${value}` });
+    }
+  }
+}
+
 /* ---------- 4. 交叉引用 ---------- */
 const DUNGEON_RELICS = new Set([
   'yaowang_lu',
@@ -903,8 +1024,11 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
       if (typeof row.unit !== 'string' || !row.unit.trim())
         reject(table, `${at}.unit`, '计量单位不能为空');
       if (!isPositiveInt(row.bundle)) reject(table, `${at}.bundle`, '捆数必须为正整数');
-      if (!isNonNegativeInt(row.buyback) || Number(row.buyback) > Number(row.price))
-        reject(table, `${at}.buyback`, '回收价必须为非负整数且不高于售价');
+      if (
+        !isNonNegativeInt(row.buyback) ||
+        Number(row.buyback) > Number(row.price) / Number(row.bundle)
+      )
+        reject(table, `${at}.buyback`, '按件回收价必须为非负整数且不高于单位售价');
     });
   }
 
@@ -958,6 +1082,7 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkSchema(dict, issues);
   checkIdentities(dict, issues);
   checkNumbers(dict, issues);
+  checkCombatCaps(dict, issues);
   checkDungeons(dict, issues);
   checkRefs(dict, issues);
   checkPlanB(dict, issues);

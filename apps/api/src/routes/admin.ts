@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import {
-  ContentReleaseCreateBodySchema,
-  ContentRolloutBodySchema,
-} from '../../../../packages/contracts/src/content.ts';
+import { ContentReleaseCreateBodySchema, ContentRolloutBodySchema } from '@wendao/contracts';
 import { forbidden, notFound, unauthorized, HttpError } from '../lib/errors.ts';
 import { content } from '../repo/content.ts';
 import { users, type UserRow } from '../repo/users.ts';

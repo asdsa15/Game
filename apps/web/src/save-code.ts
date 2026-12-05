@@ -1,3 +1,5 @@
+import type { SaveEnvelopeV2 } from '@wendao/contracts';
+
 /** Vite 在构建/测试时注入；生产环境可通过 WENDAO_SAVE_SIGN_KEY 覆盖本地默认值。 */
 declare const __WENDAO_SAVE_SIGN_KEY__: string;
 
@@ -5,16 +7,8 @@ export const MAX_SAVE_CODE_BYTES = 12 * 1024 * 1024;
 const PREFIX = 'WDS2';
 const SIGNATURE_PATTERN = /^[0-9a-f]{64}$/;
 
-// 与 contracts 的 SaveEnvelopeV2 结构一致，保持前端独立。
-export interface SaveCodeEnvelope {
-  format: 'wendao-save';
-  version: 2;
-  contentVersion: string;
-  savedAt: number;
-  seed: string;
-  state: Record<string, unknown>;
-  meta?: Record<string, unknown>;
-}
+// 直接复用 contracts 的信封类型，避免前端另手抄一份结构。
+export type SaveCodeEnvelope = SaveEnvelopeV2;
 
 const encoder = new TextEncoder();
 

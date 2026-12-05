@@ -15,6 +15,10 @@ export interface WorldActionArgs {
 
 export type Rows = Record<string, unknown>[];
 export const rows = <T>(ctx: CmdCtx, key: string): T[] => table<T[]>(ctx, key);
+export const optionalRows = <T>(ctx: CmdCtx, key: string): T[] => {
+  const value = ctx.c[key];
+  return Array.isArray(value) ? (value as T[]) : [];
+};
 export const arg = (args: unknown[], index = 0): string => String(args[index] ?? '');
 export const integer = (args: unknown[], index = 0, fallback = 0): number =>
   Math.trunc(n(args[index], fallback));
@@ -59,17 +63,75 @@ export function itemName(ctx: CmdCtx, id: string): string {
   }
   return id;
 }
-export function buyPrice(ctx: CmdCtx, row: Rows[number]): number {
-  let price = n(row.price);
-  const fate = rec(v(ctx).fate);
-  if (fate.id === 'fuxin') price += 15;
-  const material = row.cat === 'mat' || row.type === 'mat';
-  const season = !ctx.isolateWorld && material ? seasonFactors(ctx.s.meta).materialPrice : 1;
-  const alignment = alignmentShopMultiplier(alignmentAxis(vn(ctx, 'merit'), vn(ctx, 'karma')));
-  return Math.round(price * (vn(ctx, 'fame') >= 1000 ? 0.95 : 1) * season * alignment);
+export interface ShopPriceOptions {
+  isolateWorld?: boolean;
+  fateId?: string;
+  fame?: number;
+  month?: number;
+  merit?: number;
+  karma?: number;
 }
-export function sellPrice(ctx: CmdCtx, base: number): number {
+
+export function buyPriceOf(row: Rows[number], options: ShopPriceOptions = {}): number {
+  let price = n(row.price);
+  if (options.fateId === 'fuxin') price += 15;
+  const material = row.cat === 'mat' || row.type === 'mat';
+  const season =
+    !options.isolateWorld && material && Number.isFinite(options.month)
+      ? seasonFactors({ month: Number(options.month) }).materialPrice
+      : 1;
+  const alignment = alignmentShopMultiplier(alignmentAxis(options.merit ?? 0, options.karma ?? 0));
+  return Math.round(price * ((options.fame ?? 0) >= 1000 ? 0.95 : 1) * season * alignment);
+}
+export function buyPrice(ctx: CmdCtx, row: Rows[number]): number {
+  return buyPriceOf(row, {
+    isolateWorld: ctx.isolateWorld,
+    fateId: String(rec(v(ctx).fate).id ?? ''),
+    fame: vn(ctx, 'fame'),
+    month: ctx.s.meta.month,
+    merit: vn(ctx, 'merit'),
+    karma: vn(ctx, 'karma'),
+  });
+}
+
+export interface SellPriceOptions {
+  isolateWorld?: boolean;
+}
+
+export function salePriceRow(
+  source: Rows[number] | undefined,
+  shopRow?: Rows[number],
+): Rows[number] | undefined {
+  if (!source) return shopRow;
+  if (!shopRow) return source;
+  return {
+    ...source,
+    price: shopRow.price ?? source.price,
+    unit: shopRow.unit ?? source.unit,
+    bundle: shopRow.bundle ?? source.bundle,
+    buyback: shopRow.buyback ?? source.buyback,
+  };
+}
+
+export function sellUnitPriceOf(
+  row: Rows[number] | undefined,
+  options: SellPriceOptions = {},
+): number {
+  if (!row) return 0;
+  const hasBuyback = row.buyback !== undefined && row.buyback !== null && row.buyback !== '';
+  if (options.isolateWorld || !hasBuyback)
+    return sellPriceBase(n(row.price) / (options.isolateWorld ? 1 : itemBundle(row)));
+  return Math.max(0, Math.round(n(row.buyback)));
+}
+function sellPriceBase(base: number): number {
   return Math.max(1, Math.round(base * 0.6));
+}
+export function marketSellLimit(ctx: CmdCtx): number {
+  const rank = Math.max(0, Math.trunc(n(rec(v(ctx).sect).rank)));
+  return 5 + rank;
+}
+export function marketSellFull(ctx: CmdCtx): boolean {
+  return n(rec(v(ctx).sellMonth).market) >= marketSellLimit(ctx);
 }
 export function itemUnit(row: Rows[number] | undefined): string {
   return String(row?.unit ?? '').trim();
@@ -137,4 +199,3 @@ export function usePill(ctx: CmdCtx, row: Rows[number]): string {
   }
   return note;
 }
-

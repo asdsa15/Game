@@ -1,10 +1,7 @@
 import { CONTENT, CONTENT_DIGEST, CONTENT_TABLE_NAMES, CONTENT_VERSION } from '@wendao/content';
 import { hashString } from '@wendao/core';
 import type { FastifyRequest } from 'fastify';
-import {
-  ContentSnapshotSchema,
-  ContentVersionResponseSchema,
-} from '../../../../packages/contracts/src/content.ts';
+import { ContentSnapshotSchema, ContentVersionResponseSchema } from '@wendao/contracts';
 import { content } from '../repo/content.ts';
 import { type Deps, type Register } from './_shared.ts';
 

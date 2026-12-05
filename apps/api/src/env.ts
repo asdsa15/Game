@@ -55,7 +55,8 @@ const Schema = z
     ACCESS_TTL: z.coerce.number().int().positive().default(900), // 秒，15 分钟
     REFRESH_TTL: z.coerce.number().int().positive().default(2_592_000), // 秒，30 天
 
-    CORS_ORIGINS: z.string().default('http://localhost:5173'),
+    // Vite 实际绑定 127.0.0.1；localhost 与 127.0.0.1 是不同源，默认两者都放行。
+    CORS_ORIGINS: z.string().default('http://127.0.0.1:5173,http://localhost:5173'),
     COOKIE_SECURE: z.enum(['true', 'false']).default('false'),
     BODY_LIMIT: z.coerce
       .number()

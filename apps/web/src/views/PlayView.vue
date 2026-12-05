@@ -4,6 +4,7 @@ import {
   defineAsyncComponent,
   h,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   ref,
   watch,
@@ -573,6 +574,7 @@ watch(
 onMounted(() => {
   if (!game.hasGame) game.loadLocal();
 });
+onBeforeUnmount(() => window.clearTimeout(highlightTimer));
 </script>
 
 <template>
@@ -685,13 +687,11 @@ onMounted(() => {
                 />
 
                 <BuildTab v-else-if="tab === 'build'" />
-
                 <RelationsTab
                   v-else-if="tab === 'relations'"
                   :banner="bannerRenshi"
                   @open-social="modals.open('social')"
                 />
-
                 <PanelPages v-else-if="isPanelTab(tab)" :tab="tab" />
 
                 <section v-else-if="tab === 'chronicle'" class="tab-page">

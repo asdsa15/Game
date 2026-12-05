@@ -16,7 +16,7 @@
 | 服务端 | `apps/api` | Fastify + PGlite；云存档、重放校验、榜单、内容发布 |
 | 规则内核 | `packages/core` | 纯 TS；`apply()` 唯一入口，进快照出快照+事件流 |
 | 契约 | `packages/contracts` | Zod schema 双端唯一真源 |
-| 内容 | `packages/content` | 128 表 JSON 真源 + 生成器 + 校验 |
+| 内容 | `packages/content` | 129 表 JSON 真源 + 生成器 + 校验 |
 | 对照 | `packages/sim` + `legacy/` | 黄金样本回归；`legacy/` **冻结只读** |
 
 当前基线以 `README.md` 和 `docs/00_项目地图.md` 为准，不凭记忆答数字。

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { buildChronicle, type ChronicleBook, type ChronicleLine } from '@wendao/core';
 import { useGame } from '../../stores/game';
 
@@ -34,6 +34,8 @@ function lineText(line: ChronicleLine): string {
 }
 
 const copyState = ref<'idle' | 'ok' | 'fail'>('idle');
+let copyTimer: number | undefined;
+onBeforeUnmount(() => clearTimeout(copyTimer));
 
 async function copyAll(): Promise<void> {
   if (!book.value) return;
@@ -54,7 +56,8 @@ async function copyAll(): Promise<void> {
   } catch {
     copyState.value = 'fail';
   }
-  window.setTimeout(() => {
+  clearTimeout(copyTimer);
+  copyTimer = window.setTimeout(() => {
     copyState.value = 'idle';
   }, 2000);
 }
@@ -86,7 +89,9 @@ async function copyAll(): Promise<void> {
 
     <div class="chronicle-foot">
       <button type="button" class="btn ghost sm" data-testid="chronicle-copy" @click="copyAll">
-        {{ copyState === 'ok' ? '已录副本' : copyState === 'fail' ? '誊录失败，请重试' : '复制全文' }}
+        {{
+          copyState === 'ok' ? '已录副本' : copyState === 'fail' ? '誊录失败，请重试' : '复制全文'
+        }}
       </button>
     </div>
   </section>

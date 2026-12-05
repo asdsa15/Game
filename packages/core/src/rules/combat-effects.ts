@@ -20,6 +20,7 @@ import {
   vnum,
   view,
 } from './combat-model.ts';
+import { clampBurnMul, clampPoisonPct, combatCaps } from './combat-caps.ts';
 import { ensureIntentQueue, takeIntent } from './combat-intent.ts';
 import { setCombatPosition } from './combat-position.ts';
 import {
@@ -70,12 +71,15 @@ export function nextEffectAt(c: CombatState, fromAt: number): number {
 function applyDot(ctx: CmdCtx, c: CombatState, side: Side, effect: EffectState): void {
   const foe = rec(c.foe) as unknown as FoeState;
   if (side === 'foe' && effect.type === 'burn') {
-    const damage = Math.max(1, Math.round(foe.hpMax * 0.045 * n(effect.mul, 1)));
+    // mul 由内容表给定，无 clamp 时一张表就能把 Boss 融了（方案 §0.5.4）。
+    const mul = clampBurnMul(n(effect.mul, 1), combatCaps(ctx));
+    const damage = Math.max(1, Math.round(foe.hpMax * 0.045 * mul));
     foe.hp = Math.max(0, foe.hp - damage);
     log(ctx, `${foe.name}身上火势未熄，灼伤 ${damage}`, 'good');
     if (foe.hp <= 0) settleWin(ctx, c);
   } else if (side === 'foe' && effect.type === 'poison') {
-    const damage = Math.max(1, Math.round(foe.hpMax * n(effect.pct, 0.035)));
+    const pct = clampPoisonPct(n(effect.pct, 0.035), combatCaps(ctx));
+    const damage = Math.max(1, Math.round(foe.hpMax * pct));
     foe.hp = Math.max(0, foe.hp - damage);
     log(ctx, `${foe.name}毒发，真伤 ${damage}`, 'good');
     if (foe.hp <= 0) settleWin(ctx, c);

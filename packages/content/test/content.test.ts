@@ -14,13 +14,13 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('128 张表，与清单一致', () => {
+  it('129 张表，与清单一致', () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(128);
-    expect(Object.keys(CONTENT).length).toBe(128);
+    expect(CONTENT_TABLE_NAMES.length).toBe(129);
+    expect(Object.keys(CONTENT).length).toBe(129);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(128);
-    expect(CONTENT_MANIFEST.records).toBe(1366);
+    expect(CONTENT_MANIFEST.tables).toBe(129);
+    expect(CONTENT_MANIFEST.records).toBe(1367);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(8);
@@ -46,12 +46,12 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 128 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 129 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('2106725984f854d2');
+    expect(CONTENT_DIGEST).toBe('c23c97d7fd6d29c0');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
     expect(CONTENT_MANIFEST.legacyDigest).toBe('ce7cca50c29007f7');
-    expect(CONTENT_MANIFEST.baseDigest).toBe('fb1e11e71fc1433c');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('98dfe6ee91034179');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -375,7 +375,7 @@ describe('方案 B 内容契约', () => {
         expect(String(row.unit).trim()).not.toBe('');
         expect(Number(row.bundle)).toBeGreaterThan(0);
         expect(Number(row.buyback)).toBeGreaterThanOrEqual(0);
-        expect(Number(row.buyback)).toBeLessThanOrEqual(Number(row.price));
+        expect(Number(row.buyback)).toBeLessThanOrEqual(Number(row.price) / Number(row.bundle));
       }
     }
     const origins = new Set(asArray(CONTENT.ORIGINS).map((row) => row.id));
@@ -460,5 +460,89 @@ describe('方案 B 内容契约', () => {
       'DAOTRACE_CAP',
     ])
       expect(issues.some((issue) => issue.table === table)).toBe(true);
+  });
+});
+
+describe('COMBAT_CAPS 校验', () => {
+  const caps = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+    ...(CONTENT.COMBAT_CAPS as Record<string, unknown>),
+    ...overrides,
+  });
+  /**
+   * 只取 COMBAT_CAPS 的**语义** issue（七键齐全 / 区间 / 未知键）。
+   * 类型快照那一层单独存在：改坏了 shape 它会自己报「类型与快照不符」，
+   * 混进来只会让每条用例都多一条噪声，看不出到底是语义还是类型挂了。
+   */
+  const issuesOf = (table: unknown) =>
+    validateContent({ ...CONTENT, COMBAT_CAPS: table }).issues.filter(
+      (issue) =>
+        issue.table === 'COMBAT_CAPS' && !issue.message.startsWith('类型与快照不符'),
+    );
+
+  it('真实内容包七键齐全且全绿', () => {
+    expect(Object.keys(CONTENT.COMBAT_CAPS as Record<string, unknown>).sort()).toEqual(
+      [
+        'BURN_MUL_CAP',
+        'CTRL_IMMUNE_TURNS',
+        'HEAL_BONUS_CAP',
+        'MAX_TICKS',
+        'PLAYER_GUARD_CAP',
+        'POISON_PCT_CAP',
+        'SHRED_CAP',
+      ].sort(),
+    );
+    expect(issuesOf(CONTENT.COMBAT_CAPS)).toEqual([]);
+  });
+
+  it('缺表报错：规则层会静默回落，必须让构建期看见', () => {
+    const missing = issuesOf(undefined);
+    expect(missing).toHaveLength(1);
+    expect(missing[0]!.message).toContain('缺失');
+  });
+
+  it('缺任一键都报错', () => {
+    for (const key of Object.keys(CONTENT.COMBAT_CAPS as Record<string, unknown>)) {
+      const table = caps();
+      delete table[key];
+      expect(
+        issuesOf(table).some((issue) => issue.path === key),
+        `删掉 ${key} 应当报错`,
+      ).toBe(true);
+    }
+  });
+
+  it('未知键报错：防止塞入 core 不认识的键', () => {
+    const issues = issuesOf(caps({ PHYSICAL_CAP: 0.5 }));
+    expect(issues.some((issue) => issue.path === 'PHYSICAL_CAP')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('未知键'))).toBe(true);
+  });
+
+  it('区间越界报错：guard > 1 会让伤害变成加血', () => {
+    expect(issuesOf(caps({ PLAYER_GUARD_CAP: 1.5 }))).toHaveLength(1);
+    expect(issuesOf(caps({ PLAYER_GUARD_CAP: 0 }))).toHaveLength(1);
+    expect(issuesOf(caps({ POISON_PCT_CAP: 2 }))).toHaveLength(1);
+    expect(issuesOf(caps({ BURN_MUL_CAP: 0 }))).toHaveLength(1);
+  });
+
+  it('整数键必须为正整数：CTRL_IMMUNE_TURNS / MAX_TICKS', () => {
+    expect(issuesOf(caps({ CTRL_IMMUNE_TURNS: 0 }))).toHaveLength(1);
+    expect(issuesOf(caps({ CTRL_IMMUNE_TURNS: 2.5 }))).toHaveLength(1);
+    expect(issuesOf(caps({ MAX_TICKS: 1 }))).toHaveLength(1);
+    expect(issuesOf(caps({ MAX_TICKS: 400.5 }))).toHaveLength(1);
+  });
+
+  it('非数字报错', () => {
+    expect(issuesOf(caps({ SHRED_CAP: '1.0' }))).toHaveLength(1);
+    expect(issuesOf(caps({ HEAL_BONUS_CAP: null }))).toHaveLength(1);
+  });
+
+  // 内容包固定用键值对象形态（类型快照也按对象签入）；行数组只是规则层的兼容分支，
+  // 这里确认语义校验不会因为形态不同就误报。
+  it('行数组形态同样接受（core 两种形态都读）', () => {
+    const rows = Object.entries(CONTENT.COMBAT_CAPS as Record<string, unknown>).map(
+      ([id, value]) => ({ id, value }),
+    );
+    expect(issuesOf(rows)).toEqual([]);
+    expect(issuesOf(rows.filter((row) => row.id !== 'MAX_TICKS'))).toHaveLength(1);
   });
 });

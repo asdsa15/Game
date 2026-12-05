@@ -4,7 +4,6 @@ import { api, type SaveDetail, type SaveEnvelopeV2 } from '../api';
 import { useSession } from './session';
 import {
   apply,
-  cmdContinueAfterBreak,
   commandOf,
   createGame,
   importSave,
@@ -19,8 +18,11 @@ import {
 import { getRuntimeContentVersion, runtimeContent as CONTENT } from '@wendao/content';
 import { decodeSaveCode, encodeSaveCode } from '../save-code';
 import {
+  COMMAND_HISTORY_LIMIT_MESSAGE,
+  MAX_COMMAND_HISTORY,
   SAVE_KEY,
   clearEnvelope,
+  isCommandHistoryComplete,
   readCommands,
   readEnvelope,
   writeEnvelope,
@@ -28,6 +30,7 @@ import {
   type LocalSaveStatus,
 } from './local-save';
 import { CLOUD_SLOT, createCloudSync } from './cloud-sync';
+import { loadGameState } from './load-state';
 
 export { CLOUD_SLOT, SAVE_KEY };
 export type { CloudSyncStatus } from './cloud-sync';
@@ -64,6 +67,7 @@ export const useGame = defineStore('game', () => {
   const motionEpoch = ref(0);
   const phase = computed(() => state.value?.meta.phase ?? 'create');
   const hasGame = computed(() => state.value !== null);
+  const historyComplete = computed(() => isCommandHistoryComplete(commands.value));
   const session = useSession();
 
   /** 本地写盘次数；云同步据此识别"上传途中又改过档"。 */
@@ -92,50 +96,20 @@ export const useGame = defineStore('game', () => {
     }
   }
 
-  function applyLoaded(next: GameState, history: GameCommand[]): void {
-    // 装载帧标记：动效层据此重置本命基线，避免读档突变被当成"锻造"误播。
-    motionEpoch.value += 1;
-    const cultivate =
-      next.domains.cultivate && typeof next.domains.cultivate === 'object'
-        ? (next.domains.cultivate as Record<string, unknown>)
-        : {};
-    const pop = cultivate.breakPop;
-    const hasAfterBreak = Array.isArray(cultivate.afterBreak) && cultivate.afterBreak.length > 0;
-    if (
-      next.meta.phase === 'play' &&
-      cultivate.holdEvent === true &&
-      !hasAfterBreak &&
-      (!pop || typeof pop !== 'object' || Array.isArray(pop))
-    ) {
-      next = apply(next, cmdContinueAfterBreak, undefined, { content: CONTENT }).state;
-      history = [...history, { name: 'continue-after-break' }];
+  function applyLoaded(next: GameState, history: GameCommand[]): boolean {
+    try {
+      const loaded = loadGameState(next, history, CONTENT);
+      // 装载帧标记：动效层据此重置本命基线，避免读档突变被当成“锻造”误播。
+      motionEpoch.value += 1;
+      state.value = loaded.state;
+      commands.value = loaded.commands;
+      events.value = [];
+      prompt.value = loaded.prompt;
+      return true;
+    } catch {
+      error.value = '存档迁移失败，未覆盖当前进度';
+      return false;
     }
-    const pendingStep =
-      hasAfterBreak && Array.isArray(cultivate.afterBreak)
-        ? String(cultivate.afterBreak[0] ?? '')
-        : '';
-    const restoredPrompt: Extract<GameEvent, { type: 'prompt' }> | null =
-      next.meta.phase === 'play' && cultivate.holdEvent === true
-        ? pop && typeof pop === 'object' && !Array.isArray(pop)
-          ? {
-              type: 'prompt',
-              promptId: 'break-result',
-              title: String((pop as Record<string, unknown>).title ?? '破境结果'),
-              payload: pop,
-            }
-          : pendingStep
-            ? {
-                type: 'prompt',
-                promptId: `after-break:${pendingStep}`,
-                title: '破境后续',
-                payload: { step: pendingStep },
-              }
-            : null
-        : null;
-    state.value = next;
-    commands.value = history;
-    events.value = [];
-    prompt.value = restoredPrompt;
   }
 
   function loadLocal(): boolean {
@@ -145,7 +119,7 @@ export const useGame = defineStore('game', () => {
       error.value = '本地存档格式无效，未覆盖当前进度';
       return false;
     }
-    applyLoaded(result.state, result.commands);
+    if (!applyLoaded(result.state, result.commands)) return false;
     notice.value = '已恢复本地进度';
     error.value = '';
     saveLocal();
@@ -181,7 +155,7 @@ export const useGame = defineStore('game', () => {
     const restored = importSave(envelope);
     // 文本码是明确的替换动作：先让在途云同步失效，避免旧请求覆盖刚导入的进度。
     cloud.invalidate();
-    applyLoaded(restored.state, readCommands(envelope.meta?.commands));
+    if (!applyLoaded(restored.state, readCommands(envelope.meta?.commands))) return false;
     notice.value = '已从存档文本码恢复进度';
     error.value = '';
     saveLocal();
@@ -193,7 +167,7 @@ export const useGame = defineStore('game', () => {
       error.value = '合卷未成，本机进度已保留。';
       return false;
     }
-    applyLoaded(detail.state, readCommands(detail.meta.commands));
+    if (!applyLoaded(detail.state, readCommands(detail.meta.commands))) return false;
     saveLocal();
     notice.value = '已读取云端槽 0';
     return true;
@@ -219,8 +193,13 @@ export const useGame = defineStore('game', () => {
       error.value = '请先创角';
       return false;
     }
+    if (commands.value.length >= MAX_COMMAND_HISTORY) {
+      error.value = COMMAND_HISTORY_LIMIT_MESSAGE;
+      return false;
+    }
     error.value = '';
     notice.value = '';
+    const entry: GameCommand = args === undefined ? { name } : { name, args };
     const command = commandOf(name) as Command<A> | null;
     if (!command) {
       error.value = `未知命令：${String(name)}`;
@@ -231,7 +210,7 @@ export const useGame = defineStore('game', () => {
       state.value = result.state;
       if (name === 'continue-after-break' || name === 'complete-after-break') prompt.value = null;
       consumeEvents(result.events);
-      commands.value.push(args === undefined ? { name } : { name, args });
+      commands.value.push(entry);
       if (name === 'create') track('funnel', 'create');
       if (name === 'start') {
         track('start', 'start');
@@ -291,6 +270,7 @@ export const useGame = defineStore('game', () => {
     lastSyncedAt: cloud.lastSyncedAt,
     phase,
     hasGame,
+    historyComplete,
     motionEpoch,
     create,
     start: () => dispatch('start'),

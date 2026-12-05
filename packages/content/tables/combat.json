@@ -1897,5 +1897,14 @@
     "大渊献（亥）",
     "困敦（子）",
     "赤奋若（丑）"
-  ]
+  ],
+  "COMBAT_CAPS": {
+    "PLAYER_GUARD_CAP": 0.95,
+    "SHRED_CAP": 1,
+    "BURN_MUL_CAP": 2,
+    "POISON_PCT_CAP": 0.08,
+    "HEAL_BONUS_CAP": 1,
+    "CTRL_IMMUNE_TURNS": 3,
+    "MAX_TICKS": 400
+  }
 }
