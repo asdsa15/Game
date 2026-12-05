@@ -163,6 +163,12 @@ export {
   type QuestDefinition,
   type QuestView,
 } from './rules/quest.ts';
+export {
+  getTribLayerInfo,
+  TRIB_LAYER_MAX,
+  type TribLayer,
+  type TribLayerView,
+} from './rules/trib-layer.ts';
 export { gameView } from './state/view.ts';
 export {
   beastAttackBonus,

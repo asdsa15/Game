@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { toLegacyView, tribCounterView, type TribCounter } from '@wendao/core';
+import { getTribLayerInfo, toLegacyView, tribCounterView, type TribCounter } from '@wendao/core';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../../stores/game';
 import { buildBreakModel } from '../modal-model';
@@ -26,6 +26,12 @@ const trib = computed<(Record<string, unknown> & { counter: TribCounter }) | nul
 });
 const tribKey = computed<SceneAssetKey | null>(() =>
   trib.value ? tribSceneKey(trib.value.id) : null,
+);
+/** F20 劫层：由已完成破境次数派生，纯展示，不参与规则判定。 */
+const tribLayer = computed(() =>
+  game.state && trib.value
+    ? getTribLayerInfo(game.state, trib.value.id, CONTENT)
+    : { total: 0, current: 0, layers: [], layer: null },
 );
 const progress = computed(() => {
   const value = model.value;
@@ -136,6 +142,12 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           }}<b v-if="trib.counter.bonus"> +{{ Math.round(trib.counter.bonus * 100) }}%</b>
         </p>
         <p v-if="trib.counter.gap" class="modal-description">缺口：{{ trib.counter.gap }}</p>
+        <!-- F20 劫层：同一次天劫的第几层，只加码与补偿，不替代上面这套判定。 -->
+        <p v-if="tribLayer.layer" class="trib-layer" data-testid="trib-layer">
+          第 {{ tribLayer.current }} / {{ tribLayer.total }} 层 · {{ tribLayer.layer.name }}：{{
+            tribLayer.layer.text
+          }}
+        </p>
         <p class="modal-description">
           若败：气血落一成、修为跌三成、锁三旬；{{ trib.counter.failCost }}
         </p>

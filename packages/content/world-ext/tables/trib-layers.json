@@ -1,0 +1,132 @@
+[
+  {
+    "id": "layer_first",
+    "name": "初劫",
+    "rank": 1,
+    "trib": "lei",
+    "failMul": 0.05,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 60
+    },
+    "text": "雷声先落一声，试你站不站得住。"
+  },
+  {
+    "id": "layer_second",
+    "name": "重劫",
+    "rank": 2,
+    "trib": "lei",
+    "failMul": 0.12,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 140
+    },
+    "text": "第二声雷近了三里，屋瓦先响。"
+  },
+  {
+    "id": "layer_third",
+    "name": "绝劫",
+    "rank": 3,
+    "trib": "lei",
+    "failMul": 0.2,
+    "reward": {
+      "kind": "material",
+      "refId": "buqiCao",
+      "count": 2
+    },
+    "text": "第三声不响，只是天色全黑。"
+  },
+  {
+    "id": "layer_water_first",
+    "name": "初潮",
+    "rank": 1,
+    "trib": "shui",
+    "failMul": 0.05,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 60
+    },
+    "text": "水从阶下漫上来，漫到脚踝就停。"
+  },
+  {
+    "id": "layer_water_second",
+    "name": "倒灌",
+    "rank": 2,
+    "trib": "shui",
+    "failMul": 0.12,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 140
+    },
+    "text": "水位与门槛齐平，气海先凉。"
+  },
+  {
+    "id": "layer_fire_first",
+    "name": "初焰",
+    "rank": 1,
+    "trib": "huo",
+    "failMul": 0.05,
+    "reward": {
+      "kind": "talisman",
+      "refId": "fuHuo",
+      "count": 1
+    },
+    "text": "灯芯自己燃起来，没有风。"
+  },
+  {
+    "id": "layer_fire_second",
+    "name": "焚身",
+    "rank": 2,
+    "trib": "huo",
+    "failMul": 0.12,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 150
+    },
+    "text": "四面皆明，影子却少了一个。"
+  },
+  {
+    "id": "layer_wind_first",
+    "name": "初风",
+    "rank": 1,
+    "trib": "feng",
+    "failMul": 0.05,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 70
+    },
+    "text": "风先从指缝里过，像在量骨。"
+  },
+  {
+    "id": "layer_wind_second",
+    "name": "折骨",
+    "rank": 2,
+    "trib": "feng",
+    "failMul": 0.15,
+    "reward": {
+      "kind": "material",
+      "refId": "heshenHua",
+      "count": 1
+    },
+    "text": "风停时你听见自己骨头的响声。"
+  },
+  {
+    "id": "layer_gu_first",
+    "name": "故人来",
+    "rank": 1,
+    "trib": "gu",
+    "failMul": 0.05,
+    "reward": {
+      "kind": "stones",
+      "refId": "",
+      "count": 80
+    },
+    "text": "来的人你认得，他只问一句。"
+  }
+]

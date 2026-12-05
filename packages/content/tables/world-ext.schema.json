@@ -215,5 +215,45 @@
         }
       }
     }
+  },
+  "TRIB_LAYERS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "trib": {
+          "t": "string"
+        },
+        "failMul": {
+          "t": "number"
+        },
+        "reward": {
+          "t": "object",
+          "fields": {
+            "kind": {
+              "t": "string"
+            },
+            "refId": {
+              "t": "string"
+            },
+            "count": {
+              "t": "integer"
+            }
+          }
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
   }
 }

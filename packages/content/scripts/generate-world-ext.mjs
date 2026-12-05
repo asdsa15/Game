@@ -21,8 +21,15 @@ const SOURCE = path.join(ROOT, 'world-ext');
 const CHECK = process.argv.includes('--check');
 
 /** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
-const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES', 'QUESTS'];
-const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15, EVENT_THEMES: 135, QUESTS: 16 };
+const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES', 'QUESTS', 'TRIB_LAYERS'];
+const EXPECTED_ROWS = {
+  LOCATIONS: 44,
+  ROUTES: 28,
+  TRIALS: 15,
+  EVENT_THEMES: 135,
+  QUESTS: 16,
+  TRIB_LAYERS: 10,
+};
 /** 事件主题的八个取值：前端 `eventThemeSceneKey()` 只认这八个，多一个就是死图。 */
 const EVENT_THEMES = new Set([
   'calamity',
@@ -446,6 +453,51 @@ for (const [index, row] of quests.entries()) {
   }
 }
 
+/* ---------- TRIB_LAYERS ---------- */
+const layers = source.TRIB_LAYERS;
+assertRows(layers, EXPECTED_ROWS.TRIB_LAYERS, 'TRIB_LAYERS');
+uniqueIds(layers, 'TRIB_LAYERS');
+const combatTable = readJson(path.join(ROOT, 'tables', 'combat.json'));
+const tribIds = new Set((combatTable.TRIBULATION ?? []).map((row) => row.id));
+const LAYER_REWARD_KINDS = new Set(['stones', 'material', 'pill', 'talisman']);
+for (const [index, row] of layers.entries()) {
+  const at = `TRIB_LAYERS[${index}]`;
+  exactKeys(row, ['id', 'name', 'rank', 'trib', 'failMul', 'reward', 'text'], at);
+  assert(text(row.name), `${at}.name 为空`);
+  assert(text(row.text), `${at}.text 为空`);
+  assert(tribIds.has(row.trib), `${at}.trib 必须是既有天劫：${row.trib}`);
+  assert(
+    Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 3,
+    `${at}.rank 必须为 1~3（劫层上限三层）`,
+  );
+  // 额外修为扣除必须落在 0~0.5：叠上天劫本身的两次折扣也不能把修为清零。
+  assert(
+    typeof row.failMul === 'number' && row.failMul > 0 && row.failMul <= 0.5,
+    `${at}.failMul 必须为 (0, 0.5]`,
+  );
+  assert(isObject(row.reward), `${at}.reward 必须是对象`);
+  assert(LAYER_REWARD_KINDS.has(row.reward.kind), `${at}.reward.kind 非法：${row.reward.kind}`);
+  assert(positiveInt(row.reward.count), `${at}.reward.count 必须为正整数`);
+  if (row.reward.kind !== 'stones') {
+    assert(
+      typeof row.reward.refId === 'string' && itemIds.has(row.reward.refId),
+      `${at}.reward.refId 必须指向真实物品：${row.reward.refId}`,
+    );
+  }
+}
+// 同一 trib 的 rank 必须从 1 连续：缺层会让"第几次破境走第几层"错位。
+const ranksByTrib = new Map();
+for (const row of layers) {
+  if (!ranksByTrib.has(row.trib)) ranksByTrib.set(row.trib, []);
+  ranksByTrib.get(row.trib).push(row.rank);
+}
+for (const [trib, ranks] of ranksByTrib) {
+  ranks.sort((a, b) => a - b);
+  for (const [i, rank] of ranks.entries()) {
+    assert(rank === i + 1, `${trib} 的 layer rank 必须从 1 连续，实际 ${JSON.stringify(ranks)}`);
+  }
+}
+
 /* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
 const base = {};
 for (const domain of LEGACY_DOMAINS) {
@@ -544,6 +596,7 @@ const generated = [
   "import trials from '../world-ext/tables/trials.json' with { type: 'json' };",
   "import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'json' };",
   "import quests from '../world-ext/tables/quests.json' with { type: 'json' };",
+  "import tribLayers from '../world-ext/tables/trib-layers.json' with { type: 'json' };",
   '',
   'export const WORLD_EXT_MANIFEST = manifest;',
   'export const WORLD_EXT_TABLE_SHAPES = shapes;',
@@ -553,6 +606,7 @@ const generated = [
   '  TRIALS: trials,',
   '  EVENT_THEMES: eventThemes,',
   '  QUESTS: quests,',
+  '  TRIB_LAYERS: tribLayers,',
   '};',
   ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
   '',

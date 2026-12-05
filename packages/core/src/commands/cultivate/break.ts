@@ -30,6 +30,11 @@ import {
   tribFailPenalty,
   xianBreakRate,
 } from '../../rules/break.ts';
+import {
+  applyTribLayerPenalty,
+  grantTribLayerReward,
+  recordTribLayerPass,
+} from '../../rules/trib-layer.ts';
 import { afterAction, consumeQuality, requirePlay } from './shared.ts';
 
 /**
@@ -215,6 +220,10 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     const renGong = legacyOf(ctx.s).renGong;
     legacyOf(ctx.s).renGong = num(renGong) + 80;
     if (c.trib) {
+      // F20 劫层（叠加，不替代既有天劫结算）：过关记一层并给本层补偿。
+      const layerLine = grantTribLayerReward(ctx, c.trib.id);
+      if (layerLine) emitLog(ctx, layerLine, 'good');
+      recordTribLayerPass(ctx);
       emitLog(ctx, `天劫已渡：${c.trib.name}此关，得生路焉。`, 'good');
       c.trib = null;
     }
@@ -241,6 +250,8 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     emitLog(ctx, `破境未成，气血逆冲 −${damage}，修为退至七成。`, 'danger', 'cult');
     if (c.trib) {
       tribFailPenalty(ctx, c);
+      // F20：既有惩罚照旧，劫层再叠加一档（先判后清 c.trib.id，否则拿不到层）。
+      applyTribLayerPenalty(ctx, c.trib.id);
       c.trib = null;
     }
     c.holdEvent = true;

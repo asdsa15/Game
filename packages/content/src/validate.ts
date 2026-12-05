@@ -1215,6 +1215,36 @@ function checkWorldExt(content: Dict, issues: Issue[]): void {
       reject('ROUTES', `${at}.needRealm`, '建议境界序号不存在');
   }
 
+  // TRIB_LAYERS（F20）：劫层是叠加在天劫上的加码，trib 必须指向既有天劫、rank 连续。
+  const tribLayers = asArray(content.TRIB_LAYERS);
+  if (tribLayers.length) {
+    const tribIds = new Set(asArray(content.TRIBULATION).map((row) => row.id));
+    const ranksByTrib = new Map<string, number[]>();
+    for (const [i, row] of tribLayers.entries()) {
+      const at = `[${i}]`;
+      const trib = String(row.trib);
+      if (!tribIds.has(trib)) reject('TRIB_LAYERS', `${at}.trib`, `天劫不存在：${trib}`);
+      const rank = Number(row.rank);
+      if (!Number.isInteger(rank) || rank < 1 || rank > 3) {
+        reject('TRIB_LAYERS', `${at}.rank`, '劫层 rank 必须为 1~3');
+      }
+      const failMul = Number(row.failMul);
+      if (!(failMul > 0 && failMul <= 0.5)) {
+        reject('TRIB_LAYERS', `${at}.failMul`, '额外修为扣除必须落在 (0, 0.5]');
+      }
+      if (!ranksByTrib.has(trib)) ranksByTrib.set(trib, []);
+      ranksByTrib.get(trib)!.push(rank);
+    }
+    for (const [trib, ranks] of ranksByTrib) {
+      ranks.sort((a, b) => a - b);
+      for (const [i, rank] of ranks.entries()) {
+        if (rank !== i + 1) {
+          reject('TRIB_LAYERS', trib, `劫层 rank 必须从 1 连续，实际 ${JSON.stringify(ranks)}`);
+        }
+      }
+    }
+  }
+
   // EVENT_THEMES（F14）：主题必须落在前端能解析的八主题内，且每个源事件都要有归属。
   const themes = asArray(content.EVENT_THEMES);
   if (!themes.length) return;
