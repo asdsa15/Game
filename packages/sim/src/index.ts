@@ -13,6 +13,17 @@ export {
   type GoldenRun,
 } from './golden.ts';
 export {
+  combatOf,
+  decide,
+  makeRng,
+  runAutoplay,
+  runAutoplayBatch,
+  type AutoplayOptions,
+  type AutoplayResult,
+  type AutoplayStats,
+  type Decision,
+} from './autoplay.ts';
+export {
   createLegacySession,
   expandLegacyScript,
   runLegacyFixture,
