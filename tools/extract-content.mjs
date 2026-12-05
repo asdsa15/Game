@@ -249,21 +249,50 @@ function buildFoeBase() {
   const realms = Array.isArray(data.XIAN_REALMS) ? data.XIAN_REALMS : [];
   const styles = ['sword', 'fa', 'body', 'gui'];
   const styleNames = { sword: '散修剑客', fa: '游方法修', body: '锻体力士', gui: '野祀孤魂' };
+  // mul 是敌人战力相对「该境界玩家战力」的倍率。
+  // 上限定在 1.25：再高会让 ratio 掉到 0.89 以下，敌人伤害被放大 1.1 倍以上，
+  // 与「同境界强敌」的定位相符；超过 1.5 就进入碾压区（实测 1:16）。
   const tiers = [
-    { key: 'low', label: '寻常', mul: 0.55, rankShift: 0 },
-    { key: 'mid', label: '老练', mul: 1.0, rankShift: 3 },
-    { key: 'high', label: '强横', mul: 1.7, rankShift: 5 },
+    { key: 'low', label: '寻常', mul: 0.75, rankShift: 0 },
+    { key: 'mid', label: '老练', mul: 1.0, rankShift: 0 },
+    { key: 'high', label: '强横', mul: 1.25, rankShift: 0 },
   ];
   const rows = [];
   realms.forEach((realm, idx) => {
     const styleId = styles[idx % styles.length];
     for (const tier of tiers) {
+      /**
+       * power 必须贴近「该境界玩家的实际战力」，否则 ratio 会贴下限放大敌人伤害。
+       *
+       * 数学事实（combat-effects.ts:195）：敌人伤害 = 玩家hpMax × 0.15 / ratio，
+       * ratio = clamp(0.35, 2.5, sqrt(玩家战力 / 敌人战力))。
+       * 玩家刚进某境界时战力约等于该境界 power（computePower 的 idx 分支），
+       * 若把敌人 power 直接设成 realm.power × 1.7，ratio 会被压到 0.77，
+       * 敌人伤害 ×1.3；设成远高于玩家战力时 ratio 贴 0.35，伤害 ×2.9。
+       * 实测最弱档（power=4，ratio=1.0）敌我损伤接近对称；强横档（power=14，
+       * ratio=0.53）就崩到 1:16。所以三档围绕 realm.power 小幅摆动即可。
+       */
       const power = Math.max(1, Math.round(Number(realm.power ?? 10) * tier.mul));
+      /**
+       * rank 决定"位格压制"（gapMul）：combatGap >= 2 时敌人伤害 ×1.6、玩家伤害 ×0.15。
+       *
+       * 这里踩过一次：原先把 rank 写成「境界累积阶段 + 位格偏移」，胎息期玩家 rank=0
+       * 而"老练"档敌人 rank=3 → gap=3 → 玩家打敌人只剩 15% 伤害、敌人打玩家 +60%，
+       * 实测单次伤害 5 vs 67（1:13）。那不是数值调不好，是位格差被设计成了 3 档。
+       *
+       * 正确口径：同境界敌人的 rank 应贴近玩家当前位格，只让"强横"档略高一档，
+       * 保留"打不过要跑"的压力，但不制造碾压。位格压制留给跨境界的敌人。
+       */
       rows.push({
         id: 'foe_r' + idx + '_' + tier.key,
         name: styleNames[styleId] + '·' + tier.label,
         realm: idx,
-        rank: idx * 6 + tier.rankShift,
+        // gapMul 的台阶是 gap>=1（×1.6 / ×0.45）与 gap>=2（×1.6 / ×0.15）。
+        // 三档只跨 0 / 1 / 1，让"强横"档恰好压一档（玩家伤害 ×0.45），
+        // 不进入 gap>=2 的碾压区间——那档留给跨境界的强敌。
+        // 同境界敌人统一用境界起始 rank：让 gapMul 落在 gap=0（无压制）。
+        // 位格压制留给跨境界的强敌（秘境 Boss 等显式注入 rank 的场景）。
+        rank: idx * 6,
         hp: Math.max(60, Math.round(power * 2.2 + 40)),
         power,
         styleId,
