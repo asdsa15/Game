@@ -9,6 +9,7 @@ import {
   skillDisplayName,
 } from '../content-name';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
+import { eventArtKey, type SceneAssetKey } from '../scene-assets';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -168,11 +169,15 @@ export interface EncounterModel {
   description: string;
   poem: string;
   options: EncounterOptionModel[];
+  /** 奇遇插画（展示侧解析，缺图回 null）。 */
+  encounterArt: SceneAssetKey | null;
   vengeance: boolean;
   vengeanceSource: string;
   vengeanceActions: ModalAction[];
   eventTitle: string;
   eventDescription: string;
+  /** 事件插画（展示侧解析，缺图回 null）。 */
+  eventArt: SceneAssetKey | null;
   eventAction: ModalAction | null;
   unknownAction: string | null;
 }
@@ -706,6 +711,7 @@ export function buildEncounterModel(
     description: text(encounter.text, id ? '一段奇遇正在等待你的回应。' : '此刻没有待处理的奇遇。'),
     poem: text(encounter.poem),
     options,
+    encounterArt: id ? eventArtKey(encounter) : null,
     vengeance,
     vengeanceSource: text(legacy.vengeanceSrc, '旧怨'),
     vengeanceActions: vengeance
@@ -716,6 +722,7 @@ export function buildEncounterModel(
       : [],
     eventTitle: text(eventContent.name) || text(eventRow.name) || text(eventRow.title) || eventId,
     eventDescription: text(eventContent.text) || text(eventRow.text) || text(eventRow.desc),
+    eventArt: eventId ? eventArtKey(eventContent.id ? eventContent : eventRow) : null,
     eventAction,
     unknownAction: rawAction && !eventAction ? rawAction : null,
   };

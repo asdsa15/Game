@@ -8,7 +8,7 @@ import PlanBArt from '../components/PlanBArt.vue';
 import InkIcon, { type InkIconName } from '../components/InkIcon.vue';
 import FxSprite from '../components/FxSprite.vue';
 import type { UiFxEvent } from '../ui-art';
-import { combatIntentVisual, foeArtKey } from '../combat-art';
+import { battleArtKey, combatIntentVisual, foePortraitKey } from '../combat-art';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
 
 interface ContentRow {
@@ -212,7 +212,7 @@ const combatLogs = computed(() => {
 const vitalCues = ref<VitalCue[]>([]);
 const cueTimers = new Map<number, ReturnType<typeof setTimeout>>();
 let cueSequence = 0;
-const foeArt = computed(() => foeArtKey(foe.value));
+const foeArt = computed(() => foePortraitKey(foe.value));
 
 /* ui-art 战斗 FX（契约 §3.4）：气血/灵力变化与关键行动映射到八事件帧序列；
    连携后的下一次敌方掉血按暴击播；组件按 key 重放、播完自熄，缺帧不渲染。 */
@@ -588,7 +588,7 @@ onUnmounted(() => {
     <div class="combat-main">
       <section class="battlefield" aria-label="仙侠战场">
         <div class="battlefield__backdrop" aria-hidden="true">
-          <SceneImage asset-key="front_moment_combat" eager class="battlefield__art" />
+          <SceneImage :asset-key="battleArtKey(foe, combat)" eager class="battlefield__art" />
         </div>
         <div v-if="hitCue" :key="`hit-${hitCue.id}`" class="wd-vignette" aria-hidden="true"></div>
         <div

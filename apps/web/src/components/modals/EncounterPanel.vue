@@ -98,6 +98,13 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         <div class="wd-section-body">
           <span class="modal-eyebrow">奇遇</span>
           <h3>{{ model.title }}</h3>
+          <SceneImage
+            v-if="model.encounterArt"
+            :asset-key="model.encounterArt"
+            :alt="model.title"
+            class="encounter-art"
+            eager
+          />
           <p v-if="model.poem" class="encounter-poem">{{ model.poem }}</p>
           <p class="encounter-text">{{ model.description }}</p>
           <div v-if="model.options.length" class="modal-action-list">
@@ -151,6 +158,13 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         <div class="wd-section-body">
           <span class="modal-eyebrow">事件</span>
           <h3>{{ model.eventTitle }}</h3>
+          <SceneImage
+            v-if="model.eventArt"
+            :asset-key="model.eventArt"
+            :alt="model.eventTitle"
+            class="encounter-art"
+            eager
+          />
           <p v-if="model.eventDescription" class="encounter-text">{{ model.eventDescription }}</p>
           <button
             v-if="model.eventAction"
@@ -181,6 +195,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
   margin-top: 0;
 }
 .transmission-art {
+  margin: 10px 0 14px;
+}
+.encounter-art {
   margin: 10px 0 14px;
 }
 .modal-choice small,

@@ -5,6 +5,7 @@ import { auctionInfoView, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
 import InkIcon from './InkIcon.vue';
 import ItemIcon from './ItemIcon.vue';
+import SceneImage from './SceneImage.vue';
 
 const game = useGame();
 const expanded = ref<Record<string, boolean>>({});
@@ -50,6 +51,7 @@ onMounted(() => {
       <span v-else-if="info.used" class="wd-badge gold">本场已散场</span>
       <span v-else class="wd-badge jade">竞价中</span>
     </header>
+    <SceneImage asset-key="front_ui_auction" alt="拍卖行" class="auction-banner" eager />
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
     <template v-if="!info.open">
       <div class="empty">
@@ -240,6 +242,9 @@ onMounted(() => {
 <style scoped>
 .auction-panel {
   min-width: 0;
+}
+.auction-banner {
+  margin-top: 12px;
 }
 .auction-anchor {
   display: flex;
