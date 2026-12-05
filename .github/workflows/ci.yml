@@ -68,6 +68,7 @@ jobs:
           npm run check:art:ui
           npm run check:copy-pack
           npm run check:legacy
+          npm run check:balance
 
       # 文档同步只提醒不拦截：该不该改文档是判断题，脚本负责"别忘了看"。
       - name: 文档同步提醒（非阻塞）
