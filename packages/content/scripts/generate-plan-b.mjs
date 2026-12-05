@@ -172,9 +172,12 @@ for (const domain of LEGACY_DOMAINS) {
 const base = { ...legacy, ...readJson(path.join(ROOT, 'tables', 'dungeons.json')) };
 const legacyManifest = readJson(path.join(ROOT, 'tables', 'manifest.json'));
 const baseManifest = readJson(path.join(ROOT, 'tables', 'dungeon-manifest.json'));
-// 旧提取 116 表 + combat 域补充表 COMBAT_CAPS = 117，再加秘境 3 表 = 120。
-assert(Object.keys(base).length === 120, '合并基线必须是旧 117 表（116 + COMBAT_CAPS）+ 秘境 3 表');
-assert(baseManifest.tables === 120 && digestOf(base) === baseManifest.digest, '旧 120 表清单过期');
+// 旧提取 116 表 + combat 域两张补充表（COMBAT_CAPS / FOE_BASE）= 118，再加秘境 3 表 = 121。
+assert(
+  Object.keys(base).length === 122,
+  '合并基线必须是旧 119 表（116 + COMBAT_CAPS + FOE_BASE + SKILL_USES）+ 秘境 3 表',
+);
+assert(baseManifest.tables === 122 && digestOf(base) === baseManifest.digest, '旧 122 表清单过期');
 assert(
   legacyManifest.digest === baseManifest.legacyDigest,
   'legacyDigest 必须从旧提取清单原样传递',
@@ -627,11 +630,11 @@ const merged = {
   ENDINGS: [...base.ENDINGS, ...endingRows],
   ...source,
 };
-// combat 域多一张内容层补充表（COMBAT_CAPS，见 tools/extract-content.mjs 的 EXTRA_TABLES），
-// 它随旧提取产物一起签入，所以基线仍是 119，合并总数变成 129。
+// combat 域多两张内容层补充表（COMBAT_CAPS / FOE_BASE，见 tools/extract-content.mjs 的
+// EXTRA_TABLES），它们随旧提取产物一起签入，所以基线变成 121，合并总数变成 130。
 assert(
-  Object.keys(merged).length === 129,
-  `合并结果必须是 129 张表，实际 ${Object.keys(merged).length}`,
+  Object.keys(merged).length === 131,
+  `合并结果必须是 131 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 

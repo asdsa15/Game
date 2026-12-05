@@ -163,6 +163,84 @@ describe('时间上限与硬控免疫', () => {
   });
 });
 
+describe('SKILL_USES 术法次数（路线图第 3 周）', () => {
+  const skillUses = (): Record<string, unknown>[] =>
+    (CONTENT as Record<string, unknown>).SKILL_USES as Record<string, unknown>[];
+
+  it('次数表存在，且强招（mul>=1.5）才受限', async () => {
+    const rows = skillUses();
+    expect(Array.isArray(rows)).toBe(true);
+    expect(rows.length).toBeGreaterThan(0);
+    const skills = (CONTENT as Record<string, unknown>).SKILLS as Record<string, unknown>[];
+    for (const row of rows) {
+      const skill = skills.find((s) => String(s.name) === String(row.name));
+      // 名字必须能对上 SKILLS，否规则层永远查不到、次数限制形同虚设
+      expect(skill).toBeDefined();
+      expect(Number(row.uses)).toBeGreaterThan(0);
+      // 只有强招该受限；普招加上限会让"平实一击"不可用
+      expect(Number(skill!.mul)).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
+  it('limit 越大次数越少（强招更稀有）', () => {
+    const rows = skillUses().map((r) => ({
+      mul: Number(
+        ((CONTENT as Record<string, unknown>).SKILLS as Record<string, unknown>[]).find(
+          (s) => String(s.name) === String(r.name),
+        )!.mul,
+      ),
+      uses: Number(r.uses),
+    }));
+    const top = rows.reduce((a, b) => (b.mul > a.mul ? b : a));
+    const low = rows.reduce((a, b) => (b.mul < a.mul ? b : a));
+    expect(top.uses).toBeLessThanOrEqual(low.uses);
+  });
+});
+
+describe('FOE_BASE 敌人基准表（路线图第 3 周）', () => {
+  const foeBase = (): Record<string, unknown>[] =>
+    (CONTENT as Record<string, unknown>).FOE_BASE as Record<string, unknown>[];
+
+  it('内容表里有 18 条模板，覆盖 6 境界 × 3 位格', () => {
+    const rows = foeBase();
+    expect(Array.isArray(rows)).toBe(true);
+    expect(rows.length).toBe(18);
+    // 每个境界三档；缺一档会让该境界只能抽到同一种强度
+    const byRealm = new Map<number, number>();
+    for (const row of rows) {
+      const realm = Number(row.realm);
+      byRealm.set(realm, (byRealm.get(realm) ?? 0) + 1);
+    }
+    expect([...byRealm.keys()].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    for (const count of byRealm.values()) expect(count).toBe(3);
+  });
+
+  it('hp 与 power 必须为正数（两者都会直接注入 FoeState）', () => {
+    for (const row of foeBase()) {
+      expect(Number(row.hp)).toBeGreaterThan(0);
+      expect(Number(row.power)).toBeGreaterThan(0);
+    }
+  });
+
+  it('power 随境界单调上升（否则高境界敌人比低境界还弱）', () => {
+    const rows = foeBase();
+    const minPowerOf = (realm: number): number =>
+      Math.min(...rows.filter((r) => Number(r.realm) === realm).map((r) => Number(r.power)));
+    for (let realm = 1; realm < 6; realm++) {
+      expect(minPowerOf(realm)).toBeGreaterThan(minPowerOf(realm - 1));
+    }
+  });
+
+  it('styleId 必须能落到 FOE_STYLES（否则敌人拿不到出招表）', () => {
+    const styles = new Set(
+      ((CONTENT as Record<string, unknown>).FOE_STYLES as Record<string, unknown>[]).map((s) =>
+        String(s.id),
+      ),
+    );
+    for (const row of foeBase()) expect(styles.has(String(row.styleId))).toBe(true);
+  });
+});
+
 describe('caps 表驱动而非写死', () => {
   it('传入更窄的 caps 会立即收窄结果（证明代码读的是表不是常量）', () => {
     const narrow = { ...DEFAULT_COMBAT_CAPS, playerGuardCap: 0.5 };

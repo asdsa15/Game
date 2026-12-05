@@ -170,6 +170,9 @@ function checkNumbers(content: Dict, issues: Issue[]): void {
   }
 
   // 回收渠道倍率必须为正，否则"卖出倒扣钱"这种荒谬结算就有了合法外衣
+  // 〔2026-12-05 标注〕SELL_CHANNELS 目前 core 零读取（方案 §4.4 死表清单）。
+  // 保留校验是为了"接回时不必重写"，但不要误以为它有消费者——真要接回，
+  // 落点是 commands/world/economy.ts 的 doSell 渠道参数。
   asArray(content.SELL_CHANNELS).forEach((row, i) => {
     const mul = row.mul;
     if (typeof mul === 'number' && mul <= 0) {
@@ -301,6 +304,68 @@ function checkCombatCaps(content: Dict, issues: Issue[]): void {
       issues.push({ table: 'COMBAT_CAPS', path: key, message: `${rule}，实际 ${value}` });
     }
   }
+}
+
+/* ---------- 3c. 敌人基准表 ---------- */
+/**
+ * `FOE_BASE`（路线图第 3 周）：普通敌人的绝对属性基准。
+ *
+ * 校验重点不是"数值好不好"，而是**字段与规则层对得上**：
+ * `id`/`hp`/`power` 是 `cmdStartCombat` 真正读的四个字段之一，
+ * `styleId` 必须能落到 `FOE_STYLES` 里，否则生成出的敌人拿不到招式。
+ */
+function checkFoeBase(content: Record<string, unknown>, issues: Issue[]): void {
+  const rows = asArray(content.FOE_BASE);
+  if (!rows.length) {
+    issues.push({
+      table: 'FOE_BASE',
+      path: '',
+      message: '敌人基准表为空：cmdStartCombat 会整体回落到橡皮筋推算',
+    });
+    return;
+  }
+  const styleIds = new Set(asArray(content.FOE_STYLES).map((row) => String(asDict(row).id ?? '')));
+  const seen = new Set<string>();
+  const realms = new Set(asArray(content.XIAN_REALMS).map((_, index) => String(index)));
+  rows.forEach((row, i) => {
+    const item = asDict(row);
+    const id = String(item.id ?? '');
+    if (!id) {
+      issues.push({ table: 'FOE_BASE', path: `[${i}].id`, message: 'id 不能为空' });
+      return;
+    }
+    if (seen.has(id)) {
+      issues.push({ table: 'FOE_BASE', path: `[${i}].id`, message: `id 重复：${id}` });
+      return;
+    }
+    seen.add(id);
+    for (const field of ['hp', 'power']) {
+      const value = item[field];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        issues.push({
+          table: 'FOE_BASE',
+          path: `[${i}].${field}`,
+          message: `必须是正数：${String(value)}（该字段会被直接注入 FoeState）`,
+        });
+      }
+    }
+    const styleId = String(item.styleId ?? '');
+    if (!styleIds.has(styleId)) {
+      issues.push({
+        table: 'FOE_BASE',
+        path: `[${i}].styleId`,
+        message: `招式风格不存在：${styleId}（敌人会拿不到出招表）`,
+      });
+    }
+    const realm = String(item.realm ?? '');
+    if (realm && !realms.has(realm)) {
+      issues.push({
+        table: 'FOE_BASE',
+        path: `[${i}].realm`,
+        message: `境界下标超出 XIAN_REALMS：${realm}`,
+      });
+    }
+  });
 }
 
 /* ---------- 4. 交叉引用 ---------- */
@@ -562,6 +627,8 @@ function checkRefs(content: Dict, issues: Issue[]): void {
       issues.push({ table: 'SHOP', path: `[${i}].id`, message: `货架商品无对应条目：${id}` });
     }
   });
+  // 〔2026-12-05 标注〕SHOP_GONGFA 目前 core 零读取（方案 §4.4 死表清单）。
+  // legacy 用它做藏经阁/功法商店，本项目未接；留校验不代表有消费者。
   asArray(content.SHOP_GONGFA).forEach((g, i) => {
     const id = g.id;
     if (typeof id === 'string' && !gongfa.has(id)) {
@@ -1083,6 +1150,7 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkIdentities(dict, issues);
   checkNumbers(dict, issues);
   checkCombatCaps(dict, issues);
+  checkFoeBase(dict, issues);
   checkDungeons(dict, issues);
   checkRefs(dict, issues);
   checkPlanB(dict, issues);

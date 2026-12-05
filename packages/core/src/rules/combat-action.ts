@@ -272,6 +272,21 @@ export function executeCombatAction(
       notice(ctx, allowlistBlock);
       return result;
     }
+    // 术法每场次数（SKILLS.uses）：表里不写即不限次，保持旧内容包行为。
+    // 计数存 stUsed['skill:<name>']，与神通的 stUsed[<name>] 键空间分开。
+    // 次数表独立于 SKILLS（SKILLS 是 legacy deepEqual 基线，不能加字段），按名字关联。
+    const usesCap = n(
+      table<Record<string, unknown>[]>(ctx, 'SKILL_USES').find(
+        (row) => String(row.name) === skill.name,
+      )?.uses,
+      0,
+    );
+    const usedKey = 'skill:' + skill.name;
+    const usedCount = n(rec(c.stUsed)[usedKey], 0);
+    if (usesCap > 0 && usedCount >= usesCap) {
+      notice(ctx, `${skill.name}本场已用尽（限 ${usesCap} 次）`);
+      return result;
+    }
     let cost = skill.cost;
     const saved = hasEffect(c, 'me', 'mpSave');
     if (saved) cost = Math.max(0, Math.round(cost * 0.5));
@@ -306,6 +321,7 @@ export function executeCombatAction(
         fireNote = '（火云符加成）';
       }
     }
+    if (usesCap > 0) c.stUsed = { ...rec(c.stUsed), [usedKey]: usedCount + 1 };
     const resolved = resolveSkill(common, skill, fireMul);
     const fx = rec(resolved.combo?.fx);
     if (fx.shredV)

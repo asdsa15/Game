@@ -23,7 +23,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'legacy-manifest.json'), 'utf8'));
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'tools', 'legacy-manifest.json'), 'utf8'),
+);
 const dataFile = manifest.core.find((item) => item.role === 'data').file;
 const SRC = path.join(ROOT, dataFile);
 const OUT = path.join(ROOT, 'packages', 'content');
@@ -191,10 +193,86 @@ const EXTRA_TABLES = {
       CTRL_IMMUNE_TURNS: 3,
       MAX_TICKS: 400,
     },
+    /**
+     * 敌人基准表（《战斗与经济优化方案》§3.2 / 路线图第 3 周）。
+     *
+     * 此前普通敌人没有绝对属性：cmdStartCombat 用「玩家战力 × 0.55~1.55 橡皮筋」
+     * 反推 foePower，再 min(..., 境界 power) 截断——TTK 与境界脱钩，改表也调不动。
+     * 秘境 Boss 早就有 bossHp/bossPower（dungeons.json），本表把这套字段**推广**
+     * 到普通敌人，而不是新建一套注入机制。
+     *
+     * 模板按「6 境界 × 3 位格」= 18 条，数值锚定 XIAN_REALMS[].power：
+     *   - power = 境界 power × {低 0.55 / 中 1.0 / 高 1.7}
+     *   - hp    = power × 2.2 + 40（低境界留足 TTK，高境界不让一刀秒）
+     *   - rank  = 境界累积阶段数 + 位格偏移
+     * styleId 引用现成的 FOE_STYLES（剑/法/体/鬼），不重复造招式表。
+     *
+     * 注意：本表只提供**基准**，cmdStartCombat 仍保留橡皮筋作为缺表回落，
+     * 所以旧存档、旧内容包与单测夹具不会因为少这张表就跑不起来。
+     */
+    // 延迟求值：FOE_BASE 依赖 legacy 的 XIAN_REALMS，模块级求值时数据还没载入，
+    // 直接写 buildFoeBase() 会静默得到空表（本表就曾因此生成 0 条）。
+    FOE_BASE: buildFoeBase,
+    /**
+     * 术法每场次数上限（《战斗与经济优化方案》§3.2 / 路线图第 3 周 `SKILLS.uses`）。
+     *
+     * 为什么不直接给 `SKILLS` 加 `uses` 字段：`SKILLS` 是 legacy 逐表 deepEqual 的
+     * 基线表（`legacy-parity.test.ts`），给它加字段会让"旧表未改写"这条断言失效，
+     * 而那条断言正是 legacy 移植正确性的主要证据。改用独立小表按 **name** 关联，
+     * 规则层查不到就当"不限次"，旧内容包与旧存档行为不变。
+     *
+     * 取值原则：`mul` 越高次数越少。直取（1.0）与五行常法（1.15~1.45）不限次，
+     * 只约束 1.5 以上的强招——这才是"强招有限、普招无限"的本意。
+     */
+    SKILL_USES: [
+      { name: '流转剑罡', uses: 4 },
+      { name: '惊雷引', uses: 3 },
+      { name: '血炼神光', uses: 3 },
+      { name: '白骨飞剑', uses: 2 },
+      { name: '镇压八方', uses: 2 },
+      { name: '玄珠坠月', uses: 2 },
+      { name: '神霄御剑', uses: 1 },
+    ].map((row) => ({ ...row, id: 'su_' + row.name })),
   },
 };
 
-/* ---------- 1. 载入旧数据 ---------- */
+/**
+ * 生成 FOE_BASE 的 18 条模板。
+ *
+ * 写成函数而不是字面量，是因为数值必须跟着 XIAN_REALMS[].power 走：
+ * 策划调境界战力时，敌人基准应自动跟上，否则又回到「两套绝对值并存」。
+ * 这里从刚载入的 legacy 数据取 XIAN_REALMS，保证同一次抽取内自洽。
+ */
+function buildFoeBase() {
+  // loadLegacyData() 返回的是 { data, ms } 包装，不是裸数据——直接当数据用会静默得到空表。
+  const { data } = loadLegacyData();
+  const realms = Array.isArray(data.XIAN_REALMS) ? data.XIAN_REALMS : [];
+  const styles = ['sword', 'fa', 'body', 'gui'];
+  const styleNames = { sword: '散修剑客', fa: '游方法修', body: '锻体力士', gui: '野祀孤魂' };
+  const tiers = [
+    { key: 'low', label: '寻常', mul: 0.55, rankShift: 0 },
+    { key: 'mid', label: '老练', mul: 1.0, rankShift: 3 },
+    { key: 'high', label: '强横', mul: 1.7, rankShift: 5 },
+  ];
+  const rows = [];
+  realms.forEach((realm, idx) => {
+    const styleId = styles[idx % styles.length];
+    for (const tier of tiers) {
+      const power = Math.max(1, Math.round(Number(realm.power ?? 10) * tier.mul));
+      rows.push({
+        id: 'foe_r' + idx + '_' + tier.key,
+        name: styleNames[styleId] + '·' + tier.label,
+        realm: idx,
+        rank: idx * 6 + tier.rankShift,
+        hp: Math.max(60, Math.round(power * 2.2 + 40)),
+        power,
+        styleId,
+        loot: { stonesMin: 20 + idx * 40, stonesMax: 60 + idx * 120 },
+      });
+    }
+  });
+  return rows;
+}
 function loadLegacyData() {
   const code = fs.readFileSync(SRC, 'utf8');
   const sandbox = {
@@ -261,7 +339,12 @@ function infer(samples) {
       const vals = present.map((o) => o[k]);
       fields[k] = infer(vals.filter((v) => v !== undefined));
       // 只要有一个样本缺这个键，就当成可选（旧代码里有大量条件字段）
-      if (count < present.length || present.some((o) => !(k in o)) || vals.every((v) => v === undefined)) optional.push(k);
+      if (
+        count < present.length ||
+        present.some((o) => !(k in o)) ||
+        vals.every((v) => v === undefined)
+      )
+        optional.push(k);
     }
     const node = optional.length ? { t: 'object', fields, optional } : { t: 'object', fields };
     return nullable ? { ...node, nullable } : node;
@@ -340,6 +423,8 @@ function main() {
   const schema = {};
   let records = 0;
   let chars = 0;
+  // 补充表的文本量单独计，不计入 chars —— chars 的契约是"与旧版 wxcs3-data.js 逐字一致"。
+  let extraChars = 0;
 
   for (const [domain, tables] of Object.entries(DOMAINS)) {
     const bucket = {};
@@ -350,14 +435,18 @@ function main() {
       chars += textChars(data[t]);
     }
     // 补充表追加在域内末尾，键序稳定，产物 diff 只多一张表。
-    for (const [t, value] of Object.entries(EXTRA_TABLES[domain] ?? {})) {
+    for (const [t, raw] of Object.entries(EXTRA_TABLES[domain] ?? {})) {
+      // 函数值表示"延迟求值"，用来支持依赖 legacy 数据的补充表。
+      const value = typeof raw === 'function' ? raw() : raw;
       bucket[t] = value;
+      // 补充表的文本量单独计，不进 chars：manifest.textChars 的契约是
+      // "与旧版 wxcs3-data.js 逐字一致的文本量"，补充表不在旧版里。
+      extraChars += textChars(value);
       // 比率类 cap 即使现值恰好是整数（1 / 2），也必须按 number 签入：
       // infer 会把它们判成 integer，下次想调成 1.2 就会被类型快照拒掉，
       // 而那时没人会想到问题出在快照而不是数据。
       schema[t] = widenRatioCaps(t, infer([value]));
       records += Array.isArray(value) ? value.length : 1;
-      chars += textChars(value);
     }
     results.push(write(path.join('tables', `${domain}.json`), bucket));
   }
@@ -394,9 +483,13 @@ function main() {
     extras: extraTables.map((item) => item.table),
     records,
     textChars: chars,
+    extraChars,
     // 域计数要含补充表，否则 domains.combat 会比 combat.json 的实际表数少一张。
     domains: Object.fromEntries(
-      Object.entries(DOMAINS).map(([d, t]) => [d, t.length + Object.keys(EXTRA_TABLES[d] ?? {}).length]),
+      Object.entries(DOMAINS).map(([d, t]) => [
+        d,
+        t.length + Object.keys(EXTRA_TABLES[d] ?? {}).length,
+      ]),
     ),
   };
   results.push(write(path.join('tables', 'manifest.json'), meta));

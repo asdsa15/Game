@@ -1906,5 +1906,278 @@
     "HEAL_BONUS_CAP": 1,
     "CTRL_IMMUNE_TURNS": 3,
     "MAX_TICKS": 400
-  }
+  },
+  "FOE_BASE": [
+    {
+      "id": "foe_r0_low",
+      "name": "散修剑客·寻常",
+      "realm": 0,
+      "rank": 0,
+      "hp": 60,
+      "power": 4,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 20,
+        "stonesMax": 60
+      }
+    },
+    {
+      "id": "foe_r0_mid",
+      "name": "散修剑客·老练",
+      "realm": 0,
+      "rank": 3,
+      "hp": 60,
+      "power": 8,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 20,
+        "stonesMax": 60
+      }
+    },
+    {
+      "id": "foe_r0_high",
+      "name": "散修剑客·强横",
+      "realm": 0,
+      "rank": 5,
+      "hp": 71,
+      "power": 14,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 20,
+        "stonesMax": 60
+      }
+    },
+    {
+      "id": "foe_r1_low",
+      "name": "游方法修·寻常",
+      "realm": 1,
+      "rank": 6,
+      "hp": 71,
+      "power": 14,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 60,
+        "stonesMax": 180
+      }
+    },
+    {
+      "id": "foe_r1_mid",
+      "name": "游方法修·老练",
+      "realm": 1,
+      "rank": 9,
+      "hp": 95,
+      "power": 25,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 60,
+        "stonesMax": 180
+      }
+    },
+    {
+      "id": "foe_r1_high",
+      "name": "游方法修·强横",
+      "realm": 1,
+      "rank": 11,
+      "hp": 135,
+      "power": 43,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 60,
+        "stonesMax": 180
+      }
+    },
+    {
+      "id": "foe_r2_low",
+      "name": "锻体力士·寻常",
+      "realm": 2,
+      "rank": 12,
+      "hp": 150,
+      "power": 50,
+      "styleId": "body",
+      "loot": {
+        "stonesMin": 100,
+        "stonesMax": 300
+      }
+    },
+    {
+      "id": "foe_r2_mid",
+      "name": "锻体力士·老练",
+      "realm": 2,
+      "rank": 15,
+      "hp": 238,
+      "power": 90,
+      "styleId": "body",
+      "loot": {
+        "stonesMin": 100,
+        "stonesMax": 300
+      }
+    },
+    {
+      "id": "foe_r2_high",
+      "name": "锻体力士·强横",
+      "realm": 2,
+      "rank": 17,
+      "hp": 377,
+      "power": 153,
+      "styleId": "body",
+      "loot": {
+        "stonesMin": 100,
+        "stonesMax": 300
+      }
+    },
+    {
+      "id": "foe_r3_low",
+      "name": "野祀孤魂·寻常",
+      "realm": 3,
+      "rank": 18,
+      "hp": 465,
+      "power": 193,
+      "styleId": "gui",
+      "loot": {
+        "stonesMin": 140,
+        "stonesMax": 420
+      }
+    },
+    {
+      "id": "foe_r3_mid",
+      "name": "野祀孤魂·老练",
+      "realm": 3,
+      "rank": 21,
+      "hp": 810,
+      "power": 350,
+      "styleId": "gui",
+      "loot": {
+        "stonesMin": 140,
+        "stonesMax": 420
+      }
+    },
+    {
+      "id": "foe_r3_high",
+      "name": "野祀孤魂·强横",
+      "realm": 3,
+      "rank": 23,
+      "hp": 1349,
+      "power": 595,
+      "styleId": "gui",
+      "loot": {
+        "stonesMin": 140,
+        "stonesMax": 420
+      }
+    },
+    {
+      "id": "foe_r4_low",
+      "name": "散修剑客·寻常",
+      "realm": 4,
+      "rank": 24,
+      "hp": 1855,
+      "power": 825,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 180,
+        "stonesMax": 540
+      }
+    },
+    {
+      "id": "foe_r4_mid",
+      "name": "散修剑客·老练",
+      "realm": 4,
+      "rank": 27,
+      "hp": 3340,
+      "power": 1500,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 180,
+        "stonesMax": 540
+      }
+    },
+    {
+      "id": "foe_r4_high",
+      "name": "散修剑客·强横",
+      "realm": 4,
+      "rank": 29,
+      "hp": 5650,
+      "power": 2550,
+      "styleId": "sword",
+      "loot": {
+        "stonesMin": 180,
+        "stonesMax": 540
+      }
+    },
+    {
+      "id": "foe_r5_low",
+      "name": "游方法修·寻常",
+      "realm": 5,
+      "rank": 30,
+      "hp": 7300,
+      "power": 3300,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 220,
+        "stonesMax": 660
+      }
+    },
+    {
+      "id": "foe_r5_mid",
+      "name": "游方法修·老练",
+      "realm": 5,
+      "rank": 33,
+      "hp": 13240,
+      "power": 6000,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 220,
+        "stonesMax": 660
+      }
+    },
+    {
+      "id": "foe_r5_high",
+      "name": "游方法修·强横",
+      "realm": 5,
+      "rank": 35,
+      "hp": 22480,
+      "power": 10200,
+      "styleId": "fa",
+      "loot": {
+        "stonesMin": 220,
+        "stonesMax": 660
+      }
+    }
+  ],
+  "SKILL_USES": [
+    {
+      "name": "流转剑罡",
+      "uses": 4,
+      "id": "su_流转剑罡"
+    },
+    {
+      "name": "惊雷引",
+      "uses": 3,
+      "id": "su_惊雷引"
+    },
+    {
+      "name": "血炼神光",
+      "uses": 3,
+      "id": "su_血炼神光"
+    },
+    {
+      "name": "白骨飞剑",
+      "uses": 2,
+      "id": "su_白骨飞剑"
+    },
+    {
+      "name": "镇压八方",
+      "uses": 2,
+      "id": "su_镇压八方"
+    },
+    {
+      "name": "玄珠坠月",
+      "uses": 2,
+      "id": "su_玄珠坠月"
+    },
+    {
+      "name": "神霄御剑",
+      "uses": 1,
+      "id": "su_神霄御剑"
+    }
+  ]
 }

@@ -2883,6 +2883,63 @@
       }
     }
   },
+  "FOE_BASE": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "realm": {
+          "t": "integer"
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "hp": {
+          "t": "integer"
+        },
+        "power": {
+          "t": "integer"
+        },
+        "styleId": {
+          "t": "string"
+        },
+        "loot": {
+          "t": "object",
+          "fields": {
+            "stonesMin": {
+              "t": "integer"
+            },
+            "stonesMax": {
+              "t": "integer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "SKILL_USES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "name": {
+          "t": "string"
+        },
+        "uses": {
+          "t": "integer"
+        },
+        "id": {
+          "t": "string"
+        }
+      }
+    }
+  },
   "RECIPES": {
     "t": "array",
     "of": {

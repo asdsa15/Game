@@ -26,6 +26,8 @@ const NEW_TABLES = [
   'SKILL_ALLOWLIST',
   'CAVE',
   'COMBAT_CAPS',
+  'FOE_BASE',
+  'SKILL_USES',
 ].sort();
 
 /**
