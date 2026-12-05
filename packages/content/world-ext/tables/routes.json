@@ -1,0 +1,226 @@
+[
+  {
+    "id": "road_qingyun_tianji",
+    "from": "qingyun_sect",
+    "to": "tianji_market",
+    "days": 1,
+    "needRealm": 0,
+    "desc": "山门石阶直下坊市，脚程一日。"
+  },
+  {
+    "id": "road_tianji_qinglu",
+    "from": "tianji_market",
+    "to": "qinglu_lingyuan",
+    "days": 2,
+    "needRealm": 0,
+    "desc": "出坊市向东南，过两重竹坡便是灵原。"
+  },
+  {
+    "id": "road_qinglu_luoyan",
+    "from": "qinglu_lingyuan",
+    "to": "luoyan_valley",
+    "days": 2,
+    "needRealm": 0,
+    "desc": "沿溪上行，雁声渐近即到谷口。"
+  },
+  {
+    "id": "road_village_tianji",
+    "from": "mountain_village",
+    "to": "tianji_market",
+    "days": 1,
+    "needRealm": 0,
+    "desc": "挑担走一趟的脚程，村里人日日往返。"
+  },
+  {
+    "id": "road_chiyang_wanshou",
+    "from": "chiyang_sect",
+    "to": "wanshou_valley",
+    "days": 2,
+    "needRealm": 1,
+    "desc": "越过两道火岩脊，兽吼声便是路标。"
+  },
+  {
+    "id": "road_chiyang_yanmai",
+    "from": "chiyang_sect",
+    "to": "yanmai_mine",
+    "days": 1,
+    "needRealm": 1,
+    "desc": "宗内矿道直通地火，一日可下可上。"
+  },
+  {
+    "id": "road_huomai_chiyang",
+    "from": "huomai_village",
+    "to": "chiyang_sect",
+    "days": 1,
+    "needRealm": 1,
+    "desc": "村人送矿的路，赤阳宗弟子也常走。"
+  },
+  {
+    "id": "road_fentian_wanshou",
+    "from": "fentian_cliff",
+    "to": "wanshou_valley",
+    "days": 3,
+    "needRealm": 1,
+    "desc": "绕过崖底热流，三日方达兽谷。"
+  },
+  {
+    "id": "road_liusha_futu",
+    "from": "liusha_city",
+    "to": "futu_temple",
+    "days": 2,
+    "needRealm": 3,
+    "desc": "沙路尽头钟声可闻，两日一程。"
+  },
+  {
+    "id": "road_liusha_shangdui",
+    "from": "liusha_city",
+    "to": "shangdui_inn",
+    "days": 1,
+    "needRealm": 3,
+    "desc": "商队常走的近道，一日即到驿站。"
+  },
+  {
+    "id": "road_shangdui_moyuan",
+    "from": "shangdui_inn",
+    "to": "moyuan_gate",
+    "days": 3,
+    "needRealm": 3,
+    "desc": "越往里风越冷，第三日能见渊口。"
+  },
+  {
+    "id": "road_futu_gufo",
+    "from": "futu_temple",
+    "to": "gufo_cave",
+    "days": 2,
+    "needRealm": 3,
+    "desc": "寺后沙丘连绵，佛窟就在第二道梁下。"
+  },
+  {
+    "id": "road_xueyuan_hantan",
+    "from": "xueyuan_village",
+    "to": "hantan",
+    "days": 1,
+    "needRealm": 4,
+    "desc": "顺着兽径走，一日可至潭边。"
+  },
+  {
+    "id": "road_hantan_xuezu",
+    "from": "hantan",
+    "to": "xuezu_territory",
+    "days": 2,
+    "needRealm": 4,
+    "desc": "沿冰河南下，两日入雪族地界。"
+  },
+  {
+    "id": "road_xuezu_youming",
+    "from": "xuezu_territory",
+    "to": "youming_palace",
+    "days": 3,
+    "needRealm": 4,
+    "desc": "雪族不送客，三日风雪自辨方向。"
+  },
+  {
+    "id": "road_hantan_bingfeng",
+    "from": "hantan",
+    "to": "bingfeng_ruin",
+    "days": 2,
+    "needRealm": 4,
+    "desc": "冰面上还能看见旧车辙，直通古战场。"
+  },
+  {
+    "id": "road_tianque_zhongyang",
+    "from": "tianque_city",
+    "to": "zhongyang_market",
+    "days": 1,
+    "needRealm": 2,
+    "desc": "城内地脉车马，一日走遍九坊。"
+  },
+  {
+    "id": "road_zhongyang_paimai",
+    "from": "zhongyang_market",
+    "to": "paimai_hall",
+    "days": 1,
+    "needRealm": 2,
+    "desc": "隔一条长街，拍卖开锤前赶得及。"
+  },
+  {
+    "id": "road_qingyue_nanyue",
+    "from": "tianji_market",
+    "to": "huomai_village",
+    "days": 12,
+    "needRealm": 1,
+    "desc": "东洲往南疆的官道，翻山十二日。"
+  },
+  {
+    "id": "road_qingyue_zhongzhou",
+    "from": "tianji_market",
+    "to": "zhongyang_market",
+    "days": 10,
+    "needRealm": 2,
+    "desc": "东洲入中州的商路，十日一程，沿途有驿。"
+  },
+  {
+    "id": "road_nanyue_xisha",
+    "from": "chiyang_sect",
+    "to": "shangdui_inn",
+    "days": 18,
+    "needRealm": 3,
+    "desc": "穿火岩再渡沙海，十八日方见驿站。"
+  },
+  {
+    "id": "road_nanyue_zhongzhou",
+    "from": "fentian_cliff",
+    "to": "zhudaotong_shrine",
+    "days": 16,
+    "needRealm": 2,
+    "desc": "崖后有条少人走的旧道，直插中州。"
+  },
+  {
+    "id": "road_xisha_zhongzhou",
+    "from": "liusha_city",
+    "to": "tianque_city",
+    "days": 15,
+    "needRealm": 3,
+    "desc": "沙海商队的主线，十五日抵天阙城。"
+  },
+  {
+    "id": "road_zhongzhou_beiyuan",
+    "from": "tianque_city",
+    "to": "xueyuan_village",
+    "days": 20,
+    "needRealm": 4,
+    "desc": "北出天阙，过霜线后二十日入雪原。"
+  },
+  {
+    "id": "road_beiyuan_qingyue",
+    "from": "hantan",
+    "to": "luoyan_valley",
+    "days": 22,
+    "needRealm": 4,
+    "desc": "沿冰河源头南下，二十二日见雁。"
+  },
+  {
+    "id": "road_xisha_beiyuan",
+    "from": "gufo_cave",
+    "to": "bingfeng_ruin",
+    "days": 24,
+    "needRealm": 4,
+    "desc": "沙尽处即冰原，古窟与古战场本是一脉。"
+  },
+  {
+    "id": "road_qingyue_xisha",
+    "from": "qinglu_lingyuan",
+    "to": "moyuan_gate",
+    "days": 26,
+    "needRealm": 3,
+    "desc": "横穿半壁的远道，二十六日，中途无驿。"
+  },
+  {
+    "id": "road_beiyuan_nanyue",
+    "from": "xuezu_territory",
+    "to": "wanshou_valley",
+    "days": 28,
+    "needRealm": 4,
+    "desc": "从极寒走到极热，二十八日，走的人不多。"
+  }
+]

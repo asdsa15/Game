@@ -1,0 +1,405 @@
+#!/usr/bin/env node
+/**
+ * 世界扩展层（world-ext）：读取真源，逐条断言，生成类型快照与指纹。
+ *
+ * 与 `generate-plan-b.mjs` 同一套做法：真源是 JSON，产物签入仓库，`--check` 只比对不落盘。
+ * 本层**只追加新表**，不 overlay 任何旧表（旧表改写一律拒绝），所以合并顺序固定为
+ * `legacy 122 → plan B 8 + DAOTRACE_CAP → world-ext`。
+ *
+ * 为什么这里要重算一遍合并结果：`CONTENT_DIGEST` 必须是**最终 133 张表**的指纹，
+ * 而合并逻辑活在 `src/content.ts`（TS，浏览器可运行）。生成器无法 import 它，
+ * 只能按同样顺序重放一遍；重放一旦漂移，`content.test.ts` 里
+ * 「digest === sha256(JSON.stringify(CONTENT))」会立刻红——测试就是这条重放的守卫。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = path.join(ROOT, 'world-ext');
+const CHECK = process.argv.includes('--check');
+
+/** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
+const TABLE_NAMES = ['LOCATIONS', 'ROUTES'];
+const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28 };
+
+const LEGACY_DOMAINS = [
+  'meta',
+  'realm',
+  'char',
+  'gongfa',
+  'combat',
+  'craft',
+  'economy',
+  'social',
+  'world',
+  'shinto',
+];
+const PLAN_B_TABLE_NAMES = [
+  'TITLES',
+  'CODEX',
+  'SPIRITS',
+  'SPIRITS_TEXTS',
+  'SPIRIT_COMBOS',
+  'SKILL_ALLOWLIST',
+  'CAVE',
+  'DISASTER',
+];
+const PATCH_TABLE_NAMES = [
+  'SHOP',
+  'MATERIAL_EXT',
+  'PILL_EXT',
+  'DUNGEONS',
+  'DUNGEON_ROOMS',
+  'DUNGEON_REWARDS',
+];
+const ITEM_PATCH_TABLES = ['SHOP', 'MATERIAL_EXT', 'PILL_EXT'];
+
+const LOCATION_KINDS = new Set([
+  'sect',
+  'market',
+  'village',
+  'cave',
+  'dungeon_gate',
+  'ruin',
+  'danger',
+  'spirit_land',
+]);
+/** 动作入口只允许指向既有 core 命令（方案 B §F5「动作入口聚合」）。 */
+const ACTION_KINDS = new Set(['explore', 'market', 'rest', 'meet', 'combat', 'ruinsearch']);
+
+/**
+ * 州 → 建议境界下限（对应 `REGIONS.suggest` 的起始境界）。
+ * 路线 `needRealm` 必须等于两端州的下限取大者；`REGIONS` 文案一变这里就对不上。
+ */
+const REGION_REALM_FLOOR = {
+  qingyue: { realm: 0, name: '胎息' },
+  nanyue: { realm: 1, name: '练气' },
+  zhongzhou: { realm: 2, name: '筑基' },
+  xisha: { realm: 3, name: '紫府' },
+  beiyuan: { realm: 4, name: '金丹' },
+};
+
+const ID = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+const ART = /^front_(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const digestOf = (value) =>
+  crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+const assert = (condition, message) => {
+  if (!condition) throw new Error(`世界扩展：${message}`);
+};
+const assertRows = (value, count, label) => {
+  assert(Array.isArray(value) && value.length === count, `${label} 必须为 ${count} 条记录`);
+};
+const exactKeys = (row, keys, label) => {
+  assert(
+    isObject(row) && JSON.stringify(Object.keys(row)) === JSON.stringify(keys),
+    `${label} 字段必须且只能为 ${keys.join('/')}`,
+  );
+};
+const assertId = (id, label) => {
+  assert(typeof id === 'string' && ID.test(id), `${label} 必须是 ASCII lower_snake：${id}`);
+};
+const uniqueIds = (rows, label) => {
+  const seen = new Set();
+  for (const [index, row] of rows.entries()) {
+    assertId(row.id, `${label}[${index}].id`);
+    assert(!seen.has(row.id), `${label}.id 重复：${row.id}`);
+    seen.add(row.id);
+  }
+  return seen;
+};
+const positiveInt = (value) => Number.isInteger(value) && value > 0;
+const text = (value) => typeof value === 'string' && value.trim().length > 0;
+
+function walkStrings(value, visit) {
+  if (typeof value === 'string') visit(value);
+  else if (Array.isArray(value)) value.forEach((child) => walkStrings(child, visit));
+  else if (isObject(value)) Object.values(value).forEach((child) => walkStrings(child, visit));
+}
+
+function kindOf(value) {
+  if (Array.isArray(value)) return 'array';
+  if (value === null) return 'null';
+  if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
+  if (typeof value === 'string' || typeof value === 'boolean' || typeof value === 'object')
+    return typeof value;
+  return 'any';
+}
+
+/** 与 generate-plan-b.mjs 同一份推断器：从已校验真源推出严格类型快照。 */
+function infer(samples) {
+  const present = samples.filter((value) => value !== null && value !== undefined);
+  const nullable = present.length !== samples.length || undefined;
+  if (!present.length) return nullable ? { t: 'any', nullable } : { t: 'any' };
+  const kinds = new Set(present.map(kindOf));
+  if (kinds.has('number') && kinds.has('integer')) kinds.delete('integer');
+  if (kinds.size > 1) return nullable ? { t: 'any', nullable } : { t: 'any' };
+  const kind = [...kinds][0];
+  if (kind === 'array') {
+    const node = { t: 'array', of: infer(present.flat()) };
+    return nullable ? { ...node, nullable } : node;
+  }
+  if (kind === 'object') {
+    const keys = new Set(present.flatMap((value) => Object.keys(value)));
+    const fields = {};
+    const optional = [];
+    for (const key of keys) {
+      const values = present.map((value) => value[key]).filter((value) => value !== undefined);
+      fields[key] = infer(values);
+      if (present.some((value) => !(key in value))) optional.push(key);
+    }
+    const node = optional.length ? { t: 'object', fields, optional } : { t: 'object', fields };
+    return nullable ? { ...node, nullable } : node;
+  }
+  const node = { t: kind };
+  return nullable ? { ...node, nullable } : node;
+}
+
+/* ---------- 读真源与上游清单 ---------- */
+const pkg = readJson(path.join(ROOT, 'package.json'));
+const planBManifest = readJson(path.join(ROOT, 'tables', 'plan-b-manifest.json'));
+assert(
+  typeof planBManifest.digest === 'string' && planBManifest.tables === 131,
+  '上游 plan-b 清单必须是 131 表，请先重跑 generate:plan-b',
+);
+
+const source = Object.fromEntries(
+  TABLE_NAMES.map((name) => [
+    name,
+    readJson(path.join(SOURCE, 'tables', `${name.toLowerCase()}.json`)),
+  ]),
+);
+assert(
+  JSON.stringify(Object.keys(source)) === JSON.stringify(TABLE_NAMES),
+  `world-ext 真源必须且只能为 ${TABLE_NAMES.join('/')}`,
+);
+
+const regions = readJson(path.join(ROOT, 'tables', 'world.json')).REGIONS;
+const realms = readJson(path.join(ROOT, 'tables', 'realm.json')).XIAN_REALMS;
+const regionIds = new Set(regions.map((row) => row.id));
+assert(regionIds.size === 5, 'REGIONS 必须为 5 州');
+assert(
+  JSON.stringify([...regionIds].sort()) === JSON.stringify(Object.keys(REGION_REALM_FLOOR).sort()),
+  'REGION_REALM_FLOOR 必须与 REGIONS 的 5 个州 id 一一对应',
+);
+for (const region of regions) {
+  const floor = REGION_REALM_FLOOR[region.id];
+  assert(
+    String(region.suggest).startsWith(floor.name),
+    `${region.id} 的 suggest 起始境界应为 ${floor.name}，实际 ${region.suggest}`,
+  );
+}
+
+/* ---------- LOCATIONS ---------- */
+const locations = source.LOCATIONS;
+assertRows(locations, EXPECTED_ROWS.LOCATIONS, 'LOCATIONS');
+const locationIds = uniqueIds(locations, 'LOCATIONS');
+const kindByLocation = new Map();
+const regionByLocation = new Map();
+const perRegion = new Map([...regionIds].map((id) => [id, 0]));
+for (const [index, row] of locations.entries()) {
+  const at = `LOCATIONS[${index}]`;
+  exactKeys(row, ['id', 'name', 'kind', 'region', 'desc', 'art', 'actions'], at);
+  assert(text(row.name), `${at}.name 为空`);
+  assert(text(row.desc), `${at}.desc 为空`);
+  assert(LOCATION_KINDS.has(row.kind), `${at}.kind 非法：${row.kind}`);
+  assert(regionIds.has(row.region), `${at}.region 不存在：${row.region}`);
+  assert(ART.test(row.art), `${at}.art 必须是 front_place_* / front_kind_*：${row.art}`);
+  // 类型兜底图必须与地点类型同名，否则「缺图回落」会回落到另一个类型的画面上。
+  const kindArt = row.art.startsWith('front_kind_');
+  if (kindArt) assert(row.art === `front_kind_${row.kind}`, `${at}.art 与 kind 不一致：${row.art}`);
+  assert(Array.isArray(row.actions) && row.actions.length > 0, `${at}.actions 不能为空`);
+  const actionIds = new Set();
+  for (const action of row.actions) {
+    assert(isObject(action), `${at}.actions 必须是对象`);
+    assertId(action.id, `${at}.actions.id`);
+    assert(!actionIds.has(action.id), `${at}.actions.id 重复：${action.id}`);
+    actionIds.add(action.id);
+    assert(text(action.label), `${at}.actions.${action.id}.label 为空`);
+    assert(ACTION_KINDS.has(action.kind), `${at}.actions.${action.id}.kind 非法`);
+  }
+  kindByLocation.set(row.id, row.kind);
+  regionByLocation.set(row.id, row.region);
+  perRegion.set(row.region, perRegion.get(row.region) + 1);
+}
+for (const [region, count] of perRegion) {
+  assert(count >= 8, `${region} 的地点少于 8 个，实际 ${count}`);
+}
+assert(
+  [...perRegion.values()].reduce((sum, count) => sum + count, 0) === locations.length,
+  'LOCATIONS 州分布统计与总数不一致',
+);
+
+/* ---------- ROUTES ---------- */
+const routes = source.ROUTES;
+assertRows(routes, EXPECTED_ROWS.ROUTES, 'ROUTES');
+uniqueIds(routes, 'ROUTES');
+const pairs = new Set();
+const touched = new Map([...locationIds].map((id) => [id, 0]));
+const crossPairs = new Set();
+for (const [index, row] of routes.entries()) {
+  const at = `ROUTES[${index}]`;
+  exactKeys(row, ['id', 'from', 'to', 'days', 'needRealm', 'desc'], at);
+  assert(text(row.desc), `${at}.desc 为空`);
+  assert(locationIds.has(row.from), `${at}.from 不存在：${row.from}`);
+  assert(locationIds.has(row.to), `${at}.to 不存在：${row.to}`);
+  assert(row.from !== row.to, `${at} 不能自连`);
+  const pair = [row.from, row.to].sort().join('|');
+  assert(!pairs.has(pair), `${at} 路线重复：${pair}`);
+  pairs.add(pair);
+  assert(positiveInt(row.days) && row.days <= 30, `${at}.days 必须为 1~30 的正整数`);
+  assert(
+    Number.isInteger(row.needRealm) && row.needRealm >= 0 && row.needRealm < realms.length,
+    `${at}.needRealm 必须是境界序号`,
+  );
+  const fromRegion = regionByLocation.get(row.from);
+  const toRegion = regionByLocation.get(row.to);
+  const floor = Math.max(REGION_REALM_FLOOR[fromRegion].realm, REGION_REALM_FLOOR[toRegion].realm);
+  assert(
+    row.needRealm === floor,
+    `${at}.needRealm 应取两端州建议境界的较大者 ${floor}（${realms[floor].name}），实际 ${row.needRealm}`,
+  );
+  if (fromRegion !== toRegion) crossPairs.add([fromRegion, toRegion].sort().join('|'));
+  touched.set(row.from, touched.get(row.from) + 1);
+  touched.set(row.to, touched.get(row.to) + 1);
+}
+assert(crossPairs.size >= 6, `州际路线必须覆盖至少 6 组州对，实际 ${crossPairs.size}`);
+for (const region of regionIds) {
+  const intra = routes.filter(
+    (row) => regionByLocation.get(row.from) === region && regionByLocation.get(row.to) === region,
+  );
+  assert(intra.length >= 1, `${region} 缺少州内路线`);
+}
+
+/* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
+const base = {};
+for (const domain of LEGACY_DOMAINS) {
+  Object.assign(base, readJson(path.join(ROOT, 'tables', `${domain}.json`)));
+}
+Object.assign(base, readJson(path.join(ROOT, 'tables', 'dungeons.json')));
+
+const overlays = {
+  realm: readJson(path.join(ROOT, 'plan-b', 'overlay', 'realm.json')),
+  social: readJson(path.join(ROOT, 'plan-b', 'overlay', 'social.json')),
+  meta: readJson(path.join(ROOT, 'plan-b', 'overlay', 'meta.json')),
+  items: readJson(path.join(ROOT, 'plan-b', 'overlay', 'items.json')),
+  dungeons: readJson(path.join(ROOT, 'plan-b', 'overlay', 'dungeons.json')),
+};
+const planBTables = Object.fromEntries(
+  PLAN_B_TABLE_NAMES.map((name) => [
+    name,
+    readJson(path.join(ROOT, 'plan-b', 'tables', `${name.toLowerCase()}.json`)),
+  ]),
+);
+
+const merged = { ...base };
+for (const table of PATCH_TABLE_NAMES) {
+  const overlay = ITEM_PATCH_TABLES.includes(table) ? overlays.items : overlays.dungeons;
+  const patchById = new Map(overlay[table].map((row) => [row.id, row]));
+  merged[table] = merged[table].map((row) => ({ ...row, ...patchById.get(String(row.id)) }));
+}
+Object.assign(merged, overlays.realm);
+const npcPatchById = new Map(overlays.social.NPC_POOL.map((row) => [row.id, row]));
+merged.NPC_POOL = merged.NPC_POOL.map((npc) => {
+  const patch = npcPatchById.get(String(npc.id));
+  return { ...npc, pref: patch?.pref, art: patch?.art };
+});
+merged.ENDINGS = [...merged.ENDINGS, ...overlays.meta.ENDINGS];
+Object.assign(merged, planBTables);
+
+assert(
+  Object.keys(merged).length === planBManifest.tables,
+  `重放合并应为 ${planBManifest.tables} 张表，实际 ${Object.keys(merged).length}`,
+);
+assert(digestOf(merged) === planBManifest.digest, '重放合并指纹与 plan-b 清单不一致');
+
+// world-ext 只许追加，不许覆盖旧表名。
+for (const name of TABLE_NAMES) assert(!(name in merged), `world-ext 表名与旧表冲突：${name}`);
+Object.assign(merged, source);
+
+const expectedTables = planBManifest.tables + TABLE_NAMES.length;
+assert(
+  Object.keys(merged).length === expectedTables,
+  `合并结果必须是 ${expectedTables} 张表，实际 ${Object.keys(merged).length}`,
+);
+
+/* ---------- 产物 ---------- */
+const schema = Object.fromEntries(TABLE_NAMES.map((name) => [name, infer([source[name]])]));
+const extension = { tables: source };
+const records =
+  planBManifest.records +
+  TABLE_NAMES.reduce(
+    (sum, name) => sum + (Array.isArray(source[name]) ? source[name].length : 1),
+    0,
+  );
+let extensionChars = 0;
+walkStrings(extension, (value) => {
+  extensionChars += value.length;
+});
+
+const manifest = {
+  contentVersion: pkg.version,
+  digest: digestOf(merged),
+  legacyDigest: planBManifest.legacyDigest,
+  baseDigest: planBManifest.digest,
+  extensionDigest: digestOf(extension),
+  tables: Object.keys(merged).length,
+  records,
+  textChars: planBManifest.textChars + extensionChars,
+  domains: {
+    ...planBManifest.domains,
+    world_ext: TABLE_NAMES.length,
+  },
+};
+
+/** 表名数组：够短就单行，超宽才一行一个——两种形态都必须与 prettier 的结果一致。 */
+function constArray(name, values) {
+  const inline = `export const ${name} = [${values.map((value) => `'${value}'`).join(', ')}] as const;`;
+  if (inline.length <= 100) return [inline];
+  return [`export const ${name} = [`, ...values.map((value) => `  '${value}',`), '] as const;'];
+}
+
+const generated = [
+  '// AUTO-GENERATED by packages/content/scripts/generate-world-ext.mjs — 不要手改。',
+  '// 真源位于 world-ext/tables/；本层只追加新表，不改写任何旧表。',
+  "import manifest from '../tables/world-ext-manifest.json' with { type: 'json' };",
+  "import shapes from '../tables/world-ext.schema.json' with { type: 'json' };",
+  "import locations from '../world-ext/tables/locations.json' with { type: 'json' };",
+  "import routes from '../world-ext/tables/routes.json' with { type: 'json' };",
+  '',
+  'export const WORLD_EXT_MANIFEST = manifest;',
+  'export const WORLD_EXT_TABLE_SHAPES = shapes;',
+  'export const WORLD_EXT_TABLES = {',
+  '  LOCATIONS: locations,',
+  '  ROUTES: routes,',
+  '};',
+  ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
+  '',
+].join('\n');
+
+const outputs = new Map([
+  ['tables/world-ext.schema.json', JSON.stringify(schema, null, 2) + '\n'],
+  ['tables/world-ext-manifest.json', JSON.stringify(manifest, null, 2) + '\n'],
+  ['src/tables.world-ext.generated.ts', generated],
+]);
+const changed = [];
+for (const [file, content] of outputs) {
+  const absolute = path.join(ROOT, file);
+  const previous = fs.existsSync(absolute) ? fs.readFileSync(absolute, 'utf8') : null;
+  if (previous === content) continue;
+  changed.push(file);
+  if (!CHECK) fs.writeFileSync(absolute, content, 'utf8');
+}
+console.log(
+  `${CHECK ? '校验' : '生成'}世界扩展：${manifest.tables} 表 / ${manifest.records} 条 / 指纹 ${manifest.digest}`,
+);
+if (CHECK && changed.length) {
+  console.error(
+    `世界扩展产物过期：${changed.join(', ')}；请运行 npm -w @wendao/content run generate:world-ext`,
+  );
+  process.exitCode = 1;
+}

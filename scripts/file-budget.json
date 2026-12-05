@@ -9,6 +9,7 @@
     "apps/web/e2e/golden-cultivate.spec.ts": 300,
     "apps/web/e2e/golden-combat.spec.ts": 300,
     "apps/web/e2e/golden-economy.spec.ts": 300,
-    "apps/web/e2e/golden-save.spec.ts": 300
+    "apps/web/e2e/golden-save.spec.ts": 300,
+    "apps/web/e2e/golden-worldmap.spec.ts": 80
   }
 }

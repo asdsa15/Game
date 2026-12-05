@@ -1,0 +1,467 @@
+[
+  {
+    "id": "qingyun_sect",
+    "name": "青云宗",
+    "kind": "sect",
+    "region": "qingyue",
+    "desc": "东洲第一大宗，四殿四峰环山而建，山门终年云锁。",
+    "art": "front_place_qingyun_sect",
+    "actions": [
+      { "id": "visit", "label": "拜山访友", "kind": "meet" },
+      { "id": "rest", "label": "山门静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "tianji_market",
+    "name": "天机坊市",
+    "kind": "market",
+    "region": "qingyue",
+    "desc": "散修与凡人混居的市镇，灵石与消息在此同价。",
+    "art": "front_place_tianji_market",
+    "actions": [
+      { "id": "market", "label": "入市打探", "kind": "market" },
+      { "id": "visit", "label": "寻人叙话", "kind": "meet" }
+    ]
+  },
+  {
+    "id": "qinglu_lingyuan",
+    "name": "青麓灵原",
+    "kind": "spirit_land",
+    "region": "qingyue",
+    "desc": "青麓山脚的灵草原野，灵虫与野兽同栖，采药人结伴而行。",
+    "art": "front_place_qingmao_village",
+    "actions": [
+      { "id": "explore", "label": "入原历练", "kind": "explore" },
+      { "id": "fight", "label": "寻兽斗法", "kind": "combat" }
+    ]
+  },
+  {
+    "id": "luoyan_valley",
+    "name": "落雁谷",
+    "kind": "cave",
+    "region": "qingyue",
+    "desc": "雁群南归必落的深谷，谷底灵气温润，宜静修。",
+    "art": "front_place_luoyan_valley",
+    "actions": [
+      { "id": "rest", "label": "谷中静修", "kind": "rest" },
+      { "id": "explore", "label": "谷中探路", "kind": "explore" }
+    ]
+  },
+  {
+    "id": "mountain_village",
+    "name": "山脚村落",
+    "kind": "village",
+    "region": "qingyue",
+    "desc": "青云宗脚下的凡人村落，炊烟与香火都靠宗门庇护。",
+    "art": "front_place_mountain_village",
+    "actions": [
+      { "id": "visit", "label": "入户访人", "kind": "meet" },
+      { "id": "rest", "label": "借宿一旬", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "qingyue_wild",
+    "name": "青岳野径",
+    "kind": "danger",
+    "region": "qingyue",
+    "desc": "出州必行的山野长径，荒兽与剪径散修都藏在暗处。",
+    "art": "front_kind_danger",
+    "actions": [
+      { "id": "explore", "label": "循径而行", "kind": "explore" },
+      { "id": "fight", "label": "主动斗法", "kind": "combat" }
+    ]
+  },
+  {
+    "id": "qingyue_post",
+    "name": "青岳古驿",
+    "kind": "ruin",
+    "region": "qingyue",
+    "desc": "前朝驿站的残垣，碑上字迹被苔痕吃掉大半。",
+    "art": "front_kind_ruin",
+    "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
+  },
+  {
+    "id": "yaowang_gate",
+    "name": "药王谷口",
+    "kind": "dungeon_gate",
+    "region": "qingyue",
+    "desc": "百毒药圃的入口，草木过盛，连风都带三分药气。",
+    "art": "front_kind_dungeon_gate",
+    "actions": [{ "id": "explore", "label": "谷口试探", "kind": "explore" }]
+  },
+  {
+    "id": "qingyue_dongfu",
+    "name": "青岳洞府",
+    "kind": "cave",
+    "region": "qingyue",
+    "desc": "散修自辟的洞府，一泉一田，够安身便好。",
+    "art": "front_kind_cave",
+    "actions": [{ "id": "rest", "label": "闭门静养", "kind": "rest" }]
+  },
+  {
+    "id": "chiyang_sect",
+    "name": "赤阳宗",
+    "kind": "sect",
+    "region": "nanyue",
+    "desc": "南疆火脉之上的大宗，丹炉终年不熄。",
+    "art": "front_place_chiyang_sect",
+    "actions": [
+      { "id": "visit", "label": "登门访道", "kind": "meet" },
+      { "id": "rest", "label": "炉旁静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "wanshou_valley",
+    "name": "万兽谷",
+    "kind": "spirit_land",
+    "region": "nanyue",
+    "desc": "妖兽横行之地，灵虫亦多，猎者与御兽者皆聚于此。",
+    "art": "front_place_wanshou_valley",
+    "actions": [
+      { "id": "explore", "label": "入谷历练", "kind": "explore" },
+      { "id": "fight", "label": "寻兽斗法", "kind": "combat" }
+    ]
+  },
+  {
+    "id": "yanmai_mine",
+    "name": "炎脉矿洞",
+    "kind": "cave",
+    "region": "nanyue",
+    "desc": "地火冲开的矿脉，赤阳砂与火晶嵌在岩壁里。",
+    "art": "front_place_yanmai_mine",
+    "actions": [
+      { "id": "explore", "label": "下洞采掘", "kind": "explore" },
+      { "id": "rest", "label": "洞中调息", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "fentian_cliff",
+    "name": "焚天崖",
+    "kind": "danger",
+    "region": "nanyue",
+    "desc": "崖下火脉喷薄，热浪能烤裂护体灵光。",
+    "art": "front_place_fentian_cliff",
+    "actions": [
+      { "id": "fight", "label": "崖上斗法", "kind": "combat" },
+      { "id": "explore", "label": "沿崖探看", "kind": "explore" }
+    ]
+  },
+  {
+    "id": "huomai_village",
+    "name": "火脉村",
+    "kind": "village",
+    "region": "nanyue",
+    "desc": "依火脉而居的村落，家家有炉，人人识矿。",
+    "art": "front_place_huomai_village",
+    "actions": [
+      { "id": "visit", "label": "村中访人", "kind": "meet" },
+      { "id": "rest", "label": "借炉歇息", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "chiyan_market",
+    "name": "赤炎坊市",
+    "kind": "market",
+    "region": "nanyue",
+    "desc": "南疆最大的火器与丹药集散地。",
+    "art": "front_kind_market",
+    "actions": [{ "id": "market", "label": "入市交易", "kind": "market" }]
+  },
+  {
+    "id": "leiyuan_ruin",
+    "name": "雷渊",
+    "kind": "ruin",
+    "region": "nanyue",
+    "desc": "雷火常年劈落的山渊，渊底留着前人的阵基。",
+    "art": "front_kind_ruin",
+    "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
+  },
+  {
+    "id": "xuehe_ruin",
+    "name": "血河遗迹",
+    "kind": "ruin",
+    "region": "nanyue",
+    "desc": "赤色河水绕过的旧战场，煞气三百年不散。",
+    "art": "front_kind_ruin",
+    "actions": [
+      { "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" },
+      { "id": "fight", "label": "镇压煞气", "kind": "combat" }
+    ]
+  },
+  {
+    "id": "nanyue_dongfu",
+    "name": "赤炎洞府",
+    "kind": "cave",
+    "region": "nanyue",
+    "desc": "借火脉余温开辟的洞府，炼丹事半功倍。",
+    "art": "front_kind_cave",
+    "actions": [{ "id": "rest", "label": "洞中静养", "kind": "rest" }]
+  },
+  {
+    "id": "futu_temple",
+    "name": "浮屠寺",
+    "kind": "sect",
+    "region": "xisha",
+    "desc": "佛门净土，镇守魔渊，钟声能压住地底煞气。",
+    "art": "front_place_futu_temple",
+    "actions": [
+      { "id": "visit", "label": "入寺问禅", "kind": "meet" },
+      { "id": "rest", "label": "佛前静坐", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "liusha_city",
+    "name": "流沙城",
+    "kind": "market",
+    "region": "xisha",
+    "desc": "沙海中的大城，商队在此换水，也换命。",
+    "art": "front_place_liusha_city",
+    "actions": [
+      { "id": "market", "label": "入市交易", "kind": "market" },
+      { "id": "visit", "label": "寻人叙话", "kind": "meet" }
+    ]
+  },
+  {
+    "id": "moyuan_gate",
+    "name": "魔渊入口",
+    "kind": "danger",
+    "region": "xisha",
+    "desc": "浮屠寺所镇之地，渊口终年阴风，煞气外溢。",
+    "art": "front_place_moyuan_gate",
+    "actions": [
+      { "id": "fight", "label": "入渊斗法", "kind": "combat" },
+      { "id": "explore", "label": "渊口探看", "kind": "explore" }
+    ]
+  },
+  {
+    "id": "gufo_cave",
+    "name": "古佛窟",
+    "kind": "ruin",
+    "region": "xisha",
+    "desc": "沙丘下凿出的佛窟，壁画剥落处露出更早的字。",
+    "art": "front_place_gufo_cave",
+    "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
+  },
+  {
+    "id": "shangdui_inn",
+    "name": "商队驿站",
+    "kind": "village",
+    "region": "xisha",
+    "desc": "横穿西漠的商队在此歇脚，消息比货更值钱。",
+    "art": "front_place_shangdui_inn",
+    "actions": [
+      { "id": "rest", "label": "歇脚一旬", "kind": "rest" },
+      { "id": "visit", "label": "与商队叙话", "kind": "meet" }
+    ]
+  },
+  {
+    "id": "guixu_gate",
+    "name": "归墟水眼",
+    "kind": "dungeon_gate",
+    "region": "xisha",
+    "desc": "倒天河窟的入口，水声自地底向上涌。",
+    "art": "front_kind_dungeon_gate",
+    "actions": [{ "id": "explore", "label": "水眼探路", "kind": "explore" }]
+  },
+  {
+    "id": "shahai_market",
+    "name": "沙海集市",
+    "kind": "market",
+    "region": "xisha",
+    "desc": "沙丘间的流动集市，三旬一换地方。",
+    "art": "front_kind_market",
+    "actions": [{ "id": "market", "label": "入市交易", "kind": "market" }]
+  },
+  {
+    "id": "liusha_dongfu",
+    "name": "流沙洞府",
+    "kind": "cave",
+    "region": "xisha",
+    "desc": "沙下掏出的洞府，避风避沙，也避人眼。",
+    "art": "front_kind_cave",
+    "actions": [{ "id": "rest", "label": "沙下静养", "kind": "rest" }]
+  },
+  {
+    "id": "mingsha_lingdi",
+    "name": "鸣沙灵地",
+    "kind": "spirit_land",
+    "region": "xisha",
+    "desc": "沙鸣如鼓的灵地，风起时灵虫自沙中钻出。",
+    "art": "front_kind_spirit_land",
+    "actions": [{ "id": "explore", "label": "沙中寻灵", "kind": "explore" }]
+  },
+  {
+    "id": "youming_palace",
+    "name": "幽冥殿",
+    "kind": "sect",
+    "region": "beiyuan",
+    "desc": "鬼修聚集之地，殿中灯火皆冷。",
+    "art": "front_place_youming_palace",
+    "actions": [{ "id": "visit", "label": "入殿访人", "kind": "meet" }]
+  },
+  {
+    "id": "xuezu_territory",
+    "name": "雪族领地",
+    "kind": "village",
+    "region": "beiyuan",
+    "desc": "雪族的世居之地，外人入内须先留名。",
+    "art": "front_place_xuezu_territory",
+    "actions": [
+      { "id": "visit", "label": "拜会雪族", "kind": "meet" },
+      { "id": "rest", "label": "雪屋借宿", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "hantan",
+    "name": "寒潭",
+    "kind": "cave",
+    "region": "beiyuan",
+    "desc": "潭水终年不冻，寒气却能冻住神魂。",
+    "art": "front_place_hantan",
+    "actions": [
+      { "id": "rest", "label": "潭边静修", "kind": "rest" },
+      { "id": "explore", "label": "潭底探看", "kind": "explore" }
+    ]
+  },
+  {
+    "id": "bingfeng_ruin",
+    "name": "冰封古战场",
+    "kind": "ruin",
+    "region": "beiyuan",
+    "desc": "整片战场被冻在冰里，旗与甲仍立着。",
+    "art": "front_place_bingfeng_ruin",
+    "actions": [
+      { "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" },
+      { "id": "fight", "label": "破冰斗法", "kind": "combat" }
+    ]
+  },
+  {
+    "id": "xueyuan_village",
+    "name": "雪原村落",
+    "kind": "village",
+    "region": "beiyuan",
+    "desc": "雪原上零散的村落，靠猎兽与采冰为生。",
+    "art": "front_place_xueyuan_village",
+    "actions": [
+      { "id": "rest", "label": "借宿一旬", "kind": "rest" },
+      { "id": "visit", "label": "村中访人", "kind": "meet" }
+    ]
+  },
+  {
+    "id": "jianzhong_gate",
+    "name": "北原剑冢",
+    "kind": "dungeon_gate",
+    "region": "beiyuan",
+    "desc": "万剑归冢的入口，风雪中偶有剑鸣。",
+    "art": "front_kind_dungeon_gate",
+    "actions": [{ "id": "explore", "label": "冢前探路", "kind": "explore" }]
+  },
+  {
+    "id": "hanyuan_market",
+    "name": "寒渊坊市",
+    "kind": "market",
+    "region": "beiyuan",
+    "desc": "北原唯一像样的市集，护脉丹在这里最抢手。",
+    "art": "front_kind_market",
+    "actions": [{ "id": "market", "label": "入市交易", "kind": "market" }]
+  },
+  {
+    "id": "shuangyuan_lingdi",
+    "name": "霜原灵地",
+    "kind": "spirit_land",
+    "region": "beiyuan",
+    "desc": "霜花覆盖的灵地，冰属性灵虫在此结群。",
+    "art": "front_kind_spirit_land",
+    "actions": [{ "id": "explore", "label": "霜原寻灵", "kind": "explore" }]
+  },
+  {
+    "id": "juebing_gap",
+    "name": "绝冰峡",
+    "kind": "danger",
+    "region": "beiyuan",
+    "desc": "两壁夹出的冰峡，风如刀割，谷底埋着旧骨。",
+    "art": "front_kind_danger",
+    "actions": [
+      { "id": "fight", "label": "峡中斗法", "kind": "combat" },
+      { "id": "explore", "label": "沿峡探看", "kind": "explore" }
+    ]
+  },
+  {
+    "id": "tianque_city",
+    "name": "天阙城",
+    "kind": "market",
+    "region": "zhongzhou",
+    "desc": "修真界中心的巨城，诸道统皆在此设馆。",
+    "art": "front_place_tianque_city",
+    "actions": [
+      { "id": "market", "label": "入市交易", "kind": "market" },
+      { "id": "visit", "label": "寻人叙话", "kind": "meet" }
+    ]
+  },
+  {
+    "id": "zhudaotong_shrine",
+    "name": "诸道统圣地",
+    "kind": "sect",
+    "region": "zhongzhou",
+    "desc": "各家道统共立的圣地，殿宇一重接一重。",
+    "art": "front_place_zhudaotong_shrine",
+    "actions": [
+      { "id": "visit", "label": "入殿访道", "kind": "meet" },
+      { "id": "rest", "label": "殿侧静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "paimai_hall",
+    "name": "拍卖总行",
+    "kind": "market",
+    "region": "zhongzhou",
+    "desc": "全界最大的拍卖行，一锤定生死。",
+    "art": "front_place_paimai_hall",
+    "actions": [{ "id": "market", "label": "入行看货", "kind": "market" }]
+  },
+  {
+    "id": "zhongyang_market",
+    "name": "中央集市",
+    "kind": "market",
+    "region": "zhongzhou",
+    "desc": "天阙城最热闹的集市，只要出得起价，什么都能买到。",
+    "art": "front_place_zhongyang_market",
+    "actions": [{ "id": "market", "label": "入市交易", "kind": "market" }]
+  },
+  {
+    "id": "tianque_secret",
+    "name": "天阙秘境",
+    "kind": "dungeon_gate",
+    "region": "zhongzhou",
+    "desc": "中州地脉最深处开的秘境，入口有禁制看守。",
+    "art": "front_place_tianque_secret",
+    "actions": [{ "id": "explore", "label": "禁前探路", "kind": "explore" }]
+  },
+  {
+    "id": "tianji_ta",
+    "name": "天机塔",
+    "kind": "ruin",
+    "region": "zhongzhou",
+    "desc": "高塔残存七层，每一层都留着一道未解的问。",
+    "art": "front_kind_ruin",
+    "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
+  },
+  {
+    "id": "taixu_gong",
+    "name": "太虚宫",
+    "kind": "ruin",
+    "region": "zhongzhou",
+    "desc": "太虚一脉的旧宫，如今只剩空殿与回音。",
+    "art": "front_kind_ruin",
+    "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
+  },
+  {
+    "id": "zhongzhou_dongfu",
+    "name": "天阙洞府",
+    "kind": "cave",
+    "region": "zhongzhou",
+    "desc": "天阙城外的洞府，灵气浓而不燥。",
+    "art": "front_kind_cave",
+    "actions": [{ "id": "rest", "label": "洞中静养", "kind": "rest" }]
+  }
+]

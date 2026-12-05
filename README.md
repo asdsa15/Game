@@ -23,7 +23,7 @@
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
-- 内容包：**131 表 / 1392 条**
+- 内容包：**133 表 / 1464 条**
 - 验证基线：**871 项单元测试（2026-12-03 记录）；Playwright 57 条 E2E（含 12 条 @smoke，2026-12-05 `--list` 实测）**
 
 ## 快速开始
@@ -115,7 +115,7 @@ npm run build:portable
 │  └─ api/                  Fastify + PGlite 服务端
 ├─ packages/
 │  ├─ contracts/            双端契约与存档信封
-│  ├─ content/              131 表 JSON、schema、校验与生成器
+│  ├─ content/              133 表 JSON、schema、校验与生成器
 │  ├─ core/                 规则内核、命令、状态域与迁移
 │  └─ sim/                  旧引擎适配与黄金样本
 ├─ art/

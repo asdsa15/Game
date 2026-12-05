@@ -96,7 +96,8 @@ function submitCreate(): void {
     rootEls: [...form.value.rootEls],
   });
   if (!ok) return;
-  game.dispatch('start');
+  // `game.create()` 内部已经 dispatch('start')（见 stores/game.ts），这里再发一次会撞
+  // cmdStart 的阶段校验，把「cmdStart 只能在 create 阶段调用」顶成红条。
   emit('submitted');
 }
 </script>

@@ -81,7 +81,22 @@ export async function seedGame(page: Page, overrides: Record<string, unknown>): 
   );
   if (typeof rngState === 'number') state.meta.rngState = rngState >>> 0;
   if (domains && typeof domains === 'object' && !Array.isArray(domains)) {
-    Object.assign(state.domains, domains);
+    // 逐域**浅合并**：`{ cave: { grade: 2 } }` 的意思是"只改 grade"。
+    // 整域替换会把 foundation 这类必填字段一起抹掉，读档时被 parseGameState 拒收。
+    const target = state.domains as Record<string, unknown>;
+    for (const [key, value] of Object.entries(domains)) {
+      const current = target[key];
+      const mergeable =
+        !!current &&
+        typeof current === 'object' &&
+        !Array.isArray(current) &&
+        !!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value);
+      target[key] = mergeable
+        ? { ...(current as Record<string, unknown>), ...(value as Record<string, unknown>) }
+        : value;
+    }
   }
   await page.addInitScript((nextState) => {
     if (sessionStorage.getItem('wendao.e2e.seeded')) return;

@@ -9,6 +9,7 @@ import PageHeader from '../../components/ui/PageHeader.vue';
 import CultivateCard from './CultivateCard.vue';
 import { microNotice } from '../../copy';
 import { useGame } from '../../stores/game';
+import { useModals } from '../../stores/modals';
 
 defineProps<{
   realmName: string;
@@ -31,6 +32,7 @@ defineEmits<{
 }>();
 
 const game = useGame();
+const modals = useModals();
 </script>
 
 <template>
@@ -38,6 +40,14 @@ const game = useGame();
     <!-- P5：统一页头，合并原「场景条 + 正文标题」的双重页头（规格书 §5.4）。 -->
     <PageHeader title="行事" note="尘世诸事，各占一旬。" banner="ui_banner_xingshi" art-key="wild">
       <template #side>
+        <button
+          class="page-link"
+          type="button"
+          data-testid="link-world-map"
+          @click="modals.open('map')"
+        >
+          世界舆图 · 五州形胜 →
+        </button>
         <button
           class="page-link"
           type="button"

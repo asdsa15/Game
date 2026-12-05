@@ -10,6 +10,7 @@ import EncounterPanel from './EncounterPanel.vue';
 import GameModal from './GameModal.vue';
 import SavePanel from './SavePanel.vue';
 import SocialPanel from './SocialPanel.vue';
+import WorldMapPanel from '../WorldMapPanel.vue';
 
 const modals = useModals();
 const game = useGame();
@@ -29,6 +30,7 @@ const panels = {
   encounter: EncounterPanel,
   save: SavePanel,
   chronicle: ChroniclePanel,
+  map: WorldMapPanel,
 };
 const meta: Record<ModalId, { title: string; description: string; size: 'medium' | 'large' }> = {
   bag: { title: '行囊与装备', description: '清点身外之物，装卸术法与神通。', size: 'large' },
@@ -44,6 +46,11 @@ const meta: Record<ModalId, { title: string; description: string; size: 'medium'
   chronicle: {
     title: '起居注',
     description: '一生行止，皆从已记之年谱中来；此处只述，不添一字。',
+    size: 'large',
+  },
+  map: {
+    title: '世界舆图',
+    description: '五州形胜、道路远近与各处去处，皆在此图。',
     size: 'large',
   },
 };
@@ -68,6 +75,11 @@ function setOpen(open: boolean): void {
     @update:open="setOpen"
     @close="modals.close()"
   >
-    <component :is="activePanel" v-if="activePanel" :key="modals.activeId ?? ''" />
+    <component
+      :is="activePanel"
+      v-if="activePanel"
+      :key="modals.activeId ?? ''"
+      @close="modals.close()"
+    />
   </GameModal>
 </template>

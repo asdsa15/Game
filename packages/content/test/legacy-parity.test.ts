@@ -28,6 +28,8 @@ const NEW_TABLES = [
   'COMBAT_CAPS',
   'FOE_BASE',
   'SKILL_USES',
+  'LOCATIONS',
+  'ROUTES',
 ].sort();
 
 /**

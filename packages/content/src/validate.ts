@@ -1129,6 +1129,82 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
     reject('DISASTER', '(root)', 'DISASTER 必须是唯一表名，不得嵌入 combat/cave');
 }
 
+/* ---------- 6. 世界扩展层：地点 / 路线 ---------- */
+const LOCATION_KINDS = new Set([
+  'sect',
+  'market',
+  'village',
+  'cave',
+  'dungeon_gate',
+  'ruin',
+  'danger',
+  'spirit_land',
+]);
+/** 与 `packages/core` 的命令表对齐：地点动作只是入口聚合，不许自造动作。 */
+const LOCATION_ACTION_KINDS = new Set([
+  'explore',
+  'market',
+  'rest',
+  'meet',
+  'combat',
+  'ruinsearch',
+]);
+const LOCATION_ART = /^front_(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+function checkWorldExt(content: Dict, issues: Issue[]): void {
+  const locations = asArray(content.LOCATIONS);
+  const routes = asArray(content.ROUTES);
+  if (!locations.length && !routes.length) return;
+  const reject = (table: string, path: string, message: string): void => {
+    issues.push({ table, path, message });
+  };
+  const regions = idsOf(content, 'REGIONS');
+  const realms = asArray(content.XIAN_REALMS);
+  const locationIds = new Set(locations.map((row) => row.id));
+
+  for (const [i, row] of locations.entries()) {
+    const at = `[${i}]`;
+    if (!LOCATION_KINDS.has(String(row.kind))) reject('LOCATIONS', `${at}.kind`, '地点类型非法');
+    if (typeof row.region === 'string' && !regions.has(row.region))
+      reject('LOCATIONS', `${at}.region`, `州不存在：${String(row.region)}`);
+    if (!LOCATION_ART.test(String(row.art)))
+      reject('LOCATIONS', `${at}.art`, 'art 必须使用 front_place_* / front_kind_* 稳定命名');
+    // 类型兜底图必须与地点类型同名，否则缺图会回落到另一个类型的画面上。
+    if (String(row.art).startsWith('front_kind_') && row.art !== `front_kind_${String(row.kind)}`)
+      reject('LOCATIONS', `${at}.art`, '类型兜底图与 kind 不一致');
+    const actions = asArray(row.actions);
+    if (!actions.length) reject('LOCATIONS', `${at}.actions`, '地点至少需要一个动作入口');
+    const keys = new Set<string>();
+    for (const action of actions) {
+      const key = String(action.id);
+      if (!key || keys.has(key)) reject('LOCATIONS', `${at}.actions.${key}`, '动作 id 为空或重复');
+      keys.add(key);
+      if (!LOCATION_ACTION_KINDS.has(String(action.kind)))
+        reject('LOCATIONS', `${at}.actions.${key}`, '动作类型非法');
+      if (typeof action.label !== 'string' || !action.label.trim())
+        reject('LOCATIONS', `${at}.actions.${key}`, '动作文案为空');
+    }
+  }
+
+  const pairs = new Set<string>();
+  for (const [i, row] of routes.entries()) {
+    const at = `[${i}]`;
+    const from = String(row.from);
+    const to = String(row.to);
+    if (!locationIds.has(from)) reject('ROUTES', `${at}.from`, `地点不存在：${from}`);
+    if (!locationIds.has(to)) reject('ROUTES', `${at}.to`, `地点不存在：${to}`);
+    if (from === to) reject('ROUTES', `${at}.to`, '路线不能自连');
+    const pair = [from, to].sort().join('|');
+    if (pairs.has(pair)) reject('ROUTES', `${at}.id`, `路线重复：${pair}`);
+    pairs.add(pair);
+    if (!Number.isInteger(row.days) || Number(row.days) <= 0)
+      reject('ROUTES', `${at}.days`, '行程天数必须为正整数');
+    const realm = row.needRealm;
+    if (!Number.isInteger(realm) || Number(realm) < 0 || Number(realm) >= realms.length)
+      reject('ROUTES', `${at}.needRealm`, '建议境界序号不存在');
+  }
+}
+
 /* ---------- 汇总 ---------- */
 export function validateContent(content: Readonly<Record<string, unknown>> = CONTENT): {
   issues: Issue[];
@@ -1154,6 +1230,7 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkDungeons(dict, issues);
   checkRefs(dict, issues);
   checkPlanB(dict, issues);
+  checkWorldExt(dict, issues);
 
   return { issues, stats: { tables: Object.keys(dict).length, records, textChars } };
 }

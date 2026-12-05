@@ -1,0 +1,71 @@
+{
+  "LOCATIONS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "actions": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "kind": {
+                "t": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "ROUTES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "from": {
+          "t": "string"
+        },
+        "to": {
+          "t": "string"
+        },
+        "days": {
+          "t": "integer"
+        },
+        "needRealm": {
+          "t": "integer"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  }
+}

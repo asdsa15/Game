@@ -14,16 +14,17 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('131 张表，与清单一致', () => {
+  it('133 张表，与清单一致', () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(131);
-    expect(Object.keys(CONTENT).length).toBe(131);
+    expect(CONTENT_TABLE_NAMES.length).toBe(133);
+    expect(Object.keys(CONTENT).length).toBe(133);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(131);
-    expect(CONTENT_MANIFEST.records).toBe(1392);
+    expect(CONTENT_MANIFEST.tables).toBe(133);
+    expect(CONTENT_MANIFEST.records).toBe(1464);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(8);
+    expect(CONTENT_MANIFEST.domains.world_ext).toBe(2);
   });
 
   it('每张表都有 schema，且表名集合与 schema 集合一致', () => {
@@ -46,12 +47,11 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 130 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 133 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('4ae0f402a26733c1');
+    expect(CONTENT_DIGEST).toBe('cac46b631b8ba53e');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.legacyDigest).toBe('ce7cca50c29007f7');
-    expect(CONTENT_MANIFEST.baseDigest).toBe('f3098257b7b4102a');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('4ae0f402a26733c1');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -463,6 +463,102 @@ describe('方案 B 内容契约', () => {
   });
 });
 
+describe('世界扩展层契约（地点 / 路线）', () => {
+  const locations = () => asArray(CONTENT.LOCATIONS);
+  const routes = () => asArray(CONTENT.ROUTES);
+  const regionIds = new Set(asArray(CONTENT.REGIONS).map((row) => row.id));
+
+  it('44 个地点落在 5 州，每州不少于 8 个', () => {
+    expect(locations()).toHaveLength(44);
+    expect(new Set(locations().map((row) => row.id)).size).toBe(44);
+    for (const row of locations()) expect(regionIds.has(String(row.region))).toBe(true);
+    const perRegion = new Map<string, number>();
+    for (const row of locations())
+      perRegion.set(String(row.region), (perRegion.get(String(row.region)) ?? 0) + 1);
+    expect(perRegion.size).toBe(5);
+    for (const count of perRegion.values()) expect(count).toBeGreaterThanOrEqual(8);
+  });
+
+  it('25 张已有地点图全部有出处，其余走与类型同名的兜底图', () => {
+    const withPlaceArt = locations().filter((row) => String(row.art).startsWith('front_place_'));
+    const withKindArt = locations().filter((row) => String(row.art).startsWith('front_kind_'));
+    expect(withPlaceArt).toHaveLength(25);
+    expect(withKindArt).toHaveLength(19);
+    for (const row of withKindArt) expect(row.art).toBe(`front_kind_${String(row.kind)}`);
+    // 25 张图各归一处，不允许两地点共用同一张专属图。
+    expect(new Set(withPlaceArt.map((row) => row.art)).size).toBe(25);
+  });
+
+  it('地点动作只指向既有 core 命令，且每个地点至少一个入口', () => {
+    const kinds = new Set(['explore', 'market', 'rest', 'meet', 'combat', 'ruinsearch']);
+    for (const row of locations()) {
+      const actions = asArray(row.actions);
+      expect(actions.length).toBeGreaterThan(0);
+      expect(new Set(actions.map((action) => action.id)).size).toBe(actions.length);
+      for (const action of actions) expect(kinds.has(String(action.kind))).toBe(true);
+    }
+  });
+
+  it('28 条路线端点真实存在、不自连、不重复，建议境界取两端州较大者', () => {
+    const floors: Record<string, number> = {
+      qingyue: 0,
+      nanyue: 1,
+      zhongzhou: 2,
+      xisha: 3,
+      beiyuan: 4,
+    };
+    const regionOf = new Map(locations().map((row) => [String(row.id), String(row.region)]));
+    const list = routes();
+    expect(list).toHaveLength(28);
+    const pairs = new Set<string>();
+    for (const row of list) {
+      const from = String(row.from);
+      const to = String(row.to);
+      expect(regionOf.has(from)).toBe(true);
+      expect(regionOf.has(to)).toBe(true);
+      expect(from).not.toBe(to);
+      const pair = [from, to].sort().join('|');
+      expect(pairs.has(pair)).toBe(false);
+      pairs.add(pair);
+      expect(Number(row.days)).toBeGreaterThan(0);
+      expect(Number(row.needRealm)).toBe(
+        Math.max(floors[regionOf.get(from)!]!, floors[regionOf.get(to)!]!),
+      );
+    }
+    const cross = list.filter(
+      (row) => regionOf.get(String(row.from)) !== regionOf.get(String(row.to)),
+    );
+    expect(cross.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('校验器能抓住地点错州、错图、死链路线与越界境界', () => {
+    const brokenLocations = structuredClone(locations());
+    brokenLocations[0]!.region = 'missing_region';
+    brokenLocations[1]!.art = 'front_kind_sect';
+    brokenLocations[2]!.actions = [{ id: 'x', label: '越界动作', kind: 'teleport' }];
+    const brokenRoutes = structuredClone(routes());
+    brokenRoutes[0]!.to = 'missing_location';
+    brokenRoutes[1]!.days = 0;
+    brokenRoutes[2]!.needRealm = 99;
+    const { issues } = validateContent({
+      ...CONTENT,
+      LOCATIONS: brokenLocations,
+      ROUTES: brokenRoutes,
+    });
+    for (const table of ['LOCATIONS', 'ROUTES'])
+      expect(issues.some((issue) => issue.table === table)).toBe(true);
+    expect(
+      issues.some((issue) => issue.table === 'LOCATIONS' && issue.path.endsWith('.region')),
+    ).toBe(true);
+    expect(issues.some((issue) => issue.table === 'LOCATIONS' && issue.path.endsWith('.art'))).toBe(
+      true,
+    );
+    expect(issues.some((issue) => issue.table === 'ROUTES' && issue.path.endsWith('.to'))).toBe(
+      true,
+    );
+  });
+});
+
 describe('COMBAT_CAPS 校验', () => {
   const caps = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
     ...(CONTENT.COMBAT_CAPS as Record<string, unknown>),
@@ -475,8 +571,7 @@ describe('COMBAT_CAPS 校验', () => {
    */
   const issuesOf = (table: unknown) =>
     validateContent({ ...CONTENT, COMBAT_CAPS: table }).issues.filter(
-      (issue) =>
-        issue.table === 'COMBAT_CAPS' && !issue.message.startsWith('类型与快照不符'),
+      (issue) => issue.table === 'COMBAT_CAPS' && !issue.message.startsWith('类型与快照不符'),
     );
 
   it('真实内容包七键齐全且全绿', () => {
