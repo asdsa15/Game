@@ -225,6 +225,70 @@ const frontendDefinitions = {
   front_foe_beast_low: front('front_foe_beast_low', '低阶妖兽', '兽', 512, 768, 'portrait'),
   front_foe_ghost_mid: front('front_foe_ghost_mid', '中阶诡修', '诡', 512, 768, 'portrait'),
   front_boss_secret: front('front_boss_secret', '秘境古妖王', '王', 512, 768, 'portrait'),
+  // ── 批次 world_ext_20261205（遗迹场景 / 遗迹守卫 / 战兽 / 事件插画；规格见 art/pipeline/specs/world-ext.json）──
+  front_ruin_yaowang_gu: front('front_ruin_yaowang_gu', '药王谷遗址', '药', 1320, 570, 'banner'),
+  front_ruin_jianzhong: front('front_ruin_jianzhong', '北原剑冢', '剑', 1320, 570, 'banner'),
+  front_ruin_guixu: front('front_ruin_guixu', '归墟水眼', '墟', 1320, 570, 'banner'),
+  front_ruin_tianji_ta: front('front_ruin_tianji_ta', '天机残塔', '塔', 1320, 570, 'banner'),
+  front_ruin_leiyuan: front('front_ruin_leiyuan', '雷渊古台', '雷', 1320, 570, 'banner'),
+  front_ruin_xuehe: front('front_ruin_xuehe', '血河古渡', '渡', 1320, 570, 'banner'),
+  front_ruin_taixu_gong: front('front_ruin_taixu_gong', '太虚残宫', '虚', 1320, 570, 'banner'),
+  front_ruin_guard_yaowang_gu: front(
+    'front_ruin_guard_yaowang_gu',
+    '药王谷枯骨',
+    '骨',
+    512,
+    768,
+    'portrait',
+  ),
+  front_ruin_guard_jianzhong: front(
+    'front_ruin_guard_jianzhong',
+    '剑冢守剑人',
+    '守',
+    512,
+    768,
+    'portrait',
+  ),
+  front_ruin_guard_guixu: front('front_ruin_guard_guixu', '水眼人形', '水', 512, 768, 'portrait'),
+  front_ruin_guard_tianji_ta: front(
+    'front_ruin_guard_tianji_ta',
+    '天机铜人',
+    '铜',
+    512,
+    768,
+    'portrait',
+  ),
+  front_ruin_guard_leiyuan: front(
+    'front_ruin_guard_leiyuan',
+    '雷渊石俑',
+    '俑',
+    512,
+    768,
+    'portrait',
+  ),
+  front_ruin_guard_xuehe: front('front_ruin_guard_xuehe', '血河船夫', '篙', 512, 768, 'portrait'),
+  front_ruin_guard_taixu_gong: front(
+    'front_ruin_guard_taixu_gong',
+    '太虚朝服人',
+    '请',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_huyao: front('front_beast_huyao', '狐妖', '狐', 512, 512, 'square'),
+  front_beast_jiaolong: front('front_beast_jiaolong', '蛟', '蛟', 512, 512, 'square'),
+  front_beast_shixiong: front('front_beast_shixiong', '石熊', '熊', 512, 512, 'square'),
+  front_beast_yanque: front('front_beast_yanque', '焰雀', '雀', 512, 512, 'square'),
+  front_beast_xuangui: front('front_beast_xuangui', '玄龟', '龟', 512, 512, 'square'),
+  front_beast_leiying: front('front_beast_leiying', '雷鹰', '鹰', 512, 512, 'square'),
+  front_event_by_ghost_borrow: front(
+    'front_event_by_ghost_borrow',
+    '鬼修借体',
+    '影',
+    1320,
+    570,
+    'banner',
+  ),
 } as const satisfies Record<string, SceneDefinition>;
 
 /** 稳定 key 与文件名分离：素材后补、扩展名变化或暂时缺图都不影响调用方。 */
@@ -818,6 +882,65 @@ export function dungeonSceneKey(id: unknown): SceneAssetKey | null {
 export function dungeonBossSceneKey(id: unknown): SceneAssetKey | null {
   const value = String(id ?? '');
   return Object.hasOwn(dungeonBossScenes, value) ? dungeonBossScenes[value]! : null;
+}
+
+/* ===== 批次 world_ext_20261205：遗迹 / 守卫 / 战兽 / 事件插画映射。缺图一律回 null，由调用方回退。 ===== */
+
+const ruinScenes: Record<string, SceneAssetKey> = {
+  yaowang_gu: 'front_ruin_yaowang_gu',
+  jianzhong: 'front_ruin_jianzhong',
+  guixu: 'front_ruin_guixu',
+  tianji_ta: 'front_ruin_tianji_ta',
+  leiyuan: 'front_ruin_leiyuan',
+  xuehe: 'front_ruin_xuehe',
+  taixu_gong: 'front_ruin_taixu_gong',
+};
+
+const ruinGuardScenes: Record<string, SceneAssetKey> = {
+  yaowang_gu: 'front_ruin_guard_yaowang_gu',
+  jianzhong: 'front_ruin_guard_jianzhong',
+  guixu: 'front_ruin_guard_guixu',
+  tianji_ta: 'front_ruin_guard_tianji_ta',
+  leiyuan: 'front_ruin_guard_leiyuan',
+  xuehe: 'front_ruin_guard_xuehe',
+  taixu_gong: 'front_ruin_guard_taixu_gong',
+};
+
+const beastScenes: Record<string, SceneAssetKey> = {
+  huyao: 'front_beast_huyao',
+  jiaolong: 'front_beast_jiaolong',
+  shixiong: 'front_beast_shixiong',
+  yanque: 'front_beast_yanque',
+  xuangui: 'front_beast_xuangui',
+  leiying: 'front_beast_leiying',
+};
+
+const eventScenes: Record<string, SceneAssetKey> = {
+  byGhostBorrow: 'front_event_by_ghost_borrow',
+};
+
+/** 遗迹场景（RUIN_SITES.id）。 */
+export function ruinSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(ruinScenes, value) ? ruinScenes[value]! : null;
+}
+
+/** 遗迹守卫立绘（RUIN_SITES.id）。 */
+export function ruinGuardSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(ruinGuardScenes, value) ? ruinGuardScenes[value]! : null;
+}
+
+/** 战兽立绘（BEAST_STOCK.id）。 */
+export function beastSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(beastScenes, value) ? beastScenes[value]! : null;
+}
+
+/** 事件 / 奇遇专属插画（EVENTS.id / ENCOUNTERS.id）。未配图回 null，调用方回退州图或类型图。 */
+export function eventSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(eventScenes, value) ? eventScenes[value]! : null;
 }
 
 /* ===== P3（§4.1）：旧场景映射。键不存在或越界一律回 null，由调用方回退。 ===== */

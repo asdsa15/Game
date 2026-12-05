@@ -35,7 +35,7 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(113);
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(134);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
