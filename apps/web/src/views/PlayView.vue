@@ -719,6 +719,9 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
                   :portrait-art-key="portraitArtKey"
                   :ratio-zheng="alignmentRatioZheng"
                   :ratio-mo="alignmentRatioMo"
+                  :hp-max="num(legacy.hpMax)"
+                  :mp-max="num(legacy.mpMax)"
+                  :quench="num(legacy.quench)"
                   :ending-gate="
                     Boolean(
                       alignmentEndingId(alignmentAxisValue, num(legacy.merit), num(legacy.karma)),

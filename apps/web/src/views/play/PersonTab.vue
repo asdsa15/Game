@@ -30,6 +30,9 @@ defineProps<{
   ratioZheng: number;
   ratioMo: number;
   endingGate: boolean;
+  hpMax: number;
+  mpMax: number;
+  quench: number;
 }>();
 </script>
 
@@ -84,6 +87,33 @@ defineProps<{
           <dd>{{ bodyName }}</dd>
         </div>
       </dl>
+    </section>
+    <!-- L7：战斗属性宫格（截图 4 范式）——气血/真元/淬体等真实战斗数值。 -->
+    <section class="combat-grid" aria-label="战斗属性">
+      <div class="combat-chip">
+        <dt>气血</dt>
+        <dd>{{ hpMax }}</dd>
+      </div>
+      <div class="combat-chip">
+        <dt>真元</dt>
+        <dd>{{ mpMax }}</dd>
+      </div>
+      <div class="combat-chip">
+        <dt>淬体</dt>
+        <dd>{{ quench }} 阶</dd>
+      </div>
+      <div class="combat-chip">
+        <dt>修为</dt>
+        <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+      </div>
+      <div class="combat-chip">
+        <dt>寿元</dt>
+        <dd>{{ life[0] }} / {{ life[1] }}</dd>
+      </div>
+      <div class="combat-chip">
+        <dt>灵气</dt>
+        <dd>{{ lingqiName }}</dd>
+      </div>
     </section>
     <SectionCard title="道基" :hint="pathHint">
       <dl class="facts-grid">
@@ -190,6 +220,33 @@ defineProps<{
   color: var(--muted);
   font-size: 12px;
 }
+/* L7：战斗属性宫格（截图 4）：6 宫格 chips，关键数值放大。 */
+.combat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.combat-chip {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--r-card, 8px);
+  background: var(--panel-surface);
+}
+.combat-chip dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.combat-chip dd {
+  margin: 0;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
 .person-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -226,6 +283,11 @@ defineProps<{
   }
   .person-stats {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 680px) {
+  .combat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .facts-grid {
