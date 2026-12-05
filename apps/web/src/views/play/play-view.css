@@ -51,11 +51,8 @@
     height: auto;
     min-height: 0;
   }
-  /* P5：目标移入右栏首块，顶栏目标段只在移动端保留（同一信息单一主展示位）。 */
+  /* L2：桌面端目标条在内容区顶部，顶栏目标段隐藏（同一信息单一主展示位）。 */
   .play-statusbar :deep(.wd-goal) {
-    display: none;
-  }
-  .play-statusbar .goal-cta {
     display: none;
   }
   /* P5 战斗跨线契约（§3.3）：战斗时顶栏降权收口，主血条归战场（B 线 CombatView）。 */
@@ -75,6 +72,19 @@
 .subtabs {
   flex: none;
   margin: 12px 16px;
+}
+/* L2 目标条：任何断点都只有一个主展示位，不同宽度换位置而不是同屏两处。
+ * 桌面（≥1081）→ 内容区顶部；窄屏 → 顶栏（顶栏在窄屏本就更省纵向空间）。 */
+.play-goalbar {
+  display: none;
+  flex: none;
+  align-self: flex-start;
+  margin: 12px 16px 0;
+}
+@media (min-width: 1081px) {
+  .play-goalbar {
+    display: flex;
+  }
 }
 .goal-cta {
   border-color: var(--gold-dim);
@@ -324,10 +334,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-  /* P5：≤1080 目标条留在顶栏（sticky），右栏目标块隐藏，避免双份。 */
-  .rail-goal {
-    display: none;
   }
 }
 @media (max-width: 720px) {

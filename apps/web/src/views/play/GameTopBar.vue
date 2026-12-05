@@ -13,6 +13,7 @@ defineProps<{
   stones: StatusValue;
   fame: StatusValue;
   goal: string;
+  goalHint: string;
   goalCta: string;
   canFollow: boolean;
   userName: string | null;
@@ -34,12 +35,11 @@ const emit = defineEmits<{ follow: []; save: [] }>();
     :stones="stones"
     :fame="fame"
     :goal="goal"
+    :goal-hint="goalHint"
+    :goal-cta="goalCta"
+    :can-follow="canFollow"
+    @follow="emit('follow')"
   >
-    <template #cta>
-      <button v-if="canFollow" class="btn ghost sm goal-cta" type="button" @click="emit('follow')">
-        {{ goalCta }}<i aria-hidden="true">→</i>
-      </button>
-    </template>
     <!-- 唯一回主页入口：游客也要能回到云存档/榜单页，不能只留登录。 -->
     <RouterLink class="btn ghost sm" to="/home">主页</RouterLink>
     <template #account>

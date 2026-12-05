@@ -36,7 +36,9 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(277);
+    // 2026-12-06 P2：删掉重复的 front_foe_ghost_mid（与 front_foe_gui_mid 同一张「中阶诡修」，
+    // 且无任何代码或内容表引用），注册总数 277 → 276。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(276);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);

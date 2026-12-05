@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../stores/game';
 import { btnLabel, microNotice } from '../copy';
 import EmptyState from './ui/EmptyState.vue';
@@ -18,7 +19,8 @@ import {
 import {
   craftArtBannerKey,
   craftProductSceneKey,
-  sectBannerKey,
+  sectDirectionSceneKey,
+  sectEmblemSceneKey,
   type SceneAssetKey,
 } from '../scene-assets';
 
@@ -51,7 +53,18 @@ const activeArtBanner = computed<SceneAssetKey | null>(() =>
   activeArt.value ? craftArtBannerKey(activeArt.value.id) : null,
 );
 // 配方产物插画（artId + tier → front_craft_{pill,tool,talisman}_{1..3}）。
-const sectBanner = computed<SceneAssetKey>(() => sectBannerKey());
+// P2：宗门横幅按殿位取方位图（四殿 → 东南西北，未知落中枢）。
+function hallIndexOf(name: string): number {
+  const sect = CONTENT.SECT as { halls?: unknown } | undefined;
+  const halls = Array.isArray(sect?.halls) ? (sect!.halls as string[]) : [];
+  return halls.indexOf(name);
+}
+const sectBanner = computed<SceneAssetKey>(() =>
+  sectDirectionSceneKey(hallIndexOf(String(sect.value.hallName ?? ''))),
+);
+const sectEmblem = computed<SceneAssetKey>(() =>
+  sectEmblemSceneKey(hallIndexOf(String(sect.value.hallName ?? ''))),
+);
 const tabs: { id: PanelTab; label: string }[] = [
   { id: 'market', label: '坊市' },
   { id: 'craft', label: '四艺' },
@@ -606,6 +619,7 @@ onBeforeUnmount(() => {
       <!-- F18 接线：宗门横幅（青云宗山门）。 -->
       <div class="gp-sect-banner" aria-hidden="true">
         <SceneImage :asset-key="sectBanner" alt="宗门山门" eager />
+        <SceneImage :asset-key="sectEmblem" alt="宗门徽记" class="gp-sect-emblem" />
       </div>
       <header class="gp-heading">
         <div>

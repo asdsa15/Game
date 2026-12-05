@@ -152,9 +152,12 @@ describe('Plan B panel model', () => {
     };
     const page = buildPlanBPages(state, CONTENT).cave;
     expect(page.artKey).toBe('cave_grade_lower');
+    // P2：除全景与漩涡外，再挂灵药园 / 炼丹房两张固定场景图。
     expect(page.artItems).toEqual([
       { artKey: 'cave_map_base', label: '福地全景', shape: 'banner' },
       { artKey: 'cave_foundation_vortex', label: '底蕴漩涡', shape: 'square' },
+      { artKey: 'front_scene_lingyao_yuan', label: '灵药园', shape: 'square' },
+      { artKey: 'front_scene_liandan_fang', label: '炼丹房', shape: 'square' },
     ]);
     expect(page.cards).toHaveLength(17);
     expect(

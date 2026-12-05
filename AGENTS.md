@@ -63,7 +63,7 @@
 | L3 发布 | 出包前 | `npm run verify` + `build` + `check:dist` | 全量 + 四端指纹 |
 
 **L1 上岗前置（已机制化，见 `scripts/verify-quick.mjs`）**：
-- `@smoke` 标签必须打全，当前 **12 条**；`--grep @smoke --list` 返回数 < 10 时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- `@smoke` 标签必须打全，当前 **17 条**（2026-12-06 `--list` 实测）；`--grep @smoke --list` 返回数 < 10 时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
 - api 的 replay 用例标 `@slow`，L1 走 `test:quick`（排除 replay）；CI 仍跑全量 `test`，避免静默丢覆盖。
 - `verify:quick` 按 `git diff HEAD` + 未跟踪文件映射受影响包：core 改动连坐 sim+web+api；content 连坐 core+sim+web+api；contracts 连坐全部；根级脚本/配置连坐全部；docs/mobile/desktop 跳过代码门禁。
 - 不跑 build：类型检查由各包 typecheck 负责，`apps/web` 的 `build` 已不再内嵌 `vue-tsc`，**类型门禁以 typecheck / CI 为准**。

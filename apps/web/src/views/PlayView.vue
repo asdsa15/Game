@@ -48,6 +48,7 @@ import { useGame, type GameCommand } from '../stores/game';
 import { useModals } from '../stores/modals';
 import { useSession } from '../stores/session';
 import MainNav from '../components/ui/MainNav.vue';
+import GoalBar from '../components/ui/GoalBar.vue';
 import CreatePhase from './play/CreatePhase.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import { btnLabel, chronTag, microNotice, parseTarget } from '../copy';
@@ -62,11 +63,7 @@ import {
 } from '../play-tabs';
 import { npcArtKey, realmArtKey } from '../plan-b-art';
 import { usePromptVisual } from '../prompt-visual';
-import {
-  endingSceneKey,
-  wuxingSceneKey,
-  type SceneAssetKey,
-} from '../scene-assets';
+import { endingSceneKey, wuxingSceneKey, type SceneAssetKey } from '../scene-assets';
 import { resolveUiBanner } from '../ui-art';
 import { endingText as endingTextOf } from '../ending-texts';
 
@@ -219,6 +216,14 @@ const goalCta = computed(() => {
   if (kind === 'modal' && ref === 'break') return '去修炼';
   return '前往';
 });
+/** L2 目标条右侧提示：只说清"目标落在哪一页"，不新增规则判断。 */
+const goalHint = computed(() => {
+  const { kind, ref } = currentGoal.value.cta;
+  if (kind === 'modal' && ref === 'break') return '破境';
+  if (kind !== 'tab') return '';
+  const tabId = ref.includes('·') ? ref.slice(ref.indexOf('·') + 1) : ref;
+  return currentSubTabs.value.find((item) => item.id === tabId)?.label ?? '';
+});
 const currentSeason = computed(() => (game.state ? seasonOf(game.state.meta) : ''));
 const statusCalendar = computed(() => calendar.value);
 const caveAlert = computed(() => {
@@ -350,6 +355,10 @@ const calendar = computed(() => {
   ];
   return `${m.year}年 · ${months[m.month - 1] ?? m.month}${['上旬', '中旬', '下旬'][m.xun] ?? ''}`;
 });
+/** 目标可跟进的唯一判据：core 给的 cta 真能落到某处（dispatch 兜底不显示按钮）。 */
+const canFollowGoal = computed(
+  () => game.phase === 'play' && currentGoal.value.cta.kind !== 'dispatch',
+);
 function followGoal(): void {
   if (!game.state) return;
   const { kind, ref } = currentGoal.value.cta;
@@ -577,6 +586,7 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
           :stones="round(legacy.stones)"
           :fame="round(legacy.fame)"
           :goal="game.phase === 'play' ? currentGoal.text : ''"
+          :goal-hint="goalHint"
           :goal-cta="goalCta"
           :can-follow="game.phase === 'play'"
           :user-name="session.user ? String(session.user.nickname || '道籍') : null"
@@ -609,6 +619,16 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
               @chronicle="modals.open('chronicle')"
             />
             <template v-else>
+              <!-- L2：目标条固定在内容区顶，桌面与 390px 都单行；顶栏同段在小屏仍可见。 -->
+              <GoalBar
+                v-if="game.phase === 'play'"
+                class="play-goalbar"
+                :text="currentGoal.text"
+                :cta="goalCta"
+                :hint="goalHint"
+                :can-follow="canFollowGoal"
+                @follow="followGoal"
+              />
               <nav
                 v-if="currentSubTabs.length > 1"
                 class="wd-chips subtabs"
@@ -736,9 +756,6 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
             :portrait-art-key="portraitArtKey"
             :realm-name="realmName"
             :season="currentSeason"
-            :goal-text="currentGoal.text"
-            :goal-cta="goalCta"
-            :can-follow="game.phase === 'play'"
             :xiuwei="xiuwei"
             :lingqi-name="railLingqiName"
             :fame="round(legacy.fame)"
@@ -749,7 +766,6 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
             :trib-name="railTribName"
             :has-prep="Boolean(cultivate?.prep)"
             :cave-alert="caveAlert"
-            @follow="followGoal"
             @relations="selectTab('relations')"
             @expansion="selectTab('expansion')"
           />

@@ -223,7 +223,6 @@ const frontendDefinitions = {
   front_foe_sword_low: front('front_foe_sword_low', '低阶剑修', '剑', 512, 768, 'portrait'),
   front_foe_spell_mid: front('front_foe_spell_mid', '中阶法修', '法', 512, 768, 'portrait'),
   front_foe_beast_low: front('front_foe_beast_low', '低阶妖兽', '兽', 512, 768, 'portrait'),
-  front_foe_ghost_mid: front('front_foe_ghost_mid', '中阶诡修', '诡', 512, 768, 'portrait'),
   front_boss_secret: front('front_boss_secret', '秘境古妖王', '王', 512, 768, 'portrait'),
   // ── 批次 world_ext_20261205（遗迹场景 / 遗迹守卫 / 战兽 / 事件插画；规格见 art/pipeline/specs/world-ext.json）──
   front_ruin_yaowang_gu: front('front_ruin_yaowang_gu', '药王谷遗址', '药', 1320, 570, 'banner'),
@@ -1428,6 +1427,117 @@ const placeScenes: Record<string, SceneAssetKey> = {
   zhongyang_market: 'front_place_zhongyang_market',
   zhudaotong_shrine: 'front_place_zhudaotong_shrine',
 };
+
+/* ===== P2 批次一：地点类型 / 宗门 / 福地方位 / 固定场景。缺图一律 null。 ===== */
+
+/** 地点类型通用图（LOCATIONS.kind，特定地点无专图时回退这张）。 */
+const locationKindScenes: Record<string, SceneAssetKey> = {
+  sect: 'front_kind_sect',
+  market: 'front_kind_market',
+  village: 'front_kind_village',
+  cave: 'front_kind_cave',
+  dungeon_gate: 'front_kind_dungeon_gate',
+  ruin: 'front_kind_ruin',
+  danger: 'front_kind_danger',
+  spirit_land: 'front_kind_spirit_land',
+};
+
+export function locationKindSceneKey(kind: unknown): SceneAssetKey | null {
+  const value = String(kind ?? '');
+  return Object.hasOwn(locationKindScenes, value) ? locationKindScenes[value]! : null;
+}
+
+/** 地点插画总入口：专图 → 类型图 → null（不猜图）。 */
+export function locationSceneKey(place: {
+  id?: unknown;
+  kind?: unknown;
+  art?: unknown;
+}): SceneAssetKey | null {
+  const explicit = sceneKey(place.art);
+  if (explicit) return explicit;
+  const byId = placeSceneKey(place.id);
+  return byId ?? locationKindSceneKey(place.kind);
+}
+
+/* 宗门方位（SECT.halls / SECT.peaks 的下标 → 东/南/西/北/中枢）。
+ * 单宗门（青云宗）时期固定落在中枢；四殿四峰的下标保留，将来多宗门直接生效。 */
+const sectDirectionScenes: readonly SceneAssetKey[] = [
+  'front_sect_east',
+  'front_sect_south',
+  'front_sect_west',
+  'front_sect_north',
+];
+const sectDirectionEmblems: readonly SceneAssetKey[] = [
+  'front_sect_emblem_east',
+  'front_sect_emblem_south',
+  'front_sect_emblem_west',
+  'front_sect_emblem_north',
+];
+
+/** 宗门横幅：有方位下标走方位图，否则中枢。越界不报错，落中枢。 */
+export function sectDirectionSceneKey(index: unknown): SceneAssetKey {
+  const step = Math.trunc(Number(index ?? -1));
+  return Number.isFinite(step) && step >= 0 && step < sectDirectionScenes.length
+    ? sectDirectionScenes[step]!
+    : 'front_sect_center';
+}
+
+/** 宗门徽记：与横幅同一套方位。 */
+export function sectEmblemSceneKey(index: unknown): SceneAssetKey {
+  const step = Math.trunc(Number(index ?? -1));
+  return Number.isFinite(step) && step >= 0 && step < sectDirectionEmblems.length
+    ? sectDirectionEmblems[step]!
+    : 'front_sect_emblem_center';
+}
+
+/* 福地方位（CAVE_CARDINAL 的四向）。core 的 cave 域没有方向字段，所以只有明确给出方位时才出图。 */
+const caveCardinalScenes: Record<string, SceneAssetKey> = {
+  east: 'front_cave_east',
+  south: 'front_cave_south',
+  west: 'front_cave_west',
+  north: 'front_cave_north',
+  center: 'front_cave_center',
+};
+
+export function caveCardinalSceneKey(cardinal: unknown): SceneAssetKey | null {
+  const value = String(cardinal ?? '');
+  return Object.hasOwn(caveCardinalScenes, value) ? caveCardinalScenes[value]! : null;
+}
+
+/* 固定场景图（front_scene_*）：按场景 id 直接查，语义由调用方保证。 */
+const fixedScenes: Record<string, SceneAssetKey> = {
+  dongfu: 'front_scene_dongfu',
+  fangshi: 'front_scene_fangshi',
+  leijie: 'front_scene_leijie_jing',
+  huanxin: 'front_scene_huanxin_jing',
+  xianmeng: 'front_scene_xianmeng_hunyuan',
+  chuancheng: 'front_scene_chuancheng_mijing',
+  lingyao: 'front_scene_lingyao_yuan',
+  youming: 'front_scene_youming_xueyuan',
+  liandan: 'front_scene_liandan_fang',
+};
+
+/** 道童横幅（front_daotong_1..3）：按下标取，越界取其一。 */
+export function daotongSceneKey(index: unknown): SceneAssetKey {
+  const step = Math.trunc(Number(index ?? 0));
+  const safe = Number.isFinite(step) && step >= 0 && step < 3 ? step + 1 : 1;
+  return `front_daotong_${safe}` as SceneAssetKey;
+}
+
+/** 过场图（front_ui_transition）：页面切换 / 长命令时的过渡横幅。 */
+export function transitionSceneKey(): SceneAssetKey {
+  return 'front_ui_transition';
+}
+
+/** 加载图（front_ui_loading）：首屏尚未成局时的衬底。 */
+export function loadingSceneKey(): SceneAssetKey {
+  return 'front_ui_loading';
+}
+
+export function fixedSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(fixedScenes, value) ? fixedScenes[value]! : null;
+}
 
 /** 地点插画（LOCATIONS.id 去掉 front_place_ 前缀的部分）。 */
 export function placeSceneKey(id: unknown): SceneAssetKey | null {

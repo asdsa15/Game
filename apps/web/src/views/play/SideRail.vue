@@ -20,9 +20,6 @@ defineProps<{
   portraitArtKey?: string | null;
   realmName: string;
   season: string;
-  goalText: string;
-  goalCta: string;
-  canFollow: boolean;
   xiuwei: readonly (string | number)[];
   lingqiName: string;
   fame: string;
@@ -36,7 +33,6 @@ defineProps<{
 }>();
 
 defineEmits<{
-  follow: [];
   relations: [];
   expansion: [];
 }>();
@@ -59,20 +55,8 @@ defineEmits<{
         <SeasonWeather :season="season" />
       </div>
       <div class="panel-body rail-body">
-        <!-- P5（规格书 §5.3）：右栏顺序＝当前目标 → 摘要 → 关系 → 异常；
-             气血/灵力只在顶栏一处，不再重复。 -->
-        <div class="rail-block rail-goal">
-          <div class="rail-block-head"><h3>当前目标</h3></div>
-          <p class="rail-goal-text wd-goal-glow">{{ goalText }}</p>
-          <button
-            v-if="canFollow"
-            class="btn ghost sm goal-cta"
-            type="button"
-            @click="$emit('follow')"
-          >
-            {{ goalCta }}<i aria-hidden="true">→</i>
-          </button>
-        </div>
+        <!-- L2：目标统一由 GoalBar 承载（顶栏 + 内容区顶部），右栏不再重复第三处；
+             气血/灵力同理只在顶栏一处。 -->
         <div class="rail-block">
           <div class="rail-block-head"><h3>摘要</h3></div>
           <dl class="status-list">
@@ -187,24 +171,6 @@ defineEmits<{
 }
 .rail-link:hover {
   color: var(--strong);
-}
-/* P5 右栏首块：当前目标 + 唯一「前往」（规格书 §5.3）；wd-goal-glow 为 B 线动效挂钩。 */
-.rail-goal {
-  gap: 6px;
-}
-.rail-goal-text {
-  margin: 0;
-  color: var(--strong);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.55;
-}
-.rail-goal .goal-cta {
-  justify-self: start;
-}
-.goal-cta i {
-  margin-left: 3px;
-  font-style: normal;
 }
 .rail-block .status-list {
   margin-bottom: 0;

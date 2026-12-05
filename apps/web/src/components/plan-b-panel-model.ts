@@ -41,6 +41,7 @@ import {
   titleArtKey,
   totemArtKey,
 } from '../plan-b-art';
+import { daotongSceneKey, fixedSceneKey } from '../scene-assets';
 
 export interface PlanBAction {
   name: (typeof WORLD_ACTIONS)[number];
@@ -238,9 +239,11 @@ function buildCodex(ctx: CmdCtx): PlanBPage {
   const groups = codexGroupViews(ctx);
   const complete = groups.filter((group) => group.complete).length;
   model.facts = [{ label: '已共鸣', value: `${complete} / ${groups.length} 组` }];
-  model.cards = groups.map((group) => ({
+  // P2：道脉套系按稳定序取道童横幅，共鸣图鉴不再只有文字。
+  model.cards = groups.map((group, index) => ({
     id: group.groupId,
     title: group.name,
+    artKey: daotongSceneKey(index % 3),
     tags: [group.complete ? '已共鸣' : `${group.seen}/${group.total}`],
     description: `${group.kind === 'turn' ? '转数' : '道脉'}成套 · 每成员 ${group.pointPer} 点`,
     facts: [{ label: '共鸣', value: `${fmt((group.bonus.pct ?? 0) * 100)}% ${group.bonus.kind}` }],
@@ -369,9 +372,14 @@ function buildCave(ctx: CmdCtx, content: Content): PlanBPage {
   const bag = rec(legacy.bagMat);
   const grade = Math.max(0, Math.min(3, cave.grade));
   model.artKey = caveArt(grade) ?? undefined;
+  // P2：灾劫横幅已在页头按 severity 出图，这里补灵植园与丹房两类固定场景。
+  const plantArt = fixedSceneKey('lingyao');
+  const alchemyArt = fixedSceneKey('liandan');
   model.artItems = [
-    { artKey: caveMapArtKey(), label: '福地全景', shape: 'banner' },
-    { artKey: caveVortexArtKey(), label: '底蕴漩涡', shape: 'square' },
+    { artKey: caveMapArtKey(), label: '福地全景', shape: 'banner' as const },
+    { artKey: caveVortexArtKey(), label: '底蕴漩涡', shape: 'square' as const },
+    ...(plantArt ? [{ artKey: plantArt, label: '灵药园', shape: 'square' as const }] : []),
+    ...(alchemyArt ? [{ artKey: alchemyArt, label: '炼丹房', shape: 'square' as const }] : []),
   ];
   const required = CAVE_PROMOTE_FOUNDATION[grade];
   model.facts = [
