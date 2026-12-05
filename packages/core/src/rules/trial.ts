@@ -2,13 +2,12 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
 import type { GameState } from '../state/types.ts';
 import { gameView } from '../state/view.ts';
-import { clamp, table } from './base.ts';
+import { table } from './base.ts';
 import { recordCodexSeen } from './codex.ts';
 import {
   addBag,
   addMat,
   addTalisman,
-  advance,
   bump,
   ledger,
   log,

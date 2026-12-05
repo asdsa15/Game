@@ -1,4 +1,4 @@
-import type { CmdCtx, Command } from '../../engine/ctx.ts';
+import type { Command } from '../../engine/ctx.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { enterTrial, trialById, type TrialDefinition } from '../../rules/trial.ts';

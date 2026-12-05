@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import { apply, cmdWorldAction, migrateState, type GameState } from '../src/index.ts';
+import { migrateState, type GameState } from '../src/index.ts';
 import {
   TRIB_LAYER_MAX,
   currentLayerRank,
@@ -16,9 +16,6 @@ function fresh(overrides: Record<string, unknown> = {}): GameState {
     { ...(fixture.state as Record<string, unknown>), ...overrides },
     { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: '42' },
   );
-}
-function run(state: GameState, name: string, args: unknown[] = []) {
-  return apply(state, cmdWorldAction, { name, args }, { content: CONTENT, now: () => 0 });
 }
 
 describe('F20 劫层', () => {

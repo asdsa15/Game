@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runtimeContent } from '@wendao/content';
 import { eventArtKey, eventThemeSceneKey } from './scene-assets';
-import {
-  EVENT_THEME_SLOTS,
-  eventThemeOf,
-  withEventTheme,
-  type EventThemeRow,
-} from './event-theme';
+import { EVENT_THEME_SLOTS, eventThemeOf, withEventTheme, type EventThemeRow } from './event-theme';
 
 const rows = runtimeContent.EVENT_THEMES as EventThemeRow[];
 

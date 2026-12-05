@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createCharacter, gameNav, prepareGuest, seedGame } from './support';
+import { gameNav, prepareGuest, seedGame } from './support';
 
 /**
  * F20 劫层：同一次天劫里的第几层。

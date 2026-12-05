@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createCharacter, gameNav, prepareGuest, seedGame } from './support';
+import { gameNav, prepareGuest, seedGame } from './support';
 
 /**
  * F19 委托：据点页的「案头之事」。

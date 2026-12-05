@@ -61,10 +61,7 @@ export function eventThemeOf(source: EventSource, id: unknown): EventTheme {
  * 内容表里写的 `theme` 覆盖行内自带字段，`art` 同理；两者都没有时原样返回，
  * 让下游继续按关键词判主题——宁可给一张"大致对"的图，也不出空白。
  */
-export function withEventTheme<T extends Record<string, unknown>>(
-  source: EventSource,
-  row: T,
-): T {
+export function withEventTheme<T extends Record<string, unknown>>(source: EventSource, row: T): T {
   const found = eventThemeOf(source, row.id);
   if (!found.theme && !found.art) return row;
   return {
