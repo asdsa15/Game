@@ -548,6 +548,96 @@ const frontendDefinitions = {
   ),
   front_ui_loading: front('front_ui_loading', '加载', '载', 1320, 570, 'banner'),
   front_ui_transition: front('front_ui_transition', '过渡', '渡', 1320, 570, 'banner'),
+  // ===== npc-ext 批（2026-12-05）：方案B v2 §四 定稿的 26 位新 NPC 立绘（512×512）=====
+  front_npc_luzhiwei: front('front_npc_luzhiwei', '陆知微·藏书阁守阁人', '陆', 512, 512, 'square'),
+  front_npc_qinhenian: front('front_npc_qinhenian', '秦鹤年·戒律堂长老', '秦', 512, 512, 'square'),
+  front_npc_liusanniang: front(
+    'front_npc_liusanniang',
+    '柳三娘·丹药铺掌事',
+    '柳',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_gelaogen: front('front_npc_gelaogen', '葛老根·猎户头', '葛', 512, 512, 'square'),
+  front_npc_miaoqinghe: front('front_npc_miaoqinghe', '苗青禾·采药女', '苗', 512, 512, 'square'),
+  front_npc_yaochenzi: front('front_npc_yaochenzi', '药尘子·守谷药师', '药', 512, 512, 'square'),
+  front_npc_yanwuji: front('front_npc_yanwuji', '炎无极·炼器堂首座', '炎', 512, 512, 'square'),
+  front_npc_zhujiuli: front('front_npc_zhujiuli', '祝九黎·驯兽师', '祝', 512, 512, 'square'),
+  front_npc_kuangnuashi: front('front_npc_kuangnuashi', '矿奴阿石·矿头', '石', 512, 512, 'square'),
+  front_npc_fentiansanren: front(
+    'front_npc_fentiansanren',
+    '焚天散人·苦修士',
+    '焚',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_ruanhongxiu: front(
+    'front_npc_ruanhongxiu',
+    '阮红袖·消息贩子',
+    '阮',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_leiyuanshou: front(
+    'front_npc_leiyuanshou',
+    '雷渊守台人·守台残魂',
+    '雷',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_liaochen: front('front_npc_liaochen', '了尘和尚·知客僧', '尘', 512, 512, 'square'),
+  front_npc_batuoluo: front('front_npc_batuoluo', '跋陀罗·护法武僧', '跋', 512, 512, 'square'),
+  front_npc_shalifei: front('front_npc_shalifei', '沙里飞·镖头', '沙', 512, 512, 'square'),
+  front_npc_helianmingzhu: front(
+    'front_npc_helianmingzhu',
+    '赫连明珠·拍卖师',
+    '珠',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_shoukulaoren: front(
+    'front_npc_shoukulaoren',
+    '守窟老人·古佛窟',
+    '窟',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_guixubaidu: front(
+    'front_npc_guixubaidu',
+    '归墟摆渡人·归墟水眼',
+    '渡',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_mingyuanzi: front('front_npc_mingyuanzi', '冥渊子·执事长老', '冥', 512, 512, 'square'),
+  front_npc_xuejian: front('front_npc_xuejian', '雪见·少族长', '雪', 512, 512, 'square'),
+  front_npc_bingyuanlaozu: front(
+    'front_npc_bingyuanlaozu',
+    '冰原老卒·古战场守墓',
+    '卒',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_jianzhongshou: front('front_npc_jianzhongshou', '剑冢守剑人', '剑', 512, 512, 'square'),
+  front_npc_shuangpopo: front('front_npc_shuangpopo', '霜婆婆·灵植人', '霜', 512, 512, 'square'),
+  front_npc_hantandiaosou: front('front_npc_hantandiaosou', '寒潭钓叟', '叟', 512, 512, 'square'),
+  front_npc_jitianshu: front(
+    'front_npc_jitianshu',
+    '姬天枢·天机塔守塔人',
+    '枢',
+    512,
+    512,
+    'square',
+  ),
+  front_npc_taixuzi: front('front_npc_taixuzi', '太虚子·残宫主', '虚', 512, 512, 'square'),
 } as const satisfies Record<string, SceneDefinition>;
 
 /** 稳定 key 与文件名分离：素材后补、扩展名变化或暂时缺图都不影响调用方。 */
@@ -1200,6 +1290,70 @@ export function beastSceneKey(id: unknown): SceneAssetKey | null {
 export function eventSceneKey(id: unknown): SceneAssetKey | null {
   const value = String(id ?? '');
   return Object.hasOwn(eventScenes, value) ? eventScenes[value]! : null;
+}
+
+/** 新 NPC 立绘（NPC_EXT.id → front_npc_<id>）。未配图回 null，由调用方回退 plan-b 头像或文字。 */
+export function npcExtSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  if (!/^[a-z0-9_]+$/.test(value)) return null;
+  const key = `front_npc_${value}`;
+  return Object.hasOwn(SCENE_ASSETS, key) ? (key as SceneAssetKey) : null;
+}
+
+/* ===== 事件插画解析（批次 v3 的 21 张主题图 + 机缘 2 张 + 鬼修借体专图）=====
+ * 内容表（ENCOUNTERS / EVENTS）目前没有 art / theme 字段，所以这里做**纯展示侧**解析：
+ *   1) 行内显式 art（内容表将来补字段时直接生效）→ sceneKey(art)
+ *   2) 行内显式 theme + themeIndex → eventThemeSceneKey
+ *   3) 事件专图（eventScenes，按 id）
+ *   4) 按标题/正文关键词判主题，序号用 id 稳定散列（同一事件永远是同一张）
+ *   5) 奇遇 kind=xian（仙缘）落到机缘图
+ * 任何一步拿不到图都回 null，由调用方回退州图 / 不出图，绝不猜图。 */
+const EVENT_THEME_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/劫|雷|天谴|灾|厄/, 'calamity'],
+  [/妖|魔|煞|杀|战|仇|怨|险|毒/, 'danger'],
+  [/悟|参悟|道|碑|诀|讲经|授/, 'enlighten'],
+  [/隐|叟|翁|樵|钓|僧|道长/, 'hermit'],
+  [/市|坊|商|卖|拍|易|铺/, 'market'],
+  [/秘|遗|古|墓|窟|藏|殿|塔/, 'secret'],
+  [/灵|药|丹|兽|虫|泉|花/, 'spirit'],
+  [/人|情|故|友|恩|托|旧/, 'human'],
+];
+
+function eventRow(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** 稳定散列：同一 id 永远落在同一张图上（避免每次打开弹窗换图）。 */
+function stableIndex(id: string, count: number): number {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return (hash % count) + 1;
+}
+
+/** 事件 / 奇遇插画：优先内容表显式字段，其次专图，最后按关键词落主题图。 */
+export function eventArtKey(row: unknown): SceneAssetKey | null {
+  const value = eventRow(row);
+  const id = String(value.id ?? '');
+  const explicit = sceneKey(value.art);
+  if (explicit) return explicit;
+  const themed = eventThemeSceneKey(value.theme, value.themeIndex ?? stableIndex(id, 9));
+  if (themed) return themed;
+  const special = eventSceneKey(id);
+  if (special) return special;
+  const text = `${String(value.name ?? '')} ${String(value.text ?? '')} ${String(value.poem ?? '')}`;
+  for (const [pattern, theme] of EVENT_THEME_RULES) {
+    if (!pattern.test(text)) continue;
+    const count = eventThemeCounts[theme] ?? 0;
+    if (!count) continue;
+    const key = eventThemeSceneKey(theme, stableIndex(id, count));
+    if (key) return key;
+  }
+  if (String(value.kind ?? '') === 'xian') {
+    return sceneKey(`front_event_fortune_${stableIndex(id, 2)}`);
+  }
+  return null;
 }
 
 const placeScenes: Record<string, SceneAssetKey> = {

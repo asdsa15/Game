@@ -9,6 +9,7 @@ import {
   endingSceneKey,
   hasSceneSource,
   natalSceneKey,
+  npcExtSceneKey,
   pillarSceneKey,
   regionSceneKey,
   resolveSceneAsset,
@@ -35,7 +36,7 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(251);
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(277);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -122,5 +123,20 @@ describe('scene asset registry', () => {
     expect(hasSceneSource('trib_gu')).toBe(true);
     expect(hasSceneSource('pillar_7')).toBe(true);
     expect(hasSceneSource('wild')).toBe(true);
+  });
+
+  it('maps the 26 npc-ext portraits (方案B v2 §四)', () => {
+    expect(npcExtSceneKey('luzhiwei')).toBe('front_npc_luzhiwei');
+    expect(npcExtSceneKey('taixuzi')).toBe('front_npc_taixuzi');
+    expect(npcExtSceneKey('guqingxuan')).toBeNull(); // 旧 19 位走 plan-b，不走本表
+    expect(npcExtSceneKey('constructor')).toBeNull();
+    expect(npcExtSceneKey('../etc')).toBeNull();
+    expect(npcExtSceneKey(undefined)).toBeNull();
+    const npcKeys = Object.keys(SCENE_ASSETS).filter((key) => key.startsWith('front_npc_'));
+    expect(npcKeys).toHaveLength(26);
+    for (const key of npcKeys as SceneAssetKey[]) {
+      expect(SCENE_ASSETS[key]).toMatchObject({ width: 512, height: 512, shape: 'square' });
+      expect(hasSceneSource(key), key).toBe(true);
+    }
   });
 });
