@@ -5,6 +5,8 @@ import { cmdStartCombat } from '../combat/index.ts';
 import { consumeQuality } from '../cultivate/shared.ts';
 import { advance, log, n, rec, set, stat, v, vn } from '../../rules/world.ts';
 import { seasonFactors } from '../../rules/season.ts';
+import { drawEncounter } from '../../rules/encounter-draw.ts';
+import { drawEvent } from '../../rules/event-draw.ts';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
 
@@ -71,6 +73,9 @@ export const cmdExplore: Command<{ where: string }> = (ctx, args) => {
   advance(ctx, 1);
   if (ctx.s.meta.phase !== 'play') return;
   if (where === 'market') {
+    // 接水：坊市先尝试抽一条地区事件（EVENTS），抽到即弹事件面板；
+    // 抽不到再回落到原来的 3 条硬编码传言，保留兜底。
+    if (drawEvent(ctx)) return;
     const lines = [
       '坊市传言：南疆赤炎火脉出现异动，有地阶功法残卷流出。',
       '有人低声说，上古的「结晶」境残卷在古洞府里出现过。',
@@ -79,8 +84,14 @@ export const cmdExplore: Command<{ where: string }> = (ctx, args) => {
     log(ctx, lines[Math.floor(ctx.rng.next() * lines.length)]!, '', 'story');
     return;
   }
-  const roll = 1 + Math.floor(ctx.rng.next() * 100);
   const realm = n(rec(ctx.s.domains.cultivate).xRealm);
+  // 接水：先按季节系数尝试抽一条内容表奇遇（ENCOUNTERS）。
+  // 抽到就写 pendingEnc（前端弹 EncounterPanel），否则继续走下面的硬编码分支兜底。
+  // 山野遇人概率随季节 encounter 系数波动；抽到即返回，不再消耗后续 roll 分支。
+  // （contentDraw 关闭时——如黄金样本对照——整段跳过，不消耗 RNG，roll 序列不变。）
+  const encChance = Math.min(1, seasonFactors(ctx.s.meta).encounter * 0.35);
+  if (ctx.contentDraw !== false && ctx.rng.next() < encChance && drawEncounter(ctx)) return;
+  const roll = 1 + Math.floor(ctx.rng.next() * 100);
   if (roll <= 45) {
     const gain = Math.round(8 + realm * 7 + stat(ctx, 'fate') * 2);
     const need = n((Array.isArray(ctx.c.XIAN_REALMS) ? ctx.c.XIAN_REALMS : [])[realm]?.need);

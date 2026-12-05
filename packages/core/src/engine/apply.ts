@@ -30,6 +30,13 @@ export interface ApplyOptions {
   validate?: boolean;
   /** 测试/样本隔离开关；正常游戏与生产重放必须保持默认 false。 */
   isolateWorld?: boolean;
+  /**
+   * 内容抽取开关（方案 B §3.6"内容开关"）：控制奇遇/事件/因果钩三个抽取器是否启用。
+   * 默认开（正常游戏与生产重放都抽取）；仅在"新引擎 vs 冻结旧引擎"的黄金对照重放里
+   * 关闭，避免有意的抽取行为改变旧引擎基线。与 `isolateWorld` 解耦——后者还兼管
+   * 旧引擎世界域月结，不能借用。
+   */
+  contentDraw?: boolean;
 }
 
 export interface ApplyResult {
@@ -151,6 +158,7 @@ export function apply<A = undefined>(
     },
     now: opts.now ?? systemNow,
     isolateWorld: opts.isolateWorld,
+    contentDraw: opts.contentDraw !== false,
   };
 
   // 命令在这里跑。抛错就让它抛——调用方拿到的旧快照仍然完好

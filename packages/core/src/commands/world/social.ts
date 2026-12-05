@@ -2,7 +2,25 @@
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { requireCultivate } from '../../state/cultivate.ts';
 import { clamp, table } from '../../rules/cultivate.ts';
-import { addMat, advance, arr, bump, hasXian, ledger, log, n, notice, pick, rec, set, spend, stat, v, vn } from '../../rules/world.ts';
+import {
+  addMat,
+  advance,
+  applyEffect,
+  arr,
+  bump,
+  hasXian,
+  ledger,
+  log,
+  n,
+  notice,
+  pick,
+  rec,
+  set,
+  spend,
+  stat,
+  v,
+  vn,
+} from '../../rules/world.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { rows, arg, integer, learnGongfa } from './shared.ts';
 import type { Rows } from './shared.ts';
@@ -379,6 +397,91 @@ export function doHookPay(ctx: CmdCtx): void {
   set(ctx, 'hookPending', null);
   log(ctx, `你以 ${cost} 灵石了断这段人情。`, '', 'npc');
 }
+
+/**
+ * 因果钩「接受/拒绝」结算（do_hook accept|refuse）。
+ *
+ * 到期的因果钩（`hookPending`，由 rules/hook-draw.ts 送到玩家面前）到此了断：
+ * - accept：兑现 `claim.effect`（修为/寿元/业力/名声/功德/气血的代价，或 `die`/`takeGuowei` 终局）；
+ * - refuse：兑现 `claim.refuse`（业力/气血代价 + 一条 `HOOK_DEBUFF`，按既有 `hasDebuff` 读侧
+ *   期望的形状写 `refused` / `refuseDebuff`），因果并未了结，只是延后。
+ * 两条路都把该钩标记 `settled` 并清空 `hookPending`。
+ */
+export function doHook(ctx: CmdCtx, args: unknown[]): void {
+  const choice = arg(args);
+  const pending = rec(v(ctx).hookPending);
+  const id = String(pending.id ?? '');
+  if (!id) {
+    notice(ctx, '没有未了之事');
+    return;
+  }
+  const row = rows<Rows[number]>(ctx, 'HOOKS').find((value) => value.id === id);
+  const claim = rec(row?.claim);
+  const wasOverdue = pending.overdue === true;
+  if (choice === 'accept') {
+    applyHookEffect(ctx, rec(claim.effect), String(claim.text ?? ''));
+  } else {
+    const refuse = rec(claim.refuse);
+    applyHookEffect(ctx, refuse, '');
+    if (refuse.debuff) {
+      const hooks = arr(v(ctx).hooks).map(rec);
+      const index = hooks.findIndex((hook) => hook.id === id);
+      if (index >= 0) {
+        hooks[index] = { ...hooks[index], refused: true, refuseDebuff: String(refuse.debuff) };
+        set(ctx, 'hooks', hooks);
+      }
+    }
+    log(ctx, '你退了半步。可欠下的东西并不会因此消失。', 'danger', 'npc');
+  }
+  markHookSettled(ctx, id, wasOverdue);
+  if (ctx.s.meta.phase !== 'over') set(ctx, 'hookPending', null);
+}
+
+/** 把某条因果钩标记为已了结（accept/refuse 两条路共用）。 */
+function markHookSettled(ctx: CmdCtx, id: string, overdue: boolean): void {
+  const hooks = arr(v(ctx).hooks).map(rec);
+  const index = hooks.findIndex((hook) => hook.id === id);
+  if (index >= 0) {
+    hooks[index] = { ...hooks[index], settled: true, done: true, overdue };
+    set(ctx, 'hooks', hooks);
+  }
+}
+
+/**
+ * 因果钩效果结算：覆盖内容表 `claim.effect` / `claim.refuse` 实际用到的键。
+ * 复用 `applyEffect` 处理通用键（karma / merit / fame / hpPct）；其余键本地兑现。
+ * 返回 true 表示此效果使角色身死（`die`），调用方据此不清 `hookPending`（已进 ending）。
+ */
+function applyHookEffect(ctx: CmdCtx, effect: Record<string, unknown>, text: string): void {
+  applyEffect(ctx, effect);
+  // xiuweiPct：抽走一成修为（仙道当前境进度）。
+  if (n(effect.xiuweiPct)) {
+    const c = requireCultivate(ctx.s);
+    const loss = Math.round(n(c.xiuwei) * n(effect.xiuweiPct));
+    c.xiuwei = Math.max(0, n(c.xiuwei) - Math.abs(loss));
+    log(ctx, `修为被抽走 ${Math.abs(loss)}。`, 'danger', 'npc');
+  }
+  // lifePct：削减寿元上限（因果讨的是寿数，不是气血）。
+  if (n(effect.lifePct)) {
+    const c = requireCultivate(ctx.s);
+    const loss = Math.round(n(c.lifeMax) * Math.abs(n(effect.lifePct)));
+    c.lifeMax = Math.max(20, n(c.lifeMax) - loss);
+    log(ctx, `寿元上限折了 ${loss} 年。`, 'danger', 'npc');
+  }
+  // takeGuowei：宗门收回果位。
+  if (effect.takeGuowei === true) {
+    set(ctx, 'guowei', null);
+    log(ctx, '果位归了宗门。你两手空空，站在原地。', 'danger', 'npc');
+  }
+  // die：因果了结即身死（如「道化」）。
+  if (effect.die) {
+    set(ctx, 'endingId', 'daohua');
+    ctx.s.meta.phase = 'over';
+    set(ctx, 'deathReason', String(effect.die));
+    log(ctx, String(effect.die), 'danger', 'story');
+  }
+  if (text) log(ctx, text, '', 'npc');
+}
 export function doPayDebt(ctx: CmdCtx): void {
   const debt = vn(ctx, 'debt');
   const arrears = vn(ctx, 'arrears');
@@ -396,4 +499,3 @@ export function doPayDebt(ctx: CmdCtx): void {
   set(ctx, 'debt', 0);
   log(ctx, `你散去 ${cost} 灵石，把欠下的人情一一补上。行走时腰杆直了几分。`, 'good', 'npc');
 }
-

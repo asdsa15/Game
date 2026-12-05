@@ -297,6 +297,9 @@ export function runNewFixture(fixture: LegacyFixture, reference?: GoldenRun): Go
       content: CONTENT,
       now: () => 0,
       isolateWorld: fixture.isolateWorld !== false,
+      // 黄金样本对照：内容抽取（奇遇/事件/因果钩）默认关，避免有意的抽取行为
+      // 改变与冻结旧引擎的逐帧对齐。见方案 B §3.6"内容开关"。
+      contentDraw: false,
     });
     state = result.state;
     for (const event of result.events) {

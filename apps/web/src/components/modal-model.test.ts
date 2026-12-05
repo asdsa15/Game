@@ -157,7 +157,14 @@ describe('modal model', () => {
     });
     expect(model.todos.map((todo) => todo.id)).toEqual(['favor', 'hookpay', 'transmission']);
     expect(model.todos[0]?.actions[0]?.command).toBe('do_favor');
-    expect(model.todos[1]?.actions[0]?.command).toBe('do_hookpay');
+    // 因果钩到期：接受/拒绝为主，仍保留"以灵石偿还"兜底。
+    expect(model.todos[1]?.actions.map((action) => action.command)).toEqual([
+      'do_hook',
+      'do_hook',
+      'do_hookpay',
+    ]);
+    expect(model.todos[1]?.actions[0]?.args).toEqual(['accept']);
+    expect(model.todos[1]?.actions[1]?.args).toEqual(['refuse']);
     expect(model.todos[2]?.actions[0]?.command).toBe('do_tx');
     expect(model.hooks[0]).toMatchObject({ id: 'hook_umbrella', from: '柳姓散修', done: false });
   });

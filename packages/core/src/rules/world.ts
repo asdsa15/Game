@@ -8,6 +8,8 @@ import { settleCompanionsMonth } from './companions.ts';
 import { alignedFavorDelta, alignmentAxis } from './alignment.ts';
 import { recordCodexSeen } from './codex.ts';
 import { acquireSpirit } from './spirits.ts';
+import { drawEvent } from './event-draw.ts';
+import { drawHook } from './hook-draw.ts';
 
 export { arr, log, n, notice, rec, set, v, vn } from './base.ts';
 export function pick<T>(rows: T[], rng: () => number): T {
@@ -343,6 +345,10 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleTimedMonth(ctx);
     settleRelationsMonth(ctx);
     settleCompanionsMonth(ctx);
+    // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。
+    // 抽取器内部已用季节系数/候选非空调制，未触发则返回 null、不改状态。
+    drawEvent(ctx);
+    drawHook(ctx);
   }
   if (ctx.s.meta.month === 1) {
     const market = rec(v(ctx).market);

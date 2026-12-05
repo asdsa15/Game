@@ -68,6 +68,7 @@ export const WORLD_ACTIONS = [
   'do_npc',
   'do_favor',
   'do_hookpay',
+  'do_hook',
   'do_paydebt',
   'do_tx',
   'do_veng',

@@ -585,10 +585,12 @@ export function buildSocialModel(
     todos.push({
       id: 'hookpay',
       title: `了断来自${text(hook.from, '故人')}的牵绊`,
-      description: '以灵石偿还这段未了之事。',
-      actions: [makeModalWorldAction('do_hookpay', [], '偿还牵绊', '消耗一成灵石')].filter(
-        (action): action is ModalAction => action !== null,
-      ),
+      description: '这段因果已到期。兑现它，或担下拒付的业力。',
+      actions: [
+        makeModalWorldAction('do_hook', ['accept'], '兑现因果', '了结这段牵绊，代价随之而来'),
+        makeModalWorldAction('do_hook', ['refuse'], '拒付', '拒付会招来业力与因果缠身'),
+        makeModalWorldAction('do_hookpay', [], '以灵石偿还', '消耗一成灵石了断'),
+      ].filter((action): action is ModalAction => action !== null),
     });
   }
   const call = record(legacy.npcCall);

@@ -2,7 +2,16 @@
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { arr, log, n, notice, rec, set, v } from '../../rules/world.ts';
 import { cmdTitleWear } from '../../rules/titles.ts';
-import { arg, doSect, doClan, doNpcCall, doFavor, doHookPay, doPayDebt } from './handlers.ts';
+import {
+  arg,
+  doSect,
+  doClan,
+  doNpcCall,
+  doFavor,
+  doHook,
+  doHookPay,
+  doPayDebt,
+} from './handlers.ts';
 
 export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
@@ -70,6 +79,9 @@ export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): bo
       return true;
     case 'do_hookpay':
       doHookPay(ctx);
+      return true;
+    case 'do_hook':
+      doHook(ctx, values);
       return true;
     case 'do_paydebt':
       doPayDebt(ctx);
