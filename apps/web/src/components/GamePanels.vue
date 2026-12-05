@@ -7,6 +7,7 @@ import EmptyState from './ui/EmptyState.vue';
 import FurnaceAnimation from './FurnaceAnimation.vue';
 import InkIcon, { type InkIconName } from './InkIcon.vue';
 import ItemIcon from './ItemIcon.vue';
+import SceneImage from './SceneImage.vue';
 import {
   buildCraftModel,
   buildMarketModel,
@@ -14,6 +15,12 @@ import {
   type MarketCategory,
   type PanelAction,
 } from './panel-model';
+import {
+  craftArtBannerKey,
+  craftProductSceneKey,
+  sectBannerKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 
 type PanelTab = 'market' | 'craft' | 'sect';
 type MarketFilter = MarketCategory | 'all';
@@ -39,6 +46,12 @@ const shownBuy = computed(() =>
 const activeArt = computed(
   () => craft.value.arts.find((art) => art.id === craftArt.value) ?? craft.value.arts[0],
 );
+// F18 接线：四艺主图（CRAFT_ARTS.id → front_craft_* banner）。
+const activeArtBanner = computed<SceneAssetKey | null>(() =>
+  activeArt.value ? craftArtBannerKey(activeArt.value.id) : null,
+);
+// 配方产物插画（artId + tier → front_craft_{pill,tool,talisman}_{1..3}）。
+const sectBanner = computed<SceneAssetKey>(() => sectBannerKey());
 const tabs: { id: PanelTab; label: string }[] = [
   { id: 'market', label: '坊市' },
   { id: 'craft', label: '四艺' },
@@ -353,6 +366,11 @@ onBeforeUnmount(() => {
       </div>
       <p v-else class="gp-empty empty">技艺内容尚未载入。</p>
 
+      <!-- F18 接线：当前四艺主图（炼丹/炼器/制符/阵法）。 -->
+      <div v-if="activeArtBanner" class="gp-art-banner" aria-hidden="true">
+        <SceneImage :asset-key="activeArtBanner" :alt="`${activeArt?.name ?? '四艺'}横幅`" eager />
+      </div>
+
       <template v-if="activeArt">
         <section class="gp-section wd-section">
           <header class="gp-section-head wd-section-head">
@@ -389,7 +407,12 @@ onBeforeUnmount(() => {
                 class="gp-recipe wd-item"
               >
                 <div class="wd-item-art" aria-hidden="true">
-                  <ItemIcon :id="recipe.id" :mark="recipe.name.slice(0, 1)" />
+                  <SceneImage
+                    v-if="craftProductSceneKey(activeArt.id, recipe.tier)"
+                    :asset-key="craftProductSceneKey(activeArt.id, recipe.tier)!"
+                    :alt="`${recipe.name}产物图`"
+                  />
+                  <ItemIcon v-else :id="recipe.id" :mark="recipe.name.slice(0, 1)" />
                 </div>
                 <div class="wd-item-copy">
                   <div class="gp-card-title wd-item-heading">
@@ -580,6 +603,10 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="gp-page">
+      <!-- F18 接线：宗门横幅（青云宗山门）。 -->
+      <div class="gp-sect-banner" aria-hidden="true">
+        <SceneImage :asset-key="sectBanner" alt="宗门山门" eager />
+      </div>
       <header class="gp-heading">
         <div>
           <h3>宗门</h3>
@@ -763,6 +790,19 @@ onBeforeUnmount(() => {
 }
 .gp-page {
   min-width: 0;
+}
+/* F18 接线：四艺 / 宗门主图。 */
+.gp-art-banner,
+.gp-sect-banner {
+  height: clamp(96px, 15vw, 150px);
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-soft);
+}
+.gp-art-banner :deep(.scene-image),
+.gp-sect-banner :deep(.scene-image) {
+  height: 100%;
+  border: 0;
 }
 .gp-furnace-wrap {
   display: flex;

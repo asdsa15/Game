@@ -10,6 +10,8 @@ import BrushStroke from './BrushStroke.vue';
 import SeasonWeather from './SeasonWeather.vue';
 import SvgOrnament from './SvgOrnament.vue';
 import { resolveUiBanner, type UiBannerKey, type UiEmptyKey } from '../ui-art';
+import SceneImage from './SceneImage.vue';
+import { caveDisasterSceneKey, type SceneAssetKey } from '../scene-assets';
 import {
   buildPlanBPages,
   planBStatus,
@@ -368,6 +370,26 @@ const caveOmen = computed(() => {
   return null;
 });
 
+/** F18 接线：福地灾变横幅，按当前/预警灾种 severity 取图。 */
+const caveDisasterBanner = computed<SceneAssetKey | null>(() => {
+  if (tab.value !== 'cave' || !game.state) return null;
+  const cave = record(game.state.domains.cave);
+  const disaster = record(cave.disaster);
+  const rows = Array.isArray(runtimeContent.DISASTER)
+    ? (runtimeContent.DISASTER as Record<string, unknown>[])
+    : [];
+  const activeId = typeof disaster.activeId === 'string' ? disaster.activeId : '';
+  const activeDisaster = rows.find((row) => row.id === activeId);
+  if (activeDisaster) return caveDisasterSceneKey(numeric(activeDisaster.severity));
+  if (disaster.warned === true) {
+    const grade = Math.max(0, Math.min(3, numeric(cave.grade)));
+    const eligible = rows.filter((row) => numeric(row.severity) <= grade + 1);
+    const worst = Math.max(0, ...eligible.map((row) => numeric(row.severity)));
+    return caveDisasterSceneKey(worst);
+  }
+  return null;
+});
+
 /** 右侧「仙途摘要」的四行事实；与 summary 属性区分，避免同名遮蔽。 */
 const summaryFacts = computed(() => {
   const wornTitle = pages.value.titles.cards.find((card) => card.tags.includes('佩戴中'));
@@ -497,6 +519,11 @@ function fmt(value: number): string {
                 <p>{{ caveOmen.text }}</p>
                 <small>{{ caveOmen.short }}</small>
               </div>
+            </div>
+
+            <!-- F18 接线：福地灾变横幅（按灾种 severity 取图）。 -->
+            <div v-if="caveDisasterBanner" class="pb-disaster-art" aria-hidden="true">
+              <SceneImage :asset-key="caveDisasterBanner" alt="福地灾变" />
             </div>
 
             <div v-if="active.actions.length" class="pb-actions pb-actionbar" aria-label="当前操作">

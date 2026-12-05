@@ -50,6 +50,8 @@ export interface RecipeModel {
   name: string;
   description: string;
   level: number;
+  /** 黄/玄/地三阶（huang/xuan/di），供产物插画映射。 */
+  tier: string;
   baseRate: number;
   materials: MaterialNeed[];
   action: PanelAction | null;
@@ -292,6 +294,7 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
           name: text(recipe.name, recipeId),
           description: text(recipe.note),
           level: Math.max(1, Math.trunc(num(recipe.lv, 1))),
+          tier: text(recipe.tier, 'huang'),
           baseRate: num(recipe.base),
           materials,
           action: makeWorldAction(

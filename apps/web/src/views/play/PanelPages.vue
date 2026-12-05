@@ -77,7 +77,7 @@ const META_PAGES = ['meta'] as const;
   </section>
   <section v-else-if="tab === 'cave'" class="tab-page">
     <div class="tab-scene" aria-hidden="true">
-      <SceneImage asset-key="cave" alt="福地洞天" />
+      <SceneImage asset-key="front_cave_center" alt="洞天福地" />
       <span>福地</span>
     </div>
     <PlanBPanel :only="CAVE_PAGES" title="福地" :summary="false" />

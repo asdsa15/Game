@@ -1233,6 +1233,51 @@ export function dungeonBossSceneKey(id: unknown): SceneAssetKey | null {
   return Object.hasOwn(dungeonBossScenes, value) ? dungeonBossScenes[value]! : null;
 }
 
+/* ===== 批次 v3：四艺 / 宗门 / 福地 banner 映射（CRAFT_ARTS.id / SECT 方位 / 福地方位 + 灾劫）。缺图回 null。 ===== */
+
+/** 四艺主图（CRAFT_ARTS.id → front_craft_* banner）。 */
+const craftArtBanners: Record<string, SceneAssetKey> = {
+  dan: 'front_craft_alchemy',
+  qi: 'front_craft_forge',
+  fu: 'front_craft_talisman',
+  zhen: 'front_craft_formation',
+};
+
+export function craftArtBannerKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  return Object.hasOwn(craftArtBanners, value) ? craftArtBanners[value]! : null;
+}
+
+/** 配方产物插画（CRAFT_ARTS.id + tier huang/xuan/di → front_craft_{pill,tool,talisman}_{1..4}）。 */
+const craftProductPrefix: Record<string, string> = {
+  dan: 'front_craft_pill',
+  qi: 'front_craft_tool',
+  fu: 'front_craft_talisman',
+  zhen: 'front_craft_tool',
+};
+
+export function craftProductSceneKey(artId: unknown, tier: unknown): SceneAssetKey | null {
+  const prefix = craftProductPrefix[String(artId ?? '')];
+  if (!prefix) return null;
+  const step = { huang: 1, xuan: 2, di: 3 }[String(tier ?? '')] ?? 1;
+  const key = `${prefix}_${step}`;
+  return Object.hasOwn(SCENE_ASSETS, key) ? (key as SceneAssetKey) : null;
+}
+
+/** 宗门横幅（单宗门：青云宗 → front_sect_center）。 */
+export function sectBannerKey(): SceneAssetKey {
+  return 'front_sect_center';
+}
+
+/** 福地灾变横幅（DISASTER.severity 1-4 → front_cave_disaster_{1..4}）。 */
+export function caveDisasterSceneKey(severity: unknown): SceneAssetKey | null {
+  const level = Math.trunc(Number(severity ?? 0));
+  if (!Number.isFinite(level) || level < 1) return null;
+  const index = Math.min(level, 4);
+  const key = `front_cave_disaster_${index}`;
+  return Object.hasOwn(SCENE_ASSETS, key) ? (key as SceneAssetKey) : null;
+}
+
 /* ===== 批次 world_ext_20261205：遗迹 / 守卫 / 战兽 / 事件插画映射。缺图一律回 null，由调用方回退。 ===== */
 
 const ruinScenes: Record<string, SceneAssetKey> = {
