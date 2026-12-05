@@ -22,6 +22,7 @@ const TAB_DEFS = {
   ],
   trial: [
     { id: 'actions', label: '行事' },
+    { id: 'levels', label: '关卡' },
     { id: 'dungeon', label: '秘境' },
     { id: 'ruin', label: '遗迹' },
     { id: 'auction', label: '拍卖' },

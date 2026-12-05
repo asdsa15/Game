@@ -4,11 +4,13 @@ import manifest from '../tables/world-ext-manifest.json' with { type: 'json' };
 import shapes from '../tables/world-ext.schema.json' with { type: 'json' };
 import locations from '../world-ext/tables/locations.json' with { type: 'json' };
 import routes from '../world-ext/tables/routes.json' with { type: 'json' };
+import trials from '../world-ext/tables/trials.json' with { type: 'json' };
 
 export const WORLD_EXT_MANIFEST = manifest;
 export const WORLD_EXT_TABLE_SHAPES = shapes;
 export const WORLD_EXT_TABLES = {
   LOCATIONS: locations,
   ROUTES: routes,
+  TRIALS: trials,
 };
-export const WORLD_EXT_TABLE_NAMES = ['LOCATIONS', 'ROUTES'] as const;
+export const WORLD_EXT_TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS'] as const;

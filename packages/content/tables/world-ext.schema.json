@@ -67,5 +67,75 @@
         }
       }
     }
+  },
+  "TRIALS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "order": {
+          "t": "integer"
+        },
+        "minRealm": {
+          "t": "integer"
+        },
+        "steps": {
+          "t": "integer"
+        },
+        "bossName": {
+          "t": "string"
+        },
+        "bossArt": {
+          "t": "string"
+        },
+        "bossPower": {
+          "t": "integer"
+        },
+        "bossHp": {
+          "t": "integer"
+        },
+        "star": {
+          "t": "integer"
+        },
+        "cond": {
+          "t": "string"
+        },
+        "lock": {
+          "t": "string"
+        },
+        "reward": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "refId": {
+                "t": "string"
+              },
+              "count": {
+                "t": "integer"
+              }
+            }
+          }
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
   }
 }

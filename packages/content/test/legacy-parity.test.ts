@@ -30,6 +30,7 @@ const NEW_TABLES = [
   'SKILL_USES',
   'LOCATIONS',
   'ROUTES',
+  'TRIALS',
 ].sort();
 
 /**

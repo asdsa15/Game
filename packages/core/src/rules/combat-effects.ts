@@ -37,6 +37,7 @@ import {
   type Side,
 } from './combat-effect-state.ts';
 import { resolveDungeonVictory } from './dungeon.ts';
+import { settleTrialVictory } from './trial.ts';
 
 export {
   EFFECT_TICK_INTERVAL,
@@ -272,6 +273,11 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   setv(ctx, 'tally', tally);
   setv(ctx, 'combat', null);
   ctx.s.meta.phase = 'play';
+  if (settleTrialVictory(ctx, c as unknown as Record<string, unknown>)) {
+    log(ctx, `${foe.name}被你斩落，历练关卡告破。`, 'good');
+    advanceCultivationTime(ctx, 1);
+    return;
+  }
   if (resolveDungeonVictory(ctx, c)) {
     log(ctx, `${foe.name}的气机散去，秘境让开前路。`, 'good');
     advanceCultivationTime(ctx, 1);

@@ -21,8 +21,8 @@ const SOURCE = path.join(ROOT, 'world-ext');
 const CHECK = process.argv.includes('--check');
 
 /** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
-const TABLE_NAMES = ['LOCATIONS', 'ROUTES'];
-const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28 };
+const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS'];
+const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15 };
 
 const LEGACY_DOMAINS = [
   'meta',
@@ -275,6 +275,91 @@ for (const region of regionIds) {
   assert(intra.length >= 1, `${region} 缺少州内路线`);
 }
 
+/* ---------- TRIALS ---------- */
+const trials = source.TRIALS;
+assertRows(trials, EXPECTED_ROWS.TRIALS, 'TRIALS');
+uniqueIds(trials, 'TRIALS');
+const trialIds = new Set(trials.map((row) => row.id));
+// 叙事禁虚构：奖励必须指向真实存在的物品。
+const craftTable = readJson(path.join(ROOT, 'tables', 'craft.json'));
+const economyTable = readJson(path.join(ROOT, 'tables', 'economy.json'));
+const itemIds = new Set();
+for (const key of ['MATERIAL_EXT', 'PILL_EXT', 'TALISMANS', 'ARTIFACT_EXT', 'ARRAY_DISKS']) {
+  for (const row of craftTable[key] ?? []) itemIds.add(row.id);
+}
+for (const row of economyTable.SHOP ?? []) {
+  if (row && row.id) itemIds.add(row.id);
+}
+const REWARD_KINDS = new Set(['stones', 'material', 'pill', 'talisman', 'artifact', 'disk']);
+const TRIAL_ID = /^trial_[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+const TRIAL_ART = /^front_(?:trial_boss_\d+|(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*)$/;
+for (const [index, row] of trials.entries()) {
+  const at = `TRIALS[${index}]`;
+  exactKeys(
+    row,
+    ['id', 'name', 'region', 'place', 'order', 'minRealm', 'steps', 'bossName', 'bossArt', 'bossPower', 'bossHp', 'star', 'cond', 'lock', 'reward', 'desc'],
+    at,
+  );
+  assert(TRIAL_ID.test(row.id), `${at}.id 必须形如 trial_*：${row.id}`);
+  assert(text(row.name), `${at}.name 为空`);
+  assert(regionIds.has(row.region), `${at}.region 不存在：${row.region}`);
+  assert(
+    Number.isInteger(row.minRealm) && row.minRealm >= 0 && row.minRealm < realms.length,
+    `${at}.minRealm 必须是境界序号`,
+  );
+  assert(locationIds.has(row.place), `${at}.place 不存在于 LOCATIONS：${row.place}`);
+  assert(
+    regionByLocation.get(row.place) === row.region,
+    `${at}.place ${row.place} 不在 region ${row.region} 内`,
+  );
+  assert(positiveInt(row.order), `${at}.order 必须为正整数`);
+  assert(positiveInt(row.steps) && row.steps <= 30, `${at}.steps 必须为 1~30`);
+  assert(Number.isInteger(row.star) && row.star >= 1 && row.star <= 3, `${at}.star 必须为 1~3`);
+  assert(text(row.desc), `${at}.desc 为空`);
+  // boss* 字段：空串 = 无 Boss 关卡（9 关）；有 Boss 关必须给全 bossName/bossArt/bossPower/bossHp。
+  if (row.bossName || row.bossArt) {
+    assert(text(row.bossName), `${at}.bossName 为空`);
+    assert(TRIAL_ART.test(row.bossArt), `${at}.bossArt 必须是 front_trial_boss_* / front_place_* / front_kind_*：${row.bossArt}`);
+    assert(positiveInt(row.bossPower), `${at}.bossPower 必须为正整数`);
+    assert(positiveInt(row.bossHp), `${at}.bossHp 必须为正整数`);
+  } else {
+    assert(
+      row.bossName === '' && row.bossArt === '' && row.bossPower === 0 && row.bossHp === 0,
+      `${at} 无 Boss 关必须将 boss* 字段置空/0`,
+    );
+  }
+  // cond：空 = 首关无前置；否则 trial:<前置关卡>。
+  if (row.cond) {
+    assert(
+      row.cond.startsWith('trial:') && trialIds.has(row.cond.slice('trial:'.length)),
+      `${at}.cond 必须指向既有关卡：${row.cond}`,
+    );
+  }
+  // 州内 order 连续：每关 order 从 1 起连续递增（解锁链可读）。
+  assert(Array.isArray(row.reward) && row.reward.length > 0, `${at}.reward 不能为空`);
+  for (const [rIndex, reward] of row.reward.entries()) {
+    const rat = `${at}.reward[${rIndex}]`;
+    assert(isObject(reward), `${rat} 必须是对象`);
+    assert(REWARD_KINDS.has(reward.kind), `${rat}.kind 非法：${reward.kind}`);
+    assert(Number.isInteger(reward.count) && reward.count > 0, `${rat}.count 必须为正整数`);
+    if (reward.kind !== 'stones') {
+      assert(
+        typeof reward.refId === 'string' && itemIds.has(reward.refId),
+        `${rat}.refId 必须指向真实物品：${reward.refId}`,
+      );
+    }
+  }
+}
+// 州内 order 连续（解锁链可读）。
+const ordersByRegion = new Map([...regionIds].map((id) => [id, []]));
+for (const row of trials) ordersByRegion.get(row.region).push(row.order);
+for (const [region, orders] of ordersByRegion) {
+  orders.sort((a, b) => a - b);
+  for (const [i, order] of orders.entries()) {
+    assert(order === i + 1, `${region} 的关卡 order 必须从 1 连续，实际 ${JSON.stringify(orders)}`);
+  }
+}
+
 /* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
 const base = {};
 for (const domain of LEGACY_DOMAINS) {
@@ -370,12 +455,14 @@ const generated = [
   "import shapes from '../tables/world-ext.schema.json' with { type: 'json' };",
   "import locations from '../world-ext/tables/locations.json' with { type: 'json' };",
   "import routes from '../world-ext/tables/routes.json' with { type: 'json' };",
+  "import trials from '../world-ext/tables/trials.json' with { type: 'json' };",
   '',
   'export const WORLD_EXT_MANIFEST = manifest;',
   'export const WORLD_EXT_TABLE_SHAPES = shapes;',
   'export const WORLD_EXT_TABLES = {',
   '  LOCATIONS: locations,',
   '  ROUTES: routes,',
+  '  TRIALS: trials,',
   '};',
   ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
   '',

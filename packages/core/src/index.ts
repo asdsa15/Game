@@ -155,6 +155,7 @@ export {
   type RuinChoice,
   type RuinSite,
 } from './rules/ruin.ts';
+export { listTrials, getTrialInfo, type TrialView } from './rules/trial.ts';
 export {
   beastAttackBonus,
   companionMaintenanceCosts,

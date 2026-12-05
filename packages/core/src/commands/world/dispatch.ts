@@ -118,6 +118,8 @@ export const WORLD_ACTIONS = [
   'do_dungeonchoose',
   'do_dungeonretreat',
   'do_dungeonclaim',
+  'do_trialenter',
+  'do_trialfight',
   'do_trustee',
   'do_useart',
   'do_xing',

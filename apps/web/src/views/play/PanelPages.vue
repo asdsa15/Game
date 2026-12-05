@@ -35,6 +35,7 @@ const asyncPanel = <T,>(loader: () => Promise<T>) =>
     timeout: 15_000,
   });
 
+const TrialPanel = asyncPanel(() => import('../../components/TrialPanel.vue'));
 const AdvancedPanels = asyncPanel(() => import('../../components/AdvancedPanels.vue'));
 const TimedPanel = asyncPanel(() => import('../../components/TimedPanel.vue'));
 const CompanionPanel = asyncPanel(() => import('../../components/CompanionPanel.vue'));
@@ -56,6 +57,9 @@ const META_PAGES = ['meta'] as const;
 <template>
   <section v-if="tab === 'timed'" class="tab-page">
     <TimedPanel />
+  </section>
+  <section v-else-if="tab === 'levels'" class="tab-page">
+    <TrialPanel />
   </section>
   <section v-else-if="tab === 'companions'" class="tab-page">
     <CompanionPanel />

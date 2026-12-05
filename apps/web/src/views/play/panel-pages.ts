@@ -1,6 +1,7 @@
 /** 统一面板页签集合：这些页签只渲染一块面板，不参与主循环交互。 */
 export const PANEL_TAB_IDS = [
   'timed',
+  'levels',
   'companions',
   'ruin',
   'dungeon',
