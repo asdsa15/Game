@@ -20,6 +20,7 @@ mobile/release/
 mobile/apk-publish/
 apps/web/dist/
 apps/web/dist-portable/
+apps/web/.wendao-build-test-*/
 packages/*/dist/
 desktop/app/
 desktop/release*/
