@@ -13,8 +13,10 @@ withDefaults(
     cta: string;
     hint?: string;
     canFollow?: boolean;
+    /** 可领取的委托数（F19）；0 时不渲染 chip。 */
+    claimable?: number;
   }>(),
-  { hint: '', canFollow: false },
+  { hint: '', canFollow: false, claimable: 0 },
 );
 
 defineEmits<{ follow: [] }>();
@@ -25,6 +27,10 @@ defineEmits<{ follow: [] }>();
     <span class="wd-goal-eyebrow wd-goalbar-eyebrow">当前目标</span>
     <strong class="wd-goal-text wd-goalbar-text" data-testid="goal-bar-text">{{ text }}</strong>
     <span v-if="hint" class="wd-goalbar-hint" data-testid="goal-bar-hint">{{ hint }}</span>
+    <!-- F19：可领委托数并进同一条，不再另造第二条常驻栏。 -->
+    <span v-if="claimable > 0" class="wd-goalbar-chip" data-testid="goal-bar-claimable"
+      >可领 {{ claimable }}</span
+    >
     <button
       v-if="canFollow"
       class="btn ghost sm goal-cta"
@@ -70,13 +76,23 @@ defineEmits<{ follow: [] }>();
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 窄屏先牺牲提示与 chip，保目标文案与 CTA。 */
+.wd-goalbar-chip {
+  flex: none;
+  padding: 1px 7px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--cinnabar);
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 45%, transparent);
+  border-radius: 999px;
+}
 .wd-goalbar :deep(.goal-cta),
 .wd-goalbar .goal-cta {
   flex: none;
 }
 @media (max-width: 720px) {
-  /* 窄屏先牺牲提示，保目标文案与 CTA。 */
-  .wd-goalbar-hint {
+  .wd-goalbar-hint,
+  .wd-goalbar-chip {
     display: none;
   }
 }

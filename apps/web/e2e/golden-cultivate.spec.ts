@@ -152,14 +152,14 @@ test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {
   await expect(panel.getByText('道心 8，其心先怯', { exact: true })).toBeVisible();
   await expect(panel.getByRole('heading', { name: '连招谱', exact: true })).toBeVisible();
   const combos = panel.locator('.bp-combo-grid img');
-  await expect(combos).toHaveCount(8);
+  await expect(combos).toHaveCount(8); // lazy 图须滚入视口才发请求
+  await combos.first().scrollIntoViewIfNeeded();
   await expect
     .poll(() =>
       combos.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
     )
     .toBe(true);
 });
-
 test('时限与人事面板可访问并显示空态', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'timed');

@@ -160,5 +160,60 @@
         "art"
       ]
     }
+  },
+  "QUESTS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "n": {
+          "t": "integer"
+        },
+        "key": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "giver": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "reward": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "refId": {
+                "t": "string"
+              },
+              "count": {
+                "t": "integer"
+              }
+            }
+          }
+        },
+        "after": {
+          "t": "string"
+        }
+      }
+    }
   }
 }

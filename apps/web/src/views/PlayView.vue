@@ -17,6 +17,7 @@ import type { CultivateState, LogCategory } from '@wendao/core';
 import {
   alignmentEndingId,
   alignmentLabel,
+  claimableQuests,
   deriveGoal,
   seasonOf,
   toLegacyView,
@@ -359,6 +360,10 @@ const calendar = computed(() => {
 const canFollowGoal = computed(
   () => game.phase === 'play' && currentGoal.value.cta.kind !== 'dispatch',
 );
+/** 可领委托数（F19）：显示在目标条 chip 上，点开在据点页领取。 */
+const claimableCount = computed(() =>
+  game.state ? claimableQuests(game.state, CONTENT).length : 0,
+);
 function followGoal(): void {
   if (!game.state) return;
   const { kind, ref } = currentGoal.value.cta;
@@ -627,6 +632,7 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
                 :cta="goalCta"
                 :hint="goalHint"
                 :can-follow="canFollowGoal"
+                :claimable="claimableCount"
                 @follow="followGoal"
               />
               <nav

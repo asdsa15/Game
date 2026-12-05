@@ -1231,7 +1231,8 @@ function checkWorldExt(content: Dict, issues: Issue[]): void {
       continue;
     }
     const id = String(row.sourceId);
-    if (!eventSourceIds[table].has(id)) {
+    const known = eventSourceIds[table]!;
+    if (!known.has(id)) {
       reject('EVENT_THEMES', `${at}.sourceId`, `${table} 中不存在：${id}`);
     }
     if (!EVENT_THEME_KINDS.has(String(row.theme))) {
@@ -1244,7 +1245,7 @@ function checkWorldExt(content: Dict, issues: Issue[]): void {
       reject('EVENT_THEMES', `${at}.art`, `显式插画必须是 front_event_*：${String(row.art)}`);
     }
   }
-  for (const [table, ids] of Object.entries(eventSourceIds)) {
+  for (const [table, ids] of Object.entries(eventSourceIds) as [string, Set<unknown>][]) {
     for (const id of ids) {
       if (!seen.has(`${table}:${String(id)}`))
         reject('EVENT_THEMES', table, `${String(id)} 缺主题登记`);

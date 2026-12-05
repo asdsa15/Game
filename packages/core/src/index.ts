@@ -157,6 +157,14 @@ export {
 } from './rules/ruin.ts';
 export { listTrials, getTrialInfo, type TrialView } from './rules/trial.ts';
 export {
+  claimableQuests,
+  getQuestInfo,
+  questProgress,
+  type QuestDefinition,
+  type QuestView,
+} from './rules/quest.ts';
+export { gameView } from './state/view.ts';
+export {
   beastAttackBonus,
   companionMaintenanceCosts,
   deployCompanions,

@@ -14,18 +14,18 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('135 张表，与清单一致', () => {
+  it('136 张表，与清单一致', () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(135);
-    expect(Object.keys(CONTENT).length).toBe(135);
+    expect(CONTENT_TABLE_NAMES.length).toBe(136);
+    expect(Object.keys(CONTENT).length).toBe(136);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(135);
-    expect(CONTENT_MANIFEST.records).toBe(1614);
+    expect(CONTENT_MANIFEST.tables).toBe(136);
+    expect(CONTENT_MANIFEST.records).toBe(1630);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(8);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）。
-    expect(CONTENT_MANIFEST.domains.world_ext).toBe(4);
+    expect(CONTENT_MANIFEST.domains.world_ext).toBe(5);
   });
 
   it('每张表都有 schema，且表名集合与 schema 集合一致', () => {
@@ -48,9 +48,9 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 135 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 136 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('7b9d584ec7b7f08e');
+    expect(CONTENT_DIGEST).toBe('84eb5d4c805aeebf');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
     expect(CONTENT_MANIFEST.baseDigest).toBe('4ae0f402a26733c1');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);

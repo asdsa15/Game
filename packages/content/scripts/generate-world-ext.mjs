@@ -21,8 +21,8 @@ const SOURCE = path.join(ROOT, 'world-ext');
 const CHECK = process.argv.includes('--check');
 
 /** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
-const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES'];
-const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15, EVENT_THEMES: 135 };
+const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES', 'QUESTS'];
+const EXPECTED_ROWS = { LOCATIONS: 44, ROUTES: 28, TRIALS: 15, EVENT_THEMES: 135, QUESTS: 16 };
 /** 事件主题的八个取值：前端 `eventThemeSceneKey()` 只认这八个，多一个就是死图。 */
 const EVENT_THEMES = new Set([
   'calamity',
@@ -406,6 +406,46 @@ for (const table of ['EVENTS', 'ENCOUNTERS']) {
 }
 assert(themed.size === EXPECTED_ROWS.EVENT_THEMES, '主题表存在重复登记');
 
+/* ---------- QUESTS ---------- */
+const quests = source.QUESTS;
+assertRows(quests, EXPECTED_ROWS.QUESTS, 'QUESTS');
+uniqueIds(quests, 'QUESTS');
+/** 进度源必须落在内核**真实写入**的字段上，否则委托永远做不完且没人能发现。 */
+const QUEST_KINDS = new Set(['realm', 'kill', 'trial', 'place', 'tally']);
+/** 允许的 tally 计数键（core 里 bump 出来的那几个）。 */
+const QUEST_TALLY_KEYS = new Set(['foundedSect', 'beastTame', 'gate', 'leftSect', 'pillUsed']);
+for (const [index, row] of quests.entries()) {
+  const at = `QUESTS[${index}]`;
+  exactKeys(
+    row,
+    ['id', 'name', 'kind', 'n', 'key', 'desc', 'text', 'giver', 'region', 'reward', 'after'],
+    at,
+  );
+  assert(text(row.name), `${at}.name 为空`);
+  assert(text(row.desc), `${at}.desc 为空`);
+  assert(QUEST_KINDS.has(row.kind), `${at}.kind 非法：${row.kind}`);
+  assert(positiveInt(row.n), `${at}.n 必须为正整数`);
+  if (row.kind === 'tally') {
+    assert(QUEST_TALLY_KEYS.has(row.key), `${at}.key 必须是内核真实计数键：${row.key}`);
+  } else {
+    assert(row.key === '', `${at}.key 只允许 tally 类使用`);
+  }
+  if (row.region !== '') assert(regionIds.has(row.region), `${at}.region 不存在：${row.region}`);
+  assert(Array.isArray(row.reward) && row.reward.length > 0, `${at}.reward 不能为空`);
+  for (const [rIndex, reward] of row.reward.entries()) {
+    const rat = `${at}.reward[${rIndex}]`;
+    assert(isObject(reward), `${rat} 必须是对象`);
+    assert(REWARD_KINDS.has(reward.kind), `${rat}.kind 非法：${reward.kind}`);
+    assert(positiveInt(reward.count), `${rat}.count 必须为正整数`);
+    if (reward.kind !== 'stones') {
+      assert(
+        typeof reward.refId === 'string' && itemIds.has(reward.refId),
+        `${rat}.refId 必须指向真实物品：${reward.refId}`,
+      );
+    }
+  }
+}
+
 /* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
 const base = {};
 for (const domain of LEGACY_DOMAINS) {
@@ -503,6 +543,7 @@ const generated = [
   "import routes from '../world-ext/tables/routes.json' with { type: 'json' };",
   "import trials from '../world-ext/tables/trials.json' with { type: 'json' };",
   "import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'json' };",
+  "import quests from '../world-ext/tables/quests.json' with { type: 'json' };",
   '',
   'export const WORLD_EXT_MANIFEST = manifest;',
   'export const WORLD_EXT_TABLE_SHAPES = shapes;',
@@ -511,6 +552,7 @@ const generated = [
   '  ROUTES: routes,',
   '  TRIALS: trials,',
   '  EVENT_THEMES: eventThemes,',
+  '  QUESTS: quests,',
   '};',
   ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
   '',

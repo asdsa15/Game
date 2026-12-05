@@ -6,6 +6,7 @@ import locations from '../world-ext/tables/locations.json' with { type: 'json' }
 import routes from '../world-ext/tables/routes.json' with { type: 'json' };
 import trials from '../world-ext/tables/trials.json' with { type: 'json' };
 import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'json' };
+import quests from '../world-ext/tables/quests.json' with { type: 'json' };
 
 export const WORLD_EXT_MANIFEST = manifest;
 export const WORLD_EXT_TABLE_SHAPES = shapes;
@@ -14,5 +15,12 @@ export const WORLD_EXT_TABLES = {
   ROUTES: routes,
   TRIALS: trials,
   EVENT_THEMES: eventThemes,
+  QUESTS: quests,
 };
-export const WORLD_EXT_TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES'] as const;
+export const WORLD_EXT_TABLE_NAMES = [
+  'LOCATIONS',
+  'ROUTES',
+  'TRIALS',
+  'EVENT_THEMES',
+  'QUESTS',
+] as const;

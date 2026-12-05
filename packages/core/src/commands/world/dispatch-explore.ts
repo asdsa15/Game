@@ -12,6 +12,7 @@ import {
 } from './dungeon.ts';
 import { cmdCavePromote, cmdCaveUpgradeFacility } from './cave.ts';
 import { cmdTrialEnter, cmdTrialFight } from './trial.ts';
+import { cmdQuestClaim } from './quest.ts';
 import { settleCaveDisaster } from '../../rules/cave.ts';
 import { rows, arg } from './handlers.ts';
 import type { Rows } from './handlers.ts';
@@ -59,6 +60,9 @@ export function dispatchExplore(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_dungeonclaim':
       cmdDungeonClaim(ctx, { choice: values[0] ?? '' });
+      return true;
+    case 'do_questclaim':
+      cmdQuestClaim(ctx, { id: arg(values) });
       return true;
     case 'do_trialenter':
       cmdTrialEnter(ctx, { id: arg(values) });

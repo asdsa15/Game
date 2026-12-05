@@ -120,6 +120,7 @@ export const WORLD_ACTIONS = [
   'do_dungeonclaim',
   'do_trialenter',
   'do_trialfight',
+  'do_questclaim',
   'do_trustee',
   'do_useart',
   'do_xing',
