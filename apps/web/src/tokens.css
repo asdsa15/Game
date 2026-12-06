@@ -87,9 +87,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 叙事/事件长文容器（S2② / S25）：行宽固定 680px，不受数据页 1040 放宽影响。 */
+/* 叙事/事件长文容器（S2② / S25 / S38）：行宽固定 680px，行高统一引用 1.7。 */
 .wd-prose {
   max-width: var(--wd-prose-max);
+  line-height: var(--lh-body);
 }
 
 /* 朱砂胶囊（S29）：把「未入宗门」等离线态由纯红裸字收进朱砂胶囊，与纸墨语境相融。
@@ -299,6 +300,10 @@
 .tier-dot.tier-epic {
   background: var(--gold);
 }
+/* 与 wd-badge 同行时留出字距，避免色点贴字。 */
+.wd-badge .tier-dot {
+  margin-right: 5px;
+}
 
 /* —— S28 微交互过渡参数统一（150–200ms + 统一 easing；按下 1px 下沉收敛）—— */
 :root {
@@ -356,6 +361,10 @@
 }
 .wd-meter.mana .wd-meter-value {
   color: var(--spirit);
+}
+/* S39① 第三条微条：寿元鎏金，与事实段的 fact-life 同语义色。 */
+.wd-meter.life .wd-meter-value {
+  color: var(--gold);
 }
 .wd-meter-label {
   color: var(--muted);

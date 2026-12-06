@@ -37,6 +37,15 @@ const hpPercent = computed(() => percent(props.hp));
 const mpPercent = computed(() => percent(props.mp));
 const hpRatio = computed(() => hpPercent.value / 100);
 const mpRatio = computed(() => mpPercent.value / 100);
+/** 寿元到顶为「仙」（非数值），此时微条满格；否则按 已历/寿元 计。 */
+const lifeInfinite = computed(() => finite(props.life[1]) <= 0);
+const lifeRatio = computed(() =>
+  lifeInfinite.value ? 1 : Math.min(1, Math.max(0, finite(props.life[0]) / finite(props.life[1]))),
+);
+const lifeNow = computed(() =>
+  lifeInfinite.value ? 1 : Math.min(finite(props.life[1]), Math.max(0, finite(props.life[0]))),
+);
+const lifeMax = computed(() => (lifeInfinite.value ? 1 : Math.max(1, finite(props.life[1]))));
 const hpNow = computed(() => Math.min(finite(props.hp[1]), Math.max(0, finite(props.hp[0]))));
 const mpNow = computed(() => Math.min(finite(props.mp[1]), Math.max(0, finite(props.mp[0]))));
 const hpMax = computed(() => Math.max(1, finite(props.hp[1])));
@@ -77,6 +86,21 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
           <i class="wd-bar-fill" :style="{ '--bar-value': mpRatio }"></i>
         </i>
         <b class="wd-meter-value">{{ mp[0] }} / {{ mp[1] }}</b>
+      </div>
+      <!-- S39①：名 + 境界 + 三条彩色微条（气血朱砂 / 灵力黛青 / 寿元鎏金）。 -->
+      <div class="wd-meter life">
+        <span class="wd-meter-label">寿元</span>
+        <i
+          class="wd-bar gold"
+          role="progressbar"
+          aria-label="寿元"
+          aria-valuemin="0"
+          :aria-valuemax="lifeMax"
+          :aria-valuenow="lifeNow"
+        >
+          <i class="wd-bar-fill" :style="{ '--bar-value': lifeRatio }"></i>
+        </i>
+        <b class="wd-meter-value">{{ life[0] }} / {{ life[1] }}</b>
       </div>
     </div>
     <dl class="wd-facts">

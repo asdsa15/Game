@@ -76,7 +76,8 @@
 }
 .subtabs {
   flex: none;
-  margin: 8px 12px;
+  /* S38：间距统一走 4px 栅格令牌。 */
+  margin: var(--sp-2) var(--sp-3);
 }
 /* L2 目标条：任何断点都只有一个主展示位，不同宽度换位置而不是同屏两处。
  * 桌面（≥1081）→ 内容区顶部；窄屏 → 顶栏（顶栏在窄屏本就更省纵向空间）。 */
@@ -84,7 +85,7 @@
   display: none;
   flex: none;
   align-self: flex-start;
-  margin: 8px 12px 0;
+  margin: var(--sp-2) var(--sp-3) 0;
 }
 @media (min-width: 1081px) {
   .play-goalbar {
@@ -104,7 +105,7 @@
   font-style: normal;
 }
 .bag-tab {
-  padding: 12px;
+  padding: var(--sp-3);
 }
 .center-col {
   animation: none;
@@ -144,7 +145,7 @@
 }
 .tab-page {
   min-width: 0;
-  padding: 12px;
+  padding: var(--sp-3);
   /* 20261206：横向溢出隐藏——tab-scene 负 margin 曾撑出横向滚动条；
      纵向保留内滚，细滚动条由 tokens.css 统一给色。 */
   overflow-x: hidden;
@@ -155,7 +156,7 @@
 .tab-scene {
   position: relative;
   height: 64px;
-  margin: -12px -12px 12px;
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) var(--sp-3);
   overflow: hidden;
   border-bottom: 1px solid var(--edge);
   background: var(--paper2);

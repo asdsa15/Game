@@ -54,7 +54,7 @@ defineEmits<{ 'open-bag': [] }>();
       <p>尚无往来。</p>
     </EmptyState>
     <div v-else class="page-links">
-      <button class="page-link" type="button" @click="$emit('open-bag')">
+      <button class="btn ghost xs page-link" type="button" @click="$emit('open-bag')">
         查看行囊 {{ bagCount }} 项 →
       </button>
     </div>

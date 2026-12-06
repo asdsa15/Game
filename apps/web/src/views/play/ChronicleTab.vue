@@ -74,7 +74,7 @@ defineEmits<{
   </div>
   <ol v-if="rows.length" class="chronicle wd-prose">
     <li v-for="(row, i) in rows" :key="Number(row.log.seq ?? i)" :class="String(row.log.cls ?? '')">
-      <span class="note">{{ row.log.t }}</span>
+      <span class="pill note">{{ row.log.t }}</span>
       <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">
         {{ row.tag.label }}
       </span>
@@ -171,9 +171,9 @@ defineEmits<{
 }
 .chronicle p {
   margin: 2px 0;
-  /* 日志密度：行高 1.75 → 1.55、字号 15 → 14，同屏多 3-4 条（方案 §6）。 */
+  /* S38：叙事行高统一引用 --lh-body（1.7），不再写死 1.55。 */
   font-size: 14px;
-  line-height: 1.55;
+  line-height: var(--lh-body);
 }
 .chronicle .good p {
   color: var(--jade-deep);

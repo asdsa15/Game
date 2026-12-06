@@ -13,6 +13,11 @@ const expanded = ref<Record<string, boolean>>({});
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const fate = computed(() => fateInfo(legacy.value));
 const choices = computed(() => fateChoices(legacy.value));
+/** S37：命格阶数 → 品阶色点（只映射真实 tier，不在列表里虚构品阶文案）。 */
+function fateTierDot(tier: unknown): string {
+  const rank = Math.max(1, Math.trunc(Number(tier) || 1));
+  return (['tier-common', 'tier-good', 'tier-rare', 'tier-epic'] as const)[Math.min(3, rank - 1)];
+}
 const realmName = computed(() => {
   const realm = legacy.value.xRealm;
   const rows = Array.isArray(CONTENT.XIAN_REALMS) ? CONTENT.XIAN_REALMS : [];
@@ -121,7 +126,9 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
           <h3 id="bp-fate">命格</h3>
         </div>
         <div class="wd-section-head-right">
-          <span v-if="fate" class="wd-badge gold">{{ fate.tier }} 阶</span>
+          <span v-if="fate" class="wd-badge gold">
+            <i class="tier-dot" :class="fateTierDot(fate.tier)"></i>{{ fate.tier }} 阶
+          </span>
           <span v-else class="wd-badge ink">{{ choices.length }} 候选</span>
         </div>
       </header>

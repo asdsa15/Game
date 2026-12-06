@@ -40,6 +40,15 @@ const market = computed(() => buildMarketModel(legacy.value));
 const craft = computed(() => buildCraftModel(legacy.value));
 const sect = computed(() => buildSectModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
+/** S37：丹方 tier（黄/玄/地）→ 品阶色点，只映射内容表真实值。 */
+const BOOK_TIER_DOTS: Record<string, string> = {
+  huang: 'tier-common',
+  xuan: 'tier-good',
+  di: 'tier-rare',
+};
+function bookTierDot(tier: unknown): string {
+  return BOOK_TIER_DOTS[String(tier ?? '')] ?? 'tier-common';
+}
 const shownBuy = computed(() =>
   marketFilter.value === 'all'
     ? market.value.buy
@@ -508,7 +517,9 @@ onBeforeUnmount(() => {
                   <div class="gp-card-title wd-item-heading">
                     <b class="wd-item-name">{{ book.name }}</b>
                     <span class="wd-item-tags">
-                      <span class="wd-badge ink">{{ book.tier }}</span>
+                      <span class="wd-badge ink">
+                        <i class="tier-dot" :class="bookTierDot(book.tier)"></i>{{ book.tier }}
+                      </span>
                     </span>
                   </div>
                   <div class="gp-card-foot wd-item-meta">

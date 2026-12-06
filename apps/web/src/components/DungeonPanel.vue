@@ -191,7 +191,7 @@ function rewardKind(kind: string): string {
         <p>选本、备物、入局；房间推进与真实战斗共用同一套存档和战术时钟。</p>
       </div>
       <div class="dungeon-summary">
-        <span
+        <span class="pill jade"
           >已通关
           <b>{{ Object.values(info.cleared).reduce((sum, item) => sum + item.count, 0) }}</b></span
         >

@@ -483,7 +483,7 @@ const daotraceRing = computed(() => {
         <h3>{{ panelTitle }}</h3>
         <p v-if="status" class="pb-season">
           <SeasonWeather :season="status.season" />
-          <span class="pb-season-text">{{ status.seasonText }}</span>
+          <span class="pill jade pb-season-text">{{ status.seasonText }}</span>
           <span
             v-for="chip in seasonChips"
             :key="chip.label"
@@ -495,9 +495,11 @@ const daotraceRing = computed(() => {
         <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、合击与福地。</p>
       </div>
       <div v-if="status" class="pb-alignment">
-        <b>{{ status.alignment }}</b>
-        <span>正魔轴 {{ status.alignmentAxis }}</span>
-        <small v-if="status.endingHint">已现{{ status.endingHint }}结局之机</small>
+        <span class="pill gold">{{ status.alignment }}</span>
+        <span class="pill">正魔轴 {{ status.alignmentAxis }}</span>
+        <span v-if="status.endingHint" class="pill cinnabar"
+          >已现{{ status.endingHint }}结局之机</span
+        >
       </div>
     </header>
 
@@ -750,7 +752,6 @@ const daotraceRing = computed(() => {
   margin: 4px 0 0;
 }
 .pb-season-text {
-  color: var(--muted);
   font-size: var(--fs-caption);
 }
 .pb-alignment {
