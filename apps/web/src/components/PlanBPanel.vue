@@ -164,11 +164,12 @@ const seasonChips = computed(() => {
   for (const part of text.split('、')) {
     const trimmed = part.trim();
     if (!trimmed) continue;
-    const tone = trimmed.startsWith('提升') || trimmed.includes('提升')
-      ? 'up'
-      : trimmed.includes('减少')
-        ? 'down'
-        : 'flat';
+    const tone =
+      trimmed.startsWith('提升') || trimmed.includes('提升')
+        ? 'up'
+        : trimmed.includes('减少')
+          ? 'down'
+          : 'flat';
     chips.push({ tone, label: trimmed });
   }
   if (Number.isFinite(s.materialPrice)) {
@@ -488,7 +489,8 @@ const daotraceRing = computed(() => {
             :key="chip.label"
             class="effect-chip"
             :class="chip.tone"
-          >{{ chip.label }}</span>
+            >{{ chip.label }}</span
+          >
         </p>
         <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、合击与福地。</p>
       </div>

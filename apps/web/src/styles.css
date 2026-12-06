@@ -61,8 +61,9 @@
   /* 仓库没有合法可自托管的 woff2；只用本机字体栈，不伪造字体、不联网加载。 */
   /* 正文可读性（S18）：衬线优先，明确不落微软雅黑；Windows 兜底宋体/仿宋。 */
   --font-title: 'KaiTi', 'STKaiti', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
-  --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'FangSong', 'STFangsong',
-    'SimSun', Georgia, serif;
+  --font-body:
+    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'FangSong', 'STFangsong', 'SimSun',
+    Georgia, serif;
   --panel-surface: #fffdf8;
   --panel-head-to: #f8f2e6;
   --field-surface: #fff;
@@ -169,7 +170,10 @@ body {
   margin: 0;
   background-color: var(--paper);
   background-image: var(--ink-wash), var(--paper-texture), var(--paper-grain);
-  background-size: auto, 512px 512px, var(--paper-grain-size);
+  background-size:
+    auto,
+    512px 512px,
+    var(--paper-grain-size);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;
@@ -318,7 +322,9 @@ code {
   position: relative;
   background-color: var(--panel-surface);
   background-image: var(--panel-texture), var(--paper-grain);
-  background-size: 512px 512px, var(--paper-grain-size);
+  background-size:
+    512px 512px,
+    var(--paper-grain-size);
   /* S5 卡片质感：radius 14px 覆写、阴影 --shadow-1、1px 暖色细描边；纸纹底与顶部金线保留。 */
   border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--edge-faint));
   border-radius: var(--radius-card);
@@ -332,21 +338,17 @@ code {
   z-index: 1;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--gold-dim) 18%, var(--gold) 50%, var(--gold-dim) 82%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold-dim) 18%,
+    var(--gold) 50%,
+    var(--gold-dim) 82%,
+    transparent
+  );
   opacity: 0.7;
 }
-/* S22② 卡片角饰：左上/右下回纹角标（SVG data-URI，零模板成本）。 */
-.panel::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0.5 6V0.5H6' fill='none' stroke='%23b08a4b' stroke-width='1'/%3E%3C/svg%3E") no-repeat left top,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M9.5 4V9.5H4' fill='none' stroke='%23b08a4b' stroke-width='1'/%3E%3C/svg%3E") no-repeat right bottom;
-  opacity: 0.42;
-}
+/* S22② 卡片角饰：移除全站每卡回纹角标——违反"一屏一焦点"，且 SVG 多背景展开后成本高。 */
 .panel + .panel {
   margin-top: 16px;
 }
@@ -694,7 +696,9 @@ td.num {
 .shell .stage .panel {
   background-color: var(--panel-surface);
   background-image: var(--panel-texture), var(--paper-grain);
-  background-size: 512px 512px, var(--paper-grain-size);
+  background-size:
+    512px 512px,
+    var(--paper-grain-size);
   border-color: var(--edge-faint);
   border-radius: var(--radius-soft);
   box-shadow: var(--shadow-ink);
@@ -931,7 +935,9 @@ td.num {
   border-radius: calc(var(--radius-soft) * 2);
   background-color: var(--panel-surface);
   background-image: var(--panel-texture), var(--paper-grain);
-  background-size: 512px 512px, var(--paper-grain-size);
+  background-size:
+    512px 512px,
+    var(--paper-grain-size);
   box-shadow: var(--shadow-ink);
 }
 
@@ -1393,11 +1399,19 @@ td.num {
 }
 
 .wd-bar.hp .wd-bar-fill {
-  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 72%, var(--gold)));
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 72%, var(--gold))
+  );
 }
 
 .wd-bar.mana .wd-bar-fill {
-  background: linear-gradient(90deg, var(--spirit), color-mix(in srgb, var(--spirit) 68%, var(--jade-deep)));
+  background: linear-gradient(
+    90deg,
+    var(--spirit),
+    color-mix(in srgb, var(--spirit) 68%, var(--jade-deep))
+  );
 }
 
 .wd-bar.gold .wd-bar-fill {
@@ -1496,7 +1510,12 @@ td.num {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-surface) 30%, transparent), color-mix(in srgb, var(--panel-surface) 82%, transparent) 88%, var(--panel-surface));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-surface) 30%, transparent),
+    color-mix(in srgb, var(--panel-surface) 82%, transparent) 88%,
+    var(--panel-surface)
+  );
 }
 
 .wd-pagehead.is-scene .wd-pagehead-copy {
@@ -1710,12 +1729,20 @@ td.num {
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 72%, var(--gold)));
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 72%, var(--gold))
+  );
   transition: width var(--dur-slow, 240ms) var(--ease, ease);
 }
 
 .wd-meter.mana .wd-meter-fill {
-  background: linear-gradient(90deg, var(--spirit), color-mix(in srgb, var(--spirit) 68%, var(--jade-deep)));
+  background: linear-gradient(
+    90deg,
+    var(--spirit),
+    color-mix(in srgb, var(--spirit) 68%, var(--jade-deep))
+  );
   filter: saturate(1.08);
 }
 

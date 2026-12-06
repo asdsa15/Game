@@ -126,7 +126,9 @@ defineEmits<{
         <div class="rail-block">
           <div class="rail-block-head"><h3>异常</h3></div>
           <!-- S17 异常块：badge-dot + 文案，caveAlert 保留现有 ghost sm 按钮。 -->
-          <p v-if="tribName" class="alert-line"><i class="badge-dot danger"></i>天劫临身：{{ tribName }}</p>
+          <p v-if="tribName" class="alert-line">
+            <i class="badge-dot danger"></i>天劫临身：{{ tribName }}
+          </p>
           <p v-if="hasPrep" class="alert-line"><i class="badge-dot ok"></i>破境准备已备</p>
           <p v-if="caveAlert" class="alert-line">
             <i class="badge-dot danger"></i>

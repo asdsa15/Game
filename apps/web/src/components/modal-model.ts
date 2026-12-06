@@ -680,7 +680,9 @@ export function buildSocialModel(
 
   // F8：NPC_EXT 的 26 条世人。`met`/`alive` 从存档里同名条目回填（存档里还没有就是未识）。
   const npcExtRows = rows(content, 'NPC_EXT');
-  const regionNames = new Map(rows(content, 'REGIONS').map((row) => [text(row.id), text(row.name)]));
+  const regionNames = new Map(
+    rows(content, 'REGIONS').map((row) => [text(row.id), text(row.name)]),
+  );
   const locationNames = new Map(
     rows(content, 'LOCATIONS').map((row) => [text(row.id), text(row.name)]),
   );

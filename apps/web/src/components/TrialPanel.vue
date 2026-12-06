@@ -253,10 +253,12 @@ function enter(trial: TrialView): void {
   transition:
     border-color 150ms ease,
     transform 150ms ease;
-}.tp-node:hover:not(:disabled) {
+}
+.tp-node:hover:not(:disabled) {
   border-color: var(--gold);
   transform: translateY(-1px);
-}.tp-node:disabled {
+}
+.tp-node:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

@@ -47,10 +47,16 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     ><p>雷云压境，此去生死难料。</p>
     <!-- S24 英雄数字：渡劫成功率是全屏唯一焦点，--fs-hero + 图形隐喻（成功率液面条）。 -->
     <div class="hero-stat" role="img" :aria-label="`渡劫成功率 ${tribRate}%`">
-      <span class="hero-stat__num" :class="{ low: tribRate < 50 }">{{ tribRate }}<small>%</small></span>
+      <span class="hero-stat__num" :class="{ low: tribRate < 50 }"
+        >{{ tribRate }}<small>%</small></span
+      >
       <span class="hero-stat__label">渡劫成功率</span>
       <i class="hero-stat__gauge" aria-hidden="true">
-        <i class="hero-stat__gauge-fill" :class="{ low: tribRate < 50 }" :style="{ '--gauge': tribRate / 100 }"></i>
+        <i
+          class="hero-stat__gauge-fill"
+          :class="{ low: tribRate < 50 }"
+          :style="{ '--gauge': tribRate / 100 }"
+        ></i>
       </i>
     </div>
     <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
@@ -186,6 +192,10 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
   color: var(--cinnabar);
 }
 .hero-stat__gauge-fill.low {
-  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 70%, var(--gold)));
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 70%, var(--gold))
+  );
 }
 </style>

@@ -67,6 +67,12 @@ const sceneFallback = computed(() => (bannerSrc.value ? '' : props.artKey));
   inset: 0;
   background:
     linear-gradient(180deg, transparent 0%, transparent 34%, var(--panel-surface) 100%),
-    linear-gradient(90deg, color-mix(in srgb, var(--panel-surface) 40%, transparent), transparent 22%, transparent 78%, color-mix(in srgb, var(--panel-surface) 40%, transparent));
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--panel-surface) 40%, transparent),
+      transparent 22%,
+      transparent 78%,
+      color-mix(in srgb, var(--panel-surface) 40%, transparent)
+    );
 }
 </style>

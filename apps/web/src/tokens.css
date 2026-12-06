@@ -11,16 +11,13 @@
 :root {
   /* —— ① 纯新增：三级阴影（暖色调，勿用灰黑）—— */
   --shadow-1:
-    0 1px 2px rgba(80, 62, 38, 0.06),
-    0 6px 20px rgba(80, 62, 38, 0.08),
+    0 1px 2px rgba(80, 62, 38, 0.06), 0 6px 20px rgba(80, 62, 38, 0.08),
     0 1px 0 rgba(255, 255, 255, 0.6) inset;
   --shadow-2:
-    0 2px 6px rgba(80, 62, 38, 0.1),
-    0 14px 36px rgba(80, 62, 38, 0.14),
+    0 2px 6px rgba(80, 62, 38, 0.1), 0 14px 36px rgba(80, 62, 38, 0.14),
     0 1px 0 rgba(255, 255, 255, 0.55) inset;
   --shadow-3:
-    0 4px 12px rgba(60, 46, 28, 0.14),
-    0 24px 56px rgba(60, 46, 28, 0.2),
+    0 4px 12px rgba(60, 46, 28, 0.14), 0 24px 56px rgba(60, 46, 28, 0.2),
     0 1px 0 rgba(255, 255, 255, 0.5) inset;
 
   /* 强调色：全站主 CTA / 选中态统一引用，随主题分支翻转。 */
@@ -46,16 +43,13 @@
 /* 暗色主题：阴影加深（暖黑），强调色走暗色分支的 jade-deep。 */
 :root[data-theme='dark'] {
   --shadow-1:
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    0 6px 20px rgba(0, 0, 0, 0.32),
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.32),
     0 1px 0 rgba(255, 255, 255, 0.035) inset;
   --shadow-2:
-    0 2px 6px rgba(0, 0, 0, 0.36),
-    0 14px 36px rgba(0, 0, 0, 0.44),
+    0 2px 6px rgba(0, 0, 0, 0.36), 0 14px 36px rgba(0, 0, 0, 0.44),
     0 1px 0 rgba(255, 255, 255, 0.03) inset;
   --shadow-3:
-    0 4px 12px rgba(0, 0, 0, 0.44),
-    0 24px 56px rgba(0, 0, 0, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.44), 0 24px 56px rgba(0, 0, 0, 0.56),
     0 1px 0 rgba(255, 255, 255, 0.025) inset;
 }
 
@@ -64,16 +58,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --shadow-1:
-      0 1px 2px rgba(0, 0, 0, 0.3),
-      0 6px 20px rgba(0, 0, 0, 0.32),
+      0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.32),
       0 1px 0 rgba(255, 255, 255, 0.035) inset;
     --shadow-2:
-      0 2px 6px rgba(0, 0, 0, 0.36),
-      0 14px 36px rgba(0, 0, 0, 0.44),
+      0 2px 6px rgba(0, 0, 0, 0.36), 0 14px 36px rgba(0, 0, 0, 0.44),
       0 1px 0 rgba(255, 255, 255, 0.03) inset;
     --shadow-3:
-      0 4px 12px rgba(0, 0, 0, 0.44),
-      0 24px 56px rgba(0, 0, 0, 0.56),
+      0 4px 12px rgba(0, 0, 0, 0.44), 0 24px 56px rgba(0, 0, 0, 0.56),
       0 1px 0 rgba(255, 255, 255, 0.025) inset;
   }
 }
@@ -168,7 +159,9 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: color var(--dur, 160ms) var(--ease, ease), border-color var(--dur, 160ms) var(--ease, ease);
+  transition:
+    color var(--dur, 160ms) var(--ease, ease),
+    border-color var(--dur, 160ms) var(--ease, ease);
 }
 .icon-btn:hover {
   color: var(--strong);

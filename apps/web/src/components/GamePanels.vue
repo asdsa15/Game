@@ -441,7 +441,9 @@ onBeforeUnmount(() => {
                     role="img"
                     :aria-label="`基础成功率 ${Math.round(recipe.baseRate * 100)}%`"
                   >
-                    <span class="craft-rate__num">{{ Math.round(recipe.baseRate * 100) }}<small>%</small></span>
+                    <span class="craft-rate__num"
+                      >{{ Math.round(recipe.baseRate * 100) }}<small>%</small></span
+                    >
                     <span class="craft-rate__label">基础成功率</span>
                     <i class="craft-rate__gauge" aria-hidden="true">
                       <i
@@ -846,7 +848,11 @@ onBeforeUnmount(() => {
   transform-origin: left center;
 }
 .craft-rate__gauge-fill.low {
-  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 70%, var(--gold)));
+  background: linear-gradient(
+    90deg,
+    var(--cinnabar),
+    color-mix(in srgb, var(--cinnabar) 70%, var(--gold))
+  );
 }
 .game-panels button {
   font: inherit;
