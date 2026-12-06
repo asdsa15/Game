@@ -34,6 +34,9 @@ export default defineConfig({
     command: 'node ../../scripts/assert-port-free.mjs 5173 && npm run dev',
     cwd: webRoot,
     url: baseURL,
+    // stdout 必须接管（默认 ignore）：dev 前置的 core tsc 构建把诊断写 stdout，
+    // 丢弃后 CI 只剩 npm 摘要，windows runner 上的 webServer 失败没法定位（2026-12-06 visual 红的教训）。
+    stdout: 'pipe',
     reuseExistingServer: process.env.E2E_REUSE === '1',
     timeout: 120_000,
   },
