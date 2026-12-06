@@ -32,6 +32,11 @@ const heartDemonQ = computed<string>(() => {
   return typeof q === 'string' && q ? q : '心魔问：这一路，你可曾无悔？';
 });
 
+/** S24 英雄数字：渡劫成功率（0–100 整数），clamped 防脏数据。 */
+const tribRate = computed(() =>
+  Math.max(0, Math.min(100, Math.round(num(promptPayload('tribulation').rate) * 100))),
+);
+
 function answer(choice: 'admit' | 'fight' | 'borrow'): void {
   game.dispatch('answer-heart-demon', { choice });
 }
@@ -39,10 +44,15 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
 
 <template>
   <template v-if="game.prompt?.promptId === 'tribulation'"
-    ><p>
-      雷云压境，此去生死难料。渡劫成功率
-      <b>{{ Math.round(num(promptPayload('tribulation').rate) * 100) }}%</b>。
-    </p>
+    ><p>雷云压境，此去生死难料。</p>
+    <!-- S24 英雄数字：渡劫成功率是全屏唯一焦点，--fs-hero + 图形隐喻（成功率液面条）。 -->
+    <div class="hero-stat" role="img" :aria-label="`渡劫成功率 ${tribRate}%`">
+      <span class="hero-stat__num" :class="{ low: tribRate < 50 }">{{ tribRate }}<small>%</small></span>
+      <span class="hero-stat__label">渡劫成功率</span>
+      <i class="hero-stat__gauge" aria-hidden="true">
+        <i class="hero-stat__gauge-fill" :class="{ low: tribRate < 50 }" :style="{ '--gauge': tribRate / 100 }"></i>
+      </i>
+    </div>
     <p class="note">{{ record(promptPayload('tribulation').tribulation).desc }}</p>
     <p class="note">克法：{{ record(promptPayload('tribulation').counter).text }}</p>
     <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
@@ -130,5 +140,52 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
 .verse-small {
   color: var(--jade-deep);
   line-height: 2;
+}
+/* S24 英雄数字：天劫渡劫成功率（天劫弹窗保持纸底，用 accent 翡翠 + 金渐变条）。
+   大数字 + 标签 + 液面式占比条，全屏唯一焦点。 */
+.hero-stat {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.hero-stat__num {
+  color: var(--accent);
+  font-family: var(--font-title);
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.hero-stat__num small {
+  font-size: 18px;
+  margin-left: 2px;
+}
+.hero-stat__label {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+.hero-stat__gauge {
+  display: block;
+  width: min(240px, 78%);
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper2));
+  overflow: hidden;
+}
+.hero-stat__gauge-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--jade), var(--jade-deep));
+  transform: scaleX(var(--gauge, 0));
+  transform-origin: left center;
+}
+.hero-stat__num.low {
+  color: var(--cinnabar);
+}
+.hero-stat__gauge-fill.low {
+  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 70%, var(--gold)));
 }
 </style>

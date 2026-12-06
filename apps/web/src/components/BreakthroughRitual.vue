@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
- * 破境 / 飞升仪式正文（布局方案 L11）。
+ * 破境 / 飞升仪式正文（布局方案 L11 + 审美方案 S23 深底仪式页）。
  *
- * 嵌在 GameModal 的 ritual 变体内：横幅大图由 modal 的 promptArtKey 提供，
- * 这里只出大字结果 + 诗句 + 主按钮，不重复标题与插画。数据来自 break-result payload，
- * 不新造叙事。
+ * 嵌在 GameModal 的 ritual 变体内（S23：弹窗已是固定深色组），这里只出大字结果 + 诗句 + 主按钮。
+ * 颜色一律用 --ritual-* 固定深色组令牌，不引用随主题翻转的 --ink/--jade-deep/--strong。
  */
 import { computed } from 'vue';
 import { useGame } from '../stores/game';
@@ -32,12 +31,14 @@ const lifeGain = computed(() => num(payload.value.life));
 <template>
   <div class="ritual-body">
     <span class="ritual-body__eyebrow">
-      {{ isAscend ? 'ascension · 飞升' : 'breakthrough · 破境' }}
+      {{ isAscend ? '飞升' : '破境' }}
     </span>
 
     <p v-if="subtitle" class="ritual-body__subtitle">{{ subtitle }}</p>
     <p v-if="poem" class="ritual-body__poem">{{ poem }}</p>
-    <p v-if="lifeGain > 0" class="ritual-body__life">寿元上限 +{{ Math.round(lifeGain) }}</p>
+    <p v-if="lifeGain > 0" class="ritual-body__life">
+      寿元上限 <b class="ritual-body__num">+{{ Math.round(lifeGain) }}</b>
+    </p>
 
     <button
       class="btn ritual-body__action"
@@ -59,16 +60,15 @@ const lifeGain = computed(() => num(payload.value.life));
 }
 .ritual-body__eyebrow {
   padding: 4px 12px;
-  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  border: 1px solid var(--ritual-edge);
   border-radius: 999px;
-  color: var(--jade-deep);
+  color: var(--ritual-num);
   font-size: 11px;
   letter-spacing: 4px;
-  text-transform: uppercase;
 }
 .ritual-body__subtitle {
   margin: 2px 0 0;
-  color: var(--strong);
+  color: var(--ritual-num);
   font-family: var(--font-title);
   font-size: clamp(22px, 6vw, 30px);
   font-weight: 400;
@@ -77,16 +77,25 @@ const lifeGain = computed(() => num(payload.value.life));
 }
 .ritual-body__poem {
   margin: 4px 0 0;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--ritual-num) 72%, transparent);
   font-size: 14px;
   line-height: 2;
   white-space: pre-line;
 }
+/* S24 英雄数字：寿元收益用 --fs-hero 米金大数字做"命运时刻"焦点。 */
 .ritual-body__life {
   margin: 2px 0 0;
-  color: var(--jade-deep);
-  font-size: 13px;
+  color: color-mix(in srgb, var(--ritual-num) 82%, transparent);
+  font-size: 14px;
+}
+.ritual-body__num {
+  color: var(--ritual-num);
+  font-family: var(--font-title);
+  font-size: var(--fs-hero);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: -2px;
 }
 .ritual-body__action {
   margin-top: 8px;

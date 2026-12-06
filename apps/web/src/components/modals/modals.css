@@ -111,20 +111,37 @@
 
 /* ---------- §7.1 仪式型：破境 / 天劫 / 结局 ----------
    鎏金描边、顶部专属插画（经注册表，缺失落纸面印记）、底部仪式主键。 */
-.game-modal-ritual {
+/* S23 深底仪式页：仅**破境/飞升仪式**（含 .ritual-body 的弹窗）切换为主题无关固定深色组，
+   其余 ritual 变体（天劫/抉择/双修/纪事）保持纸底——它们内文用主题变量，深底会翻不可见。
+   禁引用随主题翻转的 --ink/--jade-deep/--paper，一律用 --ritual-* 固定深色组。 */
+.game-modal-dialog:has(.ritual-body) {
   width: min(100%, 560px);
-  border-color: var(--gold);
+  border-color: var(--ritual-edge);
+  background: var(--ritual-bg);
+  color: var(--ritual-num);
   box-shadow:
-    0 24px 80px rgba(35, 31, 26, 0.34),
-    0 0 0 1px color-mix(in srgb, var(--gold) 32%, transparent);
+    0 24px 80px rgba(0, 0, 0, 0.56),
+    0 0 0 1px color-mix(in srgb, var(--gold) 36%, transparent);
 }
 
-.game-modal-ritual .game-modal-header {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 14%, #fffdf8), #f8f2e6);
+.game-modal-dialog:has(.ritual-body) .game-modal-header {
+  border-bottom-color: var(--ritual-edge);
+  background: linear-gradient(180deg, var(--ritual-surface), var(--ritual-bg));
 }
 
-.game-modal-ritual .game-modal-heading h2 {
+.game-modal-dialog:has(.ritual-body) .game-modal-heading h2 {
+  color: var(--ritual-num);
   letter-spacing: 4px;
+}
+
+/* 仪式弹窗关闭按钮：深底上改浅描边（原 --edge/--muted 在深底不可见）。 */
+.game-modal-dialog:has(.ritual-body) .game-modal-close {
+  border-color: var(--ritual-edge);
+  color: var(--ritual-num);
+}
+
+.game-modal-dialog:has(.ritual-body) .game-modal-heading p {
+  color: color-mix(in srgb, var(--ritual-num) 82%, transparent);
 }
 
 .game-modal-art {
@@ -178,11 +195,13 @@
   cursor: not-allowed;
 }
 
-.game-modal-ritual .game-modal-foot {
-  border-top-color: var(--gold-dim);
+/* 破境仪式页脚：深色组 + 米金主按钮（原浅色纸底会与深底弹窗断裂）。 */
+.game-modal-dialog:has(.ritual-body) .game-modal-foot {
+  border-top-color: var(--ritual-edge);
+  background: linear-gradient(180deg, var(--ritual-bg), var(--ritual-surface));
 }
 
-.game-modal-ritual .game-modal-foot > button {
+.game-modal-dialog:has(.ritual-body) .game-modal-foot > button {
   border-color: var(--gold);
   background: linear-gradient(180deg, var(--gold-bright), var(--gold));
   color: #241f18;
@@ -597,16 +616,19 @@
   overflow-wrap: anywhere;
 }
 
+/* S25 事件选项：居中描边胶囊 44px，与数据页按钮视觉区分（叙事页判据）。 */
 .modal-choice {
   display: grid;
+  justify-items: center;
   gap: 2px;
   width: 100%;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: #fffdf8;
+  min-height: 44px;
+  border: 1px solid var(--jade);
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink);
-  padding: 10px 12px;
-  text-align: left;
+  padding: 9px 18px;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -620,12 +642,13 @@
 }
 
 .modal-choice:hover:not(:disabled) {
-  border-color: var(--jade);
-  background: #f7fbf8;
+  border-color: var(--jade-deep);
+  background: color-mix(in srgb, var(--jade) 8%, transparent);
 }
 
 .modal-choice:disabled {
   color: var(--muted);
+  border-color: var(--edge);
   cursor: not-allowed;
 }
 

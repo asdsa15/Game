@@ -435,7 +435,22 @@ onBeforeUnmount(() => {
                     </span>
                   </div>
                   <p v-if="recipe.description" class="gp-desc note">{{ recipe.description }}</p>
-                  <p class="note">基础成功率 {{ format(recipe.baseRate * 100) }}%</p>
+                  <!-- S24 判定式成功率：数值放大 + 占比条（纸底工具页用 accent，非 ritual 深色）。 -->
+                  <div
+                    class="craft-rate"
+                    role="img"
+                    :aria-label="`基础成功率 ${Math.round(recipe.baseRate * 100)}%`"
+                  >
+                    <span class="craft-rate__num">{{ Math.round(recipe.baseRate * 100) }}<small>%</small></span>
+                    <span class="craft-rate__label">基础成功率</span>
+                    <i class="craft-rate__gauge" aria-hidden="true">
+                      <i
+                        class="craft-rate__gauge-fill"
+                        :class="{ low: recipe.baseRate < 0.5 }"
+                        :style="{ '--gauge': recipe.baseRate }"
+                      ></i>
+                    </i>
+                  </div>
                   <ul class="gp-materials note">
                     <li
                       v-for="material in recipe.materials"
@@ -788,6 +803,50 @@ onBeforeUnmount(() => {
 .game-panels {
   width: 100%;
   min-width: 0;
+}
+/* S24 判定式成功率：卡片内放大数值 + 占比条；<50% 转朱砂警示，≥50% 走翡翠。 */
+.craft-rate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 0 8px;
+}
+.craft-rate__num {
+  color: var(--accent);
+  font-family: var(--font-title);
+  font-size: var(--fs-card);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.craft-rate__num small {
+  font-size: 12px;
+  margin-left: 1px;
+}
+.craft-rate__label {
+  color: var(--muted);
+  font-size: var(--fs-caption);
+}
+.craft-rate__gauge {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper2));
+  overflow: hidden;
+}
+.craft-rate__gauge-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--jade), var(--jade-deep));
+  transform: scaleX(var(--gauge, 0));
+  transform-origin: left center;
+}
+.craft-rate__gauge-fill.low {
+  background: linear-gradient(90deg, var(--cinnabar), color-mix(in srgb, var(--cinnabar) 70%, var(--gold)));
 }
 .game-panels button {
   font: inherit;

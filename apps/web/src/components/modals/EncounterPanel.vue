@@ -67,7 +67,7 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 
     <template v-if="hasContent">
       <section v-if="transmission && transmissionScene" class="wd-section transmission-story">
-        <div class="wd-section-body">
+        <div class="wd-section-body wd-prose">
           <span class="modal-eyebrow">碑前传道</span>
           <h3>{{ transmission.name }}</h3>
           <SceneImage :asset-key="transmissionScene" eager class="transmission-art" />
@@ -95,7 +95,7 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </section>
 
       <section v-if="model.pending" class="wd-section encounter-story">
-        <div class="wd-section-body">
+        <div class="wd-section-body wd-prose">
           <span class="modal-eyebrow">奇遇</span>
           <h3>{{ model.title }}</h3>
           <SceneImage
@@ -162,7 +162,7 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </section>
 
       <section v-if="model.eventTitle" class="wd-section">
-        <div class="wd-section-body">
+        <div class="wd-section-body wd-prose">
           <span class="modal-eyebrow">事件</span>
           <h3>{{ model.eventTitle }}</h3>
           <SceneImage
