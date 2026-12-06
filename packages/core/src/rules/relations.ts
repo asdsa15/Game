@@ -263,7 +263,9 @@ export function settleRelationsMonth(ctx: CmdCtx): void {
 function settleNpcLifelines(ctx: CmdCtx, view: Record<string, unknown>): void {
   const npcs = rec(view.npcs);
   const pool = Array.isArray(ctx.c.NPC_POOL) ? (ctx.c.NPC_POOL as Record<string, unknown>[]) : [];
-  const realms = Array.isArray(ctx.c.XIAN_REALMS) ? (ctx.c.XIAN_REALMS as Record<string, unknown>[]) : [];
+  const realms = Array.isArray(ctx.c.XIAN_REALMS)
+    ? (ctx.c.XIAN_REALMS as Record<string, unknown>[])
+    : [];
   let changed = false;
 
   for (const member of pool) {
@@ -289,12 +291,7 @@ function settleNpcLifelines(ctx: CmdCtx, view: Record<string, unknown>): void {
       npc.realm = realmIdx;
       npcs[id] = npc;
       changed = true;
-      emit(
-        ctx,
-        `${name}的寿元到了。听说他在一个清晨没能醒来，走的很安静。`,
-        'danger',
-        'npc',
-      );
+      emit(ctx, `${name}的寿元到了。听说他在一个清晨没能醒来，走的很安静。`, 'danger', 'npc');
       continue;
     }
 
@@ -305,12 +302,7 @@ function settleNpcLifelines(ctx: CmdCtx, view: Record<string, unknown>): void {
       npc.realm = realmIdx + 1;
       npc.progress = 0;
       changed = true;
-      emit(
-        ctx,
-        `${name}闭关数月，一朝破境，已是${String(nextRow.name ?? '')}。`,
-        'good',
-        'npc',
-      );
+      emit(ctx, `${name}闭关数月，一朝破境，已是${String(nextRow.name ?? '')}。`, 'good', 'npc');
     } else if (nextRow) {
       npc.progress = progress;
       // 破境在望那年提醒一次，让玩家意识到"他也在变强"。

@@ -22,10 +22,7 @@ function entryKey(e: ChronicleEntry): string {
 }
 
 /** 给一条年谱打分，返回 [score, entry] */
-export function scoreEntry(
-  entry: ChronicleEntry,
-  firstTurnByCat: Map<string, number>,
-): number {
+export function scoreEntry(entry: ChronicleEntry, firstTurnByCat: Map<string, number>): number {
   let score = 0;
   if (entry.cls === 'danger') score += DANGER_BONUS;
   if (entry.cls === 'good') score += GOOD_BONUS;
@@ -52,13 +49,16 @@ function buildFirstTurnMap(entries: ChronicleEntry[]): Map<string, number> {
 export function parseChronicle(raw: unknown): ChronicleEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((item): item is Record<string, unknown> =>
-      item !== null && typeof item === 'object' && typeof (item as Record<string, unknown>).txt === 'string',
+    .filter(
+      (item): item is Record<string, unknown> =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof (item as Record<string, unknown>).txt === 'string',
     )
     .map((item) => ({
       age: item.age ?? null,
       cat: typeof item.cat === 'string' ? item.cat : 'misc',
-      cls: (item.cls === 'good' || item.cls === 'danger' || item.cls === 'combo') ? item.cls : '',
+      cls: item.cls === 'good' || item.cls === 'danger' || item.cls === 'combo' ? item.cls : '',
       month: typeof item.month === 'number' ? item.month : 1,
       realm: typeof item.realm === 'string' ? item.realm : '',
       turn: typeof item.turn === 'number' ? item.turn : 0,
@@ -87,5 +87,8 @@ export function selectEntries(entries: ChronicleEntry[], limit: number = TOP_N):
     return a.entry.turn - b.entry.turn;
   });
 
-  return scored.slice(0, limit).map((s) => s.entry).sort((a, b) => a.turn - b.turn);
+  return scored
+    .slice(0, limit)
+    .map((s) => s.entry)
+    .sort((a, b) => a.turn - b.turn);
 }

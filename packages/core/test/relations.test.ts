@@ -111,12 +111,14 @@ describe('P3b 师徒与道统域', () => {
   });
 });
 
-
 // 方向四 · NPC 自主生命线：世界自己在动，玩家不操作故人也在修行、老去。
 describe('NPC 自主生命线（月结）', () => {
   it('已结识 NPC 随月推进积累修为（每月 elapsed+1、progress+3）', () => {
     // do_rest[3] 推进三月（跨过一旬旬结，触发一次月结）：elapsed 1、progress 3。
-    const state = fresh({ npcs: { guqingxuan: { met: true, alive: true, fav: 30, name: '顾清玄' } }, disciples: [] });
+    const state = fresh({
+      npcs: { guqingxuan: { met: true, alive: true, fav: 30, name: '顾清玄' } },
+      disciples: [],
+    });
     const cur = run(state, 'do_rest', [3]).state;
     const npc = (toLegacyView(cur).npcs as Record<string, { elapsed?: number; progress?: number }>)[
       'guqingxuan'
@@ -128,7 +130,9 @@ describe('NPC 自主生命线（月结）', () => {
   it('寿元尽时 NPC 坐化，标记存活为假并写入 danger 纪事', () => {
     // 胎息寿元 120，池内 age=22 → 需 elapsed 98 年（1176 月）触寿元。直接预置 elapsed 到临界。
     const state = fresh({
-      npcs: { guqingxuan: { met: true, alive: true, fav: 30, name: '顾清玄', realm: 0, elapsed: 1176 } },
+      npcs: {
+        guqingxuan: { met: true, alive: true, fav: 30, name: '顾清玄', realm: 0, elapsed: 1176 },
+      },
       disciples: [],
     });
     const cur = run(state, 'do_rest', [3]).state; // 推进三月跨月结 → elapsed 1177=98 年 → 22+98=120 触寿元

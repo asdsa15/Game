@@ -500,7 +500,16 @@ describe('心魔问真人（取自真实年谱）', () => {
 
   it('心魔问题包含本局真实事迹', () => {
     const chronicle = [
-      { age: 25, cat: 'combat', cls: 'danger', month: 5, realm: '筑基', turn: 60, txt: '你败给了山中妖狼，仓皇逃回。', year: 411 },
+      {
+        age: 25,
+        cat: 'combat',
+        cls: 'danger',
+        month: 5,
+        realm: '筑基',
+        turn: 60,
+        txt: '你败给了山中妖狼，仓皇逃回。',
+        year: 411,
+      },
     ];
     const q = heartDemonQuestion(chronicle);
     expect(q).toContain('妖狼');
@@ -508,10 +517,28 @@ describe('心魔问真人（取自真实年谱）', () => {
 
   it('不同存档的事迹产生不同心魔问题', () => {
     const a = heartDemonQuestion([
-      { age: 25, cat: 'combat', cls: 'danger', month: 5, realm: '筑基', turn: 60, txt: '你败给了山中妖狼。', year: 411 },
+      {
+        age: 25,
+        cat: 'combat',
+        cls: 'danger',
+        month: 5,
+        realm: '筑基',
+        turn: 60,
+        txt: '你败给了山中妖狼。',
+        year: 411,
+      },
     ]);
     const b = heartDemonQuestion([
-      { age: 30, cat: 'npc', cls: '', month: 8, realm: '筑基', turn: 120, txt: '故人顾清玄与你道别。', year: 414 },
+      {
+        age: 30,
+        cat: 'npc',
+        cls: '',
+        month: 8,
+        realm: '筑基',
+        turn: 120,
+        txt: '故人顾清玄与你道别。',
+        year: 414,
+      },
     ]);
     expect(a).not.toBe(b);
     expect(a).toContain('妖狼');

@@ -29,7 +29,11 @@ function makeChapter(id: ChapterId, picked: ChronicleEntry[]): RawChapter | null
   return { id, title: CHAPTER_TITLES[id], entries: picked.slice(0, MAX_PER_CHAPTER) };
 }
 
-function collect(pool: ChronicleEntry[], predicate: (e: ChronicleEntry) => boolean, used: Set<ChronicleEntry>): ChronicleEntry[] {
+function collect(
+  pool: ChronicleEntry[],
+  predicate: (e: ChronicleEntry) => boolean,
+  used: Set<ChronicleEntry>,
+): ChronicleEntry[] {
   const out: ChronicleEntry[] = [];
   for (const e of pool) {
     if (out.length >= MAX_PER_CHAPTER) break;
@@ -47,19 +51,44 @@ export function composeChapters(entries: ChronicleEntry[]): RawChapter[] {
   const used = new Set<ChronicleEntry>();
   const chapters: RawChapter[] = [];
 
-  const push = (chapter: RawChapter | null) => { if (chapter) chapters.push(chapter); };
+  const push = (chapter: RawChapter | null) => {
+    if (chapter) chapters.push(chapter);
+  };
 
   // 卷一·入道：最早发生的几条
-  push(makeChapter('entry', sorted.slice(0, MAX_PER_CHAPTER).filter((e) => { used.add(e); return true; })));
+  push(
+    makeChapter(
+      'entry',
+      sorted.slice(0, MAX_PER_CHAPTER).filter((e) => {
+        used.add(e);
+        return true;
+      }),
+    ),
+  );
 
   // 卷二·修行：修炼/手艺
-  push(makeChapter('cultivation', collect(sorted, (e) => e.cat === 'cult' || e.cat === 'craft', used)));
+  push(
+    makeChapter(
+      'cultivation',
+      collect(sorted, (e) => e.cat === 'cult' || e.cat === 'craft', used),
+    ),
+  );
 
   // 卷三·劫难：危险与战斗
-  push(makeChapter('tribulation', collect(sorted, (e) => e.cls === 'danger' || e.cat === 'combat', used)));
+  push(
+    makeChapter(
+      'tribulation',
+      collect(sorted, (e) => e.cls === 'danger' || e.cat === 'combat', used),
+    ),
+  );
 
   // 卷四·人情：NPC / 机缘 / 故事
-  push(makeChapter('relations', collect(sorted, (e) => e.cat === 'npc' || e.cat === 'enc' || e.cat === 'story', used)));
+  push(
+    makeChapter(
+      'relations',
+      collect(sorted, (e) => e.cat === 'npc' || e.cat === 'enc' || e.cat === 'story', used),
+    ),
+  );
 
   // 卷五·终章：最靠后的几条（此生最后一段路）
   const tail = sorted.filter((e) => !used.has(e)).slice(-MAX_PER_CHAPTER);

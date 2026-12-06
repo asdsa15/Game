@@ -4,19 +4,7 @@ import type { GameState } from '../state/types.ts';
 import { gameView } from '../state/view.ts';
 import { table } from './base.ts';
 import { recordCodexSeen } from './codex.ts';
-import {
-  addBag,
-  addMat,
-  addTalisman,
-  bump,
-  ledger,
-  log,
-  n,
-  rec,
-  set,
-  v,
-  vn,
-} from './world.ts';
+import { addBag, addMat, addTalisman, bump, ledger, log, n, rec, set, v, vn } from './world.ts';
 
 type Row = Record<string, unknown>;
 
@@ -203,12 +191,18 @@ export function grantTrialReward(ctx: CmdCtx, def: TrialDefinition): string[] {
         }
         break;
       case 'artifact':
-        set(ctx, 'arts', [...(Array.isArray(v(ctx).arts) ? (v(ctx).arts as string[]) : []), reward.refId]);
+        set(ctx, 'arts', [
+          ...(Array.isArray(v(ctx).arts) ? (v(ctx).arts as string[]) : []),
+          reward.refId,
+        ]);
         recordCodexSeen(ctx, reward.refId);
         lines.push(`得法宝「${reward.refId}」`);
         break;
       case 'disk':
-        set(ctx, 'disks', [...(Array.isArray(v(ctx).disks) ? (v(ctx).disks as string[]) : []), reward.refId]);
+        set(ctx, 'disks', [
+          ...(Array.isArray(v(ctx).disks) ? (v(ctx).disks as string[]) : []),
+          reward.refId,
+        ]);
         lines.push(`得阵盘「${reward.refId}」`);
         break;
       default:

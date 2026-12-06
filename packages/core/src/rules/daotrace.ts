@@ -99,15 +99,12 @@ export function getDaotraceOverview(
     content.DAOTRACE_CAP && typeof content.DAOTRACE_CAP === 'object'
       ? (content.DAOTRACE_CAP as Record<string, number>)
       : {};
-  const capRaw =
-    num(caps[String(realm.id)], num(caps[String(cultivate.xRealm)], 1000)) || 1000;
+  const capRaw = num(caps[String(realm.id)], num(caps[String(cultivate.xRealm)], 1000)) || 1000;
   const cap = Math.max(100, capRaw);
   const mainId = dt.main;
   const mainTrace = mainId ? num(dt.traces[mainId]) : 0;
   const mainEffective = Math.min(mainTrace, cap);
-  const mainMultiplier = mainId
-    ? 1 + Math.floor(mainEffective / 100) * 0.1
-    : 1;
+  const mainMultiplier = mainId ? 1 + Math.floor(mainEffective / 100) * 0.1 : 1;
   // 改修冷却：需当前 turn（meta），用 turn 计算已过旬数。
   const currentTurn = num(state.meta.turn);
   const cooldown = Math.max(0, dt.mainReadyTurn - currentTurn);

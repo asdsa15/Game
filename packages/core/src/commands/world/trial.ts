@@ -19,7 +19,10 @@ export const cmdTrialEnter: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
   const def = enterTrial(ctx, args.id);
   if (!def.bossName) throw new CoreError('COMMAND_PRECONDITION', '此关暂无可挑战的敌人');
-  cmdStartCombat(ctx, { origin: { kind: 'trial', trialId: def.id, boss: true }, foe: bossFoe(def) });
+  cmdStartCombat(ctx, {
+    origin: { kind: 'trial', trialId: def.id, boss: true },
+    foe: bossFoe(def),
+  });
 };
 
 /** 重复挑战已通关的历练 Boss（刷星/刷奖励）。 */
@@ -27,5 +30,8 @@ export const cmdTrialFight: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
   const def = trialById(ctx, args.id);
   if (!def.bossName) throw new CoreError('COMMAND_PRECONDITION', '此关暂无可挑战的敌人');
-  cmdStartCombat(ctx, { origin: { kind: 'trial', trialId: def.id, boss: true }, foe: bossFoe(def) });
+  cmdStartCombat(ctx, {
+    origin: { kind: 'trial', trialId: def.id, boss: true },
+    foe: bossFoe(def),
+  });
 };

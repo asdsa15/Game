@@ -709,7 +709,11 @@ export function buildEncounterModel(
   const vengeance = legacy.pendingVengeance === true || typeof legacy.pendingVengeance === 'string';
   // 旧怨插画：按仇家名走 danger 主题图（寻仇=险情），无命中回 null 由 SceneImage 出文字标记。
   const vengeanceArt = vengeance
-    ? eventArtKey({ id: `vengeance:${text(legacy.vengeanceSrc, '旧怨')}`, name: '旧怨寻仇', text: '仇 杀 战 怨 险' })
+    ? eventArtKey({
+        id: `vengeance:${text(legacy.vengeanceSrc, '旧怨')}`,
+        name: '旧怨寻仇',
+        text: '仇 杀 战 怨 险',
+      })
     : null;
 
   return {
@@ -732,7 +736,12 @@ export function buildEncounterModel(
     eventTitle: text(eventContent.name) || text(eventRow.name) || text(eventRow.title) || eventId,
     eventDescription: text(eventContent.text) || text(eventRow.text) || text(eventRow.desc),
     eventArt: eventId
-      ? eventArtKey(withEventTheme('EVENTS', (eventContent.id ? eventContent : eventRow) as Record<string, unknown>))
+      ? eventArtKey(
+          withEventTheme(
+            'EVENTS',
+            (eventContent.id ? eventContent : eventRow) as Record<string, unknown>,
+          ),
+        )
       : null,
     eventAction,
     unknownAction: rawAction && !eventAction ? rawAction : null,

@@ -79,7 +79,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
                 <b class="wd-item-name">{{ npc.name }}</b>
                 <span class="wd-badge gold">好感 {{ npc.favor }}</span>
               </div>
-              <p class="wd-item-sub">{{ npc.role }}<template v-if="npc.realmName"> · {{ npc.realmName }}</template></p>
+              <p class="wd-item-sub">
+                {{ npc.role }}<template v-if="npc.realmName"> · {{ npc.realmName }}</template>
+              </p>
               <div v-if="npc.asks.length" class="npc-asks">
                 <p class="modal-eyebrow">问心</p>
                 <button
@@ -170,7 +172,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
                 <b class="wd-item-name">{{ npc.name }}</b>
                 <span class="wd-badge ink">{{ npc.fate || '已故' }}</span>
               </div>
-              <p class="wd-item-sub muted">{{ npc.role }}<template v-if="npc.realmName"> · 终于{{ npc.realmName }}</template></p>
+              <p class="wd-item-sub muted">
+                {{ npc.role }}<template v-if="npc.realmName"> · 终于{{ npc.realmName }}</template>
+              </p>
             </div>
           </article>
         </div>

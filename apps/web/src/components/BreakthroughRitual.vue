@@ -39,7 +39,11 @@ const lifeGain = computed(() => num(payload.value.life));
     <p v-if="poem" class="ritual-body__poem">{{ poem }}</p>
     <p v-if="lifeGain > 0" class="ritual-body__life">寿元上限 +{{ Math.round(lifeGain) }}</p>
 
-    <button class="btn ritual-body__action" data-testid="ritual-continue" @click="game.dispatch('continue-after-break')">
+    <button
+      class="btn ritual-body__action"
+      data-testid="ritual-continue"
+      @click="game.dispatch('continue-after-break')"
+    >
       {{ isAscend ? '踏入新境' : '继续修行' }}
     </button>
   </div>

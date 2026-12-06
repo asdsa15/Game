@@ -427,7 +427,9 @@ const daotraceRing = computed(() => {
   const nameOf = (id: string | null): string => {
     if (!id) return '';
     const row = daotong[id];
-    return row && typeof row === 'object' ? String((row as Record<string, unknown>).name ?? id) : id;
+    return row && typeof row === 'object'
+      ? String((row as Record<string, unknown>).name ?? id)
+      : id;
   };
   return {
     mainName: nameOf(overview.mainId) || '未定主修',

@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { actionCard, createCharacter, gameNav, openSavePanel, prepareGuest, seedGame } from './support';
+import {
+  actionCard,
+  createCharacter,
+  gameNav,
+  openSavePanel,
+  prepareGuest,
+  seedGame,
+} from './support';
 
 /**
  * 视觉回归基线（P1）：关键 6 屏。

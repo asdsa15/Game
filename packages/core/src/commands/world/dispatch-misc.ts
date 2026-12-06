@@ -3,7 +3,23 @@ import type { CmdCtx } from '../../engine/ctx.ts';
 import { requireCultivate } from '../../state/cultivate.ts';
 import { clamp, followLimit, recalcCaps, syncLifeBonus, table } from '../../rules/cultivate.ts';
 import { fateMul } from '../../rules/fate.ts';
-import { advance, applyEffect, arr, bump, hasShen, ledger, log, n, notice, rec, set, spend, stat, v, vn } from '../../rules/world.ts';
+import {
+  advance,
+  applyEffect,
+  arr,
+  bump,
+  hasShen,
+  ledger,
+  log,
+  n,
+  notice,
+  rec,
+  set,
+  spend,
+  stat,
+  v,
+  vn,
+} from '../../rules/world.ts';
 import { cmdExplore, cmdIndustry, cmdUseArt } from './misc.ts';
 import {
   addAuctionItem,
@@ -13,7 +29,12 @@ import {
   setAuctionFloor,
   startAuction,
 } from '../../rules/auction.ts';
-import { cmdBenmingAdvance, cmdBenmingForge, cmdBenmingName, cmdBenmingRepair } from './companions.ts';
+import {
+  cmdBenmingAdvance,
+  cmdBenmingForge,
+  cmdBenmingName,
+  cmdBenmingRepair,
+} from './companions.ts';
 import {
   cmdDiscipleAdd,
   cmdDiscipleBetray,
@@ -29,7 +50,20 @@ import {
 } from './relations.ts';
 import { cmdCaveHarvest, cmdCavePlant } from './cave.ts';
 import { setDaotraceMain, setDaotraceSub } from '../../rules/daotrace.ts';
-import { rows, arg, integer, maybeAcquireSpirit, learnSkill, usePill, doSect, doNpc, doTransmission, doVengeance, doEncounter, doShinto } from './handlers.ts';
+import {
+  rows,
+  arg,
+  integer,
+  maybeAcquireSpirit,
+  learnSkill,
+  usePill,
+  doSect,
+  doNpc,
+  doTransmission,
+  doVengeance,
+  doEncounter,
+  doShinto,
+} from './handlers.ts';
 import type { Rows } from './handlers.ts';
 
 export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): boolean {

@@ -41,18 +41,20 @@ import { afterAction, consumeQuality, requirePlay } from './shared.ts';
  * 心魔问真人：问题必须指向玩家这一局真实做过的事，从 chronicle 年谱里取。
  * 只叙述已发生的事实，禁止虚构 NPC 或事件。
  */
-function chronicleQuestion(
-  ctx: CmdCtx,
-): { q: string; source: string } | null {
+function chronicleQuestion(ctx: CmdCtx): { q: string; source: string } | null {
   const meta =
-    ctx.s.domains.meta && typeof ctx.s.domains.meta === 'object' && !Array.isArray(ctx.s.domains.meta)
+    ctx.s.domains.meta &&
+    typeof ctx.s.domains.meta === 'object' &&
+    !Array.isArray(ctx.s.domains.meta)
       ? (ctx.s.domains.meta as Record<string, unknown>)
       : {};
   const raw = meta.chronicle;
   if (!Array.isArray(raw)) return null;
   const entries = raw.filter(
     (item): item is Record<string, unknown> =>
-      item !== null && typeof item === 'object' && typeof (item as Record<string, unknown>).txt === 'string',
+      item !== null &&
+      typeof item === 'object' &&
+      typeof (item as Record<string, unknown>).txt === 'string',
   );
   if (entries.length === 0) return null;
 

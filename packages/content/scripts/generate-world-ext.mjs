@@ -316,7 +316,24 @@ for (const [index, row] of trials.entries()) {
   const at = `TRIALS[${index}]`;
   exactKeys(
     row,
-    ['id', 'name', 'region', 'place', 'order', 'minRealm', 'steps', 'bossName', 'bossArt', 'bossPower', 'bossHp', 'star', 'cond', 'lock', 'reward', 'desc'],
+    [
+      'id',
+      'name',
+      'region',
+      'place',
+      'order',
+      'minRealm',
+      'steps',
+      'bossName',
+      'bossArt',
+      'bossPower',
+      'bossHp',
+      'star',
+      'cond',
+      'lock',
+      'reward',
+      'desc',
+    ],
     at,
   );
   assert(TRIAL_ID.test(row.id), `${at}.id 必须形如 trial_*：${row.id}`);
@@ -338,7 +355,10 @@ for (const [index, row] of trials.entries()) {
   // boss* 字段：空串 = 无 Boss 关卡（9 关）；有 Boss 关必须给全 bossName/bossArt/bossPower/bossHp。
   if (row.bossName || row.bossArt) {
     assert(text(row.bossName), `${at}.bossName 为空`);
-    assert(TRIAL_ART.test(row.bossArt), `${at}.bossArt 必须是 front_trial_boss_* / front_place_* / front_kind_*：${row.bossArt}`);
+    assert(
+      TRIAL_ART.test(row.bossArt),
+      `${at}.bossArt 必须是 front_trial_boss_* / front_place_* / front_kind_*：${row.bossArt}`,
+    );
     assert(positiveInt(row.bossPower), `${at}.bossPower 必须为正整数`);
     assert(positiveInt(row.bossHp), `${at}.bossHp 必须为正整数`);
   } else {
@@ -393,17 +413,22 @@ for (const [index, row] of eventThemes.entries()) {
   const at = `EVENT_THEMES[${index}]`;
   // 字段名用 sourceId 而不是 id：checkIdentities 会按表做**全局 id 唯一**校验，
   // 而 EVENTS 与 ENCOUNTERS 里本来就有同名 id（storm / jade…），用 id 会造出假冲突。
-  const keys = row.art === undefined ? ['table', 'sourceId', 'theme'] : ['table', 'sourceId', 'theme', 'art'];
+  const keys =
+    row.art === undefined ? ['table', 'sourceId', 'theme'] : ['table', 'sourceId', 'theme', 'art'];
   exactKeys(row, keys, at);
   assert(EVENT_SOURCES.has(row.table), `${at}.table 非法：${row.table}`);
-  assert(sourceIds[row.table].has(row.sourceId), `${at}.sourceId 在 ${row.table} 中不存在：${row.sourceId}`);
+  assert(
+    sourceIds[row.table].has(row.sourceId),
+    `${at}.sourceId 在 ${row.table} 中不存在：${row.sourceId}`,
+  );
   assert(EVENT_THEMES.has(row.theme), `${at}.theme 必须是八主题之一：${row.theme}`);
   // 同一源事件只许有一条主题：重复会让前端按表序取到不确定的那条。
   const pair = `${row.table}:${row.sourceId}`;
   assert(!themed.has(pair), `${at} 重复登记：${pair}`);
   themed.add(pair);
   // 显式 art 必须指向 front_event_*（主题图 / 专图都在这个前缀下）。
-  if (row.art !== undefined) assert(EVENT_ART.test(row.art), `${at}.art 必须是 front_event_*：${row.art}`);
+  if (row.art !== undefined)
+    assert(EVENT_ART.test(row.art), `${at}.art 必须是 front_event_*：${row.art}`);
 }
 // 全覆盖：两条源表里的每个事件都必须在主题表里有归属，否则前端只能靠关键词兜底。
 for (const table of ['EVENTS', 'ENCOUNTERS']) {

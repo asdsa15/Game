@@ -224,9 +224,7 @@
       "stateHash": "0753e39cf74804e1",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": [
-        "你移至far距离。"
-      ],
+      "logTail": ["你移至far距离。"],
       "noticeTail": [],
       "clock": 2,
       "phase": "player",
@@ -297,12 +295,8 @@
       "stateHash": "0753e39cf74804e1",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": [
-        "你移至far距离。"
-      ],
-      "noticeTail": [
-        "距离不够（需中，当前远）"
-      ],
+      "logTail": ["你移至far距离。"],
+      "noticeTail": ["距离不够（需中，当前远）"],
       "clock": 2,
       "phase": "player",
       "gamePhase": "combat",

@@ -8,9 +8,7 @@ import { regionSceneKey, sceneKey, type SceneAssetKey } from '../scene-assets';
 
 const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
-const trials = computed<TrialView[]>(() =>
-  game.state ? getTrialInfo(game.state, CONTENT) : [],
-);
+const trials = computed<TrialView[]>(() => (game.state ? getTrialInfo(game.state, CONTENT) : []));
 const currentPlace = computed(() => String(legacy.value.place ?? ''));
 
 const REGIONS = [
@@ -21,9 +19,7 @@ const REGIONS = [
   { id: 'zhongzhou', name: '中州·天阙' },
 ];
 
-const activeRegion = ref<string>(
-  REGIONS.find((r) => r.id === currentPlace.value)?.id ?? 'qingyue',
-);
+const activeRegion = ref<string>(REGIONS.find((r) => r.id === currentPlace.value)?.id ?? 'qingyue');
 const regionTrials = computed(() =>
   trials.value.filter((t) => t.region === activeRegion.value).sort((a, b) => a.order - b.order),
 );
@@ -35,9 +31,7 @@ function nodeState(trial: TrialView): 'cleared' | 'current' | 'locked' {
   return trial.locked ? 'locked' : 'current';
 }
 const clearedCount = computed(() => regionTrials.value.filter((t) => t.cleared).length);
-const starSum = computed(() =>
-  regionTrials.value.reduce((sum, t) => sum + t.starRating, 0),
-);
+const starSum = computed(() => regionTrials.value.reduce((sum, t) => sum + t.starRating, 0));
 const starMax = computed(() => regionTrials.value.reduce((sum, t) => sum + t.star, 0));
 
 const selected = ref<TrialView | null>(null);
@@ -52,7 +46,10 @@ function trialArt(trial: TrialView): SceneAssetKey | null {
 }
 const inRegion = (trial: TrialView) => trial.region === activeRegion.value;
 const locationRows = computed<ReadonlyArray<Record<string, unknown>>>(
-  () => (Array.isArray(CONTENT.LOCATIONS) ? CONTENT.LOCATIONS : []) as ReadonlyArray<Record<string, unknown>>,
+  () =>
+    (Array.isArray(CONTENT.LOCATIONS) ? CONTENT.LOCATIONS : []) as ReadonlyArray<
+      Record<string, unknown>
+    >,
 );
 const selectedPlaceName = computed(() => {
   const trial = selected.value;
@@ -82,8 +79,12 @@ function enter(trial: TrialView): void {
         <p>按州的线性关卡链。破关得常驻奖励，可重复挑战刷星。</p>
       </div>
       <div class="tp-summary">
-        <span>已通关 <b>{{ clearedCount }}/{{ regionTrials.length }}</b></span>
-        <span>★<b>{{ starSum }}/{{ starMax }}</b></span>
+        <span
+          >已通关 <b>{{ clearedCount }}/{{ regionTrials.length }}</b></span
+        >
+        <span
+          >★<b>{{ starSum }}/{{ starMax }}</b></span
+        >
       </div>
     </header>
 
@@ -162,9 +163,7 @@ function enter(trial: TrialView): void {
           </dl>
         </div>
         <p v-if="selected.locked" class="note tp-lock">{{ selected.lockText }}</p>
-        <p v-else-if="!selectedInRegion" class="note tp-lock">
-          须前往{{ selectedRegionName }}
-        </p>
+        <p v-else-if="!selectedInRegion" class="note tp-lock">须前往{{ selectedRegionName }}</p>
         <div class="tp-actions">
           <button
             type="button"
@@ -248,7 +247,9 @@ function enter(trial: TrialView): void {
   color: var(--ink);
   font: inherit;
   cursor: pointer;
-  transition: border-color 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
 }
 .tp-node:hover:not(:disabled) {
   border-color: var(--gold);
@@ -348,7 +349,9 @@ function enter(trial: TrialView): void {
 }
 .tp-modal-enter-active,
 .tp-modal-leave-active {
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 .tp-modal-enter-from,
 .tp-modal-leave-to {

@@ -52,21 +52,17 @@ describe('F17 历练关卡', () => {
 
   it('前置未满足的关卡拒绝进入', () => {
     expect(() =>
-      run(
-        fresh({ place: 'qingyue', flags: {}, tally: {}, xRealm: 0 }),
-        'do_trialenter',
-        ['trial_qy_luoyan'],
-      ),
+      run(fresh({ place: 'qingyue', flags: {}, tally: {}, xRealm: 0 }), 'do_trialenter', [
+        'trial_qy_luoyan',
+      ]),
     ).toThrow(/须先攻克/);
   });
 
   it('不在关卡所在州时拒绝进入', () => {
     expect(() =>
-      run(
-        fresh({ place: 'nanyue', flags: {}, tally: {}, xRealm: 0 }),
-        'do_trialenter',
-        ['trial_qy_yejing'],
-      ),
+      run(fresh({ place: 'nanyue', flags: {}, tally: {}, xRealm: 0 }), 'do_trialenter', [
+        'trial_qy_yejing',
+      ]),
     ).toThrow(/须前往/);
   });
 
@@ -91,7 +87,10 @@ describe('F17 历练关卡', () => {
     settleWin(ctx, combat as never);
     const view = toLegacyView(started);
     expect(started.meta.phase).toBe('play');
-    expect(view.flags).toMatchObject({ 'trial:trial_qy_yejing': true, 'trial:star:trial_qy_yejing': 3 });
+    expect(view.flags).toMatchObject({
+      'trial:trial_qy_yejing': true,
+      'trial:star:trial_qy_yejing': 3,
+    });
     expect((view.tally as Record<string, number>)['trial:trial_qy_yejing']).toBe(1);
     // 首通奖励含灵石（reward[0] = stones +120）
     expect(Number(view.stones)).toBeGreaterThan(beforeStones);

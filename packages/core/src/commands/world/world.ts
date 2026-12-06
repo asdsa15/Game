@@ -2,7 +2,24 @@
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { clamp, recalcCaps, table } from '../../rules/cultivate.ts';
 import { captureFruit } from '../../rules/fruit.ts';
-import { addMat, advance, arr, bump, encOp, hasShen, ledger, log, n, notice, rec, set, spend, stat, v, vn } from '../../rules/world.ts';
+import {
+  addMat,
+  advance,
+  arr,
+  bump,
+  encOp,
+  hasShen,
+  ledger,
+  log,
+  n,
+  notice,
+  rec,
+  set,
+  spend,
+  stat,
+  v,
+  vn,
+} from '../../rules/world.ts';
 import { alignmentAxis, alignmentEndingId } from '../../rules/alignment.ts';
 import { rows, arg, integer } from './shared.ts';
 import type { Rows } from './shared.ts';

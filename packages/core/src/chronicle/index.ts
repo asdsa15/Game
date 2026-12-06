@@ -17,12 +17,20 @@ import { parseChronicle, selectEntries } from './select.ts';
 import { renderLines } from './render.ts';
 import type { ChronicleBook, ChronicleChapter } from './types.ts';
 
-export type { ChronicleBook, ChronicleChapter, ChronicleEntry, ChronicleLine, ChapterId } from './types.ts';
+export type {
+  ChronicleBook,
+  ChronicleChapter,
+  ChronicleEntry,
+  ChronicleLine,
+  ChapterId,
+} from './types.ts';
 
 /** 从 GameState 生成《问道长生·起居注》。 */
 export function buildChronicle(state: GameState): ChronicleBook {
   const meta =
-    state.domains.meta && typeof state.domains.meta === 'object' && !Array.isArray(state.domains.meta)
+    state.domains.meta &&
+    typeof state.domains.meta === 'object' &&
+    !Array.isArray(state.domains.meta)
       ? (state.domains.meta as Record<string, unknown>)
       : {};
 
