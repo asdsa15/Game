@@ -1,0 +1,42 @@
+# 视觉基线重校准（手动触发）：换 runner 镜像 / 字体栈漂移后，用 runner 本身的环境重生成基线。
+# 用法：Actions 页选本工作流 → Run workflow（分支 master）→ 下载 visual-baselines 工件 →
+#       解压覆盖 apps/web/e2e/visual.spec.ts-snapshots/ → 提交推送。
+# 起因：2026-12-06 windows-2025-vs2026 镜像的字体光栅化与旧基线创作环境不一致，6 屏全部 2%~5% 像素尘级失配
+#       （diff 图证实布局零差异、只有文字边缘红点，无 UI 回归）。
+name: visual-baselines
+
+on:
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      # 与 ci.yml visual job 同因：core 的 tsc 经 node_modules 解析 contracts 类型（dist 不入库）。
+      - name: 构建内核包
+        run: npm run build:packages
+
+      - name: 安装 Playwright Chromium
+        run: npx playwright install chromium
+
+      # 校验可观测：webServer stdout 必须接管（见 apps/web/playwright.config.ts）。
+      - name: 在 runner 环境重生成 6 屏基线
+        run: npm -w @wendao/web run test:visual -- --update-snapshots
+
+      - name: 上传重生成的基线
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: apps/web/e2e/visual.spec.ts-snapshots
+          retention-days: 7
