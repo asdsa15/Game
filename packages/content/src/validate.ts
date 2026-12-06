@@ -1245,6 +1245,29 @@ function checkWorldExt(content: Dict, issues: Issue[]): void {
     }
   }
 
+  // NPC_EXT（F8）：新 26 条人物。立绘键必须与 id 同构，且**不得与 NPC_POOL 相交**——
+  // 两表都进关系面板，id 撞了会让 `doNpc('meet')` 随机到错的人。
+  const npcExt = asArray(content.NPC_EXT);
+  if (npcExt.length) {
+    const legacyNpcIds = new Set(asArray(content.NPC_POOL).map((row) => row.id));
+    const seenNpcNames = new Set<string>();
+    for (const [i, row] of npcExt.entries()) {
+      const at = `[${i}]`;
+      const id = String(row.id);
+      if (!/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(id))
+        reject('NPC_EXT', `${at}.id`, `id 必须为 ASCII lower_snake：${id}`);
+      if (legacyNpcIds.has(id)) reject('NPC_EXT', `${at}.id`, `与 NPC_POOL 冲突：${id}`);
+      if (seenNpcNames.has(String(row.name))) reject('NPC_EXT', `${at}.name`, '名称重复');
+      seenNpcNames.add(String(row.name));
+      if (!locationIds.has(String(row.location)))
+        reject('NPC_EXT', `${at}.location`, `地点不存在：${row.location}`);
+      if (!regions.has(String(row.region)))
+        reject('NPC_EXT', `${at}.region`, `州不存在：${row.region}`);
+      if (row.art !== `front_npc_${id}`)
+        reject('NPC_EXT', `${at}.art`, `立绘键必须为 front_npc_${id}：${row.art}`);
+    }
+  }
+
   // EVENT_THEMES（F14）：主题必须落在前端能解析的八主题内，且每个源事件都要有归属。
   const themes = asArray(content.EVENT_THEMES);
   if (!themes.length) return;

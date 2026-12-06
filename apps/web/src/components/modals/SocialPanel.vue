@@ -6,6 +6,7 @@ import { useGame } from '../../stores/game';
 import { buildSocialModel } from '../modal-model';
 import { npcArtKey } from '../../plan-b-art';
 import PlanBArt from '../PlanBArt.vue';
+import SceneImage from '../SceneImage.vue';
 import { runModalAction } from './useModalActions';
 
 const game = useGame();
@@ -15,6 +16,7 @@ const canAct = computed(() => game.phase === 'play');
 const activeNpcs = computed(() => model.value.npcs.filter((npc) => npc.met && npc.alive));
 // 方向四 · 已故故人：世界自己在流动，有人会老去、坐化，留一段可追忆的结局。
 const passedNpcs = computed(() => model.value.npcs.filter((npc) => npc.met && !npc.alive));
+const metExtCount = computed(() => model.value.npcExt.filter((person) => person.met).length);
 const npcArt = computed(
   () =>
     new Map(
@@ -181,6 +183,56 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
     </section>
 
+    <section class="wd-section social-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>世人</h2>
+          <span class="wd-section-hint">
+            五州人物志 · 已识 {{ metExtCount }} / {{ model.npcExt.length }}
+          </span>
+        </div>
+        <div class="wd-section-head-right">
+          <span class="wd-badge ink">{{ model.npcExt.length }} 人</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div v-if="model.npcExt.length" class="wd-itemgrid">
+          <article
+            v-for="person in model.npcExt"
+            :key="person.id"
+            class="wd-item npc-card npc-ext-card"
+            :class="{ 'npc-ext-unmet': !person.met }"
+            :title="`npc.id: ${person.id}`"
+            :data-testid="`npc-ext-${person.id}`"
+          >
+            <div class="wd-item-art">
+              <SceneImage
+                v-if="person.art"
+                :asset-key="person.art"
+                :alt="person.name"
+                class="npc-ext-portrait"
+              />
+              <span v-else class="npc-ext-fallback" aria-hidden="true">
+                {{ person.name.slice(0, 1) }}
+              </span>
+            </div>
+            <div class="wd-item-copy">
+              <div class="npc-card-title">
+                <b class="wd-item-name">{{ person.name }}</b>
+                <span v-if="person.met" class="wd-badge jade">已识</span>
+              </div>
+              <p class="wd-item-sub">{{ person.role }}</p>
+              <p v-if="person.locationName" class="wd-item-sub muted">
+                {{ person.regionName }} · {{ person.locationName }}
+              </p>
+              <p v-if="person.look" class="npc-ext-look">{{ person.look }}</p>
+            </div>
+          </article>
+        </div>
+        <p v-else class="empty">人物志尚未展开。</p>
+      </div>
+    </section>
+
     <section class="wd-section">
       <header class="wd-section-head">
         <div class="wd-section-heading">
@@ -251,5 +303,34 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 }
 .todo-actions {
   margin-top: 8px;
+}
+/* F8 · 人物志：26 张 NPC 立绘（512×512），未识者压暗但仍在册 */
+.npc-ext-card .wd-item-art {
+  width: 56px;
+}
+.npc-ext-portrait {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-soft);
+}
+.npc-ext-fallback {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  color: var(--gold-dim);
+  font-family: var(--font-title);
+  font-size: 22px;
+}
+.npc-ext-unmet {
+  opacity: 0.66;
+}
+.npc-ext-look {
+  margin: 4px 0 0;
+  color: var(--muted, #746b5e);
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

@@ -21,7 +21,15 @@ const SOURCE = path.join(ROOT, 'world-ext');
 const CHECK = process.argv.includes('--check');
 
 /** 本层登记的表。加表 = 这里加名字 + world-ext/tables 下加文件；数量断言同步加一。 */
-const TABLE_NAMES = ['LOCATIONS', 'ROUTES', 'TRIALS', 'EVENT_THEMES', 'QUESTS', 'TRIB_LAYERS'];
+const TABLE_NAMES = [
+  'LOCATIONS',
+  'ROUTES',
+  'TRIALS',
+  'EVENT_THEMES',
+  'QUESTS',
+  'TRIB_LAYERS',
+  'NPC_EXT',
+];
 const EXPECTED_ROWS = {
   LOCATIONS: 44,
   ROUTES: 28,
@@ -29,6 +37,7 @@ const EXPECTED_ROWS = {
   EVENT_THEMES: 135,
   QUESTS: 16,
   TRIB_LAYERS: 10,
+  NPC_EXT: 26,
 };
 /** 事件主题的八个取值：前端 `eventThemeSceneKey()` 只认这八个，多一个就是死图。 */
 const EVENT_THEMES = new Set([
@@ -523,6 +532,54 @@ for (const [trib, ranks] of ranksByTrib) {
   }
 }
 
+/* ---------- NPC_EXT ---------- */
+/**
+ * F8 的 26 条新 NPC。旧 19 条留在 `NPC_POOL`（走 plan-b `npc_<id>` 256×256），
+ * 本表**只放新 26 条**，立绘走 `front_npc_<id>`（512×512 方图）。
+ * 两表 id 不得相交：`NPC_POOL` 是内核认识的熟人池（`doNpc` / 关系命令按 id 取名），
+ * 同名会在「遇见」时随机到错误的人。
+ */
+const NPC_ROLES = /^[\u4e00-\u9fa5A-Za-z0-9·（）()]+$/;
+const npcExt = source.NPC_EXT;
+assertRows(npcExt, EXPECTED_ROWS.NPC_EXT, 'NPC_EXT');
+const npcExtIds = uniqueIds(npcExt, 'NPC_EXT');
+const legacyNpcs = readJson(path.join(ROOT, 'tables', 'social.json')).NPC_POOL;
+const legacyNpcIds = new Set(legacyNpcs.map((row) => row.id));
+for (const [index, row] of npcExt.entries()) {
+  const at = `NPC_EXT[${index}]`;
+  exactKeys(row, ['id', 'name', 'role', 'region', 'location', 'look', 'art'], at);
+  assert(text(row.name), `${at}.name 为空`);
+  assert(text(row.role) && NPC_ROLES.test(row.role), `${at}.role 含非法字符：${row.role}`);
+  assert(text(row.look), `${at}.look 为空`);
+  assert(regionIds.has(row.region), `${at}.region 不存在：${row.region}`);
+  assert(locationIds.has(row.location), `${at}.location 不存在于 LOCATIONS：${row.location}`);
+  // 州与地点必须自洽：NPC 挂在州外的地点上，界面按州筛选时会出现「查无此人」。
+  assert(
+    regionByLocation.get(row.location) === row.region,
+    `${at}.location ${row.location} 不在 region ${row.region} 内`,
+  );
+  // 立绘键必须与 id 严格对应，解析函数 `npcExtSceneKey()` 就是按这个规则拼的。
+  assert(row.art === `front_npc_${row.id}`, `${at}.art 必须为 front_npc_${row.id}：${row.art}`);
+  assert(!legacyNpcIds.has(row.id), `${at}.id 与 NPC_POOL 冲突，应合并而非新增：${row.id}`);
+}
+// 名称同样不许撞：同名 NPC 在关系面板里无法区分。
+const npcExtNames = new Set();
+for (const [index, row] of npcExt.entries()) {
+  assert(!npcExtNames.has(row.name), `NPC_EXT[${index}].name 重复：${row.name}`);
+  npcExtNames.add(row.name);
+  assert(
+    !legacyNpcs.some((legacy) => legacy.name === row.name),
+    `NPC_EXT[${index}].name 与 NPC_POOL 重名：${row.name}`,
+  );
+}
+// 每个州都要有新 NPC 覆盖，否则该州人物面板只会剩旧 19 条里的零星几位。
+for (const region of regionIds) {
+  assert(
+    npcExt.some((row) => row.region === region),
+    `州 ${region} 没有任何 NPC_EXT 人物`,
+  );
+}
+
 /* ---------- 重放合并（只为算最终指纹；漂移由 content.test.ts 兜住） ---------- */
 const base = {};
 for (const domain of LEGACY_DOMAINS) {
@@ -622,6 +679,7 @@ const generated = [
   "import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'json' };",
   "import quests from '../world-ext/tables/quests.json' with { type: 'json' };",
   "import tribLayers from '../world-ext/tables/trib-layers.json' with { type: 'json' };",
+  "import npcExt from '../world-ext/tables/npc-ext.json' with { type: 'json' };",
   '',
   'export const WORLD_EXT_MANIFEST = manifest;',
   'export const WORLD_EXT_TABLE_SHAPES = shapes;',
@@ -632,6 +690,7 @@ const generated = [
   '  EVENT_THEMES: eventThemes,',
   '  QUESTS: quests,',
   '  TRIB_LAYERS: tribLayers,',
+  '  NPC_EXT: npcExt,',
   '};',
   ...constArray('WORLD_EXT_TABLE_NAMES', TABLE_NAMES),
   '',

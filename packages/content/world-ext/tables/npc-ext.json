@@ -1,0 +1,236 @@
+[
+  {
+    "id": "luzhiwei",
+    "name": "陆知微",
+    "role": "青云宗藏书阁守阁人",
+    "region": "qingyue",
+    "location": "qingyun_sect",
+    "look": "青衫、抱卷、鬓角霜白",
+    "art": "front_npc_luzhiwei"
+  },
+  {
+    "id": "qinhenian",
+    "name": "秦鹤年",
+    "role": "青云宗戒律堂长老",
+    "region": "qingyue",
+    "location": "qingyun_sect",
+    "look": "玄色法袍、持戒尺、须发花白",
+    "art": "front_npc_qinhenian"
+  },
+  {
+    "id": "liusanniang",
+    "name": "柳三娘",
+    "role": "天机坊市丹药铺掌事",
+    "region": "qingyue",
+    "location": "tianji_market",
+    "look": "绛紫襦裙、拨算盘、笑眼",
+    "art": "front_npc_liusanniang"
+  },
+  {
+    "id": "gelaogen",
+    "name": "葛老根",
+    "role": "山脚村落猎户头",
+    "region": "qingyue",
+    "location": "mountain_village",
+    "look": "皮袄、背弓、络腮胡",
+    "art": "front_npc_gelaogen"
+  },
+  {
+    "id": "miaoqinghe",
+    "name": "苗青禾",
+    "role": "落雁谷采药女",
+    "region": "qingyue",
+    "location": "luoyan_valley",
+    "look": "粗布短打、背药篓、斗笠",
+    "art": "front_npc_miaoqinghe"
+  },
+  {
+    "id": "yaochenzi",
+    "name": "药尘子",
+    "role": "药王谷口守谷药师",
+    "region": "qingyue",
+    "location": "yaowang_gate",
+    "look": "灰袍、腰悬药葫芦、瘦削",
+    "art": "front_npc_yaochenzi"
+  },
+  {
+    "id": "yanwuji",
+    "name": "炎无极",
+    "role": "赤阳宗炼器堂首座",
+    "region": "nanyue",
+    "location": "chiyang_sect",
+    "look": "赤金甲、袒臂、掌中炉火",
+    "art": "front_npc_yanwuji"
+  },
+  {
+    "id": "zhujiuli",
+    "name": "祝九黎",
+    "role": "万兽谷驯兽师",
+    "region": "nanyue",
+    "location": "wanshou_valley",
+    "look": "兽皮披肩、臂缠灵蛇",
+    "art": "front_npc_zhujiuli"
+  },
+  {
+    "id": "kuangnuashi",
+    "name": "矿奴阿石",
+    "role": "炎脉矿洞矿头",
+    "region": "nanyue",
+    "location": "yanmai_mine",
+    "look": "赤膊、镣铐痕、肩搭矿灯",
+    "art": "front_npc_kuangnuashi"
+  },
+  {
+    "id": "fentiansanren",
+    "name": "焚天散人",
+    "role": "焚天崖苦修士",
+    "region": "nanyue",
+    "location": "fentian_cliff",
+    "look": "焦黑布衣、赤足、闭目",
+    "art": "front_npc_fentiansanren"
+  },
+  {
+    "id": "ruanhongxiu",
+    "name": "阮红袖",
+    "role": "赤炎坊市消息贩子",
+    "region": "nanyue",
+    "location": "chiyan_market",
+    "look": "红袖、倚栏、执团扇",
+    "art": "front_npc_ruanhongxiu"
+  },
+  {
+    "id": "leiyuanshou",
+    "name": "雷渊守台人",
+    "role": "雷渊古台守台残魂",
+    "region": "nanyue",
+    "location": "leiyuan_ruin",
+    "look": "半透明魂体、披雷纹甲",
+    "art": "front_npc_leiyuanshou"
+  },
+  {
+    "id": "liaochen",
+    "name": "了尘和尚",
+    "role": "浮屠寺知客僧",
+    "region": "xisha",
+    "location": "futu_temple",
+    "look": "素黄僧衣、持念珠",
+    "art": "front_npc_liaochen"
+  },
+  {
+    "id": "batuoluo",
+    "name": "跋陀罗",
+    "role": "浮屠寺护法武僧",
+    "region": "xisha",
+    "location": "futu_temple",
+    "look": "赤铜肤色、持齐眉棍",
+    "art": "front_npc_batuoluo"
+  },
+  {
+    "id": "shalifei",
+    "name": "沙里飞",
+    "role": "商队驿站镖头",
+    "region": "xisha",
+    "location": "shangdui_inn",
+    "look": "皮甲、弯刀、遮面巾",
+    "art": "front_npc_shalifei"
+  },
+  {
+    "id": "helianmingzhu",
+    "name": "赫连明珠",
+    "role": "流沙城拍卖师",
+    "region": "xisha",
+    "location": "liusha_city",
+    "look": "金饰面纱、华服、持小槌",
+    "art": "front_npc_helianmingzhu"
+  },
+  {
+    "id": "shoukulaoren",
+    "name": "守窟老人",
+    "role": "古佛窟守窟人",
+    "region": "xisha",
+    "location": "gufo_cave",
+    "look": "破旧袈裟、提油灯",
+    "art": "front_npc_shoukulaoren"
+  },
+  {
+    "id": "guixubaidu",
+    "name": "归墟摆渡人",
+    "role": "归墟水眼摆渡人",
+    "region": "xisha",
+    "location": "guixu_gate",
+    "look": "斗笠蓑衣、撑长篙",
+    "art": "front_npc_guixubaidu"
+  },
+  {
+    "id": "mingyuanzi",
+    "name": "冥渊子",
+    "role": "幽冥殿执事长老",
+    "region": "beiyuan",
+    "location": "youming_palace",
+    "look": "黑袍、面白无须、掌托魂灯",
+    "art": "front_npc_mingyuanzi"
+  },
+  {
+    "id": "xuejian",
+    "name": "雪见",
+    "role": "雪族领地少族长",
+    "region": "beiyuan",
+    "location": "xuezu_territory",
+    "look": "雪白裘衣、银冠",
+    "art": "front_npc_xuejian"
+  },
+  {
+    "id": "bingyuanlaozu",
+    "name": "冰原老卒",
+    "role": "冰封古战场守墓老兵",
+    "region": "beiyuan",
+    "location": "bingfeng_ruin",
+    "look": "残破铁甲、拄断枪",
+    "art": "front_npc_bingyuanlaozu"
+  },
+  {
+    "id": "jianzhongshou",
+    "name": "剑冢守剑人",
+    "role": "北原剑冢守剑人",
+    "region": "beiyuan",
+    "location": "jianzhong_gate",
+    "look": "麻衣、背后插满残剑",
+    "art": "front_npc_jianzhongshou"
+  },
+  {
+    "id": "shuangpopo",
+    "name": "霜婆婆",
+    "role": "霜原灵地灵植人",
+    "region": "beiyuan",
+    "location": "shuangyuan_lingdi",
+    "look": "霜白鬓发、提灵植篮",
+    "art": "front_npc_shuangpopo"
+  },
+  {
+    "id": "hantandiaosou",
+    "name": "寒潭钓叟",
+    "role": "寒潭垂钓老者",
+    "region": "beiyuan",
+    "location": "hantan",
+    "look": "蓑衣斗笠、持冰钓竿",
+    "art": "front_npc_hantandiaosou"
+  },
+  {
+    "id": "jitianshu",
+    "name": "姬天枢",
+    "role": "天机塔守塔人",
+    "region": "zhongzhou",
+    "location": "tianji_ta",
+    "look": "星纹长袍、持浑天仪",
+    "art": "front_npc_jitianshu"
+  },
+  {
+    "id": "taixuzi",
+    "name": "太虚子",
+    "role": "太虚宫残宫主",
+    "region": "zhongzhou",
+    "location": "taixu_gong",
+    "look": "虚白道袍、身形半虚",
+    "art": "front_npc_taixuzi"
+  }
+]
