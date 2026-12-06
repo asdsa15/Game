@@ -71,7 +71,7 @@ onUnmounted(() => {
       <span class="dot" :class="status" />
       <span
         class="api"
-        :class="{ pill: status === 'down' }"
+        :class="{ 'pill cinnabar': status === 'down' }"
       >
         {{
           status === 'ok'

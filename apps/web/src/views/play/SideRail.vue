@@ -8,6 +8,7 @@
 import PlanBArt from '../../components/PlanBArt.vue';
 import BrushStroke from '../../components/BrushStroke.vue';
 import SeasonWeather from '../../components/SeasonWeather.vue';
+import CappedProgress from '../../components/ui/CappedProgress.vue';
 
 interface RailNpc {
   id: string;
@@ -59,17 +60,42 @@ defineEmits<{
              气血/灵力同理只在顶栏一处。 -->
         <div class="rail-block">
           <div class="rail-block-head"><h3>摘要</h3></div>
-          <dl class="status-list">
-            <dt>修为</dt>
-            <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-            <dt>灵气</dt>
-            <dd data-testid="status-lingqi">{{ lingqiName }}</dd>
-            <dt>声望</dt>
-            <dd data-testid="status-fame">{{ fame }}</dd>
-            <dt>寿元</dt>
-            <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
-            <dt>灵石</dt>
-            <dd data-testid="status-stones">{{ stones }}</dd>
+          <!-- S6 道况摘要：dl→2 列 stat-cell 宫格；修为/寿元挂细条。保留全部 status-* testid。 -->
+          <dl class="status-grid">
+            <div class="stat-cell stat-cell--wide">
+              <dt>修为</dt>
+              <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+              <CappedProgress
+                class="stat-bar"
+                :value="Number(xiuwei[0]) || 0"
+                :max="Number(xiuwei[1]) || 0"
+                tone="jade"
+                aria-label="修为进度"
+              />
+            </div>
+            <div class="stat-cell">
+              <dt>灵气</dt>
+              <dd data-testid="status-lingqi">{{ lingqiName }}</dd>
+            </div>
+            <div class="stat-cell">
+              <dt>声望</dt>
+              <dd data-testid="status-fame">{{ fame }}</dd>
+            </div>
+            <div class="stat-cell stat-cell--wide">
+              <dt>寿元</dt>
+              <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
+              <CappedProgress
+                class="stat-bar"
+                :value="Number(life[0]) || 0"
+                :max="Number(life[1]) || 0"
+                tone="gold"
+                aria-label="寿元进度"
+              />
+            </div>
+            <div class="stat-cell">
+              <dt>灵石</dt>
+              <dd data-testid="status-stones">{{ stones }}</dd>
+            </div>
           </dl>
         </div>
         <div class="rail-block">
@@ -84,7 +110,13 @@ defineEmits<{
               {{ npcs.length >= relationLimit ? '入人事' : '查看全部' }}
             </button>
           </div>
-          <p v-if="!npcs.length" class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
+          <!-- S28 空态：保留原 slot 文案（不虚构 copy 键），加行内 .btn.xs 去历练。 -->
+          <div v-if="!npcs.length" class="relation-empty">
+            <p class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
+            <button class="btn ghost xs rail-empty-cta" type="button" @click="$emit('expansion')">
+              去历练
+            </button>
+          </div>
           <p v-for="n in npcs" :key="n.id" class="relation" :title="`npc.id: ${n.id}`">
             <!-- P3：NPC 头像小圆（plan-b npcs 19 张）。 -->
             <PlanBArt :art-key="n.artKey" :label="n.name" size="sm" class="relation-avatar" />
@@ -93,16 +125,20 @@ defineEmits<{
         </div>
         <div class="rail-block">
           <div class="rail-block-head"><h3>异常</h3></div>
-          <p v-if="tribName" class="danger">天劫临身：{{ tribName }}</p>
-          <p v-if="hasPrep" class="note">破境准备已备</p>
-          <p v-if="caveAlert" class="danger">
+          <!-- S17 异常块：badge-dot + 文案，caveAlert 保留现有 ghost sm 按钮。 -->
+          <p v-if="tribName" class="alert-line"><i class="badge-dot danger"></i>天劫临身：{{ tribName }}</p>
+          <p v-if="hasPrep" class="alert-line"><i class="badge-dot ok"></i>破境准备已备</p>
+          <p v-if="caveAlert" class="alert-line">
+            <i class="badge-dot danger"></i>
             <BrushStroke tone="cinnabar" class="alert-brush" />
             {{ caveAlert }}
           </p>
           <button v-if="caveAlert" class="btn ghost sm" type="button" @click="$emit('expansion')">
             查看福地
           </button>
-          <p v-if="!tribName && !hasPrep && !caveAlert" class="note">气机平稳，无异状。</p>
+          <p v-if="!tribName && !hasPrep && !caveAlert" class="note">
+            <i class="badge-dot ok"></i>气机平稳，无异状。
+          </p>
         </div>
       </div>
     </section>
@@ -172,21 +208,32 @@ defineEmits<{
 .rail-link:hover {
   color: var(--strong);
 }
-.rail-block .status-list {
+.rail-block .status-grid {
   margin-bottom: 0;
 }
-.status-list {
+/* S6 摘要宫格：2 列，修为/寿元跨两列（stat-cell--wide）以容纳细条。 */
+.status-grid {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
-  font-size: 13px;
 }
-.status-list dt {
-  color: var(--muted);
+.stat-cell--wide {
+  grid-column: 1 / -1;
 }
-.status-list dd {
+.stat-bar {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+/* 复用 CappedProgress 只取进度条，隐藏其自带 head（数值已在 dd 大字呈现）。 */
+.stat-bar :deep(.wd-progress-head) {
+  display: none;
+}
+.stat-bar :deep(.wd-progress) {
   margin: 0;
+}
+.stat-bar :deep(.wd-bar) {
+  height: 5px;
 }
 .relation {
   display: flex;
@@ -209,9 +256,35 @@ defineEmits<{
   color: var(--muted);
   font-size: 12px;
 }
+/* S17 异常块：badge-dot + 文案一行排布。 */
+.alert-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0;
+  font-size: 13px;
+}
+.alert-line .badge-dot {
+  color: var(--cinnabar);
+}
+.alert-line .badge-dot.ok {
+  color: var(--jade);
+}
 .alert-brush {
-  width: 120px;
+  width: 90px;
   margin-bottom: 2px;
   opacity: 0.55;
+}
+.note .badge-dot {
+  margin-right: 6px;
+  color: var(--jade);
+}
+/* S28 空态：关系段空态 + 行内小按钮。 */
+.relation-empty {
+  display: grid;
+  gap: 8px;
+}
+.rail-empty-cta {
+  justify-self: start;
 }
 </style>

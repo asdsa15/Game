@@ -5,6 +5,10 @@ import router from './router';
 import './styles.css';
 import './tokens.css';
 import './motion.css';
+// S19 打包真衬线：Noto Serif SC unicode-range 分包（带编号 = 101 个分块，浏览器按需下载命中块），
+// 不用 chinese-simplified-400.css（那是 1.5M 整包，无 range 切片）。本地/PWA 离线可用。
+import '@fontsource/noto-serif-sc/400.css';
+import '@fontsource/noto-serif-sc/700.css';
 import { replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
 import { installObservability } from './observability';

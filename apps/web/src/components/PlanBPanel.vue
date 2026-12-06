@@ -154,6 +154,31 @@ const expanded = ref(false);
 const pages = computed(() => buildPlanBPages(game.state, runtimeContent));
 const active = computed(() => pages.value[tab.value]);
 const status = computed(() => (game.state ? planBStatus(game.state) : null));
+
+/** S17 季节加成行拆成 effect-chip：把 seasonText 的增减益拆成可扫读的 ↑/↓/— 胶囊。 */
+const seasonChips = computed(() => {
+  const s = status.value;
+  if (!s) return [];
+  const text = s.seasonText ?? '';
+  const chips: { tone: 'up' | 'down' | 'flat'; label: string }[] = [];
+  for (const part of text.split('、')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const tone = trimmed.startsWith('提升') || trimmed.includes('提升')
+      ? 'up'
+      : trimmed.includes('减少')
+        ? 'down'
+        : 'flat';
+    chips.push({ tone, label: trimmed });
+  }
+  if (Number.isFinite(s.materialPrice)) {
+    chips.push({
+      tone: s.materialPrice <= 1 ? 'flat' : 'up',
+      label: `材料价 ${Math.round(s.materialPrice * 100)}%`,
+    });
+  }
+  return chips;
+});
 const tabLabel = computed(() => tabs.find((item) => item.id === tab.value)?.label ?? '仙途');
 const panelTitle = computed(() => props.title || '仙途');
 const visibleCards = computed(() => active.value.cards);
@@ -455,9 +480,15 @@ const daotraceRing = computed(() => {
     <header v-if="!compact" class="pb-heading">
       <div>
         <h3>{{ panelTitle }}</h3>
-        <p v-if="status">
-          <SeasonWeather :season="status.season" /> · {{ status.seasonText }} · 材料价
-          {{ fmt(status.materialPrice * 100) }}%
+        <p v-if="status" class="pb-season">
+          <SeasonWeather :season="status.season" />
+          <span class="pb-season-text">{{ status.seasonText }}</span>
+          <span
+            v-for="chip in seasonChips"
+            :key="chip.label"
+            class="effect-chip"
+            :class="chip.tone"
+          >{{ chip.label }}</span>
         </p>
         <p v-else class="pb-note">道号、道痕、图腾、共鸣、灵虫、合击与福地。</p>
       </div>
@@ -707,6 +738,18 @@ const daotraceRing = computed(() => {
 }
 .pb-heading {
   min-width: 0;
+}
+/* S17 季节加成行：chips 换行排列，与季节图标对齐。 */
+.pb-season {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.pb-season-text {
+  color: var(--muted);
+  font-size: var(--fs-caption);
 }
 .pb-alignment {
   display: flex;

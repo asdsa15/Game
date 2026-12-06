@@ -23,13 +23,17 @@ withDefaults(
 </template>
 
 <style scoped>
+/* S7 插画卡：全宽扁条 → 16:9 圆角卡 + 底部渐变遮罩 + 标题嵌图内。 */
 .tab-scene {
   position: relative;
-  height: 82px;
-  margin: -16px -16px 16px;
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+  margin: 0 0 16px;
   overflow: hidden;
-  border-bottom: 1px solid var(--edge);
+  border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--edge-faint));
+  border-radius: var(--radius-card);
   background: var(--paper2);
+  box-shadow: var(--shadow-1);
 }
 .tab-scene::after {
   content: '';
@@ -37,9 +41,10 @@ withDefaults(
   inset: 0;
   pointer-events: none;
   background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--panel-surface) 76%, transparent),
-    transparent 72%
+    180deg,
+    transparent 38%,
+    color-mix(in srgb, var(--ink) 30%, transparent) 78%,
+    color-mix(in srgb, var(--ink) 52%, transparent)
   );
 }
 .tab-scene :deep(.scene-image) {
@@ -48,7 +53,7 @@ withDefaults(
   border-radius: 0;
 }
 .tab-scene :deep(.scene-image.is-loaded img) {
-  opacity: 0.62;
+  opacity: 1;
   object-position: center 46%;
 }
 .tab-scene > img.tab-scene-banner {
@@ -58,19 +63,20 @@ withDefaults(
   height: 100%;
   object-fit: cover;
   object-position: center 46%;
-  opacity: 0.62;
+  opacity: 1;
 }
 .tab-scene > span {
   position: absolute;
-  bottom: 10px;
+  bottom: 12px;
   left: 16px;
   z-index: 1;
-  padding: 3px 9px;
-  border-left: 2px solid var(--gold);
-  color: var(--strong);
-  background: color-mix(in srgb, var(--panel-surface) 84%, transparent);
+  padding: 4px 12px;
+  border-left: 2px solid var(--gold-bright);
+  color: #fff;
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
   font-family: var(--font-title);
-  font-size: 14px;
-  letter-spacing: 4px;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
 </style>
