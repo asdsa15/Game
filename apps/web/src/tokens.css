@@ -353,6 +353,9 @@
    ================================================================== */
 
 /* ① 顶栏微条数值：14px 彩色等宽，气血朱砂 / 灵力黛青，不再 17px 黑楷。 */
+.wd-vitals {
+  flex: 1 1 auto;
+}
 .wd-meter-value {
   color: var(--cinnabar);
   font-family: var(--font-body);
@@ -450,5 +453,13 @@
   .stage {
     max-width: none;
     padding: 8px 16px 16px;
+  }
+}
+
+/* —— S59 按钮宽度兜底：桌面单功能按钮不超 240px，通栏只留给 ≤720px 移动堆叠 ——
+   具体主键的最小宽度由组件 scoped 决定（cultivate-go / gp-button / au-start）。 */
+@media (min-width: 1081px) {
+  .btn {
+    max-width: 240px;
   }
 }

@@ -1027,7 +1027,9 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 .gp-button {
-  width: 100%;
+  width: auto;
+  min-width: 120px;
+  max-width: 240px;
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
@@ -1041,7 +1043,7 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .gp-actions .gp-button {
-  flex: 1 1 120px;
+  flex: none;
 }
 /* B9：采集步进器 + 单键。 */
 .gp-gather {
@@ -1051,7 +1053,7 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .gp-gather .gp-button {
-  flex: 1 1 140px;
+  flex: none;
 }
 .gp-gather-count {
   display: inline-flex;

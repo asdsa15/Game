@@ -624,36 +624,39 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
               @chronicle="modals.open('chronicle')"
             />
             <template v-else>
-              <!-- L2：目标条固定在内容区顶，桌面与 390px 都单行；顶栏同段在小屏仍可见。 -->
-              <GoalBar
-                v-if="game.phase === 'play'"
-                class="play-goalbar"
-                :text="currentGoal.text"
-                :cta="goalCta"
-                :hint="goalHint"
-                :can-follow="canFollowGoal"
-                :claimable="claimableCount"
-                @follow="followGoal"
-              />
-              <nav
-                v-if="currentSubTabs.length > 1"
-                class="wd-chips subtabs"
-                aria-label="当前分类"
-                data-testid="nav-sub"
-              >
-                <button
-                  v-for="item in currentSubTabs"
-                  :key="item.id"
-                  class="wd-chip"
-                  :class="{ on: tab === item.id }"
-                  :data-testid="subNavTestId(item.id)"
-                  :aria-pressed="tab === item.id"
-                  type="button"
-                  @click="tab = item.id"
+              <!-- S49：目标条与子页签同一行——左目标、右页签，消灭独立目标条整行留白。 -->
+              <div class="play-topline">
+                <!-- L2：目标条固定在内容区顶，桌面与 390px 都单行；顶栏同段在小屏仍可见。 -->
+                <GoalBar
+                  v-if="game.phase === 'play'"
+                  class="play-goalbar"
+                  :text="currentGoal.text"
+                  :cta="goalCta"
+                  :hint="goalHint"
+                  :can-follow="canFollowGoal"
+                  :claimable="claimableCount"
+                  @follow="followGoal"
+                />
+                <nav
+                  v-if="currentSubTabs.length > 1"
+                  class="wd-chips subtabs"
+                  aria-label="当前分类"
+                  data-testid="nav-sub"
                 >
-                  {{ item.label }}
-                </button>
-              </nav>
+                  <button
+                    v-for="item in currentSubTabs"
+                    :key="item.id"
+                    class="wd-chip"
+                    :class="{ on: tab === item.id }"
+                    :data-testid="subNavTestId(item.id)"
+                    :aria-pressed="tab === item.id"
+                    type="button"
+                    @click="tab = item.id"
+                  >
+                    {{ item.label }}
+                  </button>
+                </nav>
+              </div>
               <div v-if="game.phase === 'combat'" class="combat-embed">
                 <CombatView />
               </div>

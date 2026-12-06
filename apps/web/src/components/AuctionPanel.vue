@@ -335,7 +335,9 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 .au-start {
-  width: 100%;
+  width: auto;
+  min-width: 120px;
+  max-width: 240px;
   margin-top: 12px;
 }
 .au-disclosure {

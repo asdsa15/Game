@@ -74,10 +74,25 @@
     min-width: 96px;
   }
 }
+/* S49：目标条与子页签同一行，左目标右 chips；删掉独立目标条整行。 */
+.play-topline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-width: 0;
+}
 .subtabs {
   flex: none;
   /* S38：间距统一走 4px 栅格令牌。 */
   margin: var(--sp-2) var(--sp-3);
+}
+.play-topline .subtabs {
+  margin: 0;
+}
+.play-topline .play-goalbar {
+  margin: 0;
 }
 /* L2 目标条：任何断点都只有一个主展示位，不同宽度换位置而不是同屏两处。
  * 桌面（≥1081）→ 内容区顶部；窄屏 → 顶栏（顶栏在窄屏本就更省纵向空间）。 */
@@ -336,7 +351,7 @@
     display: contents;
   }
   .subtabs {
-    margin-top: 12px;
+    margin-top: 0;
   }
   .right-col {
     grid-column: auto;

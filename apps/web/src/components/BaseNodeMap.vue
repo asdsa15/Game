@@ -97,10 +97,10 @@ const availableChips = computed(() =>
           危险度 {{ regionRow?.danger ?? 0 }} · 建议 {{ regionRow?.suggest ?? '—' }} ·
           {{ places.length }} 处可去
         </p>
+        <!-- S50：描述收进头行副行，限 60ch，不再独占一条横向空 band。 -->
+        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
       </div>
     </header>
-
-    <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
 
     <ol class="bm-nodes" data-testid="base-node-list">
       <li
@@ -161,20 +161,20 @@ const availableChips = computed(() =>
 <style scoped>
 .base-map {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   padding: 0 0 8px;
 }
 .bm-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 .bm-head h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 0;
+  margin: 0;
   font-size: var(--fs-card);
   color: var(--strong);
   letter-spacing: 2px;
@@ -189,9 +189,15 @@ const availableChips = computed(() =>
 }
 .bm-meta,
 .bm-region-desc {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: var(--fs-aux);
   color: var(--muted);
+}
+.bm-region-desc {
+  max-width: 60ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bm-nodes {
   display: grid;
@@ -204,9 +210,10 @@ const availableChips = computed(() =>
   position: relative;
   display: grid;
   grid-template-columns: 20px 76px minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 8px;
   padding: 8px;
+  min-height: 108px;
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--paper2) 60%, transparent);
@@ -219,9 +226,21 @@ const availableChips = computed(() =>
   padding-top: 2px;
 }
 .bm-node-art {
+  height: 100%;
+  min-height: 76px;
   border-radius: calc(var(--radius-card) - 2px);
   overflow: hidden;
   border: 1px solid var(--edge-faint);
+}
+.bm-node-art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bm-node-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .bm-node-body h4 {
   display: flex;
@@ -249,7 +268,8 @@ const availableChips = computed(() =>
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 .bm-node-link {
   position: absolute;
@@ -285,6 +305,7 @@ const availableChips = computed(() =>
 @media (min-width: 1440px) {
   .bm-nodes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
   }
   .bm-node-link {
     display: none;

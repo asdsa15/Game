@@ -188,6 +188,7 @@ function runCultivate(): void {
 .cultivate-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 360px;
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: var(--r-ctrl, 5px);
@@ -237,9 +238,11 @@ function runCultivate(): void {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* P5：行功＝青瓷主键，40px、行动卡内通栏（规格书 §6.3）。 */
+/* S59：行功＝青瓷主键，hug 内容 160–240px；余宽留给 tip 文案，不再通栏。 */
 .cultivate-go {
-  flex: 1 1 auto;
+  flex: none;
+  min-width: 160px;
+  max-width: 240px;
   min-height: 40px;
   font-size: 15px;
   letter-spacing: 2px;

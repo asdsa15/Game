@@ -8,6 +8,8 @@
 import PlanBArt from '../../components/PlanBArt.vue';
 import BrushStroke from '../../components/BrushStroke.vue';
 import SeasonWeather from '../../components/SeasonWeather.vue';
+import EmptyState from '../../components/ui/EmptyState.vue';
+import SvgOrnament from '../../components/SvgOrnament.vue';
 import { computed } from 'vue';
 
 interface RailNpc {
@@ -52,15 +54,9 @@ defineEmits<{
   <aside class="right-col">
     <!-- 三卡合一（方案 §2.2）：状态 / 关系 / 异常 收进一张卡，靠分隔线分段，省两套 head 与 padding。 -->
     <section class="panel status-panel">
+      <!-- S58：面板右上角回纹角饰（现有 batch9 SVG）。 -->
+      <SvgOrnament name="corner_cloud" class="rail-corner" />
       <div class="panel-head status-head">
-        <!-- P3：当前境界小徽记（32px，境界立绘裁圆）。 -->
-        <PlanBArt
-          v-if="portraitArtKey"
-          :art-key="portraitArtKey"
-          :label="realmName"
-          size="sm"
-          class="realm-mark"
-        />
         <h2>道况</h2>
         <SeasonWeather :season="season" />
       </div>
@@ -77,10 +73,23 @@ defineEmits<{
                 :style="{ '--p': xiuweiPct }"
                 role="img"
                 :aria-label="`修为进度 ${xiuweiPct}%`"
-                ><b>{{ xiuweiPct }}%</b></span
               >
-              <dt>修为</dt>
-              <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                <!-- S55：环心＝当前境界立绘裁圆（借用原 head 的 realm-mark）。 -->
+                <PlanBArt
+                  v-if="portraitArtKey"
+                  :art-key="portraitArtKey"
+                  :label="realmName"
+                  size="sm"
+                  class="ring-art"
+                />
+                <SvgOrnament v-else name="corner_hui" class="ring-icon" />
+              </span>
+              <div class="stat-readout">
+                <dt>修为</dt>
+                <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
+                <!-- S57：百分比退为读数脚注，不再占环心。 -->
+                <small class="ring-pct">{{ xiuweiPct }}%</small>
+              </div>
             </div>
             <div class="stat-cell stat-cell--wide tone-gold">
               <span
@@ -88,25 +97,32 @@ defineEmits<{
                 :style="{ '--p': lifePct }"
                 role="img"
                 :aria-label="`寿元进度 ${lifePct}%`"
-                ><b>{{ lifePct }}%</b></span
               >
-              <dt>寿元</dt>
-              <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
+                <!-- S56 未授权新生图，按降级表借位 weather_sun 作寿元语义图。 -->
+                <SvgOrnament name="weather_sun" class="ring-icon" />
+              </span>
+              <div class="stat-readout">
+                <dt>寿元</dt>
+                <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
+                <small class="ring-pct">{{ lifePct }}%</small>
+              </div>
             </div>
             <div class="stat-cell tone-spirit">
-              <dt>灵气</dt>
+              <dt class="has-icon"><SvgOrnament name="season_spring" class="stat-icon" />灵气</dt>
               <dd data-testid="status-lingqi">{{ lingqiName }}</dd>
             </div>
             <div class="stat-cell tone-azur">
-              <dt>声望</dt>
+              <dt class="has-icon"><SvgOrnament name="corner_hui" class="stat-icon" />声望</dt>
               <dd data-testid="status-fame">{{ fame }}</dd>
             </div>
             <div class="stat-cell tone-gold">
-              <dt>灵石</dt>
+              <dt class="has-icon"><SvgOrnament name="divider_dots" class="stat-icon" />灵石</dt>
               <dd data-testid="status-stones">{{ stones }}</dd>
             </div>
           </dl>
         </div>
+        <!-- S58：段间用云纹饰线替代 1px 直线。 -->
+        <SvgOrnament name="divider_cloud" class="rail-divider" />
         <div class="rail-block">
           <div class="rail-block-head">
             <h3>关系</h3>
@@ -119,12 +135,9 @@ defineEmits<{
               {{ npcs.length >= relationLimit ? '入人事' : '查看全部' }}
             </button>
           </div>
-          <!-- S28 空态：保留原 slot 文案（不虚构 copy 键），加行内 .btn.xs 去历练。 -->
+          <!-- S53：空态接统一 EmptyState + 现有 ui_empty_relation 图；CTA 走既有导航目标。 -->
           <div v-if="!npcs.length" class="relation-empty">
-            <p class="note"><b>故人未至</b><br />多行世事，自会相识。</p>
-            <button class="btn ghost xs rail-empty-cta" type="button" @click="$emit('expansion')">
-              去历练
-            </button>
+            <EmptyState copy-key="empty.renshi" art="ui_empty_relation" compact />
           </div>
           <p v-for="n in npcs" :key="n.id" class="relation" :title="`npc.id: ${n.id}`">
             <!-- P3：NPC 头像小圆（plan-b npcs 19 张）。 -->
@@ -132,6 +145,7 @@ defineEmits<{
             {{ n.name }} <span>好感 {{ n.fav }}</span>
           </p>
         </div>
+        <SvgOrnament name="divider_cloud" class="rail-divider" />
         <div class="rail-block">
           <div class="rail-block-head"><h3>异常</h3></div>
           <!-- S17 异常块：badge-dot + 文案，caveAlert 保留现有 ghost sm 按钮。 -->
@@ -140,6 +154,7 @@ defineEmits<{
           </p>
           <p v-if="hasPrep" class="alert-line"><i class="badge-dot ok"></i>破境准备已备</p>
           <p v-if="caveAlert" class="alert-line">
+            <PlanBArt art-key="cave_grade_lower" label="洞府" size="sm" class="cave-thumb" />
             <i class="badge-dot danger"></i>
             <BrushStroke tone="cinnabar" class="alert-brush" />
             {{ caveAlert }}
@@ -147,7 +162,8 @@ defineEmits<{
           <button v-if="caveAlert" class="btn ghost sm" type="button" @click="$emit('expansion')">
             查看福地
           </button>
-          <p v-if="!tribName && !hasPrep && !caveAlert" class="note">
+          <p v-if="!tribName && !hasPrep && !caveAlert" class="note alert-calm">
+            <SvgOrnament name="divider_cloud" class="alert-divider" />
             <i class="badge-dot ok"></i>气机平稳，无异状。
           </p>
         </div>
@@ -163,17 +179,27 @@ defineEmits<{
   justify-content: space-between;
   gap: 12px;
 }
-/* P3：境界徽记（32px 圆形，取当前境界立绘）。 */
-.realm-mark.plan-b-art,
-.realm-mark :deep(.plan-b-art) {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 1px solid var(--edge);
+.status-panel {
+  position: relative;
+}
+.rail-corner {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  opacity: 0.5;
 }
 .status-head h2 {
   margin-right: auto;
+}
+.status-head :deep(.season-weather__season) {
+  width: 24px;
+  height: 24px;
+}
+.status-head :deep(.season-weather__weather .svg-ornament) {
+  width: 18px;
+  height: 18px;
 }
 .status-panel .panel-body {
   padding: 12px;
@@ -190,8 +216,16 @@ defineEmits<{
   min-width: 0;
 }
 .rail-block + .rail-block {
-  padding-top: 9px;
-  border-top: 1px solid var(--edge-faint);
+  padding-top: 0;
+}
+.rail-divider {
+  width: 100%;
+  height: 14px;
+  opacity: 0.55;
+}
+.rail-divider :deep(svg) {
+  width: 100%;
+  height: 14px;
 }
 .rail-block-head {
   display: flex;
@@ -232,19 +266,18 @@ defineEmits<{
 }
 .stat-cell--wide {
   grid-column: 1 / -1;
-  /* S46：环左 / 名值右，环跨两行；细条由环取代。 */
+  /* S55/S57：环左 / 名值读数右，环跨三行；百分比退为脚注。 */
   grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-rows: auto auto auto;
   align-items: center;
 }
 .stat-cell:not(.stat-cell--wide) {
   grid-column: span 2;
 }
-/* S46 修为/寿元环：conic-gradient + 中心百分比，不引图表库。 */
 .stat-ring {
   position: relative;
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   display: grid;
   place-items: center;
   width: 48px;
@@ -262,20 +295,49 @@ defineEmits<{
   border-radius: 50%;
   background: var(--panel-surface);
 }
-.stat-ring b {
+/* 环心美术：境界立绘 38px 裁圆，或借位 SVG 24px（S55/S56 降级）。 */
+.ring-art {
   position: relative;
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.ring-art :deep(.plan-b-art),
+.ring-art.plan-b-art {
+  width: 100%;
+  height: 100%;
+}
+.ring-icon {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
   color: var(--tone);
+}
+.stat-readout {
+  grid-column: 2;
+  min-width: 0;
+}
+.stat-cell--wide dt,
+.stat-cell--wide dd {
+  grid-column: auto;
+  grid-row: auto;
+}
+.ring-pct {
+  color: var(--muted);
   font-size: 11px;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.stat-cell--wide dt {
-  grid-column: 2;
-  grid-row: 1;
+.stat-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--tone);
 }
-.stat-cell--wide dd {
-  grid-column: 2;
-  grid-row: 2;
+.stat-cell dt.has-icon::before {
+  display: none;
 }
 .relation {
   display: flex;
@@ -326,7 +388,36 @@ defineEmits<{
   display: grid;
   gap: 8px;
 }
-.rail-empty-cta {
-  justify-self: start;
+/* EmptyState 自带 sm CTA，这里收敛到 xs 行内尺寸（S53）。 */
+.relation-empty :deep(.wd-empty-cta) {
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: var(--fs-caption);
+}
+.cave-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.cave-thumb :deep(.plan-b-art),
+.cave-thumb.plan-b-art {
+  width: 100%;
+  height: 100%;
+}
+.alert-calm {
+  display: grid;
+  gap: 2px;
+}
+.alert-divider {
+  width: 100%;
+  height: 14px;
+  opacity: 0.5;
+}
+.alert-divider :deep(svg) {
+  width: 100%;
+  height: 14px;
 }
 </style>
