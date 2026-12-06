@@ -126,6 +126,9 @@ function enter(trial: TrialView): void {
         @click="select(trial)"
       >
         <span class="tp-node-index">{{ index + 1 }}</span>
+        <span v-if="trialArt(trial) && !trial.locked" class="tp-node-art">
+          <SceneImage :asset-key="trialArt(trial)!" :alt="trial.bossName || trial.name" />
+        </span>
         <span class="tp-node-name">{{ trial.locked ? '？？？' : trial.name }}</span>
         <span class="tp-node-star" aria-hidden="true">{{
           trial.cleared ? '★'.repeat(trial.starRating) : trial.locked ? '🔒' : '◇'
@@ -237,7 +240,7 @@ function enter(trial: TrialView): void {
 }
 .tp-node {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
@@ -250,12 +253,10 @@ function enter(trial: TrialView): void {
   transition:
     border-color 150ms ease,
     transform 150ms ease;
-}
-.tp-node:hover:not(:disabled) {
+}.tp-node:hover:not(:disabled) {
   border-color: var(--gold);
   transform: translateY(-1px);
-}
-.tp-node:disabled {
+}.tp-node:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -294,6 +295,22 @@ function enter(trial: TrialView): void {
 .tp-node-star {
   font-size: 11px;
   color: var(--gold);
+}
+/* L4：关卡缩略图直接上节点，不必点开详情才看到 Boss（复用已入库立绘，0 生图） */
+.tp-node-art {
+  display: block;
+  width: 34px;
+  overflow: hidden;
+  border: 1px solid var(--edge-faint);
+  border-radius: 3px;
+  line-height: 0;
+}
+.tp-node-art :deep(.scene-image) {
+  border: 0;
+  border-radius: 0;
+}
+.tp-node-art :deep(.scene-image::after) {
+  display: none;
 }
 .tp-detail {
   margin-top: 14px;

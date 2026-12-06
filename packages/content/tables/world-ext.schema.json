@@ -255,5 +255,34 @@
         }
       }
     }
+  },
+  "NPC_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "role": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "location": {
+          "t": "string"
+        },
+        "look": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
   }
 }

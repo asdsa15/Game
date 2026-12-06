@@ -169,6 +169,29 @@ describe('modal model', () => {
     expect(model.hooks[0]).toMatchObject({ id: 'hook_umbrella', from: '柳姓散修', done: false });
   });
 
+  it('NPC_EXT 二十六条全部成册，立绘走 front_npc_* 且与旧 19 条不混', () => {
+    const model = buildSocialModel({
+      ...startedLegacy(),
+      npcs: { luzhiwei: { met: true, fav: 3, alive: true } },
+    });
+    // 五州人物志：26 条，steam 里没相识的也要在册（人物志不是"已相识列表"）。
+    expect(model.npcExt).toHaveLength(26);
+    expect(new Set(model.npcExt.map((person) => person.id)).size).toBe(26);
+    expect(model.npcExt.every((person) => person.art?.startsWith('front_npc_'))).toBe(true);
+    // 老 19 条走 plan-b 的 npc_<id>，不得被当成 512 方图接走。
+    expect(model.npcExt.some((person) => person.id === 'guqingxuan')).toBe(false);
+    const luzhiwei = model.npcExt.find((person) => person.id === 'luzhiwei');
+    expect(luzhiwei).toMatchObject({
+      name: '陆知微',
+      met: true,
+      art: 'front_npc_luzhiwei',
+      locationName: '青云宗',
+    });
+    expect(luzhiwei?.regionName).toContain('东洲');
+    // 五个州都要有人，否则人物志会出现空州。
+    expect(new Set(model.npcExt.map((person) => person.regionName)).size).toBe(5);
+  });
+
   it('奇遇选项与旧怨动作参数正确，未知事件动作降级', () => {
     const model = buildEncounterModel({
       ...startedLegacy(),

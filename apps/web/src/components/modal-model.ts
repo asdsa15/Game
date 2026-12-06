@@ -9,7 +9,7 @@ import {
   skillDisplayName,
 } from '../content-name';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
-import { eventArtKey, type SceneAssetKey } from '../scene-assets';
+import { eventArtKey, npcExtSceneKey, type SceneAssetKey } from '../scene-assets';
 import { withEventTheme } from '../event-theme';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
@@ -133,6 +133,24 @@ export interface NpcModel {
   asks: NpcAskModel[];
 }
 
+/**
+ * F8 的 26 条新 NPC（`NPC_EXT`）。与 `NpcModel` 分开是因为语义不同：
+ * 那 19 条是**存档里已相识的人**（`legacy.npcs` 才有条目），这 26 条是
+ * **世界现有的世人**——未见也可见，属于人物志，不该由存档状态决定是否展示。
+ */
+export interface NpcExtModel {
+  id: string;
+  name: string;
+  role: string;
+  regionName: string;
+  locationName: string;
+  look: string;
+  /** 512×512 方图；缺图时为 null，由组件回落到姓氏占位。 */
+  art: SceneAssetKey | null;
+  met: boolean;
+  alive: boolean;
+}
+
 export interface SocialTodoModel {
   id: string;
   title: string;
@@ -152,6 +170,8 @@ export interface SocialHookModel {
 export interface SocialModel {
   stones: number;
   npcs: NpcModel[];
+  /** NPC_EXT 的 26 条世人（人物志；未见也可浏览）。 */
+  npcExt: NpcExtModel[];
   todos: SocialTodoModel[];
   hooks: SocialHookModel[];
   meetAction: ModalAction | null;
@@ -658,9 +678,32 @@ export function buildSocialModel(
       };
     });
 
+  // F8：NPC_EXT 的 26 条世人。`met`/`alive` 从存档里同名条目回填（存档里还没有就是未识）。
+  const npcExtRows = rows(content, 'NPC_EXT');
+  const regionNames = new Map(rows(content, 'REGIONS').map((row) => [text(row.id), text(row.name)]));
+  const locationNames = new Map(
+    rows(content, 'LOCATIONS').map((row) => [text(row.id), text(row.name)]),
+  );
+  const npcExt: NpcExtModel[] = npcExtRows.map((row) => {
+    const id = text(row.id);
+    const saved = record(record(legacy.npcs)[id]);
+    return {
+      id,
+      name: npcDisplayName(text(row.name) || id),
+      role: text(row.role, '世人'),
+      regionName: regionNames.get(text(row.region)) ?? '',
+      locationName: locationNames.get(text(row.location)) ?? '',
+      look: text(row.look),
+      art: npcExtSceneKey(id),
+      met: saved.met === true,
+      alive: saved.alive !== false,
+    };
+  });
+
   return {
     stones: Math.max(0, num(legacy.stones)),
     npcs,
+    npcExt,
     todos,
     hooks,
     meetAction: makeModalWorldAction('do_meetnp', [], '外出结识', '遇见一位尚未相识之人'),

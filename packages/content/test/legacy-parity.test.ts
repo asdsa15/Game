@@ -29,6 +29,7 @@ const NEW_TABLES = [
   'FOE_BASE',
   'SKILL_USES',
   'LOCATIONS',
+  'NPC_EXT',
   'ROUTES',
   'TRIALS',
   'EVENT_THEMES',
