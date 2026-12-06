@@ -101,6 +101,8 @@
 | CI 上 `check:art:*` 红 | 原图仓只在开发机（`D:\wendao-art-source`） | 已机制化：无原图仓时 `--check` 降级为已提交产物对账；有源仍做源重建比对 |
 | 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
 | `check:copy-pack` 红（FileNotFoundError） | `2c7d5a1` 归档移动文案交付目录，未同步 `tools/check_copy_pack.py` 硬编码路径 | 已修复：脚本指向 `99_归档` 现位置；**移动/归档文档必须 grep 全部引用**（含 scripts/tools 硬编码路径） |
+| CI visual job 红：TS2307 找不到 `@wendao/contracts` | visual 是唯一无构建步骤的车道；`contracts` 的 types 指向 `dist`（不入库），fresh 检出必缺 | 已修复：visual job 在 `npm ci` 后补 `npm run build:packages`（2026-12-06） |
+| CI visual job 红：6 屏全部 2%~5% 像素失配 | runner 镜像更换（windows-2025-vs2026）导致字体光栅化漂移；diff 图特征为布局零差异、文字边缘像素尘 | 用 `visual-baselines.yml` 手动工作流在 runner 环境重生成基线后提交；**不放宽容差** |
 
 ---
 
