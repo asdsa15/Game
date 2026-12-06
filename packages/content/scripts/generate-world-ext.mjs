@@ -542,7 +542,6 @@ for (const [trib, ranks] of ranksByTrib) {
 const NPC_ROLES = /^[\u4e00-\u9fa5A-Za-z0-9·（）()]+$/;
 const npcExt = source.NPC_EXT;
 assertRows(npcExt, EXPECTED_ROWS.NPC_EXT, 'NPC_EXT');
-const npcExtIds = uniqueIds(npcExt, 'NPC_EXT');
 const legacyNpcs = readJson(path.join(ROOT, 'tables', 'social.json')).NPC_POOL;
 const legacyNpcIds = new Set(legacyNpcs.map((row) => row.id));
 for (const [index, row] of npcExt.entries()) {
