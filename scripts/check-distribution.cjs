@@ -1,6 +1,6 @@
 'use strict';
 
-// 三端发布产物只读校验：比较完整内容，而不是只看容易过期的 buildId。
+// 四端发布产物只读校验（web / mobile / desktop / apk）：比较完整内容，而不是只看容易过期的 buildId。
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
@@ -423,7 +423,7 @@ function assertDistribution(projectRoot = PROJECT_ROOT, options = {}) {
 }
 
 // 参数化入口：desktop/scripts/sync-app.js 与 mobile/build.py 通过它复用同一套字段规则，
-// 三端不再各写一遍。输出为单行 JSON，调用方只解析 stdout。
+// 四端不再各写一遍。输出为单行 JSON，调用方只解析 stdout。
 const CLI_FLAGS = {
   '--build-info': 'buildInfo',
   '--project': 'project',

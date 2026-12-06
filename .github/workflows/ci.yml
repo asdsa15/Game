@@ -12,7 +12,7 @@ on:
 #   format:check —— 只查新架构（apps + packages），旧单文件版不参与
 #   typecheck —— 四包 + 两个应用
 #   test —— api 53 项 + 四个包
-#   content —— 116 表的类型快照与语义校验，且必须与 wxcs3-data.js 一致
+#   content —— 137 表（四段递进 119→122→131→137，2026-12-06 实测 1640 条）的类型快照与语义校验，且必须与 wxcs3-data.js 一致
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
       - name: 发布门禁与桌面窗口回归
         run: npm run test:release
 
-      - name: 内容校验（116 表）
+      - name: 内容校验与黄金基线（137 表）
         run: |
           npm run check:content
           npm run check:content:fresh
@@ -75,13 +75,6 @@ jobs:
           npm run check:legacy
           npm run check:balance
 
-      # 文档同步只提醒不拦截：该不该改文档是判断题，脚本负责"别忘了看"。
-      - name: 文档同步提醒（非阻塞）
-        continue-on-error: true
-        env:
-          DOC_SYNC_BASE: origin/${{ github.base_ref || 'master' }}
-        run: npm run check:doc-sync
-
       - name: 旧版回归与静态检查
         env:
           PYTHONUTF8: '1'
@@ -102,8 +95,15 @@ jobs:
       - name: 同步桌面产物
         run: npm --prefix desktop run sync
 
-      - name: 文件体量预算
-        run: npm run check:budget
+      # 体量预算是门禁；文档同步只是提醒（清理审查 C1：脚本默认退出 0，本就无门禁语义，合并进同一步）。
+      - name: 文件体量预算 + 文档同步提醒（后者非阻塞）
+        env:
+          DOC_SYNC_BASE: origin/${{ github.base_ref || 'master' }}
+        run: |
+          npm run check:budget
+          # 浅克隆下基线引用可能不存在：先补 fetch；仍不可达时脚本自行走"跳过比对"分支。
+          git fetch --depth=1 origin "${DOC_SYNC_BASE#origin/}" || echo "基线引用不可达，doc-sync 跳过比对"
+          npm run check:doc-sync || true
 
       - name: 四端完整内容指纹门禁
         env:
