@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white" alt="Vue 3.5" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.7" />
   <img src="https://img.shields.io/badge/Fastify-5.2-000000?logo=fastify&logoColor=white" alt="Fastify 5.2" />
-  <img src="https://img.shields.io/badge/Playwright-57-2EAD33?logo=playwright&logoColor=white" alt="Playwright 57" />
+  <img src="https://img.shields.io/badge/Playwright-67-2EAD33?logo=playwright&logoColor=white" alt="Playwright 67" />
   <a href="https://github.com/asdsa15/Game/actions/workflows/ci.yml">
     <img src="https://github.com/asdsa15/Game/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
@@ -233,7 +233,7 @@ node art/pipeline/check_icons.js
 - 单元测试：contracts 5、content 40、core 547、sim 35、api 129、web 245，共 **1001 项**（2026-12-06 `npm test` 实测全绿）。
 - Playwright：**67 条**（2026-12-06 `--list` 实测，21 条 `@smoke`），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
-- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **29,218,452 B（约 27.86 MiB，2026-12-03 产物）**。
+- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **45,686,000 B（约 43.56 MiB，2026-12-06 产物）**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
 - Android 当前只生成 HBuilderX 工程，实际 APK 需云打包；真机验收尚未完成。
 - Electron 安装包打包需要可访问 Electron 下载源；下载超时不会影响 `desktop/app` 同步。
@@ -249,4 +249,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-05（内容包 134/1479、审查材料总入口重建、文档归类与状态标注同步）_
+_最后更新：2026-12-06（NPC_EXT 138/1666、Playwright 67、便携包 43.56 MiB）_
