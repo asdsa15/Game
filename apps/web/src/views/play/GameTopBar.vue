@@ -17,6 +17,7 @@ defineProps<{
   goalCta: string;
   canFollow: boolean;
   userName: string | null;
+  localOnly: boolean;
   savingError: boolean;
 }>();
 
@@ -46,6 +47,7 @@ const emit = defineEmits<{ follow: []; save: [] }>();
       <RouterLink v-if="userName !== null" class="btn ghost sm" to="/home">
         {{ userName }}
       </RouterLink>
+      <RouterLink v-else-if="localOnly" class="btn ghost sm" to="/login">本机道籍</RouterLink>
       <RouterLink v-else class="btn ghost sm" to="/login">登录</RouterLink>
     </template>
     <button

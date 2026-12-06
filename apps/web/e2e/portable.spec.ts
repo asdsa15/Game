@@ -172,3 +172,27 @@ test('@smoke 生产 PWA 成功安装 Service Worker 并在断网刷新后恢复�
     await server.close();
   }
 });
+
+test('离线立册后刷新归来（S36/S41/S42）', async ({ page }) => {
+  await prepareGuest(page);
+  const portable = pathToFileURL(resolve(webRoot, 'dist-portable/index.html')).href;
+  await page.goto(`${portable}#/login`);
+  await expect(page.getByTestId('auth-title')).toBeVisible();
+  await expect(page.getByTestId('auth-offline-hint')).toBeVisible();
+
+  await page.getByTestId('auth-mode-switch').click();
+  await expect(page.getByTestId('auth-nickname')).toBeVisible();
+  await page.getByTestId('auth-nickname').fill('离线青玄');
+  await page.getByTestId('auth-email').fill('offline@local.test');
+  await page.getByTestId('auth-password').fill('password123');
+  await page.getByTestId('auth-submit').click();
+
+  await expect(page).toHaveURL(/#\/home$/);
+  await expect(page.getByTestId('home-user-name')).toHaveText('离线青玄');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wendao-local-session')))
+    .toBe('offline@local.test');
+
+  await page.reload();
+  await expect(page.getByTestId('home-user-name')).toHaveText('离线青玄');
+});

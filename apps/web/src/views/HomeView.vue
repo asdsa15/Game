@@ -296,7 +296,7 @@ const metaText = (m: Record<string, unknown>): string => {
         <div class="identity">
           <span class="identity__label">道友</span>
           <div class="identity__text">
-            <b>{{ session.user?.nickname }}</b>
+            <b data-testid="home-user-name">{{ session.user?.nickname }}</b>
             <span class="note">　{{ session.user?.email }}</span>
           </div>
         </div>

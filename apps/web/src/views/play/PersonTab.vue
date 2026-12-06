@@ -90,27 +90,27 @@ defineProps<{
     </section>
     <!-- L7：战斗属性宫格（截图 4 范式）——气血/真元/淬体等真实战斗数值。 -->
     <section class="combat-grid" aria-label="战斗属性">
-      <div class="combat-chip">
+      <div class="combat-chip tone-cinnabar">
         <dt>气血</dt>
         <dd>{{ hpMax }}</dd>
       </div>
-      <div class="combat-chip">
+      <div class="combat-chip tone-spirit">
         <dt>真元</dt>
         <dd>{{ mpMax }}</dd>
       </div>
-      <div class="combat-chip">
+      <div class="combat-chip tone-gold">
         <dt>淬体</dt>
         <dd>{{ quench }} 阶</dd>
       </div>
-      <div class="combat-chip">
+      <div class="combat-chip tone-jade">
         <dt>修为</dt>
         <dd>{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
       </div>
-      <div class="combat-chip">
+      <div class="combat-chip tone-gold">
         <dt>寿元</dt>
         <dd>{{ life[0] }} / {{ life[1] }}</dd>
       </div>
-      <div class="combat-chip">
+      <div class="combat-chip tone-spirit">
         <dt>灵气</dt>
         <dd>{{ lingqiName }}</dd>
       </div>
@@ -179,14 +179,14 @@ defineProps<{
   padding: 14px 16px;
   margin-bottom: 12px;
   border: 1px solid var(--edge-faint);
-  border-radius: var(--r-card, 8px);
+  border-radius: var(--radius-card);
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--jade) 6%, var(--panel-surface)),
     var(--panel-surface) 55%,
     color-mix(in srgb, var(--gold) 6%, var(--panel-surface))
   );
-  box-shadow: var(--shadow-ink);
+  box-shadow: var(--shadow-1);
 }
 .person-portrait {
   width: 128px;
@@ -228,12 +228,25 @@ defineProps<{
   margin-bottom: 12px;
 }
 .combat-chip {
+  --tone: var(--jade-deep);
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--r-card, 8px);
-  background: var(--panel-surface);
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--edge-faint));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tone) 7%, var(--panel-surface));
+}
+.combat-chip.tone-jade {
+  --tone: var(--jade-deep);
+}
+.combat-chip.tone-spirit {
+  --tone: var(--spirit);
+}
+.combat-chip.tone-gold {
+  --tone: var(--gold);
+}
+.combat-chip.tone-cinnabar {
+  --tone: var(--cinnabar);
 }
 .combat-chip dt {
   color: var(--muted);
@@ -242,9 +255,10 @@ defineProps<{
 }
 .combat-chip dd {
   margin: 0;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 20px;
+  color: var(--tone);
+  font-family: var(--font-body);
+  font-size: var(--fs-stat);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .person-stats {

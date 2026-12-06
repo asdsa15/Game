@@ -596,6 +596,7 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
           :can-follow="game.phase === 'play'"
           :user-name="session.user ? String(session.user.nickname || '道籍') : null"
           :saving-error="game.saving === 'error'"
+          :local-only="session.localOnly"
           @follow="followGoal"
           @save="modals.open('save')"
         />

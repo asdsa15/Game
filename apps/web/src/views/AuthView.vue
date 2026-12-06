@@ -12,6 +12,10 @@ const form = reactive({ email: '', password: '', nickname: '' });
 
 const title = computed(() => (mode.value === 'login' ? '归来' : '入道'));
 const action = computed(() => (mode.value === 'login' ? '入内' : '立册'));
+/** S41：file: 单文件 / 已落本机道籍 / 断网时，表单上方常驻离线提示。 */
+const offline = computed(
+  () => session.localOnly || window.location.protocol === 'file:' || navigator.onLine === false,
+);
 
 function switchMode(): void {
   mode.value = mode.value === 'login' ? 'register' : 'login';
@@ -59,18 +63,25 @@ async function submit(): Promise<void> {
     <form class="card wd-section" @submit.prevent="submit">
       <div class="panel-head wd-section-head">
         <div class="wd-section-heading">
-          <h2>{{ title }}</h2>
+          <h2 data-testid="auth-title">{{ title }}</h2>
           <span class="hint wd-section-hint">{{ mode === 'login' ? '已有牒文' : '初次入山' }}</span>
         </div>
         <span class="card__seal" aria-hidden="true">牒</span>
       </div>
       <div class="panel-body wd-section-body">
+        <p v-if="session.localOnly" class="note local-note" data-testid="auth-offline-hint">
+          当前为离线道籍：只存于本机，云存档与三榜暂不可用；启动本地服务后可重新立册上云。
+        </p>
+        <p v-else-if="offline" class="note local-note" data-testid="auth-offline-hint">
+          当前离线：可先在本机立册修行；云存档与三榜需启动本地服务。
+        </p>
         <div v-if="mode === 'register'" class="field">
           <label for="nickname">道号</label>
           <input
             id="nickname"
             v-model.trim="form.nickname"
             autocomplete="nickname"
+            data-testid="auth-nickname"
             placeholder="两到八字"
           />
         </div>
@@ -81,6 +92,7 @@ async function submit(): Promise<void> {
             v-model.trim="form.email"
             type="email"
             autocomplete="username"
+            data-testid="auth-email"
             placeholder="道友留个名号即可"
           />
         </div>
@@ -91,20 +103,23 @@ async function submit(): Promise<void> {
             v-model="form.password"
             type="password"
             autocomplete="current-password"
+            data-testid="auth-password"
             placeholder="至少八位"
           />
         </div>
 
         <p v-if="session.error" class="err">{{ session.error }}</p>
-        <p v-if="session.localOnly" class="note local-note">
-          当前为离线道籍：只存于本机，云存档与三榜暂不可用；启动本地服务后可重新立册上云。
-        </p>
 
         <div class="actions">
-          <button class="btn" type="submit" :disabled="session.busy">
+          <button class="btn" type="submit" :disabled="session.busy" data-testid="auth-submit">
             {{ session.busy ? '……' : action }}
           </button>
-          <button class="btn ghost" type="button" @click="switchMode">
+          <button
+            class="btn ghost"
+            type="button"
+            data-testid="auth-mode-switch"
+            @click="switchMode"
+          >
             {{ mode === 'login' ? '还没有牒文' : '已有牒文' }}
           </button>
         </div>
@@ -349,7 +364,7 @@ async function submit(): Promise<void> {
 }
 
 .local-note {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
   color: var(--gold);
 }
 
