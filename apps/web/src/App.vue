@@ -4,6 +4,8 @@ import { RouterView } from 'vue-router';
 import { api } from './api';
 import { getThemeController } from './theme';
 import InkIcon from './components/InkIcon.vue';
+import SceneImage from './components/SceneImage.vue';
+import { loadingSceneKey, transitionSceneKey } from './scene-assets';
 
 const { theme, toggleTheme } = getThemeController(window);
 const status = ref<'checking' | 'ok' | 'down'>('checking');
@@ -11,6 +13,7 @@ const version = ref('');
 const routeError = ref('');
 const routeRetrying = ref(false);
 let timer = 0;
+let pinging = false;
 
 function handleRouteError(event: Event): void {
   const detail = (event as CustomEvent<{ message?: string; retrying?: boolean }>).detail;
@@ -33,12 +36,16 @@ function retryRoute(): void {
 }
 
 async function ping(): Promise<void> {
+  if (pinging) return;
+  pinging = true;
   try {
     const h = await api.health();
     status.value = h.ok ? 'ok' : 'down';
     version.value = h.version;
   } catch {
     status.value = 'down';
+  } finally {
+    pinging = false;
   }
 }
 
@@ -82,6 +89,11 @@ onUnmounted(() => {
       </button>
     </header>
 
+    <!-- P2：路由重试期间的过场图；正常页面切换不阻塞交互，只在出错重试时出现。 -->
+    <div v-if="routeError && routeRetrying" class="route-transition" aria-hidden="true">
+      <SceneImage :asset-key="transitionSceneKey()" alt="过场" />
+    </div>
+
     <div v-if="routeError" class="route-error" role="alert">
       <span>{{ routeError }}</span>
       <button v-if="!routeRetrying" class="btn ghost sm" type="button" @click="retryRoute">
@@ -91,8 +103,34 @@ onUnmounted(() => {
 
     <main class="stage">
       <RouterView />
+      <!-- P2：首屏骨架（路由挂载前）用加载图，避免纯空白。 -->
+      <SceneImage
+        v-if="status === 'checking' && !routeError"
+        class="stage-loading"
+        :asset-key="loadingSceneKey()"
+        alt="加载"
+      />
     </main>
 
     <footer class="foot">单机道场 · 道籍与道途皆存于本机，不联网，不假外求。</footer>
   </div>
 </template>
+
+<style scoped>
+/* P2：首屏骨架与路由重试过场（front_ui_loading / front_ui_transition）。
+ * 放组件内而不是 styles.css：后者有只降不升的行数上限。 */
+.stage-loading {
+  display: block;
+  max-width: 720px;
+  margin: 24px auto 0;
+  opacity: 0.85;
+}
+
+.route-transition {
+  max-width: 960px;
+  margin: 8px auto 0;
+  overflow: hidden;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+}
+</style>

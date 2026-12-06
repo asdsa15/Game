@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { assertGameDomains, domainIssue } from './validate.ts';
 
 /**
  * 状态外壳。
@@ -69,10 +70,25 @@ export const GameStateSchema = z
 
 export type GameState = z.infer<typeof GameStateSchema>;
 
+/**
+ * 只判断“是不是一局游戏的外壳”。
+ *
+ * 迁移链需要先认出旧版本外壳，再补域字段，所以这里**故意不校验 domains 内容**。
+ * 读档/运行门禁请用 `parseGameState()` 或 `isLoadableState()`。
+ */
 export function isGameState(value: unknown): value is GameState {
   return GameStateSchema.safeParse(value).success;
 }
 
+/** 外壳 + 域级结构都可加载；用于调用方需要布尔判断而不是抛错的场景。 */
+export function isLoadableState(value: unknown): value is GameState {
+  if (!isGameState(value)) return false;
+  return domainIssue(value) === null;
+}
+
+/** 严格入口：外壳与已知域都通过校验，失败抛 `SAVE_STATE_INVALID`。 */
 export function parseGameState(value: unknown): GameState {
-  return GameStateSchema.parse(value);
+  const state = GameStateSchema.parse(value);
+  assertGameDomains(state);
+  return state;
 }

@@ -1,15 +1,21 @@
 {
   "contentVersion": "0.1.0",
   "digest": "ce7cca50c29007f7",
-  "tables": 116,
-  "records": 1092,
+  "tables": 119,
+  "extras": [
+    "COMBAT_CAPS",
+    "FOE_BASE",
+    "SKILL_USES"
+  ],
+  "records": 1118,
   "textChars": 90370,
+  "extraChars": 450,
   "domains": {
     "meta": 13,
     "realm": 17,
     "char": 9,
     "gongfa": 12,
-    "combat": 8,
+    "combat": 11,
     "craft": 14,
     "economy": 9,
     "social": 16,

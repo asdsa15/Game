@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView, warBeast, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
-import { natalSceneKey } from '../scene-assets';
+import { beastSceneKey, natalSceneKey, type SceneAssetKey } from '../scene-assets';
 import { NATAL_TIER_LABELS } from '../motion-model';
 import { spiritArtKey } from '../plan-b-art';
 import LightMotion from './LightMotion.vue';
@@ -46,8 +46,11 @@ const activeForm = computed(
 );
 const currentNatalScene = computed(() => natalSceneKey(benming.value.form));
 const previewNatalScene = computed(() => natalSceneKey(form.value));
+/** 战兽立绘走 art/scenes 的 front_beast_*（BEAST_STOCK.id）；缺图回退灵虫图。 */
 const beastArtKey = (beast: Record<string, unknown>): string | null =>
   spiritArtKey(String(beast.id ?? ''));
+const beastScene = (beast: Record<string, unknown>): SceneAssetKey | null =>
+  beastSceneKey(beast.id);
 const hungryMonths = computed(() =>
   Math.max(0, (game.state?.meta.turn ?? 0) - Number(legacy.value.beastFedMonth ?? 0) - 1),
 );
@@ -282,6 +285,7 @@ function confirmRefine(): void {
               <button
                 type="button"
                 class="btn"
+                data-testid="benming-confirm"
                 :disabled="!can('do_bmforge')"
                 @click="run('do_bmforge', [form, element, name])"
               >
@@ -302,7 +306,13 @@ function confirmRefine(): void {
           :class="{ on: war?.name === beast.name }"
         >
           <span class="wd-collect-art">
-            <PlanBArt :art-key="beastArtKey(beast)" :label="String(beast.name ?? '灵兽')" />
+            <SceneImage
+              v-if="beastScene(beast)"
+              class="cp-beast-art"
+              :asset-key="beastScene(beast)!"
+              :alt="String(beast.name ?? '灵兽')"
+            />
+            <PlanBArt v-else :art-key="beastArtKey(beast)" :label="String(beast.name ?? '灵兽')" />
           </span>
           <span class="wd-collect-copy">
             <strong class="wd-collect-name">{{ beast.name }}</strong>
@@ -460,6 +470,14 @@ input {
 }
 .cp-beast-grid {
   margin-top: 12px;
+}
+.cp-beast-art {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-soft);
+}
+.cp-beast-art :deep(.scene-image__fallback) {
+  display: none;
 }
 .cp-beast-action {
   width: 100%;

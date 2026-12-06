@@ -1,6 +1,6 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, FoeState, IntentState } from '../state/combat.ts';
-import { arr, n, rec } from './combat-model.ts';
+import { arr, n, rec } from './base.ts';
 
 export const INTENT_BURST_DELAY = 4;
 export const INTERRUPT_DELAY = 2;

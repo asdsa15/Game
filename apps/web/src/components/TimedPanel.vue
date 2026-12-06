@@ -4,6 +4,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import { timedEventInfo, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
 import InkIcon from './InkIcon.vue';
+import SceneImage from './SceneImage.vue';
 
 const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
@@ -32,6 +33,7 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
         <p class="note">故人生辰、宗门大比、遗迹开启、旧仇约期与疫病济世，各有月份与条件。</p>
       </div>
     </header>
+    <SceneImage asset-key="front_ui_timed" alt="时限事件" class="tp-banner" eager />
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
     <template v-if="event">
       <section class="tp-card wd-section">
@@ -101,6 +103,9 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
 <style scoped>
 .timed-panel {
   min-width: 0;
+}
+.tp-banner {
+  margin-top: 12px;
 }
 .tp-anchor {
   display: flex;

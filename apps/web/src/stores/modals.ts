@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
-export type ModalId = 'bag' | 'arts' | 'break' | 'social' | 'encounter' | 'save';
+export type ModalId =
+  'bag' | 'arts' | 'break' | 'social' | 'encounter' | 'save' | 'chronicle' | 'map';
 
 export const useModals = defineStore('modals', () => {
   const activeId = ref<ModalId | null>(null);

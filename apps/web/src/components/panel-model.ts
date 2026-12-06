@@ -1,5 +1,5 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS } from '@wendao/core';
+import { WORLD_ACTIONS, buyPriceOf, salePriceRow, sellUnitPriceOf } from '@wendao/core';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -50,6 +50,8 @@ export interface RecipeModel {
   name: string;
   description: string;
   level: number;
+  /** 黄/玄/地三阶（huang/xuan/di），供产物插画映射。 */
+  tier: string;
   baseRate: number;
   materials: MaterialNeed[];
   action: PanelAction | null;
@@ -173,14 +175,13 @@ export function makeWorldAction(
 }
 
 function buyPrice(row: Record<string, unknown>, legacy: LegacyView): number {
-  let price = num(row.price);
-  if (record(legacy.fate).id === 'fuxin') price += 15;
-  if (num(legacy.fame) >= 1000) price *= 0.95;
-  return Math.round(price);
-}
-
-function sellPrice(base: number): number {
-  return Math.max(1, Math.round(base * 0.6));
+  return buyPriceOf(row, {
+    fateId: text(record(legacy.fate).id),
+    fame: num(legacy.fame),
+    month: num(legacy.month, 1),
+    merit: num(legacy.merit),
+    karma: num(legacy.karma),
+  });
 }
 
 function itemDescription(row: Record<string, unknown>): string {
@@ -210,19 +211,21 @@ export function buildMarketModel(
     let disabledReason = stones < price ? '灵石不足' : undefined;
     if (row.type === 'xiang' && cultivation === 'xian') disabledReason = '仅神道可用';
     if (row.type === 'land') disabledReason = disabledReason ?? '此物暂不在坊市出售';
+    const owned = category === 'mat' ? bagMat : category === 'tal' ? talismans : bag;
     buy.push({
       id,
       name: text(row.name, id),
       category,
       description: itemDescription(row),
       price,
-      owned: Math.max(0, num(bag[id])),
+      owned: Math.max(0, num(owned[id])),
       ...(disabledReason ? { disabledReason } : {}),
     });
   }
 
   const sell: SellItem[] = [];
   const seen = new Set<string>();
+  const shopById = new Map(shop.map((row) => [text(row.id), row]));
   const pushSell = (
     row: Record<string, unknown>,
     category: SellItem['category'],
@@ -230,13 +233,15 @@ export function buildMarketModel(
   ): void => {
     const id = text(row.id);
     if (!id || seen.has(id) || count < 1 || typeof row.price !== 'number') return;
+    const quote = salePriceRow(row, shopById.get(id));
+    if (!quote) return;
     seen.add(id);
     sell.push({
       id,
       name: text(row.name, id),
       category,
       count: Math.floor(count),
-      unitPrice: sellPrice(num(row.price)),
+      unitPrice: sellUnitPriceOf(quote),
     });
   };
 
@@ -289,6 +294,7 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
           name: text(recipe.name, recipeId),
           description: text(recipe.note),
           level: Math.max(1, Math.trunc(num(recipe.lv, 1))),
+          tier: text(recipe.tier, 'huang'),
           baseRate: num(recipe.base),
           materials,
           action: makeWorldAction(

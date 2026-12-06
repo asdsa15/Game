@@ -14,5 +14,10 @@ export {
   PLAN_B_PATCH_TABLE_NAMES,
   PLAN_B_TABLE_NAMES,
 } from './tables.plan-b.generated.ts';
+export {
+  WORLD_EXT_MANIFEST,
+  WORLD_EXT_TABLE_NAMES,
+  WORLD_EXT_TABLES,
+} from './tables.world-ext.generated.ts';
 export { validateContent, type Issue, type ContentStats } from './validate.ts';
 export { getRuntimeContentVersion, replaceRuntimeContent, runtimeContent } from './runtime.ts';

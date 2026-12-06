@@ -4,6 +4,7 @@ import { requireCultivate } from '../state/cultivate.ts';
 import { table } from './cultivate.ts';
 import { effectTicks, effectValue, hasEffect } from './combat-effects.ts';
 import { COMBO_WINDOW_TICKS, GUARD_WINDOW_TICKS, withinClockWindow } from './combat-clock.ts';
+import { DEFAULT_COMBAT_CAPS, clampGuard, clampShred, type CombatCaps } from './combat-caps.ts';
 import {
   artBonus,
   computePower,
@@ -183,7 +184,13 @@ export interface DamageInput {
   guard: number;
   variance: number;
 }
-export function resolveDamage(input: DamageInput): number {
+/**
+ * 伤害结算。`caps` 可选，缺省用 DEFAULT_COMBAT_CAPS：
+ * - `guard` 必须 clamp，否则 `guard > 1` 时 `1 - guard` 为负、伤害变负（会把敌方"打活"）；
+ * - `shredV` 必须 clamp，否则内容表给一个大值就能无限增伤。
+ * 保持纯函数：caps 由入参传入，不读全局、不改 ctx。
+ */
+export function resolveDamage(input: DamageInput, caps: CombatCaps = DEFAULT_COMBAT_CAPS): number {
   let raw =
     input.foeMax *
     input.base *
@@ -196,8 +203,8 @@ export function resolveDamage(input: DamageInput): number {
     input.pre;
   raw *= 1 - input.deflect;
   if (input.observed) raw *= 1.6;
-  if (input.shred > 0) raw *= 1 + input.shredV;
-  if (input.guard > 0) raw *= 1 - input.guard;
+  if (input.shred > 0) raw *= 1 + clampShred(input.shredV, caps);
+  if (input.guard > 0) raw *= 1 - clampGuard(input.guard, caps);
   return Math.round(raw * input.variance);
 }
 

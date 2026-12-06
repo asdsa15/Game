@@ -10,11 +10,11 @@
  *   2. `getCommands()` 返回命令史，用于云信封的 meta；
  *   3. `applyLoaded()` 在"从云端恢复"时把快照交回 store（含破境续进等修复）。
  */
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref } from 'vue';
 import { api, ApiError, type SaveDetail, type SaveEnvelopeV2 } from '../api';
 // 只引适配器，不引 store：cloud-sync → observability → api，无环。
 import { cloudMetricToObs } from '../observability';
-import { isGameState, type GameState } from '@wendao/core';
+import { isGameState, stableStringify, type GameState } from '@wendao/core';
 import type { GameCommand } from './local-save';
 
 export const CLOUD_SLOT = 0;
@@ -22,6 +22,8 @@ const CLOUD_DEBOUNCE_MS = 800;
 /** 429/5xx 属瞬时故障：2 秒后自动补试，每代最多两次。 */
 const RETRY_DELAY_MS = 2000;
 const MAX_RETRY_ATTEMPTS = 2;
+/** 云存档单次请求上限；超过即视为瞬时故障，释放 syncing 状态。 */
+const CLOUD_REQUEST_TIMEOUT_MS = 15_000;
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'success' | 'error' | 'conflict';
 
@@ -113,25 +115,11 @@ function cloudMeta(state: GameState, commands: GameCommand[]): Record<string, un
   };
 }
 
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
-
 export function createCloudSync(deps: CloudSyncDeps) {
   const status = ref<CloudSyncStatus>('idle');
   const error = ref('');
   const version = ref<number | null>(null);
   const lastSyncedAt = ref<string | null>(null);
-  // 快照引用，供 watch 观察；实际判定走 stableJson。
-  const snapshot = shallowRef<GameState | null>(null);
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -145,8 +133,22 @@ export function createCloudSync(deps: CloudSyncDeps) {
   let generation = 0;
   /** 最近一次失败的状态码；只用于度量分维度，不参与同步判定。 */
   let lastFailureStatus = 0;
+  const activeRequests = new Set<AbortController>();
 
   const isBusy = computed(() => status.value === 'syncing');
+
+  /** 每个云请求都带自己的取消信号与超时；invalidate 会中止全部在途请求。 */
+  async function withRequest<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    activeRequests.add(controller);
+    const timer = setTimeout(() => controller.abort(), CLOUD_REQUEST_TIMEOUT_MS);
+    try {
+      return await run(controller.signal);
+    } finally {
+      clearTimeout(timer);
+      activeRequests.delete(controller);
+    }
+  }
 
   function buildSave(): SaveEnvelopeV2 | null {
     const current = deps.getState();
@@ -165,6 +167,8 @@ export function createCloudSync(deps: CloudSyncDeps) {
   /** 让所有在途请求失效，并清干净定时器与状态。 */
   function invalidate(): void {
     generation += 1;
+    for (const controller of activeRequests) controller.abort();
+    activeRequests.clear();
     clearTimeout(debounceTimer);
     clearTimeout(retryTimer);
     retryRun = -1;
@@ -180,6 +184,8 @@ export function createCloudSync(deps: CloudSyncDeps) {
   }
 
   function setFailure(cause: unknown): void {
+    const aborted =
+      cause instanceof Error && (cause.name === 'AbortError' || cause.name === 'TimeoutError');
     lastFailureStatus = cause instanceof ApiError ? cause.status : 0;
     status.value = cause instanceof ApiError && cause.status === 409 ? 'conflict' : 'error';
     const details = cause instanceof ApiError ? cause.details : undefined;
@@ -195,7 +201,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
           ? '云端尚无此卷，本机进度仍在。'
           : cause instanceof ApiError && cause.code === 'OFFLINE'
             ? '离线亦可修行。联网后自动合卷。'
-            : cause instanceof ApiError && cause.status === 0
+            : aborted || (cause instanceof ApiError && cause.status === 0)
               ? '云路暂断，本机修行不受影响。'
               : cause instanceof TypeError
                 ? '云路暂断，本机修行不受影响。'
@@ -247,7 +253,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
         if (expected === null) {
           let remote: SaveDetail | null = null;
           try {
-            remote = await api.getSave(CLOUD_SLOT);
+            remote = await withRequest((signal) => api.getSave(CLOUD_SLOT, signal));
           } catch (e) {
             if (run !== generation || !deps.hasUser()) return false;
             if (!(e instanceof ApiError && e.status === 404)) {
@@ -259,7 +265,9 @@ export function createCloudSync(deps: CloudSyncDeps) {
           if (remote) version.value = remote.version;
         }
         try {
-          const result = await api.putSave(CLOUD_SLOT, save, version.value ?? undefined);
+          const result = await withRequest((signal) =>
+            api.putSave(CLOUD_SLOT, save, version.value ?? undefined, signal),
+          );
           if (run !== generation || !deps.hasUser()) return false;
           version.value = result.version;
           lastSyncedAt.value = result.updatedAt;
@@ -301,7 +309,11 @@ export function createCloudSync(deps: CloudSyncDeps) {
   }
 
   function restore(detail: SaveDetail): boolean {
-    if (!deps.onRestore(detail)) return false;
+    if (!deps.onRestore(detail)) {
+      status.value = 'error';
+      error.value = '云端存档无法恢复，本机进度仍在。';
+      return false;
+    }
     version.value = detail.version;
     lastSyncedAt.value = detail.updatedAt;
     status.value = 'success';
@@ -319,7 +331,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
     status.value = 'syncing';
     error.value = '';
     try {
-      const detail = await api.getSave(CLOUD_SLOT);
+      const detail = await withRequest((signal) => api.getSave(CLOUD_SLOT, signal));
       if (run !== generation || !deps.hasUser()) return false;
       if (revision !== deps.getLocalRevision()) {
         version.value = detail.version;
@@ -364,7 +376,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
       error.value = '';
       let remote: SaveDetail;
       try {
-        remote = await api.getSave(CLOUD_SLOT);
+        remote = await withRequest((signal) => api.getSave(CLOUD_SLOT, signal));
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 404)) throw e;
         if (run !== generation || !deps.hasUser()) return;
@@ -381,7 +393,6 @@ export function createCloudSync(deps: CloudSyncDeps) {
       if (run !== generation || !deps.hasUser()) return;
       const detail = remote;
       const localState = deps.getState();
-      snapshot.value = localState;
       if (!isGameState(detail.state)) {
         status.value = 'error';
         error.value = '合卷未成，本机进度已保留。';
@@ -392,7 +403,7 @@ export function createCloudSync(deps: CloudSyncDeps) {
         restore(detail);
         return;
       }
-      if (stableJson(localState) === stableJson(detail.state)) {
+      if (stableStringify(localState) === stableStringify(detail.state)) {
         lastSyncedAt.value = detail.updatedAt;
         status.value = 'success';
         return;
@@ -458,4 +469,4 @@ export function createCloudSync(deps: CloudSyncDeps) {
 export type CloudSync = ReturnType<typeof createCloudSync>;
 
 /** 便于测试的纯函数导出。 */
-export const __test = { cloudMeta, stableJson };
+export const __test = { cloudMeta, stableStringify };

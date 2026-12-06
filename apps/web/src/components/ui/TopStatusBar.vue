@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import GoalBar from './GoalBar.vue';
+
+defineEmits<{ follow: [] }>();
 
 export type StatusValue = number | string;
 export type StatusPair = readonly [StatusValue, StatusValue];
@@ -14,6 +17,9 @@ const props = defineProps<{
   stones: StatusValue;
   fame: StatusValue;
   goal?: string;
+  goalHint?: string;
+  goalCta?: string;
+  canFollow?: boolean;
 }>();
 
 function finite(value: StatusValue): number {
@@ -83,10 +89,15 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
         <dd>{{ calendar }}</dd>
       </div>
     </dl>
-    <div v-if="goal" class="wd-goal" title="当前目标">
-      <span class="wd-goal-eyebrow">当前目标</span>
-      <strong class="wd-goal-text">{{ goal }}</strong>
-    </div>
+    <!-- L2：目标条成为唯一主展示位（右栏不再重复目标）。 -->
+    <GoalBar
+      v-if="goal"
+      :text="goal"
+      :cta="goalCta ?? '前往'"
+      :hint="goalHint ?? ''"
+      :can-follow="canFollow === true"
+      @follow="$emit('follow')"
+    />
     <div class="wd-tools">
       <slot name="cta" />
       <slot />

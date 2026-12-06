@@ -8,6 +8,7 @@ import { replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
 import { installObservability } from './observability';
 import { getThemeController } from './theme';
+import { useGame } from './stores/game';
 
 // 在异步内容请求前定下主题，避免系统暗色下首屏闪白。
 getThemeController(window);
@@ -16,19 +17,22 @@ getThemeController(window);
 // 默认静默：本地单文件版(file:)、离线、未登录都不上报；装配失败不拦住启动。
 installObservability();
 
-async function bootstrap(): Promise<void> {
-  if (window.location.protocol !== 'file:') {
-    try {
-      const snapshot = await api.getContentSnapshot({ signal: AbortSignal.timeout(5_000) });
-      replaceRuntimeContent(snapshot.tables, snapshot.version);
-    } catch (error: unknown) {
-      console.warn('内容版本拉取失败，使用构建内内容。', error);
-    }
+// 先挂载内置内容，避免离线/API 慢时白屏；快照只作后台增强。
+createApp(App).use(createPinia()).use(router).mount('#app');
+
+async function hydrateContent(): Promise<void> {
+  if (window.location.protocol === 'file:') return;
+  try {
+    const snapshot = await api.getContentSnapshot({ signal: AbortSignal.timeout(5_000) });
+    // 已开局时不再替换内容，避免运行中的存档与内容版本中途漂移。
+    if (useGame().hasGame) return;
+    replaceRuntimeContent(snapshot.tables, snapshot.version);
+  } catch (error: unknown) {
+    console.warn('内容版本拉取失败，使用构建内内容。', error);
   }
-  createApp(App).use(createPinia()).use(router).mount('#app');
 }
 
-void bootstrap();
+void hydrateContent();
 
 // 本地单文件版没有同源 API；联网部署才注册 PWA 缓存。
 if (

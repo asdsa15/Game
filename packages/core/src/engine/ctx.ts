@@ -22,6 +22,8 @@ export interface CmdCtx {
   now: () => number;
   /** 仅用于 P2a 修炼黄金样本：隔离尚未纳入对照的世界扩展月结。 */
   isolateWorld?: boolean;
+  /** 内容抽取开关（方案 B §3.6）：奇遇/事件/因果钩抽取器是否启用，默认开。 */
+  contentDraw?: boolean;
 }
 
 export type Command<A = undefined> = [A] extends [undefined]

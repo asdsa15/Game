@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import { runs } from '../repo/runs.ts';
-import { content } from '../repo/content.ts';
+import { assertReleasePayload, content } from '../repo/content.ts';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import { badRequest, HttpError } from '../lib/errors.ts';
 import { computeScore, KNOWN_ENDINGS } from '../lib/score.ts';
@@ -83,6 +83,7 @@ export const registerRunRoutes = (
       const tables = release?.payload.tables;
       if (release && (!tables || typeof tables !== 'object' || Array.isArray(tables)))
         throw badRequest('CONTENT_INVALID', '重放内容版本缺少 tables');
+      if (release) assertReleasePayload(release.payload);
       const replay = await replayWithSlot(
         {
           ...body,

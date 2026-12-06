@@ -5,6 +5,42 @@ import { PLAY_TABS, mainNavTestId, mainTabOf, subNavTestId, type PlayTab } from 
 import fixture from '../../../packages/sim/fixtures/economy-heavy.json' with { type: 'json' };
 
 /** 游客路径不依赖账号服务；仅拦截登录探针，游戏规则仍走真实前端与 core。 */
+/** 已登录态主页：拦截鉴权与空存档，供结局上报类用例复用。 */
+export async function prepareAuthenticatedHome(page: Page): Promise<void> {
+  await page.unroute('**/auth/**');
+  await page.route('**/auth/refresh', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"accessToken":"e2e"}' }),
+  );
+  await page.route('**/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e-user',
+          email: 'e2e@local',
+          nickname: '青玄',
+          role: 'player',
+          createdAt: '2026-01-01',
+        },
+      }),
+    }),
+  );
+  await page.route('**/saves', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"saves":[]}' }),
+  );
+  await page.route('**/runs/mine', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"total":0,"runs":[]}' }),
+  );
+  await page.route('**/leaderboard?*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: '{"board":"score","entries":[]}',
+    }),
+  );
+}
+
 export async function prepareGuest(page: Page): Promise<void> {
   await page.route('**/auth/**', (route) =>
     route.fulfill({
@@ -45,7 +81,22 @@ export async function seedGame(page: Page, overrides: Record<string, unknown>): 
   );
   if (typeof rngState === 'number') state.meta.rngState = rngState >>> 0;
   if (domains && typeof domains === 'object' && !Array.isArray(domains)) {
-    Object.assign(state.domains, domains);
+    // 逐域**浅合并**：`{ cave: { grade: 2 } }` 的意思是"只改 grade"。
+    // 整域替换会把 foundation 这类必填字段一起抹掉，读档时被 parseGameState 拒收。
+    const target = state.domains as Record<string, unknown>;
+    for (const [key, value] of Object.entries(domains)) {
+      const current = target[key];
+      const mergeable =
+        !!current &&
+        typeof current === 'object' &&
+        !Array.isArray(current) &&
+        !!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value);
+      target[key] = mergeable
+        ? { ...(current as Record<string, unknown>), ...(value as Record<string, unknown>) }
+        : value;
+    }
   }
   await page.addInitScript((nextState) => {
     if (sessionStorage.getItem('wendao.e2e.seeded')) return;

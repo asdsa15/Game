@@ -10,7 +10,7 @@ import {
   ContentReleaseSummarySchema,
   ContentSnapshotSchema,
   ContentVersionResponseSchema,
-} from '../../../packages/contracts/src/content.ts';
+} from '@wendao/contracts';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { makeTokens } from '../src/lib/tokens.ts';
 import { CONTENT_RELEASE_CREATE_ACTION } from '../src/repo/content.ts';
@@ -400,6 +400,49 @@ describe('管理路由权限', () => {
     } finally {
       await ctx.db.query("update users set role = 'admin' where id = $1", [admin.userId]);
     }
+  });
+});
+
+describe('内容校验边界（P1-5）', () => {
+  it('rollout=0 的未校验草稿不能被提升为可见版本', async () => {
+    const created = await ctx.app.inject({
+      method: 'POST',
+      url: '/admin/content/releases',
+      headers: auth(admin.access),
+      payload: {
+        version: 'draft-invalid',
+        payload: { tables: { NPC_POOL: [] } },
+        rolloutPercent: 0,
+      },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+
+    const res = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/admin/content/releases/${created.json().id}/rollout`,
+      headers: auth(admin.access),
+      payload: { rolloutPercent: 100 },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'CONTENT_INVALID' } });
+  });
+
+  it('重放不能引用未校验的 rollout=0 内容版本', async () => {
+    const res = await ctx.app.inject({
+      method: 'POST',
+      url: '/runs',
+      headers: auth(player.access),
+      payload: {
+        seed: 'invalid-content',
+        ending: 'fall',
+        realm: 0,
+        age: 0,
+        commands: [],
+        contentVersion: '1.0.0',
+      },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'CONTENT_INVALID' } });
   });
 });
 

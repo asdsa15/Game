@@ -9,18 +9,25 @@ export const useSession = defineStore('session', () => {
   const error = ref('');
   let pendingOperations = 0;
   let latestOperation = 0;
+  let bootstrapping: Promise<void> | null = null;
 
   /** 打开页面先静默续期：刷新令牌还在，就不必让玩家重登 */
-  async function bootstrap(): Promise<void> {
-    try {
-      if (await tryRefresh()) {
-        user.value = (await api.me()).user;
+  function bootstrap(): Promise<void> {
+    if (bootstrapping) return bootstrapping;
+    bootstrapping = (async () => {
+      try {
+        if (await tryRefresh()) {
+          user.value = (await api.me()).user;
+        }
+      } catch {
+        user.value = null;
+      } finally {
+        ready.value = true;
       }
-    } catch {
-      user.value = null;
-    } finally {
-      ready.value = true;
-    }
+    })().finally(() => {
+      bootstrapping = null;
+    });
+    return bootstrapping;
   }
 
   async function run<T>(fn: () => Promise<T>): Promise<T | null> {

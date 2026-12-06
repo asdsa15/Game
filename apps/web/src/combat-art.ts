@@ -213,3 +213,102 @@ export function foeArtKey(value: unknown): SceneAssetKey {
     'front_foe_demon'
   );
 }
+
+/* ===== 批次 v3 敌人分级立绘 / 首领立绘 / 战场背景（展示侧解析，不动 core）=====
+ * core 的 FoeState 只有 name / rank / power / trait / style / el，没有 tier 与地形字段，
+ * 所以这里按「名字关键词 + rank 分档 + 战斗来源」判图；判不出来一律回退旧映射或默认图。 */
+
+type FoeTier = 'low' | 'mid' | 'high';
+
+const FOE_STYLE_TIERS: Record<string, Record<FoeTier, SceneAssetKey>> = {
+  sword: { low: 'front_foe_sword_low', mid: 'front_foe_sword_mid', high: 'front_foe_sword_high' },
+  fa: { low: 'front_foe_spell_low', mid: 'front_foe_spell_mid', high: 'front_foe_spell_high' },
+  body: { low: 'front_foe_body_low', mid: 'front_foe_body_mid', high: 'front_foe_body_high' },
+  gui: { low: 'front_foe_gui_low', mid: 'front_foe_gui_mid', high: 'front_foe_gui_high' },
+};
+
+const FOE_BEAST_TIERS: Record<FoeTier | 'elite', SceneAssetKey> = {
+  low: 'front_foe_beast_low',
+  mid: 'front_foe_beast_mid',
+  high: 'front_foe_beast_high',
+  elite: 'front_foe_beast_elite',
+};
+
+const FOE_DEMON_TIERS: Record<FoeTier, SceneAssetKey> = {
+  low: 'front_foe_demon_low',
+  mid: 'front_foe_demon_high',
+  high: 'front_foe_demon_high',
+};
+
+const FOE_BOSS_RULES: ReadonlyArray<readonly [RegExp, SceneAssetKey]> = [
+  [/秘境|古妖王/, 'front_boss_secret'],
+  [/洞窟|洞府|洞/, 'front_boss_cave'],
+  [/守卫|山门|执法|护法/, 'front_boss_gate'],
+];
+
+const BATTLEFIELD_RULES: ReadonlyArray<readonly [RegExp, SceneAssetKey]> = [
+  [/雪|冰|寒|霜|北原/, 'front_combat_snow'],
+  [/火|焰|焚|熔|炎|丹炉/, 'front_combat_volcano'],
+  [/冥|魂|鬼|幽|尸|血/, 'front_combat_nether'],
+  [/洞|窟|穴|府|yaowang/, 'front_combat_cave'],
+  [/遗|古|墓|墟|殿|塔|冢|jianzhong|guixu/, 'front_combat_ruin'],
+];
+
+function foeText(row: Record<string, unknown>): string {
+  return [row.name, row.kind, row.species, row.race, row.title]
+    .filter((item): item is string => typeof item === 'string')
+    .join(' ');
+}
+
+/** 位格分档：显式 tier 优先，否则按 rank（0-2 低 / 3-6 中 / 7+ 高）。 */
+function foeTier(row: Record<string, unknown>): FoeTier {
+  const explicit = String(row.tier ?? '').toLowerCase();
+  if (explicit === 'low' || explicit === 'mid' || explicit === 'high') return explicit;
+  const rank = Number(row.rank ?? 0);
+  if (!Number.isFinite(rank)) return 'low';
+  return rank < 3 ? 'low' : rank < 7 ? 'mid' : 'high';
+}
+
+/** 敌人分级立绘（front_foe_*）。拿不到风格时回 null，由调用方回退旧映射。 */
+export function foeTierArtKey(value: unknown): SceneAssetKey | null {
+  const row = rowOf(value);
+  const text = foeText(row);
+  const tier = foeTier(row);
+  if (/兽|妖|蛟|狼|熊|猿|雀|龟|鹰|蛊/.test(text)) {
+    return row.elite === true || /精英|统领|王/.test(text)
+      ? FOE_BEAST_TIERS.elite
+      : FOE_BEAST_TIERS[tier];
+  }
+  if (/魔|煞|邪/.test(text)) return FOE_DEMON_TIERS[tier];
+  const pool = FOE_STYLE_TIERS[String(row.style ?? '').toLowerCase()];
+  return pool ? pool[tier] : null;
+}
+
+/** 首领立绘（front_boss_*）：只对「王 / 首领 / 守卫」类敌人出图，其余回 null。 */
+export function foeBossArtKey(value: unknown): SceneAssetKey | null {
+  const row = rowOf(value);
+  const text = foeText(row);
+  if (row.boss !== true && !/王|首领|守卫|护法|妖帅/.test(text)) return null;
+  for (const [pattern, key] of FOE_BOSS_RULES) {
+    if (pattern.test(text)) return key;
+  }
+  return null;
+}
+
+/** 敌人立绘总入口：首领 → 分级 → 旧的角色图映射（保证永远有图）。 */
+export function foePortraitKey(value: unknown): SceneAssetKey {
+  return foeBossArtKey(value) ?? foeTierArtKey(value) ?? foeArtKey(value);
+}
+
+/** 战场背景（front_combat_*）：按敌人名 / 战斗来源判地形，判不出回默认战场图。 */
+export function battleArtKey(foe: unknown, combat?: unknown): SceneAssetKey {
+  const row = rowOf(foe);
+  const origin = rowOf(rowOf(combat).origin);
+  const text = [foeText(row), origin.kind, origin.roomId, row.el, row.style]
+    .filter((item): item is string => typeof item === 'string')
+    .join(' ');
+  for (const [pattern, key] of BATTLEFIELD_RULES) {
+    if (pattern.test(text)) return key;
+  }
+  return 'front_moment_combat';
+}

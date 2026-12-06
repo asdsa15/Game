@@ -69,14 +69,71 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
   const hi = counter ? 2 : 1.55;
   const marked = rec(view(ctx).debuffs);
   const factor = marked.marked_rich ? 1.15 : 1;
-  let foePower = Math.round(myPower * (lo + ctx.rng.next() * Math.max(0.05, hi - lo)) * factor);
-  foePower = Math.max(1, Math.min(foePower, Math.round(realmPower)));
-  const stages = Math.max(1, arr(pool[foeRealm]?.stages).length || 1);
-  const base = isShen(ctx) ? foeRealm * 4 : (rankBase(ctx)[foeRealm] ?? 0);
-  const foeRank = base + Math.floor(ctx.rng.next() * Math.min(stages, 4));
+  /**
+   * 敌人基准（《战斗与经济优化方案》§3.2 / 路线图第 3 周）。
+   *
+   * 优先读内容表 `FOE_BASE` 的绝对属性；该表不存在或该境界没有模板时，
+   * 才回落到原来的「玩家战力 × 0.55~1.55 橡皮筋 + min(境界 power)」推算。
+   * 回落保留是刻意的：旧内容包、旧存档与单测夹具都不该因为少一张表就跑不起来。
+   *
+   * 选模板的粒度是「境界 × 位格」：realm 由 foeRealm 定，位格用本次随机数在
+   * 该境界的三档（寻常/老练/强横）里挑，这样同一个境界仍有强弱差异，
+   * 但整条 TTK 曲线锚在境界上，不再随玩家战力漂移。
+   */
+  /**
+   * 调用方显式注入敌人身份时（秘境 Boss、黄金基线、单测夹具用 `foe.style` 锁定），
+   * **不进基准表**：那条路会消耗一次 `ctx.rng.next()` 抽模板，把后续意图抽取的
+   * 随机序列整体推后一格，表现为"明明固定了敌人，意图却全变了"。
+   * 判据只看 `style` 与 `power`——只覆盖 hp 的 Boss 仍应拿到基准表的 power。
+   */
+  const callerPinsFoe = foeOverride.style !== undefined || foeOverride.power !== undefined;
+  const baseRows = callerPinsFoe
+    ? []
+    : table<Record<string, unknown>[]>(ctx, 'FOE_BASE')
+        .filter((row) => n(row.realm, -1) === foeRealm)
+        .sort((a, b) => n(a.power) - n(b.power));
+  const picked = baseRows.length
+    ? baseRows[Math.min(baseRows.length - 1, Math.floor(ctx.rng.next() * baseRows.length))]
+    : null;
   const styles = table<Record<string, unknown>[]>(ctx, 'FOE_STYLES');
-  const style = styles[Math.floor(ctx.rng.next() * styles.length)] ?? styles[0];
-  const hpMax = Math.max(80, Math.round(60 + foePower * 0.8));
+  const styleFromBase = picked
+    ? styles.find((row) => String(row.id) === String(picked.styleId))
+    : undefined;
+  /**
+   * 调用方显式注入的 `foe.style`（秘境 Boss、黄金基线、单测夹具）必须优先于
+   * 基准表给的默认风格：基准表只负责"没指定时给个合理的"，不能覆盖明确意图。
+   * 少了这一层，任何显式指定剑修风格的夹具都会拿到基准表里的随机风格，
+   * 表现为意图队列整体漂移（sim 的打断场景就是这么丢的）。
+   */
+  const explicitStyle =
+    foeOverride.style !== undefined
+      ? styles.find((row) => String(row.id) === String(foeOverride.style))
+      : undefined;
+  const style =
+    explicitStyle ??
+    styleFromBase ??
+    styles[Math.floor(ctx.rng.next() * styles.length)] ??
+    styles[0];
+
+  let foePower: number;
+  let foeRank: number;
+  let hpMax: number;
+  if (picked) {
+    // 基准表给绝对属性，只乘玩家侧修正（标记富户 1.15 / 反击 1.25~2 的上限仍生效）
+    foePower = Math.max(
+      1,
+      Math.round(n(picked.power, 10) * (counter ? 1.25 : 1) * (marked.marked_rich ? 1.15 : 1)),
+    );
+    foeRank = Math.max(0, Math.round(n(picked.rank, 0)));
+    hpMax = Math.max(1, Math.round(n(picked.hp, 80) * (counter ? 1.1 : 1)));
+  } else {
+    foePower = Math.round(myPower * (lo + ctx.rng.next() * Math.max(0.05, hi - lo)) * factor);
+    foePower = Math.max(1, Math.min(foePower, Math.round(realmPower)));
+    const stages = Math.max(1, arr(pool[foeRealm]?.stages).length || 1);
+    const base = isShen(ctx) ? foeRealm * 4 : (rankBase(ctx)[foeRealm] ?? 0);
+    foeRank = base + Math.floor(ctx.rng.next() * Math.min(stages, 4));
+    hpMax = Math.max(80, Math.round(60 + foePower * 0.8));
+  }
   const elements = ['metal', 'wood', 'water', 'fire', 'earth'];
   const el =
     style?.el && ctx.rng.next() < 0.6
@@ -84,7 +141,9 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
       : elements[Math.floor(ctx.rng.next() * elements.length)];
   const traits = ['brute', 'veteran', 'slippery', 'normal'];
   const foe: FoeState = FoeSchema.parse({
-    name: pick(['邻庙庙祝', '散修', '血奉执事', '游方邪修', '宗门执法', '野祀孤魂'], ctx.rng.next),
+    name: picked
+      ? String(picked.name ?? '散修')
+      : pick(['邻庙庙祝', '散修', '血奉执事', '游方邪修', '宗门执法', '野祀孤魂'], ctx.rng.next),
     rank: foeRank,
     power: foePower,
     hp: hpMax,

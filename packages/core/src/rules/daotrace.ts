@@ -1,10 +1,11 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState } from '../state/combat.ts';
+import type { GameState } from '../state/types.ts';
 import { CoreError } from '../errors.ts';
 import { requireCultivate } from '../state/cultivate.ts';
-import { requireDaotrace, type DaotraceState } from '../state/daotrace.ts';
+import { daotraceOf, requireDaotrace, type DaotraceState } from '../state/daotrace.ts';
 import { XUN_PER_MONTH } from '../state/types.ts';
-import { num } from './cultivate.ts';
+import { num } from './base.ts';
 
 export const DAOTRACE_SWITCH_COOLDOWN_XUN = 3;
 
@@ -73,6 +74,49 @@ export function gainCraftDaotrace(ctx: CmdCtx, id: string): number {
 
 export function gainDungeonDaotrace(ctx: CmdCtx, id: string): number {
   return gainDaotrace(ctx, id, 10);
+}
+
+/** 道痕概览只读视图（前端直接读 state + content，不经 CmdCtx）。对标 getTrialInfo。 */
+export function getDaotraceOverview(
+  state: GameState,
+  content: Readonly<Record<string, unknown>> = {},
+): {
+  mainId: string | null;
+  subId: string | null;
+  mainTrace: number;
+  mainEffective: number;
+  cap: number;
+  mainMultiplier: number;
+  cooldownXun: number;
+} {
+  const dt = daotraceOf(state);
+  const cultivate = requireCultivate(state);
+  const realms = Array.isArray(content.XIAN_REALMS)
+    ? (content.XIAN_REALMS as Record<string, unknown>[])
+    : [];
+  const realm = realms[cultivate.xRealm] ?? {};
+  const caps =
+    content.DAOTRACE_CAP && typeof content.DAOTRACE_CAP === 'object'
+      ? (content.DAOTRACE_CAP as Record<string, number>)
+      : {};
+  const capRaw = num(caps[String(realm.id)], num(caps[String(cultivate.xRealm)], 1000)) || 1000;
+  const cap = Math.max(100, capRaw);
+  const mainId = dt.main;
+  const mainTrace = mainId ? num(dt.traces[mainId]) : 0;
+  const mainEffective = Math.min(mainTrace, cap);
+  const mainMultiplier = mainId ? 1 + Math.floor(mainEffective / 100) * 0.1 : 1;
+  // 改修冷却：需当前 turn（meta），用 turn 计算已过旬数。
+  const currentTurn = num(state.meta.turn);
+  const cooldown = Math.max(0, dt.mainReadyTurn - currentTurn);
+  return {
+    mainId,
+    subId: dt.sub,
+    mainTrace,
+    mainEffective,
+    cap,
+    mainMultiplier,
+    cooldownXun: cooldown,
+  };
 }
 
 export function gainCultivationYearDaotrace(ctx: CmdCtx): void {

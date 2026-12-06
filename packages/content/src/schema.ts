@@ -2,6 +2,7 @@ import { z } from 'zod';
 import legacySpec from '../tables.schema.json' with { type: 'json' };
 import { DUNGEON_TABLE_SHAPES } from './tables.dungeon.generated.ts';
 import { PLAN_B_TABLE_SHAPES } from './tables.plan-b.generated.ts';
+import { WORLD_EXT_TABLE_SHAPES } from './tables.world-ext.generated.ts';
 
 /**
  * 由**签入仓库的类型快照**构建 zod schema。
@@ -23,6 +24,7 @@ const SPEC = {
   ...legacySpec,
   ...DUNGEON_TABLE_SHAPES,
   ...PLAN_B_TABLE_SHAPES,
+  ...WORLD_EXT_TABLE_SHAPES,
 } as unknown as Record<string, Shape>;
 
 function build(shape: Shape): z.ZodTypeAny {
@@ -60,7 +62,7 @@ function build(shape: Shape): z.ZodTypeAny {
   return shape.nullable ? node.nullable() : node;
 }
 
-/** 每张表一个 schema；旧版、秘境与方案 B 扩展共用同一份严格对象校验。 */
+/** 每张表一个 schema；旧版、秘境、方案 B 与世界扩展共用同一份严格对象校验。 */
 export const TABLE_SCHEMAS: Record<string, z.ZodTypeAny> = Object.fromEntries(
   Object.entries(SPEC).map(([table, shape]) => [table, build(shape)]),
 );

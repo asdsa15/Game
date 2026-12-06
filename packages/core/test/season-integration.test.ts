@@ -26,7 +26,14 @@ function fresh(overrides: Record<string, unknown> = {}, seed = 42): GameState {
 }
 
 function run(state: GameState, name: string, args: unknown[] = [], content = CONTENT) {
-  return apply(state, cmdWorldAction, { name, args }, { content, now: () => 0 });
+  // 本文件校验既有季节系数对战斗边界/收益的影响，不涉及内容抽取；
+  // 关闭 contentDraw，避免 B0 接水的奇遇抽取额外消耗一次 RNG、挪动 roll 边界。
+  return apply(
+    state,
+    cmdWorldAction,
+    { name, args },
+    { content, now: () => 0, contentDraw: false },
+  );
 }
 
 function inCtx<R>(state: GameState, fn: (ctx: CmdCtx) => R): R {

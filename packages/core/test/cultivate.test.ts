@@ -468,3 +468,85 @@ describe('P2a 神道与淬体', () => {
     });
   });
 });
+
+describe('心魔问真人（取自真实年谱）', () => {
+  function withChronicle(chronicle: unknown[]): GameState {
+    const state = fresh(
+      {
+        xRealm: 1,
+        xStage: 0,
+        xiuwei: 150,
+        karma: 100,
+        merit: 0,
+        stats: { qualify: 10, insight: 10, sense: 10, speed: 10, heart: 10, fate: 8 },
+      },
+      seedWhere((value) => value < 0.8),
+    );
+    const meta = { ...(state.domains.meta as Record<string, unknown>), chronicle };
+    state.domains.meta = meta;
+    return state;
+  }
+
+  function heartDemonQuestion(chronicle: unknown[]): string {
+    const asked = run(withChronicle(chronicle), cmdBreakXian);
+    const prompt = promptEvents(asked.events).find(
+      (event) => event.type === 'prompt' && event.promptId === 'heart-demon',
+    );
+    expect(prompt && prompt.type === 'prompt').toBe(true);
+    if (prompt?.type !== 'prompt') throw new Error('no heart-demon prompt');
+    const payload = prompt.payload as { question?: { q?: string } | null };
+    return payload.question?.q ?? '';
+  }
+
+  it('心魔问题包含本局真实事迹', () => {
+    const chronicle = [
+      {
+        age: 25,
+        cat: 'combat',
+        cls: 'danger',
+        month: 5,
+        realm: '筑基',
+        turn: 60,
+        txt: '你败给了山中妖狼，仓皇逃回。',
+        year: 411,
+      },
+    ];
+    const q = heartDemonQuestion(chronicle);
+    expect(q).toContain('妖狼');
+  });
+
+  it('不同存档的事迹产生不同心魔问题', () => {
+    const a = heartDemonQuestion([
+      {
+        age: 25,
+        cat: 'combat',
+        cls: 'danger',
+        month: 5,
+        realm: '筑基',
+        turn: 60,
+        txt: '你败给了山中妖狼。',
+        year: 411,
+      },
+    ]);
+    const b = heartDemonQuestion([
+      {
+        age: 30,
+        cat: 'npc',
+        cls: '',
+        month: 8,
+        realm: '筑基',
+        turn: 120,
+        txt: '故人顾清玄与你道别。',
+        year: 414,
+      },
+    ]);
+    expect(a).not.toBe(b);
+    expect(a).toContain('妖狼');
+    expect(b).toContain('顾清玄');
+  });
+
+  it('无事迹时心魔回退为通用一问', () => {
+    const q = heartDemonQuestion([]);
+    expect(q).toBe('');
+  });
+});

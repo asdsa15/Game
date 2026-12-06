@@ -1,0 +1,259 @@
+{
+  "LOCATIONS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "actions": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "kind": {
+                "t": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "ROUTES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "from": {
+          "t": "string"
+        },
+        "to": {
+          "t": "string"
+        },
+        "days": {
+          "t": "integer"
+        },
+        "needRealm": {
+          "t": "integer"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "TRIALS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "order": {
+          "t": "integer"
+        },
+        "minRealm": {
+          "t": "integer"
+        },
+        "steps": {
+          "t": "integer"
+        },
+        "bossName": {
+          "t": "string"
+        },
+        "bossArt": {
+          "t": "string"
+        },
+        "bossPower": {
+          "t": "integer"
+        },
+        "bossHp": {
+          "t": "integer"
+        },
+        "star": {
+          "t": "integer"
+        },
+        "cond": {
+          "t": "string"
+        },
+        "lock": {
+          "t": "string"
+        },
+        "reward": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "refId": {
+                "t": "string"
+              },
+              "count": {
+                "t": "integer"
+              }
+            }
+          }
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "EVENT_THEMES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "table": {
+          "t": "string"
+        },
+        "sourceId": {
+          "t": "string"
+        },
+        "theme": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "art"
+      ]
+    }
+  },
+  "QUESTS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "n": {
+          "t": "integer"
+        },
+        "key": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "giver": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "reward": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "refId": {
+                "t": "string"
+              },
+              "count": {
+                "t": "integer"
+              }
+            }
+          }
+        },
+        "after": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "TRIB_LAYERS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "trib": {
+          "t": "string"
+        },
+        "failMul": {
+          "t": "number"
+        },
+        "reward": {
+          "t": "object",
+          "fields": {
+            "kind": {
+              "t": "string"
+            },
+            "refId": {
+              "t": "string"
+            },
+            "count": {
+              "t": "integer"
+            }
+          }
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white" alt="Vue 3.5" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.7" />
   <img src="https://img.shields.io/badge/Fastify-5.2-000000?logo=fastify&logoColor=white" alt="Fastify 5.2" />
-  <img src="https://img.shields.io/badge/Playwright-52-2EAD33?logo=playwright&logoColor=white" alt="Playwright 52" />
+  <img src="https://img.shields.io/badge/Playwright-57-2EAD33?logo=playwright&logoColor=white" alt="Playwright 57" />
   <a href="https://github.com/asdsa15/Game/actions/workflows/ci.yml">
     <img src="https://github.com/asdsa15/Game/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
@@ -23,8 +23,8 @@
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v4**
-- 内容包：**128 表 / 1366 条**
-- 验证基线：**871 项单元测试、52 条 Playwright E2E（含 11 条 @smoke）**
+- 内容包：**137 表 / 1640 条**（指纹 `b423c0cee4a07124`，`world-ext` 层：LOCATIONS 44 + ROUTES 28 + TRIALS 15 + EVENT_THEMES 135 + QUESTS 16 + **TRIB_LAYERS 10**）
+- 验证基线：**1001 项单元测试；Playwright 67 条 E2E（含 21 条 @smoke）——2026-12-06 `npm test` / `playwright test --list` 实测**
 
 ## 快速开始
 
@@ -53,14 +53,23 @@ npm run build:portable
 
 ## 运行与打包
 
-| 方式         | 命令或入口                              | 说明                                              |
-| ------------ | --------------------------------------- | ------------------------------------------------- |
-| 在线开发     | `npm ci && npm run dev`                 | 前端 `5173`，API `8787`；登录后启用云存档与结局榜 |
-| 离线单机     | `npm run build:portable`                | 构建后打开 `开始游戏.html`                       |
-| 手机 PWA     | `npm run package:mobile`                | 产物在 `mobile/dist/`                             |
-| Android 工程 | `python mobile/sync_apk.py`             | HBuilderX 云打包工程在 `mobile/apk/wendao/`       |
-| Windows 桌面 | `npm run package:desktop`               | Electron 包在 `desktop/release/`                  |
-| 三端重打     | `npm run package:clients`               | Web + PWA/Android 工程 + Electron                 |
+| 方式         | 命令或入口                  | 说明                                              |
+| ------------ | --------------------------- | ------------------------------------------------- |
+| 在线开发     | `npm ci && npm run dev`     | 前端 `5173`，API `8787`；登录后启用云存档与结局榜 |
+| 离线单机     | `npm run build:portable`    | 构建后打开 `开始游戏.html`                        |
+| 手机 PWA     | `npm run package:mobile`    | 产物在 `mobile/dist/`                             |
+| Android 工程 | `python mobile/sync_apk.py` | HBuilderX 云打包工程在 `mobile/apk/wendao/`       |
+| Windows 桌面 | `npm run package:desktop`   | Electron 包在 `desktop/release/`                  |
+| 三端重打     | `npm run package:clients`   | Web + PWA/Android 工程 + Electron                 |
+
+### 代码源口径（dev / test / build）
+
+| 场景                       | `@wendao/core`、`@wendao/contracts` | `@wendao/content`  | 说明                                              |
+| -------------------------- | ----------------------------------- | ------------------ | ------------------------------------------------- |
+| Web dev                    | `src`（Vite alias）                 | `src`（包 `main`） | 改内核无需先 build                                |
+| API dev                    | `src`（`scripts/source-alias.mjs`） | `src`              | 与类型检查同源                                    |
+| Web/API 单测               | `src`（Vite/Vitest alias）          | `src`              | 避免测到旧 `dist`                                 |
+| 生产 build / `npm run api` | `dist`                              | `src`              | 改 `core/contracts` 后先 `npm run build:packages` |
 
 > 三端统一使用 `apps/web`。`legacy/` 仅作为旧回归与内容对照 oracle，不再分发旧运行时。旧版 `WXCS3` 存档不会自动转换。
 
@@ -82,13 +91,13 @@ npm run build:portable
 
 ## 技术栈
 
-| 层次 | 技术 |
-| --- | --- |
-| 玩家端 | Vue 3、Pinia、Vue Router、Vite、TypeScript |
-| 服务端 | Node.js、Fastify、PGlite / PostgreSQL、Zod |
+| 层次       | 技术                                                          |
+| ---------- | ------------------------------------------------------------- |
+| 玩家端     | Vue 3、Pinia、Vue Router、Vite、TypeScript                    |
+| 服务端     | Node.js、Fastify、PGlite / PostgreSQL、Zod                    |
 | 规则与内容 | TypeScript 规则内核、JSON 内容真源、确定性 RNG、命令 / 事件流 |
-| 测试 | Vitest、Playwright、Node test、Python unittest |
-| 多端 | Web、PWA、Electron、HBuilderX / Android 工程 |
+| 测试       | Vitest、Playwright、Node test、Python unittest                |
+| 多端       | Web、PWA、Electron、HBuilderX / Android 工程                  |
 
 ## 目录结构
 
@@ -106,7 +115,7 @@ npm run build:portable
 │  └─ api/                  Fastify + PGlite 服务端
 ├─ packages/
 │  ├─ contracts/            双端契约与存档信封
-│  ├─ content/              128 表 JSON、schema、校验与生成器
+│  ├─ content/              137 表 JSON、schema、校验与生成器
 │  ├─ core/                 规则内核、命令、状态域与迁移
 │  └─ sim/                  旧引擎适配与黄金样本
 ├─ art/
@@ -126,18 +135,25 @@ npm run build:portable
 
 完整源码落点见 [docs/00_项目地图.md](docs/00_项目地图.md)。
 
+> **根目录三件套**：`README.md`（怎么跑/基线）、`AGENTS.md`（AI 协作硬约束）、`架构分析文档.md`（架构分层与 AI 阅读顺序）是入口文档，按惯例留在仓库根；其余策划/方案/台账一律进 `docs/<分类>/`，不堆在根目录。
+
 ## 文档导航
 
 | 目的                         | 文档                                                               |
 | ---------------------------- | ------------------------------------------------------------------ |
 | 项目现状、源码接缝、测试基线 | [项目地图](docs/00_项目地图.md)                                    |
-| 当前审查结论与历史演进摘要   | [审查与演进记录](docs/01_审查与诊断/项目整体审查报告_20261126.md)  |
+| 架构分层、依赖、数据流与 AI 阅读顺序 | [架构与 AI 协作说明](架构分析文档.md)                              |
+| 现行审查材料与状态（待评审/已落地） | [审查与诊断总入口](docs/01_审查与诊断/README.md)                                                        |
+| 门禁/兜底机制清理审查               | [防御性编程清理审查](docs/01_审查与诊断/防御性编程与约束机制清理审查_20261206.md)                        |
+| 美术/前端分批实施与验收          | [美术与前端顺序实施方案](docs/07_落地执行/美术与前端顺序实施方案_20261206.md)                             |
+| 历史审查结论与演进摘要       | [审查与演进记录（归档）](docs/99_归档/202612_近期项目与过程记录/01_审查与诊断/项目整体审查报告_20261126.md) |
 | Web/PWA/Android/桌面部署     | [部署与打包总纲](docs/02_平台部署/部署总纲_移动与桌面_20261126.md) |
 | 架构边界、状态与迁移         | [全栈重构总纲](docs/05_架构方案/全栈重构方案_20261126.md)          |
 | 图片规格、注册表与接入流程   | [视觉体系总纲](docs/06_界面视觉/插画体系_规格与落地_20261126.md)   |
-| 功能玩法唯一依据             | [大改方案 B](docs/大改方案B_功能玩法_20261130.md)                  |
-| 美术生图与前端接入依据       | [大改方案 A](docs/大改方案A_美术生图与前端接入_20261130.md)        |
-| 资源拆分与按需加载实施顺序   | [资源拆分实施方案](docs/资源拆分实施方案_20261130.md)              |
+| 功能玩法唯一依据             | [大改方案 B](docs/03_玩法设计/大改方案B_功能玩法_20261130.md)                  |
+| 美术生图与前端接入依据       | [大改方案 A](docs/06_界面视觉/大改方案A_美术生图与前端接入_20261130.md)        |
+| 资源拆分与按需加载实施顺序   | [资源拆分实施方案](docs/05_架构方案/资源拆分实施方案_20261130.md)              |
+| 近期过程记录归档             | [202612 归档索引](docs/99_归档/202612_近期项目与过程记录/README.md) |
 | 历史版本与已归档方案         | [归档索引](docs/99_归档/README.md)                                 |
 
 ### 常青玩法与素材
@@ -162,10 +178,13 @@ npm test
 npm run verify
 npm run check:content
 npm run check:content:fresh
+npm run check:golden
 npm run check:legacy
 npm run check:art:plan-b
 npm run check:art:brand
 npm run check:art:batch9
+npm run check:art:scenes:keys
+npm run check:art:scenes:pipeline
 
 # 构建与发布
 npm run build
@@ -211,10 +230,10 @@ node art/pipeline/check_icons.js
 
 ## 验证与已知限制
 
-- 单元测试：contracts 5、content 27、core 465、sim 22、api 126、web 226，共 **871 项**；2026-12-03 实测通过。
-- Playwright：**52 条**，覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件与 PWA 断网恢复。
+- 单元测试：contracts 5、content 40、core 547、sim 35、api 129、web 245，共 **1001 项**（2026-12-06 `npm test` 实测全绿）。
+- Playwright：**67 条**（2026-12-06 `--list` 实测，21 条 `@smoke`），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
-- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**；便携单文件仍约 **15.32 MiB**。
+- 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **29,218,452 B（约 27.86 MiB，2026-12-03 产物）**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
 - Android 当前只生成 HBuilderX 工程，实际 APK 需云打包；真机验收尚未完成。
 - Electron 安装包打包需要可访问 Electron 下载源；下载超时不会影响 `desktop/app` 同步。
@@ -230,4 +249,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-03（验证分层、源码直连、testid 解耦与体量预算落地）_
+_最后更新：2026-12-05（内容包 134/1479、审查材料总入口重建、文档归类与状态标注同步）_

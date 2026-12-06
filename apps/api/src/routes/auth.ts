@@ -47,11 +47,25 @@ export const registerAuthRoutes: Register = (app, deps: Deps) => {
         throw conflict('EMAIL_TAKEN', '这个邮箱已经注册过了');
       }
       const passHash = await hashPassword(body.password);
-      const user = await users.create(deps.db, {
-        email: body.email,
-        passHash,
-        nickname: body.nickname,
-      });
+      let user: Awaited<ReturnType<typeof users.create>>;
+      try {
+        user = await users.create(deps.db, {
+          email: body.email,
+          passHash,
+          nickname: body.nickname,
+        });
+      } catch (error) {
+        // 并发注册同一邮箱时，唯一索引才是最终裁决；不要泄漏成 500。
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          (error as { code?: unknown }).code === '23505'
+        ) {
+          throw conflict('EMAIL_TAKEN', '这个邮箱已经注册过了');
+        }
+        throw error;
+      }
       const s = await issueSession(user.id, user.role, user.nickname);
       setRefreshCookie(reply, deps, s.refresh);
       reply.code(201);

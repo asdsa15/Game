@@ -135,6 +135,48 @@ describe('云同步健康度量', () => {
     expect(metrics[0]).toMatchObject({ outcome: 'success', phase: 'load', status: 0 });
   });
 
+  it('invalidate 会中止在途写请求，避免旧请求继续落库', async () => {
+    let signal: AbortSignal | undefined;
+    getSave.mockResolvedValue(detail(1, makeState()));
+    putSave.mockImplementation((_slot, _save, _version, requestSignal) => {
+      signal = requestSignal;
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+      }) as never;
+    });
+    const { sync } = makeSync();
+    const running = sync.syncNow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(signal).toBeDefined();
+
+    sync.invalidate();
+    await expect(running).resolves.toBe(false);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('云请求超时后释放同步状态，不会永久停在 syncing', async () => {
+    vi.useFakeTimers();
+    getSave.mockResolvedValue(detail(1, makeState()));
+    putSave.mockImplementation((_slot, _save, _version, signal) => {
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener(
+          'abort',
+          () => reject(new DOMException('timeout', 'TimeoutError')),
+          { once: true },
+        );
+      }) as never;
+    });
+    const { sync } = makeSync();
+    const running = sync.syncNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sync.status.value).toBe('syncing');
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(running).resolves.toBe(false);
+    expect(sync.status.value).toBe('error');
+    vi.useRealTimers();
+  });
+
   it('invalidate 掉的旧代不上报（半程没有结局）', async () => {
     let rejectPut!: (error: unknown) => void;
     const blocked = new Promise((_resolve, reject) => {
@@ -144,7 +186,8 @@ describe('云同步健康度量', () => {
     putSave.mockImplementation(() => blocked as never);
     const { sync, metrics } = makeSync();
     const running = sync.syncNow();
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(putSave).toHaveBeenCalled();
     sync.invalidate();
     rejectPut(new ApiError(500, { code: 'BOOM', message: '炸了' }));
     await running;

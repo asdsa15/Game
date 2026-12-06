@@ -10,7 +10,9 @@ import {
   WORLD_ACTIONS,
 } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { ruinGuardSceneKey, ruinSceneKey, type SceneAssetKey } from '../scene-assets';
 import InkIcon from './InkIcon.vue';
+import SceneImage from './SceneImage.vue';
 import EmptyState from './ui/EmptyState.vue';
 
 const game = useGame();
@@ -21,6 +23,12 @@ const current = computed(() => info.value.current);
 const nodeType = computed(() => current.value?.seq[current.value.index] ?? '');
 const choices = computed(() =>
   current.value?.site ? ruinChoices(legacy.value, current.value.site, nodeType.value) : [],
+);
+/** 遗迹场景横幅（RUIN_SITES.id → front_ruin_*）；缺图回 null，由模板回退墨线图标。 */
+const siteScene = computed<SceneAssetKey | null>(() => ruinSceneKey(current.value?.site?.id));
+/** 守关者立绘只在 guard 节点出现（front_ruin_guard_*）。 */
+const guardScene = computed<SceneAssetKey | null>(() =>
+  nodeType.value === 'guard' ? ruinGuardSceneKey(current.value?.site?.id) : null,
 );
 const knownSites = computed(() => info.value.sites.filter((item) => item.known));
 const regions = computed(() => {
@@ -63,6 +71,7 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
         <p class="note">每处五至七个节点，每步占一旬。入口可退，深入后退出也要算上回头路。</p>
       </div>
     </header>
+    <SceneImage asset-key="front_ui_ruins" alt="上古遗迹" class="ru-banner" eager />
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
     <template v-if="current?.site">
       <section class="ru-card wd-section">
@@ -77,6 +86,14 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
           </div>
         </header>
         <div class="wd-section-body">
+          <SceneImage
+            v-if="siteScene"
+            class="ru-scene"
+            :asset-key="siteScene"
+            :alt="current.site.name"
+            eager
+          />
+          <SceneImage v-if="guardScene" class="ru-guard-art" :asset-key="guardScene" alt="守关者" />
           <p class="ru-region note">
             <span class="wd-badge ink">
               {{
@@ -174,7 +191,13 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
               class="ru-card wd-item"
             >
               <div class="wd-item-art" aria-hidden="true">
-                <InkIcon name="trial" :size="24" />
+                <SceneImage
+                  v-if="ruinSceneKey(site.id)"
+                  class="ru-thumb"
+                  :asset-key="ruinSceneKey(site.id)!"
+                  :alt="site.name"
+                />
+                <InkIcon v-else name="trial" :size="24" />
               </div>
               <div class="wd-item-copy">
                 <div class="ru-head wd-item-heading">
@@ -353,6 +376,24 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
   flex: 0 0 44px;
   width: 44px;
   height: 44px;
+}
+.ru-scene {
+  margin-bottom: 12px;
+}
+.ru-banner {
+  margin-top: 12px;
+}
+.ru-guard-art {
+  width: min(220px, 60%);
+  margin: 0 auto 12px;
+}
+.ru-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.ru-thumb :deep(.scene-image__fallback) {
+  display: none;
 }
 .wd-item-copy {
   display: grid;

@@ -14,11 +14,12 @@ import {
 import { COPY_ENTRIES, isPlayTarget, parseTarget } from './copy';
 
 /**
- * 契约 §3.5 的 21 条清单（第三份副本，故意留在测试里）。
+ * 契约 §3.5 的 22 条清单（第三份副本，故意留在测试里）。
  * 三份清单（play-tabs 真源 / 契约文档 / 本常量）一旦漂开，这条测试立刻红。
  */
 const CONTRACT_TARGETS = [
   'play/trial/actions',
+  'play/trial/levels',
   'play/trial/dungeon',
   'play/trial/ruin',
   'play/trial/auction',
@@ -45,8 +46,8 @@ describe('页签模型', () => {
   it('7 组 × 21 子页签，id 不重复', () => {
     expect(MAIN_TABS).toHaveLength(7);
     const ids = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((tab) => tab.id));
-    expect(ids).toHaveLength(21);
-    expect(new Set(ids).size).toBe(21);
+    expect(ids).toHaveLength(22);
+    expect(new Set(ids).size).toBe(22);
   });
 
   it('每组至少一页、标签非空', () => {
@@ -56,13 +57,13 @@ describe('页签模型', () => {
     }
   });
 
-  it('target 由页签模型派生，21 条且不重复', () => {
-    expect(PLAY_TARGETS).toHaveLength(21);
-    expect(new Set(PLAY_TARGETS).size).toBe(21);
+  it('target 由页签模型派生，22 条且不重复', () => {
+    expect(PLAY_TARGETS).toHaveLength(22);
+    expect(new Set(PLAY_TARGETS).size).toBe(22);
     for (const target of PLAY_TARGETS) expect(target).toMatch(/^play\/[a-z]+\/[a-z]+$/);
   });
 
-  it('派生结果与契约 §3.5 的 21 条逐条一致', () => {
+  it('派生结果与契约 §3.5 的 22 条逐条一致', () => {
     expect([...PLAY_TARGETS].sort()).toEqual([...CONTRACT_TARGETS].sort());
   });
 
@@ -96,7 +97,7 @@ describe('页签判定', () => {
 });
 
 describe('e2e testid 单源', () => {
-  it('主导航与子页签的 testid 只由 id 派生，21 条互不重复', () => {
+  it('主导航与子页签的 testid 只由 id 派生，22 条互不重复', () => {
     expect(MAIN_TABS.map(mainNavTestId)).toEqual([
       'nav-main-base',
       'nav-main-trial',

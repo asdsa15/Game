@@ -42,6 +42,43 @@ function wait(state: GameState): GameState {
   return apply(state, cmdCombatWait, undefined, options).state;
 }
 
+describe('战斗上限：MAX_TICKS 时间上限', () => {
+  it('时钟越过 MAX_TICKS 后必定结束战斗，不会无限拖', () => {
+    // 直接构造一个已接近上限的战斗：把 clock 推到 MAX_TICKS 之上再推进。
+    const state = start();
+    const combat = combatOf(state);
+    combat.clock = 10_000;
+    ensureCombatClock(combat);
+    const ctx = {
+      s: state,
+      c: CONTENT,
+      rng: makeRng(1),
+      emit: () => undefined,
+      now: () => 0,
+    } as never;
+    const ended = advanceCombatClock(ctx, combat);
+    expect(ended).toBe(false);
+    // 结算后必须离开 combat 相位（胜或负都算，但不能继续挂着）
+    expect(state.meta.phase).not.toBe('combat');
+  });
+
+  it('未越过上限时战斗继续', () => {
+    const state = start();
+    const combat = combatOf(state);
+    ensureCombatClock(combat);
+    combat.clock = 1;
+    const ctx = {
+      s: state,
+      c: CONTENT,
+      rng: makeRng(1),
+      emit: () => undefined,
+      now: () => 0,
+    } as never;
+    advanceCombatClock(ctx, combat);
+    expect(state.meta.phase).toBe('combat');
+  });
+});
+
 describe('P0 动态战术时钟', () => {
   it('开战即建立逻辑时钟与下一敌方意图', () => {
     const combat = combatOf(start());

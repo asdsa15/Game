@@ -25,6 +25,15 @@ const NEW_TABLES = [
   'SPIRIT_COMBOS',
   'SKILL_ALLOWLIST',
   'CAVE',
+  'COMBAT_CAPS',
+  'FOE_BASE',
+  'SKILL_USES',
+  'LOCATIONS',
+  'ROUTES',
+  'TRIALS',
+  'EVENT_THEMES',
+  'QUESTS',
+  'TRIB_LAYERS',
 ].sort();
 
 /**

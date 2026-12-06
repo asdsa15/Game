@@ -1,7 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { gameView } from '../state/view.ts';
 import { alignedNpcFavor } from './alignment.ts';
-import { clamp, num, sharedNum, stat, table } from './cultivate.ts';
+import { clamp, num, sharedNum, stat, table } from './base.ts';
 
 export type TimedChoice = 'go' | 'rush' | 'fate' | 'skip';
 

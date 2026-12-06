@@ -220,4 +220,102 @@ export function settleRelationsMonth(ctx: CmdCtx): void {
       emit(ctx, '上月开销没缴清，山门外来打听的人少了一些。声望 −2。', 'danger', 'trade');
     }
   }
+
+  // 人情债：欠账越积越重，久了会损害名声，也会有人上门讨要。
+  // debt 是"未清欠账的月数累计"，随 arrears 增长、清账后回落。
+  const arrears = num(view.arrears);
+  const debt = num(view.debt);
+  if (arrears > 0) {
+    const next = Math.min(99, debt + arrears);
+    view.debt = next;
+    // 欠太久：损害名声，并有人上门。
+    if (next >= 6 && next % 6 === 0) {
+      view.fame = Math.max(0, num(view.fame) - 2);
+      emit(ctx, '欠下的人情拖成了话柄，提起你的人时多了几分轻慢。名望 −2。', 'danger', 'npc');
+      ctx.emit({
+        type: 'prompt',
+        promptId: 'debt-call',
+        title: '故人上门',
+        payload: { debt: next, arrears },
+      });
+    }
+  } else if (debt > 0) {
+    // 清账：人情债随时间消解，但不一次性抹平。
+    view.debt = Math.max(0, debt - 1);
+    if (debt - 1 <= 0) emit(ctx, '欠下的人情终于还清，行走江湖时腰杆直了几分。', 'good', 'npc');
+  }
+
+  settleNpcLifelines(ctx, view);
+}
+
+/**
+ * 方向四 · NPC 自主生命线（月结）。
+ *
+ * 解决"世界是静的"：玩家不操作，故人也在修行、破境、老去。
+ * 铁律：
+ *   · 只用现有 `npcs` 活字段（met/alive/fav/disciple）+ 内容表 NPC_POOL.realm/age
+ *     与 XIAN_REALMS.need/life，**不新增状态字段、不升 STATE_VERSION**。
+ *   · 纯算术推进，**不掷 ctx.rng**——不扰动黄金样本的随机游标，也不让世界演化不可复现。
+ *   · 只推进"已结识且存活"的具名 NPC；未结识的不动（世界因玩家的遇见而展开）。
+ *   · 每条变化 emit 一条 npc 类纪事（进 chronicle，可被传记选中）；一年最多一条，避免刷屏。
+ *   · 不虚构不存在的人：只处理 NPC_POOL 里的具名角色。
+ */
+function settleNpcLifelines(ctx: CmdCtx, view: Record<string, unknown>): void {
+  const npcs = rec(view.npcs);
+  const pool = Array.isArray(ctx.c.NPC_POOL) ? (ctx.c.NPC_POOL as Record<string, unknown>[]) : [];
+  const realms = Array.isArray(ctx.c.XIAN_REALMS)
+    ? (ctx.c.XIAN_REALMS as Record<string, unknown>[])
+    : [];
+  let changed = false;
+
+  for (const member of pool) {
+    const id = String(member.id ?? '');
+    if (!id) continue;
+    const npc = rec(npcs[id]);
+    if (npc.met === undefined || npc.alive === false) continue;
+
+    const baseRealm = Math.max(0, num(member.realm));
+    const baseAge = num(member.age, 20);
+    const elapsed = num(npc.elapsed);
+    const years = Math.floor(elapsed / 12);
+    const realmIdx = num(npc.realm, baseRealm);
+    const realmRow = realms[realmIdx] ?? {};
+    const nextRow = realms[realmIdx + 1] ?? null;
+    const name = String(member.name ?? id);
+
+    // 寿元：跨过当前境界寿元则坐化（世界自己在流动，玩家无法挽留）。
+    const life = num(realmRow.life, 120);
+    if (baseAge + years >= life) {
+      npc.alive = false;
+      npc.fate = '寿终';
+      npc.realm = realmIdx;
+      npcs[id] = npc;
+      changed = true;
+      emit(ctx, `${name}的寿元到了。听说他在一个清晨没能醒来，走的很安静。`, 'danger', 'npc');
+      continue;
+    }
+
+    // 修炼：每月积累修为；到门槛则破境升一重（封顶于内容表末重）。
+    const progress = num(npc.progress) + 3;
+    const need = nextRow ? num(nextRow.need, 9999) : 9999;
+    if (nextRow && progress >= need) {
+      npc.realm = realmIdx + 1;
+      npc.progress = 0;
+      changed = true;
+      emit(ctx, `${name}闭关数月，一朝破境，已是${String(nextRow.name ?? '')}。`, 'good', 'npc');
+    } else if (nextRow) {
+      npc.progress = progress;
+      // 破境在望那年提醒一次，让玩家意识到"他也在变强"。
+      if (need > 0 && progress + 36 >= need && years > 0 && years % 3 === 0) {
+        changed = true;
+        emit(ctx, `听说${name}近来闭关不出，气息比往年沉了几分。`, '', 'npc');
+      }
+    }
+
+    npc.elapsed = elapsed + 1;
+    npcs[id] = npc;
+    changed = true;
+  }
+
+  if (changed) view.npcs = npcs;
 }

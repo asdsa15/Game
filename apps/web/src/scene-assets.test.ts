@@ -9,6 +9,7 @@ import {
   endingSceneKey,
   hasSceneSource,
   natalSceneKey,
+  npcExtSceneKey,
   pillarSceneKey,
   regionSceneKey,
   resolveSceneAsset,
@@ -35,7 +36,9 @@ describe('scene asset registry', () => {
       'artifact_taiyin',
       'artifact_wanling',
     ]);
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(96);
+    // 2026-12-06 P2：删掉重复的 front_foe_ghost_mid（与 front_foe_gui_mid 同一张「中阶诡修」，
+    // 且无任何代码或内容表引用），注册总数 277 → 276。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(276);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -122,5 +125,20 @@ describe('scene asset registry', () => {
     expect(hasSceneSource('trib_gu')).toBe(true);
     expect(hasSceneSource('pillar_7')).toBe(true);
     expect(hasSceneSource('wild')).toBe(true);
+  });
+
+  it('maps the 26 npc-ext portraits (方案B v2 §四)', () => {
+    expect(npcExtSceneKey('luzhiwei')).toBe('front_npc_luzhiwei');
+    expect(npcExtSceneKey('taixuzi')).toBe('front_npc_taixuzi');
+    expect(npcExtSceneKey('guqingxuan')).toBeNull(); // 旧 19 位走 plan-b，不走本表
+    expect(npcExtSceneKey('constructor')).toBeNull();
+    expect(npcExtSceneKey('../etc')).toBeNull();
+    expect(npcExtSceneKey(undefined)).toBeNull();
+    const npcKeys = Object.keys(SCENE_ASSETS).filter((key) => key.startsWith('front_npc_'));
+    expect(npcKeys).toHaveLength(26);
+    for (const key of npcKeys as SceneAssetKey[]) {
+      expect(SCENE_ASSETS[key]).toMatchObject({ width: 512, height: 512, shape: 'square' });
+      expect(hasSceneSource(key), key).toBe(true);
+    }
   });
 });

@@ -20,6 +20,7 @@ import {
   vnum,
   view,
 } from './combat-model.ts';
+import { clampBurnMul, clampPoisonPct, combatCaps } from './combat-caps.ts';
 import { ensureIntentQueue, takeIntent } from './combat-intent.ts';
 import { setCombatPosition } from './combat-position.ts';
 import {
@@ -36,6 +37,7 @@ import {
   type Side,
 } from './combat-effect-state.ts';
 import { resolveDungeonVictory } from './dungeon.ts';
+import { settleTrialVictory } from './trial.ts';
 
 export {
   EFFECT_TICK_INTERVAL,
@@ -70,12 +72,15 @@ export function nextEffectAt(c: CombatState, fromAt: number): number {
 function applyDot(ctx: CmdCtx, c: CombatState, side: Side, effect: EffectState): void {
   const foe = rec(c.foe) as unknown as FoeState;
   if (side === 'foe' && effect.type === 'burn') {
-    const damage = Math.max(1, Math.round(foe.hpMax * 0.045 * n(effect.mul, 1)));
+    // mul 由内容表给定，无 clamp 时一张表就能把 Boss 融了（方案 §0.5.4）。
+    const mul = clampBurnMul(n(effect.mul, 1), combatCaps(ctx));
+    const damage = Math.max(1, Math.round(foe.hpMax * 0.045 * mul));
     foe.hp = Math.max(0, foe.hp - damage);
     log(ctx, `${foe.name}身上火势未熄，灼伤 ${damage}`, 'good');
     if (foe.hp <= 0) settleWin(ctx, c);
   } else if (side === 'foe' && effect.type === 'poison') {
-    const damage = Math.max(1, Math.round(foe.hpMax * n(effect.pct, 0.035)));
+    const pct = clampPoisonPct(n(effect.pct, 0.035), combatCaps(ctx));
+    const damage = Math.max(1, Math.round(foe.hpMax * pct));
     foe.hp = Math.max(0, foe.hp - damage);
     log(ctx, `${foe.name}毒发，真伤 ${damage}`, 'good');
     if (foe.hp <= 0) settleWin(ctx, c);
@@ -268,6 +273,11 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
   setv(ctx, 'tally', tally);
   setv(ctx, 'combat', null);
   ctx.s.meta.phase = 'play';
+  if (settleTrialVictory(ctx, c as unknown as Record<string, unknown>)) {
+    log(ctx, `${foe.name}被你斩落，历练关卡告破。`, 'good');
+    advanceCultivationTime(ctx, 1);
+    return;
+  }
   if (resolveDungeonVictory(ctx, c)) {
     log(ctx, `${foe.name}的气机散去，秘境让开前路。`, 'good');
     advanceCultivationTime(ctx, 1);

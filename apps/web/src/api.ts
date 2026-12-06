@@ -1,3 +1,5 @@
+import type { SaveEnvelopeV2 } from '@wendao/contracts';
+
 /**
  * 接口客户端。
  * - access token 只放内存（不写 localStorage：XSS 也拿不走长期凭证）
@@ -24,6 +26,8 @@ export class ApiError extends Error {
 
 let accessToken = '';
 let refreshInFlight: Promise<boolean> | null = null;
+/** 兜底请求上限：任何未显式传 signal 的请求都不会无限挂起。 */
+const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
 export const setToken = (t: string): void => {
   accessToken = t;
 };
@@ -50,7 +54,12 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   headers.set('x-wendao-client', clientId());
   if (init.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
   if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
-  return fetch(path, { ...init, headers, credentials: 'same-origin' });
+  const signal =
+    init.signal ??
+    (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(DEFAULT_REQUEST_TIMEOUT_MS)
+      : undefined);
+  return fetch(path, { ...init, headers, signal, credentials: 'same-origin' });
 }
 
 async function toError(res: Response): Promise<ApiError> {
@@ -129,15 +138,7 @@ export interface SaveDetail extends SaveSummary {
   state: Record<string, unknown>;
 }
 
-export interface SaveEnvelopeV2 {
-  format: 'wendao-save';
-  version: 2;
-  contentVersion: string;
-  savedAt: number;
-  seed: string;
-  state: Record<string, unknown>;
-  meta?: Record<string, unknown>;
-}
+export type { SaveEnvelopeV2 } from '@wendao/contracts';
 
 export interface SaveWriteResult {
   slot: number;
@@ -246,14 +247,16 @@ export const api = {
 
   listSaves: () => request<{ saves: SaveSummary[] }>('/saves'),
 
-  getSave: (slot: number) => request<SaveDetail>(`/saves/${slot}`),
+  getSave: (slot: number, signal?: AbortSignal) =>
+    request<SaveDetail>(`/saves/${slot}`, signal ? { signal } : {}),
 
-  /** 乐观锁写入；expectedVersion 不传表示服务端允许强制覆盖，冲突时返回 409。 */
-  putSave: (slot: number, save: SaveEnvelopeV2, expectedVersion?: number) =>
+  /** 乐观锁写入；expectedVersion 不传只允许新建，已有槽位必须带版本，否则 409。 */
+  putSave: (slot: number, save: SaveEnvelopeV2, expectedVersion?: number, signal?: AbortSignal) =>
     request<SaveWriteResult>(`/saves/${slot}`, {
       method: 'PUT',
       headers: expectedVersion === undefined ? {} : { 'if-match': `"${expectedVersion}"` },
       body: JSON.stringify(save),
+      ...(signal ? { signal } : {}),
     }),
 
   deleteSave: (slot: number) => request<null>(`/saves/${slot}`, { method: 'DELETE' }),

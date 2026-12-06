@@ -2,12 +2,21 @@ import { z } from 'zod';
 import { CoreError } from '../errors.ts';
 import type { GameState } from './types.ts';
 
-export const CombatOriginSchema = z
-  .object({
-    kind: z.literal('dungeon'),
-    roomId: z.string().min(1),
-  })
-  .strict();
+export const CombatOriginSchema = z.union([
+  z
+    .object({
+      kind: z.literal('dungeon'),
+      roomId: z.string().min(1),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('trial'),
+      trialId: z.string().min(1),
+      boss: z.boolean(),
+    })
+    .strict(),
+]);
 
 export type CombatOrigin = z.infer<typeof CombatOriginSchema>;
 

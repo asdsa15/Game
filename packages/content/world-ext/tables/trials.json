@@ -1,0 +1,437 @@
+[
+  {
+    "id": "trial_qy_yejing",
+    "name": "野径惊鸿",
+    "region": "qingyue",
+    "place": "qingyue_wild",
+    "order": 1,
+    "minRealm": 0,
+    "steps": 6,
+    "bossName": "裂风狼王",
+    "bossArt": "front_trial_boss_1",
+    "bossPower": 10,
+    "bossHp": 90,
+    "star": 3,
+    "cond": "",
+    "lock": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 120
+      },
+      {
+        "kind": "material",
+        "refId": "buqiCao",
+        "count": 2
+      }
+    ],
+    "desc": "青岳野径的第一道试炼。狼群盘踞古道，须先破其头狼，方能通行。"
+  },
+  {
+    "id": "trial_qy_luoyan",
+    "name": "落雁空谷",
+    "region": "qingyue",
+    "place": "luoyan_valley",
+    "order": 2,
+    "minRealm": 0,
+    "steps": 8,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_qy_yejing",
+    "lock": "须先攻克 野径惊鸿",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 160
+      },
+      {
+        "kind": "pill",
+        "refId": "pillHp",
+        "count": 1
+      }
+    ],
+    "desc": "落雁谷深处的旧关。谷中妖禽成群，破关者可在雁栖石上留名。"
+  },
+  {
+    "id": "trial_qy_yaowang",
+    "name": "药王谷口",
+    "region": "qingyue",
+    "place": "yaowang_gate",
+    "order": 3,
+    "minRealm": 0,
+    "steps": 10,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_qy_luoyan",
+    "lock": "须先攻克 落雁空谷",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 220
+      },
+      {
+        "kind": "material",
+        "refId": "gulingHua",
+        "count": 2
+      }
+    ],
+    "desc": "药王谷口的守谷试炼。百草丛生，瘴气与妖兽同守这条入谷古径。"
+  },
+  {
+    "id": "trial_ny_fentian",
+    "name": "焚天崖下",
+    "region": "nanyue",
+    "place": "fentian_cliff",
+    "order": 1,
+    "minRealm": 1,
+    "steps": 10,
+    "bossName": "赤焰山魈",
+    "bossArt": "front_trial_boss_2",
+    "bossPower": 18,
+    "bossHp": 160,
+    "star": 3,
+    "cond": "trial:trial_qy_yaowang",
+    "lock": "须先攻克 药王谷口",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 320
+      },
+      {
+        "kind": "material",
+        "refId": "chiYangSha",
+        "count": 2
+      }
+    ],
+    "desc": "焚天崖终年赤焰不熄。山魈据崖而啸，是南疆历练的第一道门槛。"
+  },
+  {
+    "id": "trial_ny_yanmai",
+    "name": "炎脉深矿",
+    "region": "nanyue",
+    "place": "yanmai_mine",
+    "order": 2,
+    "minRealm": 1,
+    "steps": 12,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_ny_fentian",
+    "lock": "须先攻克 焚天崖下",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 380
+      },
+      {
+        "kind": "material",
+        "refId": "zhuSha",
+        "count": 2
+      }
+    ],
+    "desc": "炎脉矿洞深处的旧关。地火灼灼，矿道里埋着前人未竟的功业。"
+  },
+  {
+    "id": "trial_ny_leiyuan",
+    "name": "雷渊古台",
+    "region": "nanyue",
+    "place": "leiyuan_ruin",
+    "order": 3,
+    "minRealm": 1,
+    "steps": 14,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_ny_yanmai",
+    "lock": "须先攻克 炎脉深矿",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 460
+      },
+      {
+        "kind": "talisman",
+        "refId": "fuLei",
+        "count": 1
+      }
+    ],
+    "desc": "雷渊古台悬于天海之间，雷光不辍。登台者须承雷霆之威而不坠。"
+  },
+  {
+    "id": "trial_xs_moyuan",
+    "name": "魔渊石阶",
+    "region": "xisha",
+    "place": "moyuan_gate",
+    "order": 1,
+    "minRealm": 3,
+    "steps": 12,
+    "bossName": "噬魂魔影",
+    "bossArt": "front_trial_boss_3",
+    "bossPower": 28,
+    "bossHp": 260,
+    "star": 3,
+    "cond": "trial:trial_ny_leiyuan",
+    "lock": "须先攻克 雷渊古台",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 560
+      },
+      {
+        "kind": "material",
+        "refId": "liuShaJing",
+        "count": 3
+      }
+    ],
+    "desc": "魔渊入口的石阶被魔气浸透。噬魂魔影徘徊阶前，吞蚀来者的神魂。"
+  },
+  {
+    "id": "trial_xs_mingsha",
+    "name": "鸣沙月牙",
+    "region": "xisha",
+    "place": "mingsha_lingdi",
+    "order": 2,
+    "minRealm": 3,
+    "steps": 10,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_xs_moyuan",
+    "lock": "须先攻克 魔渊石阶",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 620
+      },
+      {
+        "kind": "pill",
+        "refId": "ningShen",
+        "count": 1
+      }
+    ],
+    "desc": "鸣沙灵地的月牙泉畔。风过沙鸣，关隘藏在泉眼深处的幻境里。"
+  },
+  {
+    "id": "trial_xs_gufo",
+    "name": "古佛残窟",
+    "region": "xisha",
+    "place": "gufo_cave",
+    "order": 3,
+    "minRealm": 3,
+    "steps": 14,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_xs_mingsha",
+    "lock": "须先攻克 鸣沙月牙",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 700
+      },
+      {
+        "kind": "material",
+        "refId": "tieMu",
+        "count": 2
+      }
+    ],
+    "desc": "古佛窟的残佛低眉。窟中机关与妖物共存，破关者得见壁上旧经。"
+  },
+  {
+    "id": "trial_by_juebing",
+    "name": "绝冰裂峡",
+    "region": "beiyuan",
+    "place": "juebing_gap",
+    "order": 1,
+    "minRealm": 4,
+    "steps": 14,
+    "bossName": "冰魄雪猿",
+    "bossArt": "front_trial_boss_4",
+    "bossPower": 38,
+    "bossHp": 340,
+    "star": 3,
+    "cond": "trial:trial_xs_gufo",
+    "lock": "须先攻克 古佛残窟",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 820
+      },
+      {
+        "kind": "material",
+        "refId": "hanYuanYu",
+        "count": 2
+      }
+    ],
+    "desc": "绝冰峡的裂谷终年风雪。雪猿据峡而踞，是北原历练的第一关。"
+  },
+  {
+    "id": "trial_by_hantan",
+    "name": "寒潭冰眼",
+    "region": "beiyuan",
+    "place": "hantan",
+    "order": 2,
+    "minRealm": 4,
+    "steps": 12,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_by_juebing",
+    "lock": "须先攻克 绝冰裂峡",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 900
+      },
+      {
+        "kind": "pill",
+        "refId": "ningShen",
+        "count": 1
+      }
+    ],
+    "desc": "寒潭冰眼深不可测。潭底暗流与冰兽同守，是淬体的天然关隘。"
+  },
+  {
+    "id": "trial_by_bingfeng",
+    "name": "冰原古战",
+    "region": "beiyuan",
+    "place": "bingfeng_ruin",
+    "order": 3,
+    "minRealm": 4,
+    "steps": 16,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_by_hantan",
+    "lock": "须先攻克 寒潭冰眼",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 1000
+      },
+      {
+        "kind": "material",
+        "refId": "jinLing",
+        "count": 3
+      }
+    ],
+    "desc": "冰封古战场。残剑断戟半埋雪中，旧阵的杀伐之气至今未散。"
+  },
+  {
+    "id": "trial_zz_tianji",
+    "name": "天机残塔",
+    "region": "zhongzhou",
+    "place": "tianji_ta",
+    "order": 1,
+    "minRealm": 2,
+    "steps": 16,
+    "bossName": "天机残傀",
+    "bossArt": "front_trial_boss_5",
+    "bossPower": 52,
+    "bossHp": 440,
+    "star": 3,
+    "cond": "trial:trial_by_bingfeng",
+    "lock": "须先攻克 冰原古战",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 1200
+      },
+      {
+        "kind": "material",
+        "refId": "tianQueJin",
+        "count": 2
+      }
+    ],
+    "desc": "天机塔的残躯仍在运转。铜人残傀守塔，机关与阵法层层相扣。"
+  },
+  {
+    "id": "trial_zz_taixu",
+    "name": "太虚残宫",
+    "region": "zhongzhou",
+    "place": "taixu_gong",
+    "order": 2,
+    "minRealm": 2,
+    "steps": 18,
+    "bossName": "",
+    "bossArt": "",
+    "bossPower": 0,
+    "bossHp": 0,
+    "star": 3,
+    "cond": "trial:trial_zz_tianji",
+    "lock": "须先攻克 天机残塔",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 1400
+      },
+      {
+        "kind": "talisman",
+        "refId": "fuZeng",
+        "count": 1
+      }
+    ],
+    "desc": "太虚宫的残殿浮于虚空。朝服人影往来其间，皆是无主的旧魂。"
+  },
+  {
+    "id": "trial_zz_tianque",
+    "name": "天阙秘境",
+    "region": "zhongzhou",
+    "place": "tianque_secret",
+    "order": 3,
+    "minRealm": 2,
+    "steps": 18,
+    "bossName": "天阙守将",
+    "bossArt": "front_trial_boss_6",
+    "bossPower": 64,
+    "bossHp": 540,
+    "star": 3,
+    "cond": "trial:trial_zz_taixu",
+    "lock": "须先攻克 太虚残宫",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 1800
+      },
+      {
+        "kind": "artifact",
+        "refId": "guixibao",
+        "count": 1
+      }
+    ],
+    "desc": "天阙秘境的最终关。守将执戟立于天门前，破关者方得窥登仙之阶。"
+  }
+]

@@ -16,10 +16,11 @@
 | 服务端 | `apps/api` | Fastify + PGlite；云存档、重放校验、榜单、内容发布 |
 | 规则内核 | `packages/core` | 纯 TS；`apply()` 唯一入口，进快照出快照+事件流 |
 | 契约 | `packages/contracts` | Zod schema 双端唯一真源 |
-| 内容 | `packages/content` | 128 表 JSON 真源 + 生成器 + 校验 |
+| 内容 | `packages/content` | 131 表 JSON 真源 + 生成器 + 校验 |
 | 对照 | `packages/sim` + `legacy/` | 黄金样本回归；`legacy/` **冻结只读** |
 
 当前基线以 `README.md` 和 `docs/00_项目地图.md` 为准，不凭记忆答数字。
+架构分层、模块依赖、数据流与“旧文档易误读”清单见 `架构分析文档.md`；数字冲突时以代码/实测/CI 为准。
 
 ---
 
@@ -45,7 +46,7 @@
 | 内容/数值 | `packages/content/` 真源 + 生成器约定 | `tables*.generated.ts`（禁止手改） |
 | 云存档/榜单 | `apps/api/src/repo/` + `contracts/save.ts` | 视图层 |
 | 契约字段 | `packages/contracts/src/` | 各 app 的本地副本 |
-| 判断当前状态 | `README.md` + `docs/00_项目地图.md` | 十几份落地记录 |
+| 判断当前状态 | `README.md` + `docs/00_项目地图.md` + `架构分析文档.md` | 十几份落地记录 |
 | 历史为什么这么改 | `docs/99_归档/` | 现行文档 |
 
 ---
@@ -62,7 +63,8 @@
 | L3 发布 | 出包前 | `npm run verify` + `build` + `check:dist` | 全量 + 四端指纹 |
 
 **L1 上岗前置（已机制化，见 `scripts/verify-quick.mjs`）**：
-- `@smoke` 标签必须打全，当前 **11 条**；`--grep @smoke --list` 返回数 < 10 时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- `@smoke` 标签必须打全，当前 **21 条**（2026-12-06 `--list` 实测）；返回数 < `smokeMin`（`scripts/verify-quick.config.json`，当前 21，只升不降棘轮）时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- api 的 replay 用例标 `@slow`，L1 走 `test:quick`（排除 replay）；CI 仍跑全量 `test`，避免静默丢覆盖。
 - `verify:quick` 按 `git diff HEAD` + 未跟踪文件映射受影响包：core 改动连坐 sim+web+api；content 连坐 core+sim+web+api；contracts 连坐全部；根级脚本/配置连坐全部；docs/mobile/desktop 跳过代码门禁。
 - 不跑 build：类型检查由各包 typecheck 负责，`apps/web` 的 `build` 已不再内嵌 `vue-tsc`，**类型门禁以 typecheck / CI 为准**。
 
@@ -75,7 +77,8 @@
 1. **一线一树**：各条线用独立 `git worktree`，主树留给集成。迁移前确认各线无在途改动。
 2. **小批量**：每批 ≤ 半天工作量；提交前 `verify:quick`；提交后**开 PR 触发 CI**（PR 已能触发 ci.yml，优先于改 branches 通配）。
 3. **不做全局 git 操作**：不在共用树里 `stash` / `checkout --` / `restore` / `reset`；自己的树内自由。
-4. **推送是外发**：向 GitHub 推送需用户明确授权，并确认仓库可见性符合预期。
+4. **完成即推送**：每完成一批并本地验证通过后，**必须提交并推送到远端**（`git push`）；推送前自查仅含本批改动、无密钥/原图。推送是默认动作，不再逐批等授权。
+5. **完成即更新文档**：每批落地后同步更新**关键文档**——`README.md` / `docs/00_项目地图.md`（基线数字）、对应方案文档（状态与落地记录）、`check:doc-sync` 相关断言；文档与代码同批提交，不让文档滞后。
 
 ---
 
@@ -95,7 +98,9 @@
 | `verify` 卡在 art/copy 脚本 | 本机 `python`=3.13 无 Pillow | 已机制化：所有 Python 脚本经 `node scripts/py.mjs` 探测（优先 `py -3.12`），可用 `WENDAO_PYTHON` 覆盖 |
 | e2e 41 条假红 | 5173 被手动 dev server 占用 | 已机制化：`scripts/assert-port-free.mjs` 先探测 5173 并给出下一步；`reuseExistingServer` 本地也默认 false，需复用设 `E2E_REUSE=1` |
 | 改 core 后页面没变 | exports 指向 `dist` | 按 T3 用源码 alias（serve 生效、build 不变） |
+| CI 上 `check:art:*` 红 | 原图仓只在开发机（`D:\wendao-art-source`） | 已机制化：无原图仓时 `--check` 降级为已提交产物对账；有源仍做源重建比对 |
 | 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
+| `check:copy-pack` 红（FileNotFoundError） | `2c7d5a1` 归档移动文案交付目录，未同步 `tools/check_copy_pack.py` 硬编码路径 | 已修复：脚本指向 `99_归档` 现位置；**移动/归档文档必须 grep 全部引用**（含 scripts/tools 硬编码路径） |
 
 ---
 

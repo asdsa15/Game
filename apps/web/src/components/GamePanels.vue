@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { toLegacyView } from '@wendao/core';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../stores/game';
 import { btnLabel, microNotice } from '../copy';
 import EmptyState from './ui/EmptyState.vue';
 import FurnaceAnimation from './FurnaceAnimation.vue';
 import InkIcon, { type InkIconName } from './InkIcon.vue';
 import ItemIcon from './ItemIcon.vue';
+import SceneImage from './SceneImage.vue';
 import {
   buildCraftModel,
   buildMarketModel,
@@ -14,6 +16,13 @@ import {
   type MarketCategory,
   type PanelAction,
 } from './panel-model';
+import {
+  craftArtBannerKey,
+  craftProductSceneKey,
+  sectDirectionSceneKey,
+  sectEmblemSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 
 type PanelTab = 'market' | 'craft' | 'sect';
 type MarketFilter = MarketCategory | 'all';
@@ -38,6 +47,23 @@ const shownBuy = computed(() =>
 );
 const activeArt = computed(
   () => craft.value.arts.find((art) => art.id === craftArt.value) ?? craft.value.arts[0],
+);
+// F18 接线：四艺主图（CRAFT_ARTS.id → front_craft_* banner）。
+const activeArtBanner = computed<SceneAssetKey | null>(() =>
+  activeArt.value ? craftArtBannerKey(activeArt.value.id) : null,
+);
+// 配方产物插画（artId + tier → front_craft_{pill,tool,talisman}_{1..3}）。
+// P2：宗门横幅按殿位取方位图（四殿 → 东南西北，未知落中枢）。
+function hallIndexOf(name: string): number {
+  const sect = CONTENT.SECT as { halls?: unknown } | undefined;
+  const halls = Array.isArray(sect?.halls) ? (sect!.halls as string[]) : [];
+  return halls.indexOf(name);
+}
+const sectBanner = computed<SceneAssetKey>(() =>
+  sectDirectionSceneKey(hallIndexOf(String(sect.value.hallName ?? ''))),
+);
+const sectEmblem = computed<SceneAssetKey>(() =>
+  sectEmblemSceneKey(hallIndexOf(String(sect.value.hallName ?? ''))),
 );
 const tabs: { id: PanelTab; label: string }[] = [
   { id: 'market', label: '坊市' },
@@ -123,6 +149,7 @@ onBeforeUnmount(() => {
       <button
         v-for="item in tabs"
         :key="item.id"
+        :data-testid="'panel-tab-' + item.id"
         type="button"
         class="tab wd-chip"
         :class="{ on: tab === item.id }"
@@ -150,7 +177,11 @@ onBeforeUnmount(() => {
         >
       </header>
 
-      <section class="gp-section wd-section" aria-labelledby="gp-buy-title">
+      <section
+        class="gp-section wd-section"
+        aria-labelledby="gp-buy-title"
+        data-testid="market-buy"
+      >
         <header class="gp-section-head wd-section-head">
           <div class="wd-section-heading">
             <h4 id="gp-buy-title">购入</h4>
@@ -161,6 +192,7 @@ onBeforeUnmount(() => {
               :key="item.id"
               type="button"
               class="tab wd-chip"
+              :data-testid="'market-filter-' + item.id"
               :class="{ on: marketFilter === item.id }"
               :aria-pressed="marketFilter === item.id"
               @click="marketFilter = item.id"
@@ -178,6 +210,7 @@ onBeforeUnmount(() => {
               v-for="item in visibleItems(shownBuy, 'market-buy')"
               :key="item.id"
               class="gp-card wd-item"
+              :data-testid="'buy-card-' + item.id"
             >
               <div class="wd-item-art" aria-hidden="true">
                 <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
@@ -200,6 +233,7 @@ onBeforeUnmount(() => {
                 <button
                   class="gp-button btn"
                   type="button"
+                  :data-testid="'buy-' + item.id"
                   :disabled="!canAct || !!item.disabledReason"
                   :title="item.disabledReason"
                   @click="
@@ -314,6 +348,7 @@ onBeforeUnmount(() => {
           <button
             class="gp-furnace btn ghost"
             type="button"
+            data-testid="craft-furnace"
             :aria-pressed="furnaceOpen"
             :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
             @click="furnaceOpen = !furnaceOpen"
@@ -343,6 +378,11 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p v-else class="gp-empty empty">技艺内容尚未载入。</p>
+
+      <!-- F18 接线：当前四艺主图（炼丹/炼器/制符/阵法）。 -->
+      <div v-if="activeArtBanner" class="gp-art-banner" aria-hidden="true">
+        <SceneImage :asset-key="activeArtBanner" :alt="`${activeArt?.name ?? '四艺'}横幅`" eager />
+      </div>
 
       <template v-if="activeArt">
         <section class="gp-section wd-section">
@@ -380,7 +420,12 @@ onBeforeUnmount(() => {
                 class="gp-recipe wd-item"
               >
                 <div class="wd-item-art" aria-hidden="true">
-                  <ItemIcon :id="recipe.id" :mark="recipe.name.slice(0, 1)" />
+                  <SceneImage
+                    v-if="craftProductSceneKey(activeArt.id, recipe.tier)"
+                    :asset-key="craftProductSceneKey(activeArt.id, recipe.tier)!"
+                    :alt="`${recipe.name}产物图`"
+                  />
+                  <ItemIcon v-else :id="recipe.id" :mark="recipe.name.slice(0, 1)" />
                 </div>
                 <div class="wd-item-copy">
                   <div class="gp-card-title wd-item-heading">
@@ -571,6 +616,11 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="gp-page">
+      <!-- F18 接线：宗门横幅（青云宗山门）。 -->
+      <div class="gp-sect-banner" aria-hidden="true">
+        <SceneImage :asset-key="sectBanner" alt="宗门山门" eager />
+        <SceneImage :asset-key="sectEmblem" alt="宗门徽记" class="gp-sect-emblem" />
+      </div>
       <header class="gp-heading">
         <div>
           <h3>宗门</h3>
@@ -754,6 +804,19 @@ onBeforeUnmount(() => {
 }
 .gp-page {
   min-width: 0;
+}
+/* F18 接线：四艺 / 宗门主图。 */
+.gp-art-banner,
+.gp-sect-banner {
+  height: clamp(96px, 15vw, 150px);
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-soft);
+}
+.gp-art-banner :deep(.scene-image),
+.gp-sect-banner :deep(.scene-image) {
+  height: 100%;
+  border: 0;
 }
 .gp-furnace-wrap {
   display: flex;

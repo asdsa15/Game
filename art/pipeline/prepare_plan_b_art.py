@@ -14,7 +14,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from source_art import iter_source_files, logical_source, relative_source, resolve_source
+from source_art import (
+    iter_source_files,
+    logical_source,
+    relative_source,
+    resolve_source,
+    sources_available,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "art" / "plan-b"
@@ -197,22 +203,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="只校验新鲜度，不写文件")
     args = parser.parse_args()
-    selected = select_sources()
-    validate_selection(selected)
-    manifest = build_manifest(selected)
     if args.check:
         if not MANIFEST.is_file():
             raise SystemExit("缺少方案 B 图片清单，请先运行 prepare_plan_b_art.py")
-        if json.loads(MANIFEST.read_text(encoding="utf-8")) != manifest:
-            raise SystemExit("方案 B 图片源或修订版已变化，请重新生成")
-        for row in manifest["assets"]:
+        committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        # 原图仓只在开发机存在；CI / 干净克隆降级为对账已提交产物。
+        if sources_available():
+            selected = select_sources()
+            validate_selection(selected)
+            if committed != build_manifest(selected):
+                raise SystemExit("方案 B 图片源或修订版已变化，请重新生成")
+        else:
+            print("原图仓不可用（CI/干净克隆）：跳过源重建比对，仅对账已提交产物")
+        for row in committed["assets"]:
             target = OUTPUT / row["file"]
             if not target.is_file():
                 raise SystemExit(f"缺少图片产物：{target}")
             with Image.open(target) as image:
                 if image.size != (row["width"], row["height"]) or image.format != "JPEG":
                     raise SystemExit(f"图片规格不符：{target}")
-        expected_files = {row["file"] for row in manifest["assets"]}
+        expected_files = {row["file"] for row in committed["assets"]}
         actual_files = {
             path.relative_to(OUTPUT).as_posix()
             for category in BATCHES
@@ -221,9 +231,12 @@ def main() -> None:
         if actual_files != expected_files:
             stale = sorted(actual_files - expected_files)
             raise SystemExit(f"存在多余或过期的图片产物：{stale}")
-        print(f"方案 B 图片新鲜度通过：{manifest['count']} 张")
+        print(f"方案 B 图片新鲜度通过：{committed['count']} 张")
         return
 
+    selected = select_sources()
+    validate_selection(selected)
+    manifest = build_manifest(selected)
     for row in manifest["assets"]:
         target = OUTPUT / row["file"]
         prepare_image(resolve_source(row["source"].removeprefix("art/generated/")), target, (row["width"], row["height"]), row["quality"])

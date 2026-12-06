@@ -325,3 +325,16 @@ test('ASAR 桌面壳版本分叉被拒绝', async () => {
     /桌面壳文件 package\.json 与 desktop[\\/]package\.json 不一致/,
   );
 });
+
+test('CI 未打包 ASAR 时：默认拒绝，显式开关才跳过', () => {
+  const archive = path.join(root, archiveRelative);
+  fs.rmSync(archive, { force: true });
+  assert.throws(() => assertDistribution(root), /缺少桌面 ASAR/);
+  const result = assertDistribution(root, { allowMissingAsar: true });
+  assert.ok(result.artifacts.length >= 5);
+  assert.equal(
+    result.artifacts.some((item) => item.name === 'desktop-asar'),
+    false,
+    '跳过时不得伪造 desktop-asar 条目',
+  );
+});

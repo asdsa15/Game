@@ -47,6 +47,14 @@ if (missing) {
   process.exit(1);
 }
 console.log(`场景文件齐备，对账通过。`);
+
+// P2 接线门禁：注册键必须可达（字面量 / 映射 / 前缀 / 内容表四条途径），否则就是"注册了但玩家看不到"。
+const { status: wiringStatus } = require('node:child_process').spawnSync(
+  process.execPath,
+  [path.join(ROOT, 'scripts', 'check-art-wiring.cjs'), '--check'],
+  { stdio: 'inherit' },
+);
+if ((wiringStatus ?? 1) !== 0) process.exit(wiringStatus ?? 1);
 if (unregistered.length) {
   console.log(`未注册的既有文件（仅盘点，不算失败，共 ${unregistered.length} 个）：`);
   console.log('  ' + unregistered.join(', '));

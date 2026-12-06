@@ -1,0 +1,162 @@
+{
+  "format": "wendao-scenes-spec",
+  "version": 1,
+  "name": "v3",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.v3.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "combat": { "width": 1600, "height": 960 },
+    "portrait": { "width": 512, "height": 768 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "batches": {
+    "v3_batchA_20261204": {
+      "assets": {
+        "front_boss_cave": { "shape": "portrait", "category": "boss" },
+        "front_boss_gate": { "shape": "portrait", "category": "boss" },
+        "front_foe_beast_elite": { "shape": "portrait", "category": "foe" },
+        "front_foe_beast_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_beast_mid": { "shape": "portrait", "category": "foe" },
+        "front_foe_body_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_body_low": { "shape": "portrait", "category": "foe" },
+        "front_foe_body_mid": { "shape": "portrait", "category": "foe" },
+        "front_foe_demon_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_demon_low": { "shape": "portrait", "category": "foe" },
+        "front_foe_gui_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_gui_low": { "shape": "portrait", "category": "foe" },
+        "front_foe_gui_mid": { "shape": "portrait", "category": "foe" },
+        "front_foe_spell_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_spell_low": { "shape": "portrait", "category": "foe" },
+        "front_foe_sword_high": { "shape": "portrait", "category": "foe" },
+        "front_foe_sword_mid": { "shape": "portrait", "category": "foe" }
+      }
+    },
+    "v3_batchB_20261204": {
+      "assets": {
+        "front_kind_spirit_land": { "shape": "banner", "category": "kind" },
+        "front_place_bingfeng_ruin": { "shape": "banner", "category": "place" },
+        "front_place_chiyang_sect": { "shape": "banner", "category": "place" },
+        "front_place_fentian_cliff": { "shape": "banner", "category": "place" },
+        "front_place_futu_temple": { "shape": "banner", "category": "place" },
+        "front_place_gufo_cave": { "shape": "banner", "category": "place" },
+        "front_place_hantan": { "shape": "banner", "category": "place" },
+        "front_place_huomai_village": { "shape": "banner", "category": "place" },
+        "front_place_liusha_city": { "shape": "banner", "category": "place" },
+        "front_place_luoyan_valley": { "shape": "banner", "category": "place" },
+        "front_place_mountain_village": { "shape": "banner", "category": "place" },
+        "front_place_moyuan_gate": { "shape": "banner", "category": "place" },
+        "front_place_paimai_hall": { "shape": "banner", "category": "place" },
+        "front_place_qingmao_village": { "shape": "banner", "category": "place" },
+        "front_place_qingyun_sect": { "shape": "banner", "category": "place" },
+        "front_place_shangdui_inn": { "shape": "banner", "category": "place" },
+        "front_place_tianji_market": { "shape": "banner", "category": "place" },
+        "front_place_tianque_city": { "shape": "banner", "category": "place" },
+        "front_place_tianque_secret": { "shape": "banner", "category": "place" },
+        "front_place_wanshou_valley": { "shape": "banner", "category": "place" },
+        "front_place_xueyuan_village": { "shape": "banner", "category": "place" },
+        "front_place_xuezu_territory": { "shape": "banner", "category": "place" },
+        "front_place_yanmai_mine": { "shape": "banner", "category": "place" },
+        "front_place_youming_palace": { "shape": "banner", "category": "place" },
+        "front_place_zhongyang_market": { "shape": "banner", "category": "place" },
+        "front_place_zhudaotong_shrine": { "shape": "banner", "category": "place" }
+      }
+    },
+    "v3_batchC_20261204": {
+      "assets": {
+        "front_combat_nether": { "shape": "combat", "category": "combat" },
+        "front_event_calamity_1": { "shape": "banner", "category": "event" },
+        "front_event_calamity_2": { "shape": "banner", "category": "event" },
+        "front_event_danger_1": { "shape": "banner", "category": "event" },
+        "front_event_danger_2": { "shape": "banner", "category": "event" },
+        "front_event_danger_3": { "shape": "banner", "category": "event" },
+        "front_event_enlighten_1": { "shape": "banner", "category": "event" },
+        "front_event_enlighten_2": { "shape": "banner", "category": "event" },
+        "front_event_hermit_1": { "shape": "banner", "category": "event" },
+        "front_event_hermit_2": { "shape": "banner", "category": "event" },
+        "front_event_hermit_3": { "shape": "banner", "category": "event" },
+        "front_event_human_1": { "shape": "banner", "category": "event" },
+        "front_event_human_2": { "shape": "banner", "category": "event" },
+        "front_event_human_3": { "shape": "banner", "category": "event" },
+        "front_event_market_1": { "shape": "banner", "category": "event" },
+        "front_event_market_2": { "shape": "banner", "category": "event" },
+        "front_event_secret_1": { "shape": "banner", "category": "event" },
+        "front_event_secret_2": { "shape": "banner", "category": "event" },
+        "front_event_secret_3": { "shape": "banner", "category": "event" },
+        "front_event_spirit_1": { "shape": "banner", "category": "event" },
+        "front_event_spirit_2": { "shape": "banner", "category": "event" },
+        "front_event_spirit_3": { "shape": "banner", "category": "event" }
+      }
+    },
+    "v3_batchD_20261205": {
+      "assets": {
+        "front_cave_center": { "shape": "banner", "category": "cave" },
+        "front_cave_disaster_1": { "shape": "banner", "category": "cave" },
+        "front_cave_disaster_2": { "shape": "banner", "category": "cave" },
+        "front_cave_disaster_3": { "shape": "banner", "category": "cave" },
+        "front_cave_disaster_4": { "shape": "banner", "category": "cave" },
+        "front_cave_east": { "shape": "banner", "category": "cave" },
+        "front_cave_north": { "shape": "banner", "category": "cave" },
+        "front_cave_south": {
+          "shape": "banner",
+          "category": "cave",
+          "sourceFile": "redo_front_cave_south.png"
+        },
+        "front_cave_west": {
+          "shape": "banner",
+          "category": "cave",
+          "sourceFile": "redo_front_cave_west.png"
+        },
+        "front_craft_alchemy": { "shape": "banner", "category": "craft" },
+        "front_craft_forge": { "shape": "banner", "category": "craft" },
+        "front_craft_formation": { "shape": "banner", "category": "craft" },
+        "front_craft_talisman": { "shape": "banner", "category": "craft" },
+        "front_craft_pill_1": { "shape": "square", "category": "craft" },
+        "front_craft_pill_2": { "shape": "square", "category": "craft" },
+        "front_craft_pill_3": { "shape": "square", "category": "craft" },
+        "front_craft_pill_4": { "shape": "square", "category": "craft" },
+        "front_craft_talisman_1": {
+          "shape": "square",
+          "category": "craft",
+          "sourceFile": "redo_front_craft_talisman_1.png"
+        },
+        "front_craft_talisman_2": { "shape": "square", "category": "craft" },
+        "front_craft_talisman_3": { "shape": "square", "category": "craft" },
+        "front_craft_tool_1": { "shape": "square", "category": "craft" },
+        "front_craft_tool_2": { "shape": "square", "category": "craft" },
+        "front_craft_tool_3": { "shape": "square", "category": "craft" },
+        "front_craft_tool_4": { "shape": "square", "category": "craft" },
+        "front_daotong_1": { "shape": "banner", "category": "daotong" },
+        "front_daotong_2": { "shape": "banner", "category": "daotong" },
+        "front_daotong_3": { "shape": "banner", "category": "daotong" },
+        "front_sect_center": {
+          "shape": "banner",
+          "category": "sect",
+          "sourceFile": "redo_front_sect_center.png"
+        },
+        "front_sect_east": {
+          "shape": "banner",
+          "category": "sect",
+          "sourceFile": "redo_front_sect_east.png"
+        },
+        "front_sect_north": { "shape": "banner", "category": "sect" },
+        "front_sect_south": { "shape": "banner", "category": "sect" },
+        "front_sect_west": { "shape": "banner", "category": "sect" },
+        "front_sect_emblem_center": { "shape": "square", "category": "sect" },
+        "front_sect_emblem_east": { "shape": "square", "category": "sect" },
+        "front_sect_emblem_north": {
+          "shape": "square",
+          "category": "sect",
+          "sourceFile": "redo_front_sect_emblem_north.png"
+        },
+        "front_sect_emblem_south": { "shape": "square", "category": "sect" },
+        "front_sect_emblem_west": { "shape": "square", "category": "sect" },
+        "front_ui_auction": { "shape": "banner", "category": "ui" },
+        "front_ui_ruins": { "shape": "banner", "category": "ui" },
+        "front_ui_timed": { "shape": "banner", "category": "ui" }
+      }
+    }
+  }
+}

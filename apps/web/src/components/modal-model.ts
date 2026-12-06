@@ -9,6 +9,8 @@ import {
   skillDisplayName,
 } from '../content-name';
 import { shentongArtKey, skillArtKey } from '../plan-b-art';
+import { eventArtKey, type SceneAssetKey } from '../scene-assets';
+import { withEventTheme } from '../event-theme';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -124,6 +126,10 @@ export interface NpcModel {
   favor: number;
   met: boolean;
   alive: boolean;
+  /** 当前境界名（NPC 自主生命线，随月推进自行破境） */
+  realmName: string;
+  /** 结局标记（寿终等），存续中为空 */
+  fate: string;
   asks: NpcAskModel[];
 }
 
@@ -164,11 +170,17 @@ export interface EncounterModel {
   description: string;
   poem: string;
   options: EncounterOptionModel[];
+  /** 奇遇插画（展示侧解析，缺图回 null）。 */
+  encounterArt: SceneAssetKey | null;
   vengeance: boolean;
   vengeanceSource: string;
+  /** 旧怨插画（展示侧解析，缺图回 null）。 */
+  vengeanceArt: SceneAssetKey | null;
   vengeanceActions: ModalAction[];
   eventTitle: string;
   eventDescription: string;
+  /** 事件插画（展示侧解析，缺图回 null）。 */
+  eventArt: SceneAssetKey | null;
   eventAction: ModalAction | null;
   unknownAction: string | null;
 }
@@ -520,6 +532,20 @@ function npcName(_id: string, npcRows: Map<string, Record<string, unknown>>): st
   return npcDisplayName(npcRows.get(_id)?.name);
 }
 
+/**
+ * NPC 当前境界名（方向四 · 自主生命线）。
+ * 优先取 NPC 身上演进的 realm，缺省回退内容表的初始 realm。
+ */
+function npcRealmName(
+  content: ContentSource,
+  npc: Record<string, unknown>,
+  row: Record<string, unknown>,
+): string {
+  const realms = rows(content, 'XIAN_REALMS');
+  const idx = Math.max(0, num(npc.realm, num(row.realm)));
+  return text((realms[idx] ?? {}).name);
+}
+
 export function buildSocialModel(
   legacy: LegacyView,
   content: ContentSource = CONTENT,
@@ -543,6 +569,8 @@ export function buildSocialModel(
       favor: Math.max(0, num(npc.fav)),
       met: npc.met !== false,
       alive: npc.alive !== false,
+      realmName: npcRealmName(content, npc, row),
+      fate: text(npc.fate),
       asks,
     };
   });
@@ -565,10 +593,12 @@ export function buildSocialModel(
     todos.push({
       id: 'hookpay',
       title: `了断来自${text(hook.from, '故人')}的牵绊`,
-      description: '以灵石偿还这段未了之事。',
-      actions: [makeModalWorldAction('do_hookpay', [], '偿还牵绊', '消耗一成灵石')].filter(
-        (action): action is ModalAction => action !== null,
-      ),
+      description: '这段因果已到期。兑现它，或担下拒付的业力。',
+      actions: [
+        makeModalWorldAction('do_hook', ['accept'], '兑现因果', '了结这段牵绊，代价随之而来'),
+        makeModalWorldAction('do_hook', ['refuse'], '拒付', '拒付会招来业力与因果缠身'),
+        makeModalWorldAction('do_hookpay', [], '以灵石偿还', '消耗一成灵石了断'),
+      ].filter((action): action is ModalAction => action !== null),
     });
   }
   const call = record(legacy.npcCall);
@@ -677,6 +707,14 @@ export function buildEncounterModel(
     ? makeModalWorldAction(rawAction, eventArgs, text(eventRow.label, '处理此事'))
     : null;
   const vengeance = legacy.pendingVengeance === true || typeof legacy.pendingVengeance === 'string';
+  // 旧怨插画：按仇家名走 danger 主题图（寻仇=险情），无命中回 null 由 SceneImage 出文字标记。
+  const vengeanceArt = vengeance
+    ? eventArtKey({
+        id: `vengeance:${text(legacy.vengeanceSrc, '旧怨')}`,
+        name: '旧怨寻仇',
+        text: '仇 杀 战 怨 险',
+      })
+    : null;
 
   return {
     pending: !!id,
@@ -684,8 +722,11 @@ export function buildEncounterModel(
     description: text(encounter.text, id ? '一段奇遇正在等待你的回应。' : '此刻没有待处理的奇遇。'),
     poem: text(encounter.poem),
     options,
+    // F14：主题表优先（内容层显式登记），查不到仍回退关键词判定。
+    encounterArt: id ? eventArtKey(withEventTheme('ENCOUNTERS', encounter)) : null,
     vengeance,
     vengeanceSource: text(legacy.vengeanceSrc, '旧怨'),
+    vengeanceArt,
     vengeanceActions: vengeance
       ? [
           makeModalWorldAction('do_veng', ['fight'], '拔剑了断', '与仇家一战'),
@@ -694,6 +735,14 @@ export function buildEncounterModel(
       : [],
     eventTitle: text(eventContent.name) || text(eventRow.name) || text(eventRow.title) || eventId,
     eventDescription: text(eventContent.text) || text(eventRow.text) || text(eventRow.desc),
+    eventArt: eventId
+      ? eventArtKey(
+          withEventTheme(
+            'EVENTS',
+            (eventContent.id ? eventContent : eventRow) as Record<string, unknown>,
+          ),
+        )
+      : null,
     eventAction,
     unknownAction: rawAction && !eventAction ? rawAction : null,
   };

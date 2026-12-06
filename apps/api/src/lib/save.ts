@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import { CONTENT_VERSION } from '@wendao/content';
 import {
+  LegacySaveEnvelopeSchema,
+  SAVE_COMMANDS_MAX,
+  SAVE_FORMAT_V2,
+  SAVE_META_MAX_BYTES,
+  SAVE_VERSION_V2,
+  SaveEnvelopeV2Schema,
+  SaveMetaSchema,
+  jsonBytes,
+  pickSaveMeta,
+  type SaveMeta,
+} from '@wendao/contracts';
+import {
   STATE_VERSION,
   migrateState,
   parseGameState,
@@ -16,49 +28,12 @@ import { badRequest, tooLarge } from './errors.ts';
  * PUT 只校验信封与安全边界；/import（包括 v2 信封）交给 core 迁移并完整校验 GameState。
  * 服务端不逐字段重复实现 core 规则，接口仍保持 format/version/seed/savedAt/体积上限契约。
  */
-export const SAVE_V2 = 'wendao-save';
-export const SAVE_META_MAX_BYTES = 4 * 1024;
-export const SAVE_COMMANDS_MAX = 5000;
+export const SAVE_V2 = SAVE_FORMAT_V2;
+export { SAVE_COMMANDS_MAX, SAVE_META_MAX_BYTES, jsonBytes, SaveMetaSchema };
+export type { SaveMeta };
 
-const SaveCommandSchema = z
-  .object({ name: z.string().min(1).max(64), args: z.unknown().optional() })
-  .strict();
-
-export const SaveMetaSchema = z
-  .object({
-    dao: z.string().max(64).optional(),
-    realm: z.number().int().min(0).max(12).optional(),
-    age: z.number().int().min(0).max(2000).optional(),
-    turn: z.number().int().min(0).max(1_000_000_000).optional(),
-    cultivation: z.string().max(64).optional(),
-    commands: z.array(SaveCommandSchema).max(SAVE_COMMANDS_MAX).optional(),
-  })
-  .strict()
-  .superRefine((meta, ctx) => {
-    const summary = { ...meta };
-    delete summary.commands;
-    if (jsonBytes(summary) > SAVE_META_MAX_BYTES) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['meta'],
-        message: `meta 摘要不能超过 ${SAVE_META_MAX_BYTES} 字节`,
-      });
-    }
-  });
-
-export type SaveMeta = z.infer<typeof SaveMetaSchema>;
-
-export function jsonBytes(value: unknown): number {
-  return Buffer.byteLength(JSON.stringify(value), 'utf8');
-}
-
-export const SaveV2Schema = z.object({
-  format: z.literal(SAVE_V2),
-  version: z.literal(2),
-  contentVersion: z.string().min(1).max(64),
-  savedAt: z.number().int().nonnegative(),
-  seed: z.string().min(1).max(128),
-  state: z.record(z.string(), z.unknown()),
+/** 契约信封 + 服务端严格摘要；信封本身不因 meta 严格化而改变。 */
+export const SaveV2Schema = SaveEnvelopeV2Schema.extend({
   meta: SaveMetaSchema.optional(),
 });
 
@@ -78,39 +53,14 @@ export function assertSaveSize(save: Pick<SaveV2, 'state' | 'meta'>, maxBytes: n
   return bytes;
 }
 
-/** 旧版信封（v6~v11 一直在用） */
-const LegacyEnvelope = z.object({
-  format: z.literal('wxcs3-save'),
-  version: z.union([z.string(), z.number()]),
-  savedAt: z.number().optional(),
-  state: z.record(z.string(), z.unknown()),
-});
-
 interface MigrateResult {
   save: SaveV2;
   /** 记录来源，写进日志便于排查"某个老档为什么异常" */
   from: string;
 }
 
-export function pickMeta(state: Record<string, unknown>): Record<string, unknown> {
-  const n = (v: unknown): number | undefined =>
-    typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : undefined;
-  const s = (v: unknown): string | undefined =>
-    typeof v === 'string' && v ? v.slice(0, 64) : undefined;
-
-  const meta: Record<string, unknown> = {};
-  const dao = s(state.dao) ?? s(state.name);
-  if (dao) meta.dao = dao;
-  const realm = n(state.xRealm) ?? n(state.pillar);
-  if (realm !== undefined) meta.realm = realm;
-  const age = n(state.age);
-  if (age !== undefined) meta.age = age;
-  const turn = n(state.turn);
-  if (turn !== undefined) meta.turn = turn;
-  const cult = s(state.cultivation);
-  if (cult) meta.cultivation = cult;
-  return meta;
-}
+/** 兼容旧调用名；摘要逻辑唯一真源在 contracts。 */
+export const pickMeta = pickSaveMeta;
 
 function migrateValidatedState(
   state: unknown,
@@ -145,8 +95,8 @@ function migrateLegacySave(
     contentVersion: CONTENT_VERSION,
   });
   return {
-    format: SAVE_V2,
-    version: 2,
+    format: SAVE_FORMAT_V2,
+    version: SAVE_VERSION_V2,
     contentVersion: CONTENT_VERSION,
     savedAt: input.savedAt,
     seed: migrated.meta.seed,
@@ -183,13 +133,13 @@ export function normalizeSave(raw: unknown): MigrateResult {
       save: {
         ...envelope,
         state: state as unknown as Record<string, unknown>,
-        meta: envelope.meta ?? pickMeta(toLegacyView(state)),
+        meta: envelope.meta ?? pickSaveMeta(toLegacyView(state)),
       },
       from: 'v2',
     };
   }
 
-  const asLegacy = LegacyEnvelope.safeParse(raw);
+  const asLegacy = LegacySaveEnvelopeSchema.safeParse(raw);
   if (asLegacy.success) {
     const l = asLegacy.data;
     const ver = String(l.version);

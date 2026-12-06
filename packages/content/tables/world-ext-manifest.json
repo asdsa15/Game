@@ -1,0 +1,25 @@
+{
+  "contentVersion": "0.3.0",
+  "digest": "b423c0cee4a07124",
+  "legacyDigest": "ce7cca50c29007f7",
+  "baseDigest": "4ae0f402a26733c1",
+  "extensionDigest": "bbf8356c04720424",
+  "tables": 137,
+  "records": 1640,
+  "textChars": 125734,
+  "domains": {
+    "meta": 13,
+    "realm": 18,
+    "char": 9,
+    "gongfa": 12,
+    "combat": 11,
+    "craft": 14,
+    "economy": 9,
+    "social": 16,
+    "world": 7,
+    "shinto": 11,
+    "dungeons": 3,
+    "plan_b": 8,
+    "world_ext": 6
+  }
+}

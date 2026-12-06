@@ -2857,6 +2857,89 @@
       "t": "string"
     }
   },
+  "COMBAT_CAPS": {
+    "t": "object",
+    "fields": {
+      "PLAYER_GUARD_CAP": {
+        "t": "number"
+      },
+      "SHRED_CAP": {
+        "t": "number"
+      },
+      "BURN_MUL_CAP": {
+        "t": "number"
+      },
+      "POISON_PCT_CAP": {
+        "t": "number"
+      },
+      "HEAL_BONUS_CAP": {
+        "t": "number"
+      },
+      "CTRL_IMMUNE_TURNS": {
+        "t": "integer"
+      },
+      "MAX_TICKS": {
+        "t": "integer"
+      }
+    }
+  },
+  "FOE_BASE": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "realm": {
+          "t": "integer"
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "hp": {
+          "t": "integer"
+        },
+        "power": {
+          "t": "integer"
+        },
+        "styleId": {
+          "t": "string"
+        },
+        "loot": {
+          "t": "object",
+          "fields": {
+            "stonesMin": {
+              "t": "integer"
+            },
+            "stonesMax": {
+              "t": "integer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "SKILL_USES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "name": {
+          "t": "string"
+        },
+        "uses": {
+          "t": "integer"
+        },
+        "id": {
+          "t": "string"
+        }
+      }
+    }
+  },
   "RECIPES": {
     "t": "array",
     "of": {

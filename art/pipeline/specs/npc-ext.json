@@ -1,0 +1,41 @@
+{
+  "format": "wendao-npc-ext-spec",
+  "version": 1,
+  "batch": "npc_ext_20261205",
+  "sourceDir": "npc_ext_20261205",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.npc-ext.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_npc_luzhiwei": { "shape": "square", "category": "npc" },
+    "front_npc_qinhenian": { "shape": "square", "category": "npc" },
+    "front_npc_liusanniang": { "shape": "square", "category": "npc" },
+    "front_npc_gelaogen": { "shape": "square", "category": "npc" },
+    "front_npc_miaoqinghe": { "shape": "square", "category": "npc" },
+    "front_npc_yaochenzi": { "shape": "square", "category": "npc" },
+    "front_npc_yanwuji": { "shape": "square", "category": "npc" },
+    "front_npc_zhujiuli": { "shape": "square", "category": "npc" },
+    "front_npc_kuangnuashi": { "shape": "square", "category": "npc" },
+    "front_npc_fentiansanren": { "shape": "square", "category": "npc" },
+    "front_npc_ruanhongxiu": { "shape": "square", "category": "npc" },
+    "front_npc_leiyuanshou": { "shape": "square", "category": "npc" },
+    "front_npc_liaochen": { "shape": "square", "category": "npc" },
+    "front_npc_batuoluo": { "shape": "square", "category": "npc" },
+    "front_npc_shalifei": { "shape": "square", "category": "npc" },
+    "front_npc_helianmingzhu": { "shape": "square", "category": "npc" },
+    "front_npc_shoukulaoren": { "shape": "square", "category": "npc" },
+    "front_npc_guixubaidu": { "shape": "square", "category": "npc" },
+    "front_npc_mingyuanzi": { "shape": "square", "category": "npc" },
+    "front_npc_xuejian": { "shape": "square", "category": "npc" },
+    "front_npc_bingyuanlaozu": { "shape": "square", "category": "npc" },
+    "front_npc_jianzhongshou": { "shape": "square", "category": "npc" },
+    "front_npc_shuangpopo": { "shape": "square", "category": "npc" },
+    "front_npc_hantandiaosou": { "shape": "square", "category": "npc" },
+    "front_npc_jitianshu": { "shape": "square", "category": "npc" },
+    "front_npc_taixuzi": { "shape": "square", "category": "npc" }
+  }
+}

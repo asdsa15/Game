@@ -1,0 +1,366 @@
+[
+  {
+    "id": "q_first_steps",
+    "name": "开脉自立",
+    "kind": "realm",
+    "n": 1,
+    "key": "",
+    "desc": "胎息走满，入练气。",
+    "text": "外门执事递来一册薄薄的功课：先把气走顺。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 60
+      },
+      {
+        "kind": "material",
+        "refId": "buqiCao",
+        "count": 2
+      }
+    ],
+    "after": "执事收下功课，在册子上画了个圈。"
+  },
+  {
+    "id": "q_hunt_wolves",
+    "name": "清野狼",
+    "kind": "kill",
+    "n": 3,
+    "key": "",
+    "desc": "斗法中击杀三名敌手。",
+    "text": "狼群下山已经半月，村人夜不敢睡。",
+    "giver": "青云宗",
+    "region": "qingyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 90
+      },
+      {
+        "kind": "material",
+        "refId": "heshenHua",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_realm_two",
+    "name": "筑仙基",
+    "kind": "realm",
+    "n": 2,
+    "key": "",
+    "desc": "修至筑基。",
+    "text": "筑基那一夜，气海里多了一块东西。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 180
+      },
+      {
+        "kind": "pill",
+        "refId": "xiaoSheng",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_realm_three",
+    "name": "开紫府",
+    "kind": "realm",
+    "n": 3,
+    "key": "",
+    "desc": "修至紫府。",
+    "text": "紫府三关，过一关是一关。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 320
+      },
+      {
+        "kind": "material",
+        "refId": "gulingHua",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_realm_four",
+    "name": "结金丹",
+    "kind": "realm",
+    "n": 4,
+    "key": "",
+    "desc": "修至金丹。",
+    "text": "三十个果位，先争一个。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 600
+      },
+      {
+        "kind": "pill",
+        "refId": "fuYuan",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_kill_ten",
+    "name": "十步一人",
+    "kind": "kill",
+    "n": 10,
+    "key": "",
+    "desc": "累计击杀十名敌手。",
+    "text": "剑上的血痕洗过三遍还在。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 400
+      },
+      {
+        "kind": "talisman",
+        "refId": "fuJin",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_kill_thirty",
+    "name": "血未曾干",
+    "kind": "kill",
+    "n": 30,
+    "key": "",
+    "desc": "累计击杀三十名敌手。",
+    "text": "你开始记得住每一场，也记住了每一次差点没回来。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 900
+      },
+      {
+        "kind": "material",
+        "refId": "tianying",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_trial_first",
+    "name": "野径惊鸿",
+    "kind": "trial",
+    "n": 1,
+    "key": "",
+    "desc": "通关任意一处历练关卡。",
+    "text": "历练是宗门考校弟子的老法子：打得过，才算出师。",
+    "giver": "青云宗",
+    "region": "qingyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 120
+      },
+      {
+        "kind": "talisman",
+        "refId": "fuHuo",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_trial_three",
+    "name": "连破三关",
+    "kind": "trial",
+    "n": 3,
+    "key": "",
+    "desc": "通关三处历练关卡。",
+    "text": "宗门的试炼链是连着的，破一关，下一关的门才开。",
+    "giver": "青云宗",
+    "region": "qingyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 360
+      },
+      {
+        "kind": "material",
+        "refId": "jidaoGuo",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_trial_six",
+    "name": "南疆试锋",
+    "kind": "trial",
+    "n": 6,
+    "key": "",
+    "desc": "通关六处历练关卡。",
+    "text": "南疆的火气，把人的性子也烤得急。",
+    "giver": "",
+    "region": "nanyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 700
+      },
+      {
+        "kind": "pill",
+        "refId": "huichun",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_two_places",
+    "name": "出州行脚",
+    "kind": "place",
+    "n": 2,
+    "key": "",
+    "desc": "足迹踏过两州。",
+    "text": "有人说过：看一州，胜读十年书。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 150
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_three_places",
+    "name": "九州其半",
+    "kind": "place",
+    "n": 3,
+    "key": "",
+    "desc": "足迹踏过三州。",
+    "text": "路走得远了，回头才看清自己走的是哪一条。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "material",
+        "refId": "yuhuaYu",
+        "count": 1
+      },
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 220
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_place_five",
+    "name": "遍行五州",
+    "kind": "place",
+    "n": 5,
+    "key": "",
+    "desc": "足迹踏过五州。",
+    "text": "五州走遍，人间也不过如此。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 1200
+      },
+      {
+        "kind": "talisman",
+        "refId": "fuDun",
+        "count": 1
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_sect_join",
+    "name": "入山门",
+    "kind": "tally",
+    "n": 1,
+    "key": "foundedSect",
+    "desc": "自立门户或拜入宗门。",
+    "text": "山门三千级，问一句，答一句。",
+    "giver": "青云宗",
+    "region": "qingyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 80
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_beast_tame",
+    "name": "驯得一头",
+    "kind": "tally",
+    "n": 1,
+    "key": "beastTame",
+    "desc": "收服一头灵兽。",
+    "text": "灵兽认人，先认气味，后认命。",
+    "giver": "",
+    "region": "nanyue",
+    "reward": [
+      {
+        "kind": "material",
+        "refId": "buqiCao",
+        "count": 3
+      }
+    ],
+    "after": ""
+  },
+  {
+    "id": "q_gate_visit",
+    "name": "洞天叩门",
+    "kind": "tally",
+    "n": 1,
+    "key": "gate",
+    "desc": "持令牌叩过洞天门。",
+    "text": "门开三丈，里头是另一重天地。",
+    "giver": "",
+    "region": "",
+    "reward": [
+      {
+        "kind": "pill",
+        "refId": "pillHp",
+        "count": 2
+      }
+    ],
+    "after": ""
+  }
+]

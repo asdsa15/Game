@@ -95,7 +95,7 @@ function restart(): void {
         >
           读取云端
         </button>
-        <RouterLink class="btn ghost sm" to="/home">云存档四槽</RouterLink>
+        <RouterLink class="btn ghost sm" to="/home" data-testid="save-cloud">云存档四槽</RouterLink>
       </div>
     </div>
 
@@ -114,7 +114,9 @@ function restart(): void {
         <h3>重开</h3>
         <p class="note">此世修行将从头开始，前缘会留在主页。不可撤销。</p>
       </div>
-      <button class="btn ghost sm danger" type="button" @click="restart">重开此世</button>
+      <button class="btn ghost sm danger" type="button" data-testid="save-restart" @click="restart">
+        重开此世
+      </button>
     </div>
   </section>
 </template>

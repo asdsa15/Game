@@ -1,0 +1,38 @@
+{
+  "format": "wendao-world-ext-spec",
+  "version": 1,
+  "batch": "world_ext_20261205",
+  "sourceDir": "world_ext_20261205",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.world-ext.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "portrait": { "width": 512, "height": 768 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_ruin_yaowang_gu": { "shape": "banner", "category": "ruin" },
+    "front_ruin_jianzhong": { "shape": "banner", "category": "ruin" },
+    "front_ruin_guixu": { "shape": "banner", "category": "ruin" },
+    "front_ruin_tianji_ta": { "shape": "banner", "category": "ruin" },
+    "front_ruin_leiyuan": { "shape": "banner", "category": "ruin" },
+    "front_ruin_xuehe": { "shape": "banner", "category": "ruin" },
+    "front_ruin_taixu_gong": { "shape": "banner", "category": "ruin" },
+    "front_ruin_guard_yaowang_gu": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_jianzhong": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_guixu": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_tianji_ta": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_leiyuan": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_xuehe": { "shape": "portrait", "category": "ruin_guard" },
+    "front_ruin_guard_taixu_gong": { "shape": "portrait", "category": "ruin_guard" },
+    "front_beast_huyao": { "shape": "square", "category": "beast" },
+    "front_beast_jiaolong": { "shape": "square", "category": "beast" },
+    "front_beast_shixiong": { "shape": "square", "category": "beast" },
+    "front_beast_yanque": { "shape": "square", "category": "beast" },
+    "front_beast_xuangui": { "shape": "square", "category": "beast" },
+    "front_beast_leiying": { "shape": "square", "category": "beast" },
+    "front_event_by_ghost_borrow": { "shape": "banner", "category": "event" }
+  }
+}

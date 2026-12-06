@@ -170,6 +170,9 @@ function checkNumbers(content: Dict, issues: Issue[]): void {
   }
 
   // 回收渠道倍率必须为正，否则"卖出倒扣钱"这种荒谬结算就有了合法外衣
+  // 〔2026-12-05 标注〕SELL_CHANNELS 目前 core 零读取（方案 §4.4 死表清单）。
+  // 保留校验是为了"接回时不必重写"，但不要误以为它有消费者——真要接回，
+  // 落点是 commands/world/economy.ts 的 doSell 渠道参数。
   asArray(content.SELL_CHANNELS).forEach((row, i) => {
     const mul = row.mul;
     if (typeof mul === 'number' && mul <= 0) {
@@ -177,6 +180,189 @@ function checkNumbers(content: Dict, issues: Issue[]): void {
         table: 'SELL_CHANNELS',
         path: `[${i}].mul`,
         message: `渠道倍率应为正：${mul}`,
+      });
+    }
+  });
+}
+
+/* ---------- 3b. 战斗上限 ---------- */
+/**
+ * 七个键的名字是 `packages/core/src/rules/combat-caps.ts` 的 TABLE_KEYS 逐字副本。
+ * 必须同名：规则层找不到某个键时会**静默**回落到 DEFAULT_COMBAT_CAPS——表还在、
+ * 看起来一切正常，其实那个 cap 根本没生效。所以缺键与多键都在这里报错，
+ * 把"看着有其实没读"挡在构建期而不是线上。
+ *
+ * 区间上界按"这一项失控会出什么事"定，不按现值定：现值改了不该动这里，
+ * 但把 PLAYER_GUARD_CAP 写到 1.5（伤害变负）必须当场红。
+ */
+const COMBAT_CAP_RULES: ReadonlyArray<{
+  key: string;
+  valid: (value: number) => boolean;
+  rule: string;
+}> = [
+  {
+    key: 'PLAYER_GUARD_CAP',
+    valid: (v) => v > 0 && v <= 1,
+    rule: '必须位于 (0, 1]：减伤比例超过 1，1 - guard 为负，伤害会变成加血',
+  },
+  {
+    key: 'SHRED_CAP',
+    valid: (v) => v > 0 && v <= 5,
+    rule: '必须位于 (0, 5]：增伤倍率上界，5 已是"一刀五倍"的极限',
+  },
+  {
+    key: 'BURN_MUL_CAP',
+    valid: (v) => v > 0 && v <= 10,
+    rule: '必须位于 (0, 10]：灼烧跳伤倍率上界（方案按 ×2 = 9%/跳设计）',
+  },
+  {
+    key: 'POISON_PCT_CAP',
+    valid: (v) => v > 0 && v <= 1,
+    rule: '必须位于 (0, 1]：每跳占目标最大气血的比例，超过 1 是一跳必死',
+  },
+  {
+    key: 'HEAL_BONUS_CAP',
+    valid: (v) => v > 0 && v <= 5,
+    rule: '必须位于 (0, 5]：治疗加成系数上界',
+  },
+  {
+    key: 'CTRL_IMMUNE_TURNS',
+    valid: (v) => Number.isInteger(v) && v >= 1 && v <= 20,
+    rule: '必须为 1~20 的整数：硬控后的免疫回合数，0 等于没有免疫',
+  },
+  {
+    key: 'MAX_TICKS',
+    valid: (v) => Number.isInteger(v) && v >= 10 && v <= 100000,
+    rule: '必须为 10~100000 的整数：整场战斗的拍上限，太小会误杀正常战斗',
+  },
+];
+
+function checkCombatCaps(content: Dict, issues: Issue[]): void {
+  const raw = content.COMBAT_CAPS;
+  if (raw === undefined) {
+    issues.push({
+      table: 'COMBAT_CAPS',
+      path: '(root)',
+      message: '战斗上限表缺失：规则层会静默回落到默认值，表驱动等于没接',
+    });
+    return;
+  }
+
+  // 两种形态都合法，与规则层 readCombatCaps 保持一致：
+  // 键值对象 { KEY: 值 } 与行数组 [{ id, value }]。
+  const table: Dict = {};
+  if (Array.isArray(raw)) {
+    const seen = new Set<string>();
+    raw.forEach((row, i) => {
+      const item = asDict(row);
+      const key = String(item.id ?? item.key ?? '');
+      if (!key) {
+        issues.push({ table: 'COMBAT_CAPS', path: `[${i}].id`, message: 'id 不能为空' });
+        return;
+      }
+      if (seen.has(key)) {
+        issues.push({ table: 'COMBAT_CAPS', path: `[${i}].id`, message: `id 重复：${key}` });
+        return;
+      }
+      seen.add(key);
+      table[key] = item.value ?? item.v;
+    });
+  } else {
+    Object.assign(table, asDict(raw));
+  }
+
+  const known = new Set(COMBAT_CAP_RULES.map((item) => item.key));
+  for (const key of Object.keys(table)) {
+    if (!known.has(key)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: '未知键：规则层不读这个键，写进来只会制造"看着有其实没读"的假象',
+      });
+    }
+  }
+
+  for (const { key, valid, rule } of COMBAT_CAP_RULES) {
+    if (!(key in table)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: '缺少必需的键：规则层会静默回落到默认值',
+      });
+      continue;
+    }
+    const value = table[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      issues.push({
+        table: 'COMBAT_CAPS',
+        path: key,
+        message: `必须是有限数字：${String(value)}`,
+      });
+      continue;
+    }
+    if (!valid(value)) {
+      issues.push({ table: 'COMBAT_CAPS', path: key, message: `${rule}，实际 ${value}` });
+    }
+  }
+}
+
+/* ---------- 3c. 敌人基准表 ---------- */
+/**
+ * `FOE_BASE`（路线图第 3 周）：普通敌人的绝对属性基准。
+ *
+ * 校验重点不是"数值好不好"，而是**字段与规则层对得上**：
+ * `id`/`hp`/`power` 是 `cmdStartCombat` 真正读的四个字段之一，
+ * `styleId` 必须能落到 `FOE_STYLES` 里，否则生成出的敌人拿不到招式。
+ */
+function checkFoeBase(content: Record<string, unknown>, issues: Issue[]): void {
+  const rows = asArray(content.FOE_BASE);
+  if (!rows.length) {
+    issues.push({
+      table: 'FOE_BASE',
+      path: '',
+      message: '敌人基准表为空：cmdStartCombat 会整体回落到橡皮筋推算',
+    });
+    return;
+  }
+  const styleIds = new Set(asArray(content.FOE_STYLES).map((row) => String(asDict(row).id ?? '')));
+  const seen = new Set<string>();
+  const realms = new Set(asArray(content.XIAN_REALMS).map((_, index) => String(index)));
+  rows.forEach((row, i) => {
+    const item = asDict(row);
+    const id = String(item.id ?? '');
+    if (!id) {
+      issues.push({ table: 'FOE_BASE', path: `[${i}].id`, message: 'id 不能为空' });
+      return;
+    }
+    if (seen.has(id)) {
+      issues.push({ table: 'FOE_BASE', path: `[${i}].id`, message: `id 重复：${id}` });
+      return;
+    }
+    seen.add(id);
+    for (const field of ['hp', 'power']) {
+      const value = item[field];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        issues.push({
+          table: 'FOE_BASE',
+          path: `[${i}].${field}`,
+          message: `必须是正数：${String(value)}（该字段会被直接注入 FoeState）`,
+        });
+      }
+    }
+    const styleId = String(item.styleId ?? '');
+    if (!styleIds.has(styleId)) {
+      issues.push({
+        table: 'FOE_BASE',
+        path: `[${i}].styleId`,
+        message: `招式风格不存在：${styleId}（敌人会拿不到出招表）`,
+      });
+    }
+    const realm = String(item.realm ?? '');
+    if (realm && !realms.has(realm)) {
+      issues.push({
+        table: 'FOE_BASE',
+        path: `[${i}].realm`,
+        message: `境界下标超出 XIAN_REALMS：${realm}`,
       });
     }
   });
@@ -441,6 +627,8 @@ function checkRefs(content: Dict, issues: Issue[]): void {
       issues.push({ table: 'SHOP', path: `[${i}].id`, message: `货架商品无对应条目：${id}` });
     }
   });
+  // 〔2026-12-05 标注〕SHOP_GONGFA 目前 core 零读取（方案 §4.4 死表清单）。
+  // legacy 用它做藏经阁/功法商店，本项目未接；留校验不代表有消费者。
   asArray(content.SHOP_GONGFA).forEach((g, i) => {
     const id = g.id;
     if (typeof id === 'string' && !gongfa.has(id)) {
@@ -903,8 +1091,11 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
       if (typeof row.unit !== 'string' || !row.unit.trim())
         reject(table, `${at}.unit`, '计量单位不能为空');
       if (!isPositiveInt(row.bundle)) reject(table, `${at}.bundle`, '捆数必须为正整数');
-      if (!isNonNegativeInt(row.buyback) || Number(row.buyback) > Number(row.price))
-        reject(table, `${at}.buyback`, '回收价必须为非负整数且不高于售价');
+      if (
+        !isNonNegativeInt(row.buyback) ||
+        Number(row.buyback) > Number(row.price) / Number(row.bundle)
+      )
+        reject(table, `${at}.buyback`, '按件回收价必须为非负整数且不高于单位售价');
     });
   }
 
@@ -938,6 +1129,160 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
     reject('DISASTER', '(root)', 'DISASTER 必须是唯一表名，不得嵌入 combat/cave');
 }
 
+/* ---------- 6. 世界扩展层：地点 / 路线 ---------- */
+const LOCATION_KINDS = new Set([
+  'sect',
+  'market',
+  'village',
+  'cave',
+  'dungeon_gate',
+  'ruin',
+  'danger',
+  'spirit_land',
+]);
+/** 与 `packages/core` 的命令表对齐：地点动作只是入口聚合，不许自造动作。 */
+const LOCATION_ACTION_KINDS = new Set([
+  'explore',
+  'market',
+  'rest',
+  'meet',
+  'combat',
+  'ruinsearch',
+]);
+const LOCATION_ART = /^front_(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+/** 事件主题八取值（对应 `front_event_<theme>_<n>` 的 21 张图）。 */
+const EVENT_THEME_KINDS = new Set([
+  'calamity',
+  'danger',
+  'enlighten',
+  'hermit',
+  'human',
+  'market',
+  'secret',
+  'spirit',
+]);
+
+function checkWorldExt(content: Dict, issues: Issue[]): void {
+  const locations = asArray(content.LOCATIONS);
+  const routes = asArray(content.ROUTES);
+  if (!locations.length && !routes.length) return;
+  const reject = (table: string, path: string, message: string): void => {
+    issues.push({ table, path, message });
+  };
+  const regions = idsOf(content, 'REGIONS');
+  const realms = asArray(content.XIAN_REALMS);
+  const locationIds = new Set(locations.map((row) => row.id));
+
+  for (const [i, row] of locations.entries()) {
+    const at = `[${i}]`;
+    if (!LOCATION_KINDS.has(String(row.kind))) reject('LOCATIONS', `${at}.kind`, '地点类型非法');
+    if (typeof row.region === 'string' && !regions.has(row.region))
+      reject('LOCATIONS', `${at}.region`, `州不存在：${String(row.region)}`);
+    if (!LOCATION_ART.test(String(row.art)))
+      reject('LOCATIONS', `${at}.art`, 'art 必须使用 front_place_* / front_kind_* 稳定命名');
+    // 类型兜底图必须与地点类型同名，否则缺图会回落到另一个类型的画面上。
+    if (String(row.art).startsWith('front_kind_') && row.art !== `front_kind_${String(row.kind)}`)
+      reject('LOCATIONS', `${at}.art`, '类型兜底图与 kind 不一致');
+    const actions = asArray(row.actions);
+    if (!actions.length) reject('LOCATIONS', `${at}.actions`, '地点至少需要一个动作入口');
+    const keys = new Set<string>();
+    for (const action of actions) {
+      const key = String(action.id);
+      if (!key || keys.has(key)) reject('LOCATIONS', `${at}.actions.${key}`, '动作 id 为空或重复');
+      keys.add(key);
+      if (!LOCATION_ACTION_KINDS.has(String(action.kind)))
+        reject('LOCATIONS', `${at}.actions.${key}`, '动作类型非法');
+      if (typeof action.label !== 'string' || !action.label.trim())
+        reject('LOCATIONS', `${at}.actions.${key}`, '动作文案为空');
+    }
+  }
+
+  const pairs = new Set<string>();
+  for (const [i, row] of routes.entries()) {
+    const at = `[${i}]`;
+    const from = String(row.from);
+    const to = String(row.to);
+    if (!locationIds.has(from)) reject('ROUTES', `${at}.from`, `地点不存在：${from}`);
+    if (!locationIds.has(to)) reject('ROUTES', `${at}.to`, `地点不存在：${to}`);
+    if (from === to) reject('ROUTES', `${at}.to`, '路线不能自连');
+    const pair = [from, to].sort().join('|');
+    if (pairs.has(pair)) reject('ROUTES', `${at}.id`, `路线重复：${pair}`);
+    pairs.add(pair);
+    if (!Number.isInteger(row.days) || Number(row.days) <= 0)
+      reject('ROUTES', `${at}.days`, '行程天数必须为正整数');
+    const realm = row.needRealm;
+    if (!Number.isInteger(realm) || Number(realm) < 0 || Number(realm) >= realms.length)
+      reject('ROUTES', `${at}.needRealm`, '建议境界序号不存在');
+  }
+
+  // TRIB_LAYERS（F20）：劫层是叠加在天劫上的加码，trib 必须指向既有天劫、rank 连续。
+  const tribLayers = asArray(content.TRIB_LAYERS);
+  if (tribLayers.length) {
+    const tribIds = new Set(asArray(content.TRIBULATION).map((row) => row.id));
+    const ranksByTrib = new Map<string, number[]>();
+    for (const [i, row] of tribLayers.entries()) {
+      const at = `[${i}]`;
+      const trib = String(row.trib);
+      if (!tribIds.has(trib)) reject('TRIB_LAYERS', `${at}.trib`, `天劫不存在：${trib}`);
+      const rank = Number(row.rank);
+      if (!Number.isInteger(rank) || rank < 1 || rank > 3) {
+        reject('TRIB_LAYERS', `${at}.rank`, '劫层 rank 必须为 1~3');
+      }
+      const failMul = Number(row.failMul);
+      if (!(failMul > 0 && failMul <= 0.5)) {
+        reject('TRIB_LAYERS', `${at}.failMul`, '额外修为扣除必须落在 (0, 0.5]');
+      }
+      if (!ranksByTrib.has(trib)) ranksByTrib.set(trib, []);
+      ranksByTrib.get(trib)!.push(rank);
+    }
+    for (const [trib, ranks] of ranksByTrib) {
+      ranks.sort((a, b) => a - b);
+      for (const [i, rank] of ranks.entries()) {
+        if (rank !== i + 1) {
+          reject('TRIB_LAYERS', trib, `劫层 rank 必须从 1 连续，实际 ${JSON.stringify(ranks)}`);
+        }
+      }
+    }
+  }
+
+  // EVENT_THEMES（F14）：主题必须落在前端能解析的八主题内，且每个源事件都要有归属。
+  const themes = asArray(content.EVENT_THEMES);
+  if (!themes.length) return;
+  const eventSourceIds: Record<string, Set<unknown>> = {
+    EVENTS: new Set(asArray(content.EVENTS).map((row) => row.id)),
+    ENCOUNTERS: new Set(asArray(content.ENCOUNTERS).map((row) => row.id)),
+  };
+  const seen = new Set<string>();
+  for (const [i, row] of themes.entries()) {
+    const at = `[${i}]`;
+    const table = String(row.table);
+    if (!Object.hasOwn(eventSourceIds, table)) {
+      reject('EVENT_THEMES', `${at}.table`, `主题来源表非法：${table}`);
+      continue;
+    }
+    const id = String(row.sourceId);
+    const known = eventSourceIds[table]!;
+    if (!known.has(id)) {
+      reject('EVENT_THEMES', `${at}.sourceId`, `${table} 中不存在：${id}`);
+    }
+    if (!EVENT_THEME_KINDS.has(String(row.theme))) {
+      reject('EVENT_THEMES', `${at}.theme`, `主题非法：${String(row.theme)}`);
+    }
+    const pair = `${table}:${id}`;
+    if (seen.has(pair)) reject('EVENT_THEMES', `${at}.sourceId`, `重复登记：${pair}`);
+    seen.add(pair);
+    if (row.art !== undefined && !/^front_event_[a-z0-9_]+$/.test(String(row.art))) {
+      reject('EVENT_THEMES', `${at}.art`, `显式插画必须是 front_event_*：${String(row.art)}`);
+    }
+  }
+  for (const [table, ids] of Object.entries(eventSourceIds) as [string, Set<unknown>][]) {
+    for (const id of ids) {
+      if (!seen.has(`${table}:${String(id)}`))
+        reject('EVENT_THEMES', table, `${String(id)} 缺主题登记`);
+    }
+  }
+}
+
 /* ---------- 汇总 ---------- */
 export function validateContent(content: Readonly<Record<string, unknown>> = CONTENT): {
   issues: Issue[];
@@ -958,9 +1303,12 @@ export function validateContent(content: Readonly<Record<string, unknown>> = CON
   checkSchema(dict, issues);
   checkIdentities(dict, issues);
   checkNumbers(dict, issues);
+  checkCombatCaps(dict, issues);
+  checkFoeBase(dict, issues);
   checkDungeons(dict, issues);
   checkRefs(dict, issues);
   checkPlanB(dict, issues);
+  checkWorldExt(dict, issues);
 
   return { issues, stats: { tables: Object.keys(dict).length, records, textChars } };
 }

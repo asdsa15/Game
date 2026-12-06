@@ -1,0 +1,35 @@
+{
+  "format": "wendao-scenes-spec",
+  "version": 1,
+  "name": "world",
+  "sourceDir": "world_20261204",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.world.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "combat": { "width": 1600, "height": 960 },
+    "wide": { "width": 1600, "height": 900 },
+    "portrait": { "width": 512, "height": 768 }
+  },
+  "assets": {
+    "front_world_map": { "shape": "wide", "category": "map" },
+    "front_kind_sect": { "shape": "banner", "category": "kind", "trim": { "top": 35, "bottom": 34 } },
+    "front_kind_market": { "shape": "banner", "category": "kind" },
+    "front_kind_village": { "shape": "banner", "category": "kind", "trim": { "top": 55, "bottom": 41 } },
+    "front_kind_cave": { "shape": "banner", "category": "kind", "trim": { "top": 64, "bottom": 64 } },
+    "front_kind_dungeon_gate": { "shape": "banner", "category": "kind" },
+    "front_kind_ruin": { "shape": "banner", "category": "kind" },
+    "front_kind_danger": { "shape": "banner", "category": "kind", "trim": { "top": 40, "bottom": 39 } },
+    "front_combat_cave": { "shape": "combat", "category": "combat" },
+    "front_combat_ruin": { "shape": "combat", "category": "combat" },
+    "front_combat_snow": { "shape": "combat", "category": "combat" },
+    "front_combat_volcano": { "shape": "combat", "category": "combat" },
+    "front_foe_sword_low": { "shape": "portrait", "category": "foe" },
+    "front_foe_spell_mid": { "shape": "portrait", "category": "foe" },
+    "front_foe_beast_low": { "shape": "portrait", "category": "foe" },
+    "front_foe_ghost_mid": { "shape": "portrait", "category": "foe" },
+    "front_boss_secret": { "shape": "portrait", "category": "boss" }
+  }
+}

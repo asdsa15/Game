@@ -76,19 +76,32 @@ function clear(): void {
     </header>
     <textarea
       v-model="code"
+      data-testid="save-code"
       aria-label="WDS2 存档文本码"
       placeholder="点击导出生成，或在此粘贴存档文本码"
       rows="3"
       spellcheck="false"
     ></textarea>
     <div class="save-code__actions">
-      <button class="btn" type="button" :disabled="busy || !game.hasGame" @click="exportCode">
+      <button
+        class="btn"
+        type="button"
+        :disabled="busy || !game.hasGame"
+        data-testid="save-export"
+        @click="exportCode"
+      >
         {{ btnLabel('btn.export_code', '导出文本码') }}
       </button>
       <button class="btn ghost" type="button" :disabled="busy || !code" @click="copyCode">
         复制
       </button>
-      <button class="btn ghost" type="button" :disabled="busy" @click="importCode">
+      <button
+        class="btn ghost"
+        type="button"
+        :disabled="busy"
+        data-testid="save-import"
+        @click="importCode"
+      >
         导入文本码
       </button>
     </div>

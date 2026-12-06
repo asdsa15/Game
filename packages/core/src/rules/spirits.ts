@@ -7,7 +7,7 @@ import {
   type SpiritsState,
 } from '../state/spirits.ts';
 import type { GameState } from '../state/types.ts';
-import { log, notice, rec } from './world.ts';
+import { log, notice, rec } from './base.ts';
 
 export type SpiritSource = 'drop' | 'shop' | 'auction' | 'dungeon' | 'refine';
 export type SpiritQuality = '凡' | '良' | '珍';

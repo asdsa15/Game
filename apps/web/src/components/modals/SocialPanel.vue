@@ -13,6 +13,8 @@ const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildSocialModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
 const activeNpcs = computed(() => model.value.npcs.filter((npc) => npc.met && npc.alive));
+// 方向四 · 已故故人：世界自己在流动，有人会老去、坐化，留一段可追忆的结局。
+const passedNpcs = computed(() => model.value.npcs.filter((npc) => npc.met && !npc.alive));
 const npcArt = computed(
   () =>
     new Map(
@@ -77,7 +79,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
                 <b class="wd-item-name">{{ npc.name }}</b>
                 <span class="wd-badge gold">好感 {{ npc.favor }}</span>
               </div>
-              <p v-if="npc.role" class="wd-item-sub">{{ npc.role }}</p>
+              <p class="wd-item-sub">
+                {{ npc.role }}<template v-if="npc.realmName"> · {{ npc.realmName }}</template>
+              </p>
               <div v-if="npc.asks.length" class="npc-asks">
                 <p class="modal-eyebrow">问心</p>
                 <button
@@ -143,6 +147,40 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
     </section>
 
+    <!-- 方向四 · 故人已逝：世界自己在流动，有人会老去、坐化。留一段可追忆的结局，让"失去"被看见。 -->
+    <section v-if="passedNpcs.length" class="wd-section">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>故人已逝</h2>
+          <span class="wd-section-hint">此世再无此人</span>
+        </div>
+        <div class="wd-section-head-right">
+          <span class="wd-badge ink">{{ passedNpcs.length }} 人</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="wd-itemgrid">
+          <article
+            v-for="npc in passedNpcs"
+            :key="npc.id"
+            class="wd-item npc-card passed"
+            :title="`npc.id: ${npc.id}`"
+          >
+            <div class="wd-item-art" aria-hidden="true">殇</div>
+            <div class="wd-item-copy">
+              <div class="npc-card-title">
+                <b class="wd-item-name">{{ npc.name }}</b>
+                <span class="wd-badge ink">{{ npc.fate || '已故' }}</span>
+              </div>
+              <p class="wd-item-sub muted">
+                {{ npc.role }}<template v-if="npc.realmName"> · 终于{{ npc.realmName }}</template>
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="wd-section">
       <header class="wd-section-head">
         <div class="wd-section-heading">
@@ -183,6 +221,13 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 <style scoped>
 .social-section {
   margin-top: 0;
+}
+.npc-card.passed {
+  opacity: 0.72;
+  filter: grayscale(0.4);
+}
+.npc-card.passed .wd-item-art {
+  color: var(--muted, #746b5e);
 }
 .npc-card-title {
   display: flex;

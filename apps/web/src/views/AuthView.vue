@@ -36,7 +36,9 @@ async function submit(): Promise<void> {
         <div class="scroll__intro">
           <p class="scroll__eyebrow"><span aria-hidden="true"></span>一纸牒文 · 再入仙途</p>
           <h1 id="auth-title">问道长生</h1>
-          <RouterLink class="btn scroll__cta" to="/play">直接开始 · 离线可玩</RouterLink>
+          <RouterLink class="btn scroll__cta" to="/play" data-testid="auth-guest-start"
+            >直接开始 · 离线可玩</RouterLink
+          >
           <p class="verse">山中无历日，坐忘不知年。<br />炉火冷成雪，蒲团凹旧痕。</p>
         </div>
         <div class="scroll__lore">
