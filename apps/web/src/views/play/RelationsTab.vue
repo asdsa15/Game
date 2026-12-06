@@ -8,11 +8,18 @@ defineEmits<{ 'open-social': [] }>();
 </script>
 
 <template>
-  <TabScene :banner="banner" fallback-key="sect" alt="宗门大殿" label="人事" />
-  <div class="page-links">
-    <button class="page-link" type="button" data-testid="link-social" @click="$emit('open-social')">
-      故人名册 · 牵绊与旧约 →
-    </button>
-  </div>
-  <RelationsPanel />
+  <section class="tab-page relations-tab">
+    <TabScene :banner="banner" fallback-key="sect" alt="宗门大殿" label="人事" />
+    <div class="page-links">
+      <button
+        class="page-link"
+        type="button"
+        data-testid="link-social"
+        @click="$emit('open-social')"
+      >
+        故人名册 · 牵绊与旧约 →
+      </button>
+    </div>
+    <RelationsPanel />
+  </section>
 </template>

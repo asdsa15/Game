@@ -6,7 +6,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 10px 0;
+  padding: 6px 0;
 }
 .play.is-create {
   height: auto;
@@ -44,6 +44,11 @@
   gap: 10px;
 }
 @media (min-width: 1081px) {
+  /* S43 满幅：取消 1480 居中上限，两侧死白 ≤16px（20261206 深夜大改）。 */
+  .play {
+    max-width: none;
+    padding: 6px 16px;
+  }
   .left-col :deep(.wd-mainnav) {
     position: static;
     flex: none;
@@ -71,7 +76,7 @@
 }
 .subtabs {
   flex: none;
-  margin: 12px 16px;
+  margin: 8px 12px;
 }
 /* L2 目标条：任何断点都只有一个主展示位，不同宽度换位置而不是同屏两处。
  * 桌面（≥1081）→ 内容区顶部；窄屏 → 顶栏（顶栏在窄屏本就更省纵向空间）。 */
@@ -79,7 +84,7 @@
   display: none;
   flex: none;
   align-self: flex-start;
-  margin: 12px 16px 0;
+  margin: 8px 12px 0;
 }
 @media (min-width: 1081px) {
   .play-goalbar {
@@ -139,15 +144,18 @@
 }
 .tab-page {
   min-width: 0;
-  padding: 16px;
+  padding: 12px;
+  /* 20261206：横向溢出隐藏——tab-scene 负 margin 曾撑出横向滚动条；
+     纵向保留内滚，细滚动条由 tokens.css 统一给色。 */
+  overflow-x: hidden;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
 }
 .tab-scene {
   position: relative;
-  height: 82px;
-  margin: -16px -16px 16px;
+  height: 64px;
+  margin: -12px -12px 12px;
   overflow: hidden;
   border-bottom: 1px solid var(--edge);
   background: var(--paper2);
@@ -199,12 +207,12 @@
   align-items: baseline;
   justify-content: space-between;
   border-bottom: 1px solid var(--edge);
-  padding-bottom: 8px;
-  margin-bottom: 14px;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
 }
 .section-title h2 {
-  font-size: 18px;
-  letter-spacing: 4px;
+  font-size: 17px;
+  letter-spacing: 2px;
   margin: 0;
 }
 /* 页内文字链：替代原来的弹窗入口卡，只留「去哪」不占卡位（方案 B3/B4/B6）。 */

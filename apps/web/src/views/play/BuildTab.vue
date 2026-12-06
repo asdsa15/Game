@@ -7,8 +7,12 @@ import BuildPanel from '../../components/BuildPanel.vue';
 </script>
 
 <template>
-  <TabScene fallback-key="dongtian" alt="洞天福地" label="洞府" />
-  <BaseNodeMap />
-  <QuestPanel />
-  <BuildPanel />
+  <!-- 20261206：多根页签必须套 .tab-page 滚动容器，否则内容落在 overflow:hidden
+       的 .center-col 里，首屏以下永久裁切（坊市卡看不到的根因）。 -->
+  <section class="tab-page build-tab">
+    <TabScene fallback-key="dongtian" alt="洞天福地" label="洞府" />
+    <BaseNodeMap />
+    <QuestPanel />
+    <BuildPanel />
+  </section>
 </template>

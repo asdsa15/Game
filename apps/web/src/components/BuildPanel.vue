@@ -482,6 +482,22 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
     min-height: 44px;
   }
 }
+/* S45 满幅多列化：≥1440 构筑各节并排 2 列（命格/劫层/组合/道果/装配），
+   标题跨满行；纵向高度约减半，功能不再全靠滑动。 */
+@media (min-width: 1440px) {
+  .build-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .bp-heading {
+    grid-column: 1 / -1;
+  }
+  .bp-section {
+    margin-top: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .build-panel,
   .build-panel .panel,

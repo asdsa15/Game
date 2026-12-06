@@ -8,7 +8,7 @@
 import PlanBArt from '../../components/PlanBArt.vue';
 import BrushStroke from '../../components/BrushStroke.vue';
 import SeasonWeather from '../../components/SeasonWeather.vue';
-import CappedProgress from '../../components/ui/CappedProgress.vue';
+import { computed } from 'vue';
 
 interface RailNpc {
   id: string;
@@ -17,7 +17,7 @@ interface RailNpc {
   artKey: string | null;
 }
 
-defineProps<{
+const props = defineProps<{
   portraitArtKey?: string | null;
   realmName: string;
   season: string;
@@ -32,6 +32,15 @@ defineProps<{
   hasPrep: boolean;
   caveAlert: string;
 }>();
+
+/** S46 环图百分比：conic-gradient 纯 CSS，不引图表库。 */
+function pct(pair: readonly (string | number)[]): number {
+  const max = Number(pair[1]) || 0;
+  if (max <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round(((Number(pair[0]) || 0) / max) * 100)));
+}
+const xiuweiPct = computed(() => pct(props.xiuwei));
+const lifePct = computed(() => pct(props.life));
 
 defineEmits<{
   relations: [];
@@ -62,37 +71,37 @@ defineEmits<{
           <div class="rail-block-head"><h3>摘要</h3></div>
           <!-- S6 道况摘要：dl→2 列 stat-cell 宫格；修为/寿元挂细条。保留全部 status-* testid。 -->
           <dl class="status-grid">
-            <div class="stat-cell stat-cell--wide">
+            <div class="stat-cell stat-cell--wide tone-jade">
+              <span
+                class="stat-ring"
+                :style="{ '--p': xiuweiPct }"
+                role="img"
+                :aria-label="`修为进度 ${xiuweiPct}%`"
+                ><b>{{ xiuweiPct }}%</b></span
+              >
               <dt>修为</dt>
               <dd data-testid="status-xiuwei">{{ xiuwei[0] }} / {{ xiuwei[1] }}</dd>
-              <CappedProgress
-                class="stat-bar"
-                :value="Number(xiuwei[0]) || 0"
-                :max="Number(xiuwei[1]) || 0"
-                tone="jade"
-                aria-label="修为进度"
-              />
             </div>
-            <div class="stat-cell">
+            <div class="stat-cell stat-cell--wide tone-gold">
+              <span
+                class="stat-ring"
+                :style="{ '--p': lifePct }"
+                role="img"
+                :aria-label="`寿元进度 ${lifePct}%`"
+                ><b>{{ lifePct }}%</b></span
+              >
+              <dt>寿元</dt>
+              <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
+            </div>
+            <div class="stat-cell tone-spirit">
               <dt>灵气</dt>
               <dd data-testid="status-lingqi">{{ lingqiName }}</dd>
             </div>
-            <div class="stat-cell">
+            <div class="stat-cell tone-azur">
               <dt>声望</dt>
               <dd data-testid="status-fame">{{ fame }}</dd>
             </div>
-            <div class="stat-cell stat-cell--wide">
-              <dt>寿元</dt>
-              <dd data-testid="status-life">{{ life[0] }} / {{ life[1] }}</dd>
-              <CappedProgress
-                class="stat-bar"
-                :value="Number(life[0]) || 0"
-                :max="Number(life[1]) || 0"
-                tone="gold"
-                aria-label="寿元进度"
-              />
-            </div>
-            <div class="stat-cell">
+            <div class="stat-cell tone-gold">
               <dt>灵石</dt>
               <dd data-testid="status-stones">{{ stones }}</dd>
             </div>
@@ -195,7 +204,7 @@ defineEmits<{
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 2px;
-  color: var(--muted);
+  color: var(--jade-deep);
 }
 .rail-link {
   padding: 0;
@@ -213,29 +222,60 @@ defineEmits<{
 .rail-block .status-grid {
   margin-bottom: 0;
 }
-/* S6 摘要宫格：2 列，修为/寿元跨两列（stat-cell--wide）以容纳细条。 */
+/* S6 摘要宫格：6 列栅格——修为/寿元跨满行挂细条，灵气/声望/灵石三枚一行，
+   消除旧 2 列半宽格的横向白空；20261206 紧凑化 gap 8→6。 */
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
   margin: 0;
 }
 .stat-cell--wide {
   grid-column: 1 / -1;
+  /* S46：环左 / 名值右，环跨两行；细条由环取代。 */
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
 }
-.stat-bar {
-  grid-column: 1 / -1;
-  margin-top: 2px;
+.stat-cell:not(.stat-cell--wide) {
+  grid-column: span 2;
 }
-/* 复用 CappedProgress 只取进度条，隐藏其自带 head（数值已在 dd 大字呈现）。 */
-.stat-bar :deep(.wd-progress-head) {
-  display: none;
+/* S46 修为/寿元环：conic-gradient + 中心百分比，不引图表库。 */
+.stat-ring {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--tone) calc(var(--p) * 1%),
+    color-mix(in srgb, var(--tone) 16%, transparent) 0
+  );
 }
-.stat-bar :deep(.wd-progress) {
-  margin: 0;
+.stat-ring::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--panel-surface);
 }
-.stat-bar :deep(.wd-bar) {
-  height: 5px;
+.stat-ring b {
+  position: relative;
+  color: var(--tone);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat-cell--wide dt {
+  grid-column: 2;
+  grid-row: 1;
+}
+.stat-cell--wide dd {
+  grid-column: 2;
+  grid-row: 2;
 }
 .relation {
   display: flex;

@@ -82,11 +82,11 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
     <dl class="wd-facts">
       <div>
         <dt>寿元</dt>
-        <dd>{{ life[0] }} / {{ life[1] }}</dd>
+        <dd class="fact-life tnum">{{ life[0] }} / {{ life[1] }}</dd>
       </div>
       <div>
         <dt>历日</dt>
-        <dd>{{ calendar }}</dd>
+        <dd class="fact-date tnum">{{ calendar }}</dd>
       </div>
     </dl>
     <!-- L2：目标条成为唯一主展示位（右栏不再重复目标）。 -->

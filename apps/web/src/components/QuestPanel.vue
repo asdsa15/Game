@@ -212,4 +212,10 @@ function kindLabel(kind: string, need: number): string {
     margin-left: 0;
   }
 }
+/* S45 满幅多列化：≥1440 委托卡并排 2 列，减少纵向滑动。 */
+@media (min-width: 1440px) {
+  .qp-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 </style>

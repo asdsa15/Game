@@ -161,7 +161,7 @@ const availableChips = computed(() =>
 <style scoped>
 .base-map {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   padding: 0 0 8px;
 }
 .bm-head {
@@ -195,7 +195,7 @@ const availableChips = computed(() =>
 }
 .bm-nodes {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -203,10 +203,10 @@ const availableChips = computed(() =>
 .bm-node {
   position: relative;
   display: grid;
-  grid-template-columns: 24px 96px minmax(0, 1fr);
+  grid-template-columns: 20px 76px minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
-  padding: 10px;
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--paper2) 60%, transparent);
@@ -232,21 +232,24 @@ const availableChips = computed(() =>
   color: var(--strong);
 }
 .bm-node-kind {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  color: var(--jade-deep);
   font-size: 11px;
-  color: var(--muted);
   letter-spacing: 1px;
 }
 .bm-node-desc {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   color: var(--muted);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .bm-node-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .bm-node-link {
   position: absolute;
@@ -275,6 +278,15 @@ const availableChips = computed(() =>
     grid-template-columns: 20px minmax(0, 1fr);
   }
   .bm-node-art {
+    display: none;
+  }
+}
+/* S45 满幅多列化：≥1440 节点卡并排 2 列，首屏露出更多地点与动作。 */
+@media (min-width: 1440px) {
+  .bm-nodes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bm-node-link {
     display: none;
   }
 }

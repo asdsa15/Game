@@ -26,6 +26,8 @@
   /* 字号阶梯补位：英雄数字与辅助说明。 */
   --fs-hero: 32px;
   --fs-caption: 12px;
+  /* 宫格/顶栏数值阶梯：彩色中等字，介于正文与英雄数字之间。 */
+  --fs-stat: 18px;
 
   /* 正文行高与叙事页行宽。 */
   --lh-body: 1.7;
@@ -175,16 +177,19 @@
   cursor: not-allowed;
 }
 
-/* —— S16 图标+名+值宫格单元（道况摘要 dl→grid）—— */
+/* —— S16 图标+名+值宫格单元（道况摘要 dl→grid）——
+   20261206 修正：竖排（名在上、值在下）消除横向白空；底色按语义着色不再纯白；
+   值降到 18px 彩色（--fs-stat），24px 黑大字只留给英雄数字。 */
 .stat-cell {
+  --tone: var(--muted);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-soft);
-  background: color-mix(in srgb, var(--panel-surface) 60%, transparent);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2px;
+  padding: 6px 9px 7px;
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--edge-faint));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--panel-surface));
 }
 .stat-cell dt {
   display: inline-flex;
@@ -192,16 +197,40 @@
   gap: 5px;
   color: var(--muted);
   font-size: var(--fs-caption);
+  letter-spacing: 1px;
+}
+.stat-cell dt::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
 }
 .stat-cell dd {
   margin: 0;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: var(--fs-num);
+  color: var(--tone);
+  font-family: var(--font-body);
+  font-size: var(--fs-stat);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  text-align: right;
+  line-height: 1.2;
+  text-align: left;
+}
+.stat-cell.tone-jade {
+  --tone: var(--jade-deep);
+}
+.stat-cell.tone-spirit {
+  --tone: var(--spirit);
+}
+.stat-cell.tone-azur {
+  --tone: var(--azur);
+}
+.stat-cell.tone-gold {
+  --tone: var(--gold);
+}
+.stat-cell.tone-cinnabar {
+  --tone: var(--cinnabar);
 }
 
 /* —— S17 增益减益双色 chip / 异常状态点 / 分段筛选 —— */
@@ -309,4 +338,108 @@
   line-height: 1.15;
   writing-mode: vertical-rl;
   text-orientation: upright;
+}
+
+/* ==================================================================
+   20261206 批次 2 视觉修正（用户验收反馈）：
+   ① 顶栏/宫格数字不再黑粗大——降阶梯 + 语义着色；
+   ② 框架按钮去白底浮块；③ 节标题加色与竖条；④ 滚动可见性。
+   全局覆写集中于此，styles.css 行数只降不升（check:budget）。
+   ================================================================== */
+
+/* ① 顶栏微条数值：14px 彩色等宽，气血朱砂 / 灵力黛青，不再 17px 黑楷。 */
+.wd-meter-value {
+  color: var(--cinnabar);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+.wd-meter.mana .wd-meter-value {
+  color: var(--spirit);
+}
+.wd-meter-label {
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+/* ① 顶栏事实组：寿元鎏金、历日墨色常规字重，标签保持灰。 */
+.wd-facts dd {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+}
+.wd-facts .fact-life {
+  color: var(--gold);
+  font-weight: 600;
+}
+.wd-facts .fact-date {
+  color: var(--ink);
+  letter-spacing: 0.5px;
+}
+
+/* ② 顶栏框架按钮（主页/存档/登录）：去白底浮块，改描边小胶囊。 */
+.wd-statusbar .wd-tools .btn {
+  min-height: 30px;
+  padding: 3px 12px;
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--jade-deep);
+  font-size: var(--fs-caption);
+  letter-spacing: 1px;
+  box-shadow: none;
+}
+.wd-statusbar .wd-tools .btn:hover:not(:disabled) {
+  border-color: var(--gold-dim);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--jade) 7%, transparent);
+}
+
+/* ③ 节标题：墨字 + 翡翠竖条，扫读有锚点（数据页通用标题行）。 */
+.section-title h2 {
+  position: relative;
+  padding-left: 10px;
+  color: var(--strong);
+  letter-spacing: 2px;
+}
+.section-title h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--accent-bar-w);
+  height: 0.9em;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--jade);
+}
+
+/* ④ 滚动可见性：内容区与右栏给细滚动条，裁切处不再像"坏了"。 */
+.tab-page,
+.right-col,
+.wd-aside {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+
+/* ⑤ S45 满幅多列化：物品宫格 auto-fill（覆写 styles.css ≥1440 的固定 3 列），
+   超宽 ≥2200 锁 4 列防散架。组件内列表的多列化在各组件 scoped。 */
+@media (min-width: 1440px) {
+  .wd-itemgrid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  }
+}
+@media (min-width: 2200px) {
+  .wd-itemgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ⑥ S43 满幅的真正上限在父级 .stage（styles.css:305 max-width:1280）——
+   只改 .play 不够，两侧仍各 345px 死白。桌面断点放开 stage 并收紧其 padding。 */
+@media (min-width: 1081px) {
+  .stage {
+    max-width: none;
+    padding: 8px 16px 16px;
+  }
 }

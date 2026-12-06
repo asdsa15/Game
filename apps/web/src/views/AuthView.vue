@@ -96,6 +96,9 @@ async function submit(): Promise<void> {
         </div>
 
         <p v-if="session.error" class="err">{{ session.error }}</p>
+        <p v-if="session.localOnly" class="note local-note">
+          当前为离线道籍：只存于本机，云存档与三榜暂不可用；启动本地服务后可重新立册上云。
+        </p>
 
         <div class="actions">
           <button class="btn" type="submit" :disabled="session.busy">
@@ -343,6 +346,11 @@ async function submit(): Promise<void> {
   display: flex;
   gap: 10px;
   margin-top: 22px;
+}
+
+.local-note {
+  margin: 12px 0 0;
+  color: var(--gold);
 }
 
 .actions .btn {
