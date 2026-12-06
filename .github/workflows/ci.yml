@@ -139,6 +139,12 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
+      # contracts/core 出 dist：webServer 的 predev 只构建 core，而 core 的 tsc 经
+      # node_modules 解析 contracts 类型（types 指向 dist，不入库），缺构建必 TS2307
+      # （2026-12-06 visual 红的根因：本 job 是唯一没有构建步骤的车道）。
+      - name: 构建内核包
+        run: npm run build:packages
+
       - name: 安装 Playwright Chromium
         run: npx playwright install chromium
 
