@@ -100,6 +100,7 @@
 | 改 core 后页面没变 | exports 指向 `dist` | 按 T3 用源码 alias（serve 生效、build 不变） |
 | CI 上 `check:art:*` 红 | 原图仓只在开发机（`D:\wendao-art-source`） | 已机制化：无原图仓时 `--check` 降级为已提交产物对账；有源仍做源重建比对 |
 | 429 / 卡死 | 免费模型共享池限流 | 换付费模型或错峰；不是项目问题 |
+| `check:copy-pack` 红（FileNotFoundError） | `2c7d5a1` 归档移动文案交付目录，未同步 `tools/check_copy_pack.py` 硬编码路径 | 已修复：脚本指向 `99_归档` 现位置；**移动/归档文档必须 grep 全部引用**（含 scripts/tools 硬编码路径） |
 
 ---
 
