@@ -9,18 +9,55 @@
  * 1. 只跑受影响的包，全量交给 CI（L2）与发布门禁（L3）。
  * 2. 依赖连坐：core / content / contracts 是双端共享的基础包，改动必须连坐 web + api。
  * 3. 不跑 build：产物只在 L2/L3 验证，L1 越短越好。
- * 4. 前置校验：`@smoke` 标签不足 10 条时拒绝启动——grep 空匹配会静默通过，等于没验。
+ * 4. 前置校验：`@smoke` 标签不足 smokeMin 条时拒绝启动——grep 空匹配会静默通过，等于没验。
+ *    门槛配置化且只升不降（scripts/verify-quick.config.json，清理审查 C2）。
  *
  * 退出码：0 通过；1 有检查失败；2 前置条件不满足（未开跑）。
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const DRY_RUN = process.argv.includes('--dry-run');
-const SMOKE_MIN = 10;
+
+/** @smoke 下限：读配置并与 HEAD 比对做「只升不降」棘轮，魔数不再散落在脚本里。 */
+function loadSmokeMin() {
+  const configFile = resolve(ROOT, 'scripts/verify-quick.config.json');
+  let current;
+  try {
+    current = JSON.parse(readFileSync(configFile, 'utf8')).smokeMin;
+  } catch {
+    console.error('[verify:quick] 缺少 scripts/verify-quick.config.json 或其中没有 smokeMin。');
+    process.exit(2);
+  }
+  if (!Number.isInteger(current) || current < 1) {
+    console.error(`[verify:quick] smokeMin 必须是 ≥ 1 的整数，当前：${current}`);
+    process.exit(2);
+  }
+  try {
+    const raw = execFileSync('git', ['show', 'HEAD:scripts/verify-quick.config.json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const previous = JSON.parse(raw).smokeMin;
+    if (Number.isInteger(previous) && current < previous && !process.env.WENDAO_ALLOW_SMOKE_DROP) {
+      console.error(
+        `[verify:quick] 拒绝启动：smokeMin 被下调（${previous} → ${current}）。\n` +
+          '  冒烟门槛只升不降；确需下调时设 WENDAO_ALLOW_SMOKE_DROP=1，并在提交信息写明理由。',
+      );
+      process.exit(2);
+    }
+  } catch {
+    // 首次入库或不在 git 仓库：没有可比基线，跳过棘轮比对。
+  }
+  return current;
+}
+
+const SMOKE_MIN = loadSmokeMin();
 
 /** 包名 → 目录（用于打印与定位）。 */
 const WORKSPACES = {
@@ -176,7 +213,7 @@ function execute(plan) {
   const workspaces = [...plan.workspaces];
   const needsWeb = plan.workspaces.has('web');
 
-  // 前置校验：@smoke 不足 10 条时 grep 会空跑，quick 等于没验。
+  // 前置校验：@smoke 不足 smokeMin 条时 grep 会空跑，quick 等于没验。
   if (needsWeb) {
     const count = smokeCount();
     if (count < SMOKE_MIN) {

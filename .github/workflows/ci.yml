@@ -3,7 +3,8 @@ name: ci
 on:
   push:
     # p5-* 是各条并行线的分支：推送即触发全量门禁，替代本地四件套（维护提速方案 T2）。
-    branches: [master, main, 'p5-*']
+    # feat/** 覆盖特性分支（清理审查 N2）：推送即触发，不依赖"记得开 PR"才有全量门禁。
+    branches: [master, main, 'p5-*', 'feat/**']
   pull_request:
 
 # 合并门槛（方案 §10）：
