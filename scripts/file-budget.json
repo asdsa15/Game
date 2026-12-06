@@ -1,15 +1,20 @@
 {
-  "$comment": "关键单体行数上限（维护提速方案 T6）。只降不升：check-file-budget.cjs 会对比 HEAD 版本，调高任何一项即红。基线取 2026-12-03 实测值。",
+  "$comment": "关键单体行数上限（维护提速方案 T6）。只降不升：check-file-budget.cjs 会对比 HEAD 版本，调高任何一项即红。基础基线取 2026-12-03 实测值；e2e golden 上限 2026-12-06 收紧为当次实测×1.5（清理审查 §三.7）：create 81→120、combat 143→215、worldmap 43→65，basemap/goalbar/quest/triblayer（F 系列新增）首次入表。cultivate（300 贴线）、economy（285）、save（222）仍挂 300——贴线文件先拆分再收紧，不为贴线上调。",
   "files": {
     "apps/web/src/views/PlayView.vue": 805,
     "apps/web/src/views/CombatView.vue": 2000,
     "apps/web/src/styles.css": 2510,
     "apps/web/src/stores/game.ts": 309,
-    "apps/web/e2e/golden-create.spec.ts": 300,
+    "apps/web/e2e/golden-create.spec.ts": 120,
     "apps/web/e2e/golden-cultivate.spec.ts": 300,
-    "apps/web/e2e/golden-combat.spec.ts": 300,
+    "apps/web/e2e/golden-combat.spec.ts": 215,
     "apps/web/e2e/golden-economy.spec.ts": 300,
     "apps/web/e2e/golden-save.spec.ts": 300,
-    "apps/web/e2e/golden-worldmap.spec.ts": 80
+    "apps/web/e2e/golden-worldmap.spec.ts": 65,
+    "apps/web/e2e/golden-basemap.spec.ts": 65,
+    "apps/web/e2e/golden-goalbar.spec.ts": 66,
+    "apps/web/e2e/golden-quest.spec.ts": 68,
+    "apps/web/e2e/golden-triblayer.spec.ts": 72
   }
 }
+
