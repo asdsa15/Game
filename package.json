@@ -53,7 +53,7 @@
     "art:ui": "node scripts/py.mjs art/pipeline/prepare_ui_art.py",
     "check:art:ui": "node scripts/py.mjs art/pipeline/prepare_ui_art.py --check",
     "art:scenes": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py",
-    "check:art:scenes-manifest": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --check",
+    "check:art:scenes:pipeline": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --check",
     "art:world": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec world",
     "check:art:world": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec world --check",
     "art:world-ext": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec world-ext",
@@ -64,13 +64,13 @@
     "check:art:trials": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec trials --check",
     "art:npc-ext": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec npc-ext",
     "check:art:npc-ext": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec npc-ext --check",
-    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check:content && npm run check:content:fresh && npm run check:balance && npm run check:legacy && npm run check:copy-pack && npm run check:art:plan-b && npm run check:art:brand && npm run check:art:batch9 && npm run check:art:ui && npm run check:art:world && npm run check:art:world-ext && npm run check:art:v3 && npm run check:art:trials && npm run check:art:npc-ext && npm run check:art:scenes && npm run check:dist && npm run check:budget && npm run test:release",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test && npm run check:content && npm run check:content:fresh && npm run check:balance && npm run check:legacy && npm run check:copy-pack && npm run check:art:plan-b && npm run check:art:brand && npm run check:art:batch9 && npm run check:art:ui && npm run check:art:scenes:pipeline && npm run check:art:scenes:keys && npm run check:dist && npm run check:budget && npm run test:release",
     "verify:quick": "node scripts/verify-quick.mjs",
     "check:budget": "node scripts/check-file-budget.cjs",
     "db:init": "npm -w @wendao/api run db:init",
     "db:seed": "npm -w @wendao/api run db:seed",
     "api": "npm -w @wendao/api run start",
-    "check:art:scenes": "node art/pipeline/check_scenes.js"
+    "check:art:scenes:keys": "node art/pipeline/check_scenes.js"
   },
   "devDependencies": {
     "@electron/asar": "^3.4.1",

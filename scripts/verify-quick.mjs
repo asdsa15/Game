@@ -97,7 +97,7 @@ const ART_CHECKS = [
   [/^art\/plan-b\//, 'check:art:plan-b'],
   [/^art\/brand\//, 'check:art:brand'],
   [/^art\/batch9\//, 'check:art:batch9'],
-  [/^art\/pipeline\//, 'check:art:scenes'],
+  [/^art\/pipeline\//, 'check:art:scenes:keys'],
 ];
 
 function git(args) {

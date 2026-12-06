@@ -182,6 +182,8 @@ npm run check:legacy
 npm run check:art:plan-b
 npm run check:art:brand
 npm run check:art:batch9
+npm run check:art:scenes:keys
+npm run check:art:scenes:pipeline
 
 # 构建与发布
 npm run build
