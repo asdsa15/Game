@@ -56,6 +56,7 @@ jobs:
         run: |
           npm run check:content
           npm run check:content:fresh
+          npm run check:golden
 
       # 美术资产与文案包是构建输入，缺一项新克隆就会红，必须进合并门槛。
       # scenes 两项此前不在 CI（清理审查 N1）：keys=注册键对账+接线白名单，pipeline=全 spec 源图/产物对账。

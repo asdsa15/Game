@@ -178,6 +178,7 @@ npm test
 npm run verify
 npm run check:content
 npm run check:content:fresh
+npm run check:golden
 npm run check:legacy
 npm run check:art:plan-b
 npm run check:art:brand
