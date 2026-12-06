@@ -72,7 +72,7 @@ defineEmits<{
       </span>
     </span>
   </div>
-  <ol v-if="rows.length" class="chronicle">
+  <ol v-if="rows.length" class="chronicle wd-prose">
     <li v-for="(row, i) in rows" :key="Number(row.log.seq ?? i)" :class="String(row.log.cls ?? '')">
       <span class="note">{{ row.log.t }}</span>
       <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">

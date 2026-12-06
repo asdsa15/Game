@@ -74,7 +74,7 @@ function enter(trial: TrialView): void {
   <section class="trial-panel" aria-label="历练关卡">
     <header class="tp-head">
       <div>
-        <span class="eyebrow">repeatable trials · 重复历练</span>
+        <span class="eyebrow">重复历练</span>
         <h2>历练</h2>
         <p>按州的线性关卡链。破关得常驻奖励，可重复挑战刷星。</p>
       </div>

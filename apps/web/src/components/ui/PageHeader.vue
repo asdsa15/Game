@@ -50,12 +50,23 @@ const sceneFallback = computed(() => (bannerSrc.value ? '' : props.artKey));
 </template>
 
 <style scoped>
+/* S21 插画承接：banner 不再整层降透明（旧 opacity:.58 会冲淡画面且无边缘过渡），
+   改为满饱和底图 + 底部「纸色渐变到透明」双层承接，标题区文字走独立遮罩保证 ≥4.5 对比。
+   不做降饱和/水墨化（生图定稿铁律）。 */
 .wd-pagehead-banner {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   background-size: cover;
   background-position: center 42%;
-  opacity: 0.58;
+}
+/* 承接层：底部向纸面渐隐，左右也略收边，插画与纸底自然共处。 */
+.wd-pagehead-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 0%, transparent 34%, var(--panel-surface) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--panel-surface) 40%, transparent), transparent 22%, transparent 78%, color-mix(in srgb, var(--panel-surface) 40%, transparent));
 }
 </style>

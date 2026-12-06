@@ -88,7 +88,7 @@ const availableChips = computed(() =>
   <section class="base-map" aria-label="据点节点图" data-testid="base-node-map">
     <header class="bm-head">
       <div>
-        <span class="eyebrow">base · 据点</span>
+        <span class="eyebrow">据点</span>
         <h3 data-testid="base-node-map-region">
           {{ regionRow?.name ?? currentRegion }}
           <span class="bm-here" data-testid="base-node-map-here">你在此处</span>

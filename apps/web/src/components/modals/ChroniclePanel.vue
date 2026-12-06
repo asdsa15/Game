@@ -70,7 +70,7 @@ async function copyAll(): Promise<void> {
       <p class="chronicle-count">采 {{ book.selectedEntries }} / 记 {{ book.totalEntries }} 条</p>
     </header>
 
-    <div v-if="book.chapters.length" class="chronicle-scroll">
+    <div v-if="book.chapters.length" class="chronicle-scroll wd-prose">
       <section v-for="chapter in book.chapters" :key="chapter.id" class="chronicle-chapter">
         <h3 class="chronicle-chapter-title">{{ chapter.title }}</h3>
         <ul class="chronicle-lines">

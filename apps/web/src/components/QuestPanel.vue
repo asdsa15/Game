@@ -40,7 +40,7 @@ function kindLabel(kind: string, need: number): string {
   <section class="quest-panel" aria-label="委托" data-testid="quest-panel">
     <header class="qp-head">
       <div>
-        <span class="eyebrow">commissions · 委托</span>
+        <span class="eyebrow">委托</span>
         <h3>案头之事</h3>
         <p class="note">进度只看你真正做过的事：境界、杀伐、历练与足迹。</p>
       </div>

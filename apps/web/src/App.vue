@@ -69,7 +69,10 @@ onUnmounted(() => {
       <span class="sub">云存档 · 本地服务</span>
       <span class="spacer" />
       <span class="dot" :class="status" />
-      <span class="api">
+      <span
+        class="api"
+        :class="{ pill: status === 'down' }"
+      >
         {{
           status === 'ok'
             ? `灵脉通畅 · 卷${version}`

@@ -1,0 +1,116 @@
+/**
+ * 审美优化令牌（前端审美优化方案_浏览器端_20261206 · S1）。
+ * 分三类登记：
+ *  ① 纯新增——现无同名令牌，本文件引入即生效；
+ *  ② 覆写——styles.css 已有同名令牌，本文件在 main.ts 后引入会静默改值，
+ *     覆写项（--fs-body/--fs-num/--radius-card）影响面见方案 S1 表；
+ *  ③ 复用——--surface 等与现有令牌同值者不再新设，直接引用。
+ * 覆写组随批次 1 启用；视觉基线全红须与 S2/S3/S4/S5/S18/S21 同批重生成一次。
+ */
+
+:root {
+  /* —— ① 纯新增：三级阴影（暖色调，勿用灰黑）—— */
+  --shadow-1:
+    0 1px 2px rgba(80, 62, 38, 0.06),
+    0 6px 20px rgba(80, 62, 38, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --shadow-2:
+    0 2px 6px rgba(80, 62, 38, 0.1),
+    0 14px 36px rgba(80, 62, 38, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.55) inset;
+  --shadow-3:
+    0 4px 12px rgba(60, 46, 28, 0.14),
+    0 24px 56px rgba(60, 46, 28, 0.2),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+
+  /* 强调色：全站主 CTA / 选中态统一引用，随主题分支翻转。 */
+  --accent: var(--jade-deep);
+
+  /* 字号阶梯补位：英雄数字与辅助说明。 */
+  --fs-hero: 32px;
+  --fs-caption: 12px;
+
+  /* 正文行高与叙事页行宽。 */
+  --lh-body: 1.7;
+  --wd-prose-max: 680px;
+
+  /* —— ② 覆写既有令牌（批次 1 启用）—— */
+  --fs-body: 15px; /* 原 14px，消费方 styles.css:624、WorldMapPanel.vue:421 */
+  --fs-num: 24px; /* 原 14px，原无消费方，S6/S8/S16 接入 */
+  --radius-card: 14px; /* 原 10px，消费方 App.vue:134、BaseNodeMap.vue:211/222、QuestPanel.vue:138、WorldMapPanel.vue:340 */
+
+  /* 4px 栅格：节标题竖条宽度（S5）。 */
+  --accent-bar-w: 3px;
+}
+
+/* 暗色主题：阴影加深（暖黑），强调色走暗色分支的 jade-deep。 */
+:root[data-theme='dark'] {
+  --shadow-1:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 6px 20px rgba(0, 0, 0, 0.32),
+    0 1px 0 rgba(255, 255, 255, 0.035) inset;
+  --shadow-2:
+    0 2px 6px rgba(0, 0, 0, 0.36),
+    0 14px 36px rgba(0, 0, 0, 0.44),
+    0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --shadow-3:
+    0 4px 12px rgba(0, 0, 0, 0.44),
+    0 24px 56px rgba(0, 0, 0, 0.56),
+    0 1px 0 rgba(255, 255, 255, 0.025) inset;
+}
+
+/* prefers-color-scheme：与 styles.css 双主题写法对齐（styles.css:477）。
+   仅当未显式设 data-theme 时由系统偏好兜底；显式主题由 [data-theme] 覆盖。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --shadow-1:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 6px 20px rgba(0, 0, 0, 0.32),
+      0 1px 0 rgba(255, 255, 255, 0.035) inset;
+    --shadow-2:
+      0 2px 6px rgba(0, 0, 0, 0.36),
+      0 14px 36px rgba(0, 0, 0, 0.44),
+      0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    --shadow-3:
+      0 4px 12px rgba(0, 0, 0, 0.44),
+      0 24px 56px rgba(0, 0, 0, 0.56),
+      0 1px 0 rgba(255, 255, 255, 0.025) inset;
+  }
+}
+
+/* —— S23 仪式页固定深色组（主题无关，不设分支；两主题下观感一致）——
+   禁止引用随主题翻转的 --ink / --jade-deep 做底/字（暗色分支为浅色，会翻成浅底）。 */
+:root {
+  --ritual-bg: #14120e;
+  --ritual-surface: #1f1b15;
+  --ritual-num: #e5c67e;
+  --ritual-edge: rgba(216, 180, 106, 0.32);
+}
+
+/* —— 工具类 —— */
+
+/* tabular-nums：数值列宽稳定，S18④ / S8 / S16 应用。 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 叙事/事件长文容器（S2② / S25）：行宽固定 680px，不受数据页 1040 放宽影响。 */
+.wd-prose {
+  max-width: var(--wd-prose-max);
+}
+
+/* 朱砂胶囊（S29）：把「未入宗门」等离线态由纯红裸字收进朱砂胶囊，与纸墨语境相融。
+   S13 会扩展四色 + 暗色分支；此处只落 S29 当下需要的 neutral / cinnabar 两态。 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cinnabar) 10%, var(--panel-surface));
+  color: var(--cinnabar);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+}

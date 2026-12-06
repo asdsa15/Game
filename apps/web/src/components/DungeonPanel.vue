@@ -186,7 +186,7 @@ function rewardKind(kind: string): string {
     />
     <header class="dungeon-header">
       <div>
-        <span class="eyebrow"> repeatable trials · 重复试炼</span>
+        <span class="eyebrow">重复试炼</span>
         <h2>秘境副本</h2>
         <p>选本、备物、入局；房间推进与真实战斗共用同一套存档和战术时钟。</p>
       </div>
