@@ -1479,7 +1479,9 @@ td.num {
   position: relative;
   display: block;
   min-height: clamp(120px, 17vh, 160px);
-  margin: -16px -16px var(--sp-4, 16px);
+  /* 出血对齐 .tab-page 的 padding(--sp-3=12px)：-16px 会超出 padding 4px，
+     让 scrollWidth > clientWidth（B4 滚到底 §4.2 第8条横向溢出）。 */
+  margin: -16px calc(-1 * var(--sp-3, 12px)) var(--sp-4, 16px);
   padding: var(--sp-3, 12px) var(--sp-4, 16px);
   overflow: hidden;
   isolation: isolate;

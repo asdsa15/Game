@@ -165,9 +165,9 @@
 .tab-page {
   min-width: 0;
   padding: var(--sp-3);
-  /* 20261206：横向溢出隐藏——tab-scene 负 margin 曾撑出横向滚动条；
-     纵向保留内滚，细滚动条由 tokens.css 统一给色。 */
-  overflow-x: hidden;
+  /* 20261206：横向溢出隐藏——tab-scene / pagehead.is-scene 负 margin 曾撑出横向滚动条；
+     纵向保留内滚。overflow-x:clip 不创建滚动上下文（B4 滚到底 §4.2 第8条）。 */
+  overflow-x: clip;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
