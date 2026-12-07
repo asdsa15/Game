@@ -261,6 +261,17 @@ function execute(plan) {
     if (!smoke.ok) failures.push('web e2e @smoke');
   }
 
+  // 记忆层提醒：与 check-doc-sync 同款非阻塞语义——只负责"别忘了看"，不进 failures。
+  if (!DRY_RUN) {
+    const memory = spawnSync(process.execPath, [resolve(ROOT, 'scripts/check-ai-memory.cjs')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    });
+    if (memory.stdout?.trim()) process.stdout.write(`${memory.stdout.trimEnd()}\n`);
+    if (memory.stderr?.trim()) process.stderr.write(`${memory.stderr.trimEnd()}\n`);
+  }
+
   const total = timings.reduce((sum, item) => sum + item.ms, 0);
   console.log(
     `\n[verify:quick] ${failures.length ? '失败' : '通过'} · 合计 ${(total / 1000).toFixed(1)}s`,

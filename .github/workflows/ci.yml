@@ -96,6 +96,7 @@ jobs:
         run: npm --prefix desktop run sync
 
       # 体量预算是门禁；文档同步只是提醒（清理审查 C1：脚本默认退出 0，本就无门禁语义，合并进同一步）。
+      # AI 记忆层同样只在 --strict 下阻塞：格式 / ID / 指针错必须拦，stale / 数字漂移只提醒。
       - name: 文件体量预算 + 文档同步提醒（后者非阻塞）
         env:
           DOC_SYNC_BASE: origin/${{ github.base_ref || 'master' }}
@@ -104,6 +105,7 @@ jobs:
           # 浅克隆下基线引用可能不存在：先补 fetch；仍不可达时脚本自行走"跳过比对"分支。
           git fetch --depth=1 origin "${DOC_SYNC_BASE#origin/}" || echo "基线引用不可达，doc-sync 跳过比对"
           npm run check:doc-sync || true
+          npm run check:ai-memory -- --strict
 
       - name: 四端完整内容指纹门禁
         env:
