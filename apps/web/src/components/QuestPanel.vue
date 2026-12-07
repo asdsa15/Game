@@ -125,7 +125,10 @@ function kindLabel(kind: string, need: number): string {
 }
 .qp-list {
   display: grid;
-  gap: 8px;
+  /* G1：auto-fill 340 上限，委托卡不再 674 宽。 */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
+  justify-content: start;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -212,10 +215,5 @@ function kindLabel(kind: string, need: number): string {
     margin-left: 0;
   }
 }
-/* S45 满幅多列化：≥1440 委托卡并排 2 列，减少纵向滑动。 */
-@media (min-width: 1440px) {
-  .qp-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+/* S45/G1：多列化已并入 .qp-list 基础 auto-fill。 */
 </style>

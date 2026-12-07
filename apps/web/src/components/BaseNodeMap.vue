@@ -201,6 +201,10 @@ const availableChips = computed(() =>
 }
 .bm-nodes {
   display: grid;
+  /* G1：auto-fill 340 上限，1917 下并排 4 张而非 2 张 675 宽卡。 */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
+  justify-content: start;
+  grid-auto-rows: 1fr;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -301,12 +305,8 @@ const availableChips = computed(() =>
     display: none;
   }
 }
-/* S45 满幅多列化：≥1440 节点卡并排 2 列，首屏露出更多地点与动作。 */
+/* S45/G1：多列化已并入 .bm-nodes 基础 auto-fill；≥1440 仅隐藏纵向连接箭头。 */
 @media (min-width: 1440px) {
-  .bm-nodes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-  }
   .bm-node-link {
     display: none;
   }

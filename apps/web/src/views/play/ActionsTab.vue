@@ -138,14 +138,10 @@ const modals = useModals();
 <style scoped>
 .action-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* G1：auto-fill 而非 auto-fit——孤卡不撑满整行（1355px 横条根因）。 */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
+  justify-content: start;
   gap: 8px;
-}
-/* 宽屏多放卡，不放宽卡：≥1280px 一排放得下 3 张；卡片不足 3 张时自动撑满，不留空槽（方案 §2.1）。 */
-@media (min-width: 1280px) {
-  .action-grid {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  }
 }
 .action-card {
   display: flex;

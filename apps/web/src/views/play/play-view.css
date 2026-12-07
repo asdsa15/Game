@@ -128,6 +128,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* G6/反大白盒：页面画布＝纸底，组件才是卡。内容少的页签不再是一整块白盒。 */
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 /* 战斗嵌入主界面：铺满中央区（顶栏 + 左侧导航常驻，不再全屏来回跳） */
 .combat-embed {

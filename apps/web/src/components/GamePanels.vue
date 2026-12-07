@@ -1033,6 +1033,46 @@ onBeforeUnmount(() => {
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
+/* G3/C11：坊市物品卡改紧凑行——icon40 左 / 名+价中 / 出售按钮右置 ≤96px，
+   卡高 ≤88（原 434×167 大白卡）。buy/sell 同构共用。 */
+.gp-card.wd-item {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  min-height: 0;
+  padding: 8px 10px;
+  gap: 2px 10px;
+}
+.gp-card .wd-item-art {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  width: 40px;
+  height: 40px;
+}
+.gp-card .wd-item-copy {
+  display: contents;
+}
+.gp-card .gp-card-title {
+  grid-column: 2;
+  grid-row: 1;
+}
+.gp-card .gp-desc {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+.gp-card .gp-card-foot {
+  grid-column: 2;
+  grid-row: 3;
+}
+.gp-card .gp-button {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  align-self: center;
+  min-width: 72px;
+  max-width: 96px;
+  min-height: 30px;
+  margin: 0;
+}
 .gp-wide {
   width: auto;
   min-width: 150px;

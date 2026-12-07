@@ -235,6 +235,8 @@ defineEmits<{
 }
 .rail-block-head h3 {
   margin: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--jade);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 2px;
@@ -320,6 +322,23 @@ defineEmits<{
 .stat-readout {
   grid-column: 2;
   min-width: 0;
+  /* C8：名左 / 百分比右 同行，数值跨满第二行——右半不再空。 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.stat-readout dt {
+  grid-column: 1;
+  grid-row: 1;
+}
+.stat-readout .ring-pct {
+  grid-column: 2;
+  grid-row: 1;
+}
+.stat-readout dd {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 .stat-cell--wide dt,
 .stat-cell--wide dd {

@@ -139,10 +139,16 @@ function runCultivate(): void {
 </template>
 
 <style scoped>
-/* 修炼主卡：分段选时长 + 一个执行键，破境与闭关作为同卡次级键。 */
+/* 修炼主卡：分段选时长 + 一个执行键，破境与闭关作为同卡次级键。
+   G2/C3 紧凑化：左＝头/条/分段(≤360)，右＝行功+破境竖排与闭关行内，不再通栏臃肿。 */
 .cultivate-card {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head run'
+    'bar run'
+    'seg sub';
+  gap: 8px 14px;
   padding: 12px 14px 11px;
   border: 1px solid var(--edge);
   border-radius: 7px;
@@ -150,6 +156,47 @@ function runCultivate(): void {
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease;
+}
+.cultivate-head {
+  grid-area: head;
+}
+.cultivate-bar {
+  grid-area: bar;
+}
+.cultivate-seg {
+  grid-area: seg;
+  max-width: 360px;
+}
+.cultivate-run {
+  grid-area: run;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: stretch;
+}
+.cultivate-sub {
+  grid-area: sub;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  align-content: start;
+}
+@media (max-width: 720px) {
+  .cultivate-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'bar'
+      'seg'
+      'run'
+      'sub';
+  }
+  .cultivate-seg {
+    max-width: none;
+  }
+  .cultivate-sub {
+    justify-items: start;
+  }
 }
 .cultivate-card.is-goal {
   border-color: var(--gold-bright);
@@ -233,10 +280,9 @@ function runCultivate(): void {
   color: var(--jade-deep);
 }
 .cultivate-run {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
 }
 /* S59：行功＝青瓷主键，hug 内容 160–240px；余宽留给 tip 文案，不再通栏。 */
 .cultivate-go {
@@ -251,11 +297,10 @@ function runCultivate(): void {
   flex: none;
 }
 .cultivate-sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  align-content: start;
 }
 .cultivate-years {
   display: inline-flex;

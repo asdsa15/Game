@@ -438,7 +438,9 @@
    超宽 ≥2200 锁 4 列防散架。组件内列表的多列化在各组件 scoped。 */
 @media (min-width: 1440px) {
   .wd-itemgrid {
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    /* G1：340 上限 + auto-fill，物品/遗物卡不再 434 宽。 */
+    grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
+    justify-content: start;
   }
 }
 @media (min-width: 2200px) {
@@ -454,6 +456,31 @@
     max-width: none;
     padding: 8px 16px 16px;
   }
+}
+
+/* ⑦ G5 进度空槽染色：空槽＝语义色 14%，不再灰白空槽（"颜色图层里的空白"）。 */
+.wd-bar {
+  background: color-mix(in srgb, var(--tone, var(--jade)) 14%, var(--paper2));
+}
+.wd-bar.hp {
+  --tone: var(--cinnabar);
+}
+.wd-bar.mana {
+  --tone: var(--spirit);
+}
+.wd-bar.gold {
+  --tone: var(--gold);
+}
+.wd-bar.cinnabar {
+  --tone: var(--cinnabar);
+}
+
+/* ⑧ 页头横幅上的文字链加纸底胶囊，保证浅底插画上的对比度（≥4.5）。 */
+.wd-pagehead-side .page-link {
+  padding: 2px 9px;
+  border-bottom: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-surface) 90%, transparent);
 }
 
 /* —— S59 按钮宽度兜底：桌面单功能按钮不超 240px，通栏只留给 ≤720px 移动堆叠 ——

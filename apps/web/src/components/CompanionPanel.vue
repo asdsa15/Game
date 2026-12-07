@@ -414,14 +414,41 @@ function confirmRefine(): void {
 .cp-card {
   margin-top: 12px;
   padding: 12px;
+  /* C3：单卡不拉成通栏strip，纸底上居左密卡。 */
+  max-width: 860px;
 }
 .cp-natal-summary {
-  margin-bottom: 12px;
+  /* C3：本命卡＝美术左置 132px 列 + 信息密排右列，整卡 ≤180px 高。 */
+  margin-bottom: 0;
+}
+.cp-natal-card {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.cp-natal-summary {
+  grid-column: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.cp-natal-summary .wd-collect-art {
+  width: 96px;
+  height: 96px;
+}
+.cp-natal-summary :deep(.scene-image) {
+  width: 100%;
+  height: 100%;
+}
+.cp-natal-copy {
+  grid-column: 2;
 }
 .cp-facts {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 6px 12px;
+  /* G3：label:value 两对一行（2×2），不再四行通栏。 */
+  grid-template-columns: repeat(2, auto minmax(0, 1fr));
+  gap: 4px 14px;
 }
 .cp-facts dd {
   margin: 0;
@@ -439,13 +466,32 @@ input {
 }
 .cp-forge-layout {
   display: grid;
-  grid-template-columns: minmax(130px, 180px) minmax(0, 1fr);
-  gap: 16px;
+  /* C3：美术 96px 左置，其余信息密排右侧，整卡不再 1355×206 白盒。 */
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
 }
 .cp-natal-copy,
 .cp-forge-copy {
   min-width: 0;
+  /* C3：信息密排——表单字段两列成对，被动/步进跨满行，右侧不留空。 */
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.cp-forge-copy {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cp-natal-copy label,
+.cp-forge-copy label {
+  margin: 0;
+}
+.cp-natal-copy > p,
+.cp-natal-copy .cp-actions,
+.cp-natal-copy .cp-refine,
+.cp-natal-copy .cp-tier-path,
+.cp-forge-copy .cp-actions {
+  grid-column: 1 / -1;
 }
 .cp-forge-art {
   width: 100%;
@@ -456,14 +502,21 @@ input {
 }
 .cp-natal-copy input,
 .cp-forge-copy input {
-  flex: 1 1 120px;
+  /* G4：行内输入 ≤200px，不再通栏输入条。 */
+  flex: 0 1 160px;
+  max-width: 200px;
 }
 .cp-forge-copy select {
-  width: 100%;
+  width: auto;
+  max-width: 200px;
 }
 .cp-tier-path {
-  margin-top: 14px;
-  padding-top: 10px;
+  margin-top: 0;
+  padding-top: 0;
+  /* C4：四阶步进收为 ≤420px 左对齐，不再全宽散点。 */
+  max-width: 420px;
+  justify-content: flex-start;
+  gap: 18px;
 }
 .cp-tier-motion {
   --motion-size: 18px;
