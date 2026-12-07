@@ -87,9 +87,15 @@ for (const id of indexIds) {
   if (!seen.has(id)) fail(`INDEX.md 有多余条目 ${id}，跑 npm run memory:index`);
 }
 
-// ── agents.md 入口 ────────────────────────────────────────────
-const agents = readIfExists(path.join(ROOT, 'agents.md')) || '';
-if (!agents.includes('00_AI记忆/INDEX.md')) fail('agents.md 第三节缺少 docs/00_AI记忆/INDEX.md 指针');
+// ── 规则文件入口 ──────────────────────────────────────────────
+// 仓库里的文件名是 AGENTS.md（大写）；Linux runner 区分大小写，不能只按小写读。
+const RULE_FILES = ['AGENTS.md', 'agents.md'];
+const ruleFile = RULE_FILES.find((name) => fs.existsSync(path.join(ROOT, name)));
+if (!ruleFile) {
+  fail('找不到 AGENTS.md');
+} else if (!(readIfExists(path.join(ROOT, ruleFile)) || '').includes('00_AI记忆/INDEX.md')) {
+  fail(`${ruleFile} 第三节缺少 docs/00_AI记忆/INDEX.md 指针`);
+}
 
 // ── 数字不重复（基线动态解析，非硬编码）───────────────────────
 const map = readIfExists(path.join(ROOT, 'docs', '00_项目地图.md')) || '';
