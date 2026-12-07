@@ -14,19 +14,21 @@ const errors = [];
 const fail = message => errors.push(message);
 
 const EXPECTED = [
-  ['natal_sword', 'natal', 'portrait', '1024x1024'],
-  ['natal_seal', 'natal', 'portrait', '1024x1024'],
-  ['natal_mirror', 'natal', 'portrait', '1024x1024'],
-  ['natal_bell', 'natal', 'portrait', '1024x1024'],
-  ['natal_banner', 'natal', 'portrait', '1024x1024'],
-  ['tx_di', 'transmission', 'banner', '2560x1080'],
-  ['tx_di2', 'transmission', 'banner', '2560x1080'],
-  ['tx_tian', 'transmission', 'banner', '2560x1080'],
-  ['tx_tian2', 'transmission', 'banner', '2560x1080'],
-  ['tx_xian', 'transmission', 'banner', '2560x1080'],
-  ['artifact_jiuzhuan', 'artifact', 'artifact', '1024x1024'],
-  ['artifact_taiyin', 'artifact', 'artifact', '1024x1024'],
-  ['artifact_wanling', 'artifact', 'artifact', '1024x1024']
+  // natal 五键：v3 批次 A 重绘（源图 v3_batchA_20261204，768×768），交付 webp（spec natal.json）。
+  // 格式：[key, group, class, 源尺寸, 源目录覆盖（空 = manifest.source_dir）, 交付扩展名]
+  ['natal_sword', 'natal', 'portrait', '768x768', 'v3_batchA_20261204', '.webp'],
+  ['natal_seal', 'natal', 'portrait', '768x768', 'v3_batchA_20261204', '.webp'],
+  ['natal_mirror', 'natal', 'portrait', '768x768', 'v3_batchA_20261204', '.webp'],
+  ['natal_bell', 'natal', 'portrait', '768x768', 'v3_batchA_20261204', '.webp'],
+  ['natal_banner', 'natal', 'portrait', '768x768', 'v3_batchA_20261204', '.webp'],
+  ['tx_di', 'transmission', 'banner', '2560x1080', '', '.jpg'],
+  ['tx_di2', 'transmission', 'banner', '2560x1080', '', '.jpg'],
+  ['tx_tian', 'transmission', 'banner', '2560x1080', '', '.jpg'],
+  ['tx_tian2', 'transmission', 'banner', '2560x1080', '', '.jpg'],
+  ['tx_xian', 'transmission', 'banner', '2560x1080', '', '.jpg'],
+  ['artifact_jiuzhuan', 'artifact', 'artifact', '1024x1024', '', '.jpg'],
+  ['artifact_taiyin', 'artifact', 'artifact', '1024x1024', '', '.jpg'],
+  ['artifact_wanling', 'artifact', 'artifact', '1024x1024', '', '.jpg']
 ];
 const SPECS = {
   portrait: { width: 768, height: 768, quality: 82 },
@@ -139,7 +141,8 @@ function imageSize(file) {
       return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
     }
     if (type === 'VP8 ') {
-      if (b.length < 30 || b.toString('ascii', 23, 26) !== '\x9d\x01\x2a') return null;
+      // start code 0x9d 0x01 0x2a 必须按字节比较：toString('ascii') 会把 0x9d 截成 0x1d 导致永远不匹配。
+      if (b.length < 30 || b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) return null;
       return { width: b.readUInt16LE(26) & 0x3FFF, height: b.readUInt16LE(28) & 0x3FFF };
     }
     if (type === 'VP8L') {
@@ -175,13 +178,14 @@ if (!structureOnly && sourceDir && deliveryDir) {
   EXPECTED.forEach(function (want) {
     const item = byKey.get(want[0]);
     if (!item) return;
-    const source = SOURCE_EXTS.map(function (ext) { return path.join(sourceDir, want[0] + ext); })
+    const srcBase = want[4] ? path.join(ROOT, 'art', 'generated', want[4]) : sourceDir;
+    const source = SOURCE_EXTS.map(function (ext) { return path.join(srcBase, want[0] + ext); })
       .find(function (file) { return fs.existsSync(file); });
     const parts = item.size.split('x').map(Number);
-    const sourceBytes = checkFile(source || path.join(sourceDir, want[0] + '.png'),
+    const sourceBytes = checkFile(source || path.join(srcBase, want[0] + '.png'),
       parts[0], parts[1], SOURCE_MIN, SOURCE_MAX, '源图');
     if (sourceBytes !== null) sources++;
-    const deliveryBytes = checkFile(path.join(deliveryDir, want[0] + '.jpg'),
+    const deliveryBytes = checkFile(path.join(deliveryDir, want[0] + want[5]),
       item.delivery.width, item.delivery.height, DELIVERY_MIN, DELIVERY_MAX, '交付图');
     if (deliveryBytes !== null) delivered++;
     if (sourceBytes !== null && deliveryBytes !== null && deliveryBytes >= sourceBytes * 0.95) {

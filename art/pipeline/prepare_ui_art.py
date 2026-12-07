@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
-"""ui_20261201 生图正式管线（契约 §3.4）：D 原图 → E 清洗衍生 → art/ui 正式目录。
+"""ui-art 正式管线（契约 §3.4）：D 原图 → E 清洗衍生 → art/ui 正式目录。
 
-三组产物：
+四组产物：
 - banner：横幅 7 键（蛊巢用 guchao_v2 文件，旧源不注册）。裁导出条（动态检测，校验 =688）
   → 1320×570 无拉伸衍生 → WebP。
 - empty：空态 6 键。裁导出条 → 自适应抠图（连通背景 + 去白边污染）→ 纸面方形小插画 512。
 - fx：战斗事件 8 组 × 9 帧。裁导出条 → 白底抠除 → 九帧联合取方框（防抖）→ 256×256 WebP 帧。
+- icon：S56 语义图标 4 枚 + 风格样张 2 张（批次 v3_batchS56_icons_20261207，规格书 §三 B3）。
+  裁导出条（校验 =1024）→ 1024×1024 画面 → 768×768 单品图鉴档 → WebP。
 
-原图目录 art/generated/ui_20261201/ 只读；产物写 art/ui/，清单 art/ui/manifest.json。
+原图目录只读；产物写 art/ui/，清单 art/ui/manifest.json。
 用法：python art/pipeline/prepare_ui_art.py [--check]
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "art", "generated", "ui_20261201")
+ICON_SRC = os.path.join(ROOT, "art", "generated", "v3_batchS56_icons_20261207")
 OUT = os.path.join(ROOT, "art", "ui")
 MANIFEST = os.path.join(OUT, "manifest.json")
 PAPER_TILE = os.path.join(ROOT, "art", "batch9", "paper", "pat_paper_raw.webp")
@@ -31,6 +34,7 @@ BANNER_SIZE = (1320, 570)
 EMPTY_SIZE = 512
 FX_SIZE = 256
 FX_FRAMES = 9
+ICON_SIZE = 768
 
 BANNER_KEYS = {
     # 注册键 → 原图目录（_v2 是文件版本，不新增 art 键）
@@ -59,6 +63,17 @@ FX_EVENTS = [
     "fx_tribulation",
     "fx_spirit_activate",
     "fx_ascend",
+]
+
+# S56（20261207）：语义图标替换借位表（方案 §三）+ C8 环心样张候选。
+# 语义 4 枚：寿元/灵气/声望/灵石；样张 2 张：修为/境界环心美术候选。
+ICON_KEYS = [
+    "icon_life",
+    "icon_lingqi",
+    "icon_fame",
+    "icon_stone",
+    "sample_xiuwei",
+    "sample_jingjie",
 ]
 
 
@@ -160,6 +175,28 @@ def derive_empty(key: str) -> dict:
                 format="webp", width=EMPTY_SIZE, height=EMPTY_SIZE)
 
 
+def derive_icon(key: str) -> dict:
+    """S56 单品图鉴：裁导出条（校验 =1024，正文恰为 1024×1024 正方形）→ 768×768 WebP。
+
+    深色丝绒衬布贴着白条，硬边清晰，find_cut 直接适用；不再做中心裁切，
+    裁条后尺寸异常时直接报错人工复核（规格书 §三 单品图鉴 768×768 档）。
+    """
+    src_rel = f"art/generated/v3_batchS56_icons_20261207/{key}.png"
+    im = Image.open(os.path.join(ROOT, src_rel))
+    cut = find_cut(gray(im))
+    if abs(cut - 1024) > 4:
+        raise SystemExit(f"{key}: 图标裁切线异常 cut={cut}（预期 1024±4），须人工复核")
+    body = im.crop((0, 0, im.width, cut))
+    if body.width != body.height:
+        raise SystemExit(f"{key}: 裁条后画面非正方形 {body.size}，须人工复核")
+    der = body.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+    rel = f"icon/{key}.webp"
+    path = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    der.save(path, "WEBP", quality=82, method=6)
+    return dict(key=key, source=src_rel, file=rel, format="webp", width=ICON_SIZE, height=ICON_SIZE)
+
+
 def key_white(img: Image.Image) -> Image.Image:
     """光效底抠除（逐帧自适应）：边框估计背景色 → 距离场 alpha → 连通域清理残留底
     （含棋盘格假透明与灰底帧）→ 半透明像素按前景合成模型反解真实色。"""
@@ -233,6 +270,8 @@ def build_all() -> list[dict]:
         assets.append(derive_empty(key))
     for event in FX_EVENTS:
         assets.extend(derive_fx(event))
+    for key in ICON_KEYS:
+        assets.append(derive_icon(key))
     for asset in assets:
         path = os.path.join(OUT, asset["file"])
         asset["sourceSha256"] = sha256(os.path.join(ROOT, asset["source"]))

@@ -40,6 +40,17 @@ export const UI_FX_EVENTS = [
 ] as const;
 export type UiFxEvent = (typeof UI_FX_EVENTS)[number];
 
+/**
+ * S56 语义图标 4 枚（批次 v3_batchS56_icons_20261207，方案 §三 B3）：
+ * 替换借位表——寿元 weather_sun / 灵气 season_spring / 声望 corner_hui / 灵石 divider_dots。
+ */
+export const UI_ICON_KEYS = ['icon_life', 'icon_lingqi', 'icon_fame', 'icon_stone'] as const;
+export type UiIconKey = (typeof UI_ICON_KEYS)[number];
+
+/** S56 风格样张 2 张：C8 ringstat 环心美术候选（修为/境界），风格经用户确认后启用。 */
+export const UI_SAMPLE_KEYS = ['sample_xiuwei', 'sample_jingjie'] as const;
+export type UiSampleKey = (typeof UI_SAMPLE_KEYS)[number];
+
 export interface UiFxSheet {
   event: UiFxEvent;
   frameCount: number;
@@ -70,6 +81,12 @@ const emptySources = import.meta.glob<string>('../../../art/ui/empty/*.webp', {
   eager: true,
 });
 
+const iconSources = import.meta.glob<string>('../../../art/ui/icon/*.webp', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+
 /** FX 帧惰性加载：首次触发事件才拉取该组 9 帧，平时不进网络与内存。 */
 const fxFrameLoaders = import.meta.glob<string>('../../../art/ui/fx/*/fx_*_*.webp', {
   query: '?url',
@@ -93,6 +110,14 @@ export function resolveUiBanner(key: UiBannerKey): string | null {
 
 export function resolveUiEmpty(key: UiEmptyKey): string | null {
   return resolveFrom(emptySources, key, 'empty');
+}
+
+export function resolveUiIcon(key: UiIconKey): string | null {
+  return resolveFrom(iconSources, key, 'icon');
+}
+
+export function resolveUiSample(key: UiSampleKey): string | null {
+  return resolveFrom(iconSources, key, 'icon');
 }
 
 const fxCache = new Map<UiFxEvent, Promise<string[]>>();

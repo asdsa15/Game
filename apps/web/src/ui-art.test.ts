@@ -5,6 +5,8 @@ import {
   UI_EMPTY_KEYS,
   UI_FX_EVENTS,
   UI_FX_SHEETS,
+  UI_ICON_KEYS,
+  UI_SAMPLE_KEYS,
   type UiFxEvent,
 } from './ui-art';
 
@@ -78,6 +80,17 @@ describe.skipIf(!hasManifest)('art/ui 产物与前端注册表', () => {
     for (const asset of manifest!.assets.filter((item) => item.file.startsWith('fx/'))) {
       expect(asset.width, asset.key).toBe(256);
       expect(asset.height, asset.key).toBe(256);
+    }
+  });
+
+  it('S56 图标 4 键 + 样张 2 键：前端声明与产物一一对应，尺寸 768×768', () => {
+    const files = manifest!.assets.filter((asset) => asset.file.startsWith('icon/'));
+    expect(files.map((asset) => asset.key).sort()).toEqual(
+      [...UI_ICON_KEYS, ...UI_SAMPLE_KEYS].sort(),
+    );
+    for (const asset of files) {
+      expect(asset.width, asset.key).toBe(768);
+      expect(asset.height, asset.key).toBe(768);
     }
   });
 });

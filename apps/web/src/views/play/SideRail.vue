@@ -10,6 +10,7 @@ import BrushStroke from '../../components/BrushStroke.vue';
 import SeasonWeather from '../../components/SeasonWeather.vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import SvgOrnament from '../../components/SvgOrnament.vue';
+import { resolveUiIcon } from '../../ui-art';
 import { computed } from 'vue';
 
 interface RailNpc {
@@ -43,6 +44,15 @@ function pct(pair: readonly (string | number)[]): number {
 }
 const xiuweiPct = computed(() => pct(props.xiuwei));
 const lifePct = computed(() => pct(props.life));
+
+/**
+ * S56（B3）语义图标：替换方案 §三借位表——寿元/灵气/声望/灵石四处。
+ * 键缺失回 null 时模板回退原借位 SVG，不白屏（ui-art 取图口契约）。
+ */
+const lifeIcon = resolveUiIcon('icon_life');
+const lingqiIcon = resolveUiIcon('icon_lingqi');
+const fameIcon = resolveUiIcon('icon_fame');
+const stoneIcon = resolveUiIcon('icon_stone');
 
 defineEmits<{
   relations: [];
@@ -98,8 +108,9 @@ defineEmits<{
                 role="img"
                 :aria-label="`寿元进度 ${lifePct}%`"
               >
-                <!-- S56 未授权新生图，按降级表借位 weather_sun 作寿元语义图。 -->
-                <SvgOrnament name="weather_sun" class="ring-icon" />
+                <!-- S56 落地：寿元语义图 icon_life（B3 美术锚点替换借位），缺图回退 weather_sun。 -->
+                <img v-if="lifeIcon" :src="lifeIcon" alt="" class="ring-img" />
+                <SvgOrnament v-else name="weather_sun" class="ring-icon" />
               </span>
               <div class="stat-readout">
                 <dt>寿元</dt>
@@ -108,15 +119,24 @@ defineEmits<{
               </div>
             </div>
             <div class="stat-cell tone-spirit">
-              <dt class="has-icon"><SvgOrnament name="season_spring" class="stat-icon" />灵气</dt>
+              <dt class="has-icon">
+                <img v-if="lingqiIcon" :src="lingqiIcon" alt="" class="stat-icon stat-icon--img" />
+                <SvgOrnament v-else name="season_spring" class="stat-icon" />灵气
+              </dt>
               <dd data-testid="status-lingqi">{{ lingqiName }}</dd>
             </div>
             <div class="stat-cell tone-azur">
-              <dt class="has-icon"><SvgOrnament name="corner_hui" class="stat-icon" />声望</dt>
+              <dt class="has-icon">
+                <img v-if="fameIcon" :src="fameIcon" alt="" class="stat-icon stat-icon--img" />
+                <SvgOrnament v-else name="corner_hui" class="stat-icon" />声望
+              </dt>
               <dd data-testid="status-fame">{{ fame }}</dd>
             </div>
             <div class="stat-cell tone-gold">
-              <dt class="has-icon"><SvgOrnament name="divider_dots" class="stat-icon" />灵石</dt>
+              <dt class="has-icon">
+                <img v-if="stoneIcon" :src="stoneIcon" alt="" class="stat-icon stat-icon--img" />
+                <SvgOrnament v-else name="divider_dots" class="stat-icon" />灵石
+              </dt>
               <dd data-testid="status-stones">{{ stones }}</dd>
             </div>
           </dl>
@@ -319,6 +339,17 @@ defineEmits<{
   height: 24px;
   color: var(--tone);
 }
+/* S56 寿元环心位图：38px 裁圆与境界立绘同构（C8 环心美术）。 */
+.ring-img {
+  position: relative;
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 50%;
+  overflow: hidden;
+  object-fit: cover;
+}
 .stat-readout {
   grid-column: 2;
   min-width: 0;
@@ -354,6 +385,11 @@ defineEmits<{
   width: 20px;
   height: 20px;
   color: var(--tone);
+}
+/* S56 位图语义图标：与 SVG 同尺寸，小圆角保器物质感。 */
+.stat-icon--img {
+  border-radius: 4px;
+  object-fit: cover;
 }
 .stat-cell dt.has-icon::before {
   display: none;

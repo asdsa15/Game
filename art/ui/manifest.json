@@ -2,7 +2,7 @@
  "format": "wendao-ui-art",
  "version": 1,
  "pipelineVersion": 1,
- "count": 85,
+ "count": 91,
  "assets": [
   {
    "key": "ui_banner_xingshi",
@@ -853,6 +853,66 @@
    "height": 256,
    "sourceSha256": "1554f787f7ccbf9c5ec26285c274a3febc0fa9dd8412e80e9715a34b124546ef",
    "outputSha256": "2227a9e022f5bb05441da3f4e30c026a82eb4e220e8fa96d51e0a7ef6f9bf36b"
+  },
+  {
+   "key": "icon_life",
+   "source": "art/generated/v3_batchS56_icons_20261207/icon_life.png",
+   "file": "icon/icon_life.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "390efa2f6efed81d2b9d760f63355a0e34118fcc48ee58eec7da0ff66658e37e",
+   "outputSha256": "27ce4fb7adebfb9e1bd13803bb68fcbd65e4c236ca7635506b14f6989f5cd942"
+  },
+  {
+   "key": "icon_lingqi",
+   "source": "art/generated/v3_batchS56_icons_20261207/icon_lingqi.png",
+   "file": "icon/icon_lingqi.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "102df234997feafbb9469955e8d8c6e4c7cfdf64abd864c03490efa2f0d7ab0f",
+   "outputSha256": "2881245a437e0bb02eec6776a128eec169e442ad3706ff2a8b6dd6639c30a14a"
+  },
+  {
+   "key": "icon_fame",
+   "source": "art/generated/v3_batchS56_icons_20261207/icon_fame.png",
+   "file": "icon/icon_fame.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "329ff28fd92e9374244cbd1cadcaafd78fdde3fae893e55d8b606a00bfb7d99e",
+   "outputSha256": "f766e99e4b767da684244912b6e9b6c1cee66e41dd3dcb8bb7faddda5711ab77"
+  },
+  {
+   "key": "icon_stone",
+   "source": "art/generated/v3_batchS56_icons_20261207/icon_stone.png",
+   "file": "icon/icon_stone.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "59a6a26cd7145cddf2eaa1c8c847a22e7a864fc38b1855eeada724240ec911c2",
+   "outputSha256": "1779c140c6d89eb4336245228c98ef782e3fd4a7cc9bbafa71846c267ed466b7"
+  },
+  {
+   "key": "sample_xiuwei",
+   "source": "art/generated/v3_batchS56_icons_20261207/sample_xiuwei.png",
+   "file": "icon/sample_xiuwei.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "a9832aa3de6052d4f7b62735fc8abe47d3e8657a68ae743f00cdd9cbd83cd927",
+   "outputSha256": "9c75fc0ae91d5a3693c247648c859b9484b1527e3701fdf61f321cb6b879061b"
+  },
+  {
+   "key": "sample_jingjie",
+   "source": "art/generated/v3_batchS56_icons_20261207/sample_jingjie.png",
+   "file": "icon/sample_jingjie.webp",
+   "format": "webp",
+   "width": 768,
+   "height": 768,
+   "sourceSha256": "176d07ab6c7b484fb609992962ce34f66394565411e686d2a3c4e42d77a767c2",
+   "outputSha256": "8d87c9cd2a7b74b6077b06852dfb610c35c54ba1596f031658ec55231dc36e84"
   }
  ]
 }

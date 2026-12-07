@@ -1,0 +1,21 @@
+{
+  "format": "wendao-scenes-spec",
+  "version": 1,
+  "batch": "v3_batchA_20261204",
+  "sourceDir": "v3_batchA_20261204",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.natal.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "square": { "width": 768, "height": 768 }
+  },
+  "assets": {
+    "natal_sword": { "shape": "square", "category": "natal", "trim": { "top": 0, "bottom": 0, "left": 0, "right": 0 } },
+    "natal_seal": { "shape": "square", "category": "natal", "trim": { "top": 0, "bottom": 0, "left": 0, "right": 0 } },
+    "natal_mirror": { "shape": "square", "category": "natal", "trim": { "top": 0, "bottom": 0, "left": 0, "right": 0 } },
+    "natal_bell": { "shape": "square", "category": "natal", "trim": { "top": 0, "bottom": 0, "left": 0, "right": 0 } },
+    "natal_banner": { "shape": "square", "category": "natal", "trim": { "top": 0, "bottom": 0, "left": 0, "right": 0 } }
+  },
+  "_notes": "本命法宝 v3 器物色重绘（2026-12-04 批次 A，取代同日 natal_redo v2 版，台账《美术源图台账》§三）；替换 heroes 批次 3D 风旧图。源为平台 768×768 成品、无导出条；trim 全零显式跳过自动裁条，防亮底画面被误判为导出条。落 webp 后删除旧 natal_*.jpg，避免 scene-assets glob 双命中（扩展名优先级 avif>webp>png>jpeg>jpg）。prompt 台账见 art/pipeline/hero_manifest.json（group: natal）。"
+}
