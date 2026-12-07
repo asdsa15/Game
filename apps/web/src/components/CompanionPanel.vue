@@ -150,38 +150,58 @@ function confirmRefine(): void {
     <template v-if="tab === 'benming'">
       <template v-if="benming.form">
         <section class="panel cp-card cp-natal-card">
-          <div class="wd-collect cp-natal-summary">
-            <span class="wd-collect-art">
-              <SceneImage :asset-key="currentNatalScene" eager />
-            </span>
-            <span class="wd-collect-copy">
-              <strong class="wd-collect-name">{{ benming.name ?? activeForm?.name }}</strong>
-              <span class="wd-collect-sub">
-                {{ NATAL_TIER_LABELS[currentTier - 1] }} · {{ activeForm?.name ?? benming.form }}
+          <span class="acard-art">
+            <SceneImage :asset-key="currentNatalScene" eager />
+          </span>
+          <div class="acard-body">
+            <header class="acard-head">
+              <strong class="acard-name">{{ benming.name ?? activeForm?.name }}</strong>
+              <span class="acard-tiers">
+                <span class="wd-badge gold">本命</span>
+                <span v-if="Number(benming.tier) >= 2" class="wd-badge jade">温养</span>
               </span>
-            </span>
-            <span class="wd-collect-badges">
-              <span class="wd-badge gold">本命</span>
-              <span v-if="Number(benming.tier) >= 2" class="wd-badge jade">温养</span>
-            </span>
-          </div>
-          <div class="cp-natal-copy">
-            <dl class="cp-facts">
-              <dt>器形</dt>
-              <dd>{{ activeForm?.name ?? benming.form }}</dd>
-              <dt>主五行</dt>
-              <dd>{{ elements.find((item) => item.id === benming.el)?.name ?? benming.el }}</dd>
-              <dt>祭炼</dt>
-              <dd>{{ benming.xp ?? 0 }} / 100</dd>
-              <dt>器损</dt>
-              <dd>{{ benming.dmg ?? 0 }} / 80</dd>
+            </header>
+            <dl class="statgrid statgrid--4 cp-facts">
+              <div class="statgrid-cell">
+                <dt>器形</dt>
+                <dd>{{ activeForm?.name ?? benming.form }}</dd>
+              </div>
+              <div class="statgrid-cell">
+                <dt>主五行</dt>
+                <dd>{{ elements.find((item) => item.id === benming.el)?.name ?? benming.el }}</dd>
+              </div>
+              <div class="statgrid-cell">
+                <dt>祭炼</dt>
+                <dd>{{ benming.xp ?? 0 }} / 100</dd>
+              </div>
+              <div class="statgrid-cell">
+                <dt>器损</dt>
+                <dd>{{ benming.dmg ?? 0 }} / 80</dd>
+              </div>
             </dl>
-            <p>认主被动：{{ activeForm?.passive ?? '器形相随' }}</p>
-            <p v-if="Number(benming.tier) >= 2">
-              法技：{{ activeForm?.skill }} · 灵力 {{ activeForm?.skillCost }} · 器损 +6
+            <p class="acard-passive">
+              认主被动：{{ activeForm?.passive ?? '器形相随' }}
+              <span v-if="Number(benming.tier) >= 2" class="acard-skill">
+                · 法技 {{ activeForm?.skill }}（灵力 {{ activeForm?.skillCost }} · 器损 +6）
+              </span>
             </p>
-            <div class="cp-actions">
+            <div class="acard-actions">
               <button type="button" class="btn sm" @click="refineOpen = true">祭炼</button>
+              <span class="inline-field">
+                <input
+                  :value="benming.name"
+                  maxlength="12"
+                  aria-label="正名"
+                  @keydown.enter="run('do_bmname', [($event.target as HTMLInputElement).value])"
+                />
+                <button
+                  type="button"
+                  class="btn ghost xs"
+                  @click="run('do_bmname', [($event.target as HTMLInputElement).value])"
+                >
+                  改
+                </button>
+              </span>
             </div>
             <div v-if="refineOpen" class="cp-refine" role="group" aria-label="祭炼流程">
               <div class="cp-refine-steps">
@@ -223,37 +243,29 @@ function confirmRefine(): void {
                 </button>
               </div>
             </div>
-            <label
-              >正名
-              <input
-                :value="benming.name"
-                maxlength="12"
-                @keydown.enter="run('do_bmname', [($event.target as HTMLInputElement).value])"
-            /></label>
-            <ol class="wd-steps cp-tier-path" aria-label="本命四阶">
-              <li
-                v-for="(tier, index) in NATAL_TIER_LABELS"
-                :key="tier"
-                class="wd-step"
-                :class="{
-                  on: currentTier === index + 1,
-                  done: currentTier > index + 1,
-                }"
-              >
-                <span class="wd-step-dot">
-                  <LightMotion
-                    v-if="currentTier === index + 1"
-                    :key="currentTier"
-                    :variant="tierMotions[index]"
-                    class="cp-tier-motion"
-                  />
-                  <span v-else>{{ currentTier > index + 1 ? '✓' : index + 1 }}</span>
-                </span>
-                <span class="wd-step-label">{{ tier }}</span>
-              </li>
-            </ol>
           </div>
         </section>
+        <ol class="stepper" aria-label="本命四阶">
+          <li
+            v-for="(tier, index) in NATAL_TIER_LABELS"
+            :key="tier"
+            :class="{
+              on: currentTier === index + 1,
+              done: currentTier > index + 1,
+            }"
+          >
+            <span class="stepper-dot">
+              <LightMotion
+                v-if="currentTier === index + 1"
+                :key="currentTier"
+                :variant="tierMotions[index]"
+                class="cp-tier-motion"
+              />
+              <span v-else>{{ currentTier > index + 1 ? '✓' : index + 1 }}</span>
+            </span>
+            <span class="stepper-label">{{ tier }}</span>
+          </li>
+        </ol>
       </template>
       <section v-else class="panel cp-card cp-forge-card">
         <div class="cp-forge-layout">
@@ -298,14 +310,14 @@ function confirmRefine(): void {
     </template>
 
     <template v-else>
-      <div v-if="beasts.length" class="wd-collect-grid cp-beast-grid">
+      <div v-if="beasts.length" class="cp-beast-grid">
         <article
           v-for="(beast, index) in beasts"
           :key="index"
-          class="wd-collect cp-beast-card"
+          class="acard cp-beast-card"
           :class="{ on: war?.name === beast.name }"
         >
-          <span class="wd-collect-art">
+          <span class="acard-art">
             <SceneImage
               v-if="beastScene(beast)"
               class="cp-beast-art"
@@ -314,28 +326,38 @@ function confirmRefine(): void {
             />
             <PlanBArt v-else :art-key="beastArtKey(beast)" :label="String(beast.name ?? '灵兽')" />
           </span>
-          <span class="wd-collect-copy">
-            <strong class="wd-collect-name">{{ beast.name }}</strong>
-            <span class="wd-collect-sub">
-              亲密 {{ beast.bond }} ·
-              {{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}
-            </span>
-          </span>
-          <span class="wd-collect-badges">
-            <span v-if="war?.name === beast.name" class="wd-badge jade">主战</span>
-            <span :class="beastHungry(beast) ? 'wd-badge cinnabar' : 'wd-badge jade'">
-              {{ beastHungry(beast) ? '饥饿' : '温养' }}
-            </span>
-          </span>
-          <button
-            v-if="war?.name !== beast.name"
-            type="button"
-            class="btn ghost sm cp-beast-action"
-            :disabled="!can('do_beastwar')"
-            @click="run('do_beastwar', [index])"
-          >
-            设为主战
-          </button>
+          <div class="acard-body">
+            <header class="acard-head">
+              <strong class="acard-name">{{ beast.name }}</strong>
+              <span class="acard-tiers">
+                <span v-if="war?.name === beast.name" class="wd-badge jade">主战</span>
+                <span :class="beastHungry(beast) ? 'wd-badge cinnabar' : 'wd-badge jade'">
+                  {{ beastHungry(beast) ? '饥饿' : '温养' }}
+                </span>
+              </span>
+            </header>
+            <dl class="statgrid statgrid--4 cp-facts">
+              <div class="statgrid-cell">
+                <dt>亲密</dt>
+                <dd>{{ beast.bond }}</dd>
+              </div>
+              <div class="statgrid-cell">
+                <dt>主五行</dt>
+                <dd>{{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}</dd>
+              </div>
+            </dl>
+            <div class="acard-actions">
+              <button
+                v-if="war?.name !== beast.name"
+                type="button"
+                class="btn ghost sm cp-beast-action"
+                :disabled="!can('do_beastwar')"
+                @click="run('do_beastwar', [index])"
+              >
+                设为主战
+              </button>
+            </div>
+          </div>
         </article>
       </div>
       <div v-if="!beasts.length" class="empty cp-empty">
@@ -417,41 +439,94 @@ function confirmRefine(): void {
   /* C3：单卡不拉成通栏strip，纸底上居左密卡。 */
   max-width: 860px;
 }
-.cp-natal-summary {
-  /* C3：本命卡＝美术左置 132px 列 + 信息密排右列，整卡 ≤180px 高。 */
-  margin-bottom: 0;
-}
 .cp-natal-card {
+  /* C3 ArtifactCard：art 96 左置 + body 密排，整卡 ≤180px。 */
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
-.cp-natal-summary {
-  grid-column: 1;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-}
-.cp-natal-summary .wd-collect-art {
+.acard-art {
+  display: block;
   width: 96px;
   height: 96px;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--edge));
 }
-.cp-natal-summary :deep(.scene-image) {
+.acard-art :deep(.scene-image) {
   width: 100%;
   height: 100%;
 }
-.cp-natal-copy {
-  grid-column: 2;
-}
-.cp-facts {
+.acard-body {
   display: grid;
-  /* G3：label:value 两对一行（2×2），不再四行通栏。 */
-  grid-template-columns: repeat(2, auto minmax(0, 1fr));
-  gap: 4px 14px;
+  gap: 4px;
+  min-width: 0;
 }
-.cp-facts dd {
+.acard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.acard-name {
+  font-family: var(--font-title);
+  font-size: 17px;
+  color: var(--strong);
+}
+.acard-tiers {
+  display: inline-flex;
+  gap: 4px;
+}
+/* C2 StatGrid（4 列）：器形/主五行/祭炼/器损 密排一行。 */
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.statgrid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.statgrid-cell {
+  display: grid;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--jade) 26%, var(--edge-faint));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--jade) 7%, var(--panel-surface));
+}
+.statgrid-cell dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.statgrid-cell dd {
   margin: 0;
+  color: var(--jade-deep);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.acard-passive,
+.acard-skill {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.acard-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* C5 InlineField：行内输入 ≤320，input 160 + btn.xs。 */
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+}
+.inline-field input {
+  width: 160px;
+  min-height: 30px;
 }
 label {
   display: flex;
@@ -471,36 +546,24 @@ input {
   gap: 12px;
   align-items: start;
 }
-.cp-natal-copy,
 .cp-forge-copy {
   min-width: 0;
   /* C3：信息密排——表单字段两列成对，被动/步进跨满行，右侧不留空。 */
   display: grid;
   gap: 8px;
   align-content: start;
-}
-.cp-forge-copy {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.cp-natal-copy label,
 .cp-forge-copy label {
   margin: 0;
+  flex-wrap: wrap;
 }
-.cp-natal-copy > p,
-.cp-natal-copy .cp-actions,
-.cp-natal-copy .cp-refine,
-.cp-natal-copy .cp-tier-path,
 .cp-forge-copy .cp-actions {
   grid-column: 1 / -1;
 }
 .cp-forge-art {
   width: 100%;
 }
-.cp-natal-copy label,
-.cp-forge-copy label {
-  flex-wrap: wrap;
-}
-.cp-natal-copy input,
 .cp-forge-copy input {
   /* G4：行内输入 ≤200px，不再通栏输入条。 */
   flex: 0 1 160px;
@@ -510,16 +573,50 @@ input {
   width: auto;
   max-width: 200px;
 }
-.cp-tier-path {
-  margin-top: 0;
-  padding-top: 0;
-  /* C4：四阶步进收为 ≤420px 左对齐，不再全宽散点。 */
+/* C4 StepperPills：连体胶囊段，非全宽散点连线。 */
+.stepper {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  overflow: hidden;
   max-width: 420px;
-  justify-content: flex-start;
-  gap: 18px;
+}
+.stepper li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 1px solid var(--edge);
+}
+.stepper li:first-child {
+  border-left: 0;
+}
+.stepper li.done {
+  background: var(--jade);
+  color: var(--paper);
+}
+.stepper li.on {
+  color: var(--strong);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.stepper-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.stepper-label {
+  white-space: nowrap;
 }
 .cp-tier-motion {
-  --motion-size: 18px;
+  --motion-size: 16px;
 }
 .cp-beast-grid {
   margin-top: 12px;
