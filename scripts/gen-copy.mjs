@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const src = resolve(root, 'docs/06_界面视觉/并行分工_20261201/文案交付/copy_pack.json');
+const src = resolve(root, 'docs/04_叙事与文本/文案交付_20261207/copy_pack.json');
 const out = resolve(root, 'apps/web/src/copy-data.ts');
 
 const pack = JSON.parse(readFileSync(src, 'utf8'));
@@ -45,9 +45,7 @@ lines.push('}');
 lines.push('');
 lines.push('export const COPY_VERSION = 1;');
 lines.push('');
-lines.push(
-  "export const COPY_SOURCE = 'docs/06_界面视觉/并行分工_20261201/文案交付/copy_pack.json';",
-);
+lines.push("export const COPY_SOURCE = 'docs/04_叙事与文本/文案交付_20261207/copy_pack.json';");
 lines.push('');
 lines.push('export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {');
 

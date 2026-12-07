@@ -10,6 +10,13 @@ import spiritCombos from '../plan-b/tables/spirit_combos.json' with { type: 'jso
 import skillAllowlist from '../plan-b/tables/skill_allowlist.json' with { type: 'json' };
 import cave from '../plan-b/tables/cave.json' with { type: 'json' };
 import disaster from '../plan-b/tables/disaster.json' with { type: 'json' };
+import creationWeights from '../plan-b/tables/creation_weights.json' with { type: 'json' };
+import clanGrowth from '../plan-b/tables/clan_growth.json' with { type: 'json' };
+import beastGrowth from '../plan-b/tables/beast_growth.json' with { type: 'json' };
+import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };
+import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };
+import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };
+import vows from '../plan-b/tables/vows.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
 import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
@@ -27,6 +34,13 @@ export const PLAN_B_TABLES = {
   SKILL_ALLOWLIST: skillAllowlist,
   CAVE: cave,
   DISASTER: disaster,
+  CREATION_WEIGHTS: creationWeights,
+  CLAN_GROWTH: clanGrowth,
+  BEAST_GROWTH: beastGrowth,
+  BREAK_GATES: breakGates,
+  BREAK_DESTINY: breakDestiny,
+  SHEN_LOCATIONS: shenLocations,
+  VOWS: vows,
 };
 export const PLAN_B_OVERLAYS = {
   realm: realmOverlay,
@@ -44,6 +58,13 @@ export const PLAN_B_TABLE_NAMES = [
   'SKILL_ALLOWLIST',
   'CAVE',
   'DISASTER',
+  'CREATION_WEIGHTS',
+  'CLAN_GROWTH',
+  'BEAST_GROWTH',
+  'BREAK_GATES',
+  'BREAK_DESTINY',
+  'SHEN_LOCATIONS',
+  'VOWS',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;
 export const PLAN_B_PATCH_TABLE_NAMES = [

@@ -3,6 +3,7 @@ import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
 import {
   apply,
+  cmdAdvanceXun,
   cmdUseTalisman,
   cmdWorldAction,
   hashState,
@@ -150,5 +151,30 @@ describe('P3b 外出与日常动作', () => {
     expect(toLegacyView(plus.state).clan).toMatchObject({ ind: { trade: 10 } });
     const minus = run(plus.state, 'do_ind', ['trade', 'minus']);
     expect(toLegacyView(minus.state).clan).toMatchObject({ ind: { trade: 0 } });
+  });
+
+  it('家族项目动工扣费，月结推进并落成', () => {
+    const clan = {
+      name: '青庐',
+      pop: 100,
+      luck: 60,
+      ind: {},
+      elder: 'shou',
+      projects: {},
+    };
+    const started = run(fresh({ clan, stones: 2000 }), 'do_clanproject', ['store']);
+    expect(toLegacyView(started.state).clan).toMatchObject({
+      projects: { store: { left: 3, done: false } },
+    });
+    expect(toLegacyView(started.state).stones).toBe(1300);
+    const done = apply(
+      started.state,
+      cmdAdvanceXun,
+      { n: 9 },
+      { content: CONTENT, now: () => 0 },
+    ).state;
+    expect(toLegacyView(done).clan).toMatchObject({
+      projects: { store: { left: 0, done: true } },
+    });
   });
 });

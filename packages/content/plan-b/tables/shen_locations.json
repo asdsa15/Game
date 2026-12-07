@@ -1,0 +1,37 @@
+[
+  {
+    "id": "tianting",
+    "name": "天阙神廷",
+    "kind": "court",
+    "desc": "神廷正殿，香火与敕令由此发往诸天。",
+    "art": "front_place_shen_tianting"
+  },
+  {
+    "id": "xingjun",
+    "name": "星君台",
+    "kind": "court",
+    "desc": "列宿星君轮值之所，夜夜有人抬头。",
+    "art": "front_place_shen_xingjun"
+  },
+  {
+    "id": "fengdu",
+    "name": "酆都鬼市",
+    "kind": "market",
+    "desc": "亡者与活人同市，只认香火，不认灵石。",
+    "art": "front_place_shen_fengdu"
+  },
+  {
+    "id": "leibu",
+    "name": "雷部",
+    "kind": "trial",
+    "desc": "雷部行刑之地，天劫的账在这里算。",
+    "art": "front_place_shen_leibu"
+  },
+  {
+    "id": "shenrealm_gate",
+    "name": "神域门",
+    "kind": "gate",
+    "desc": "一重门隔开人间与神域，门后云海无声。",
+    "art": "front_kind_shenrealm"
+  }
+]

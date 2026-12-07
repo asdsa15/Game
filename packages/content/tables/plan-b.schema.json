@@ -537,6 +537,298 @@
       }
     }
   },
+  "CREATION_WEIGHTS": {
+    "t": "object",
+    "fields": {
+      "roots": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "w": {
+              "t": "integer"
+            }
+          }
+        }
+      },
+      "bodies": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "w": {
+              "t": "integer"
+            }
+          }
+        }
+      },
+      "gongfa": {
+        "t": "object",
+        "fields": {
+          "huang": {
+            "t": "integer"
+          },
+          "xuan": {
+            "t": "integer"
+          }
+        }
+      },
+      "origins": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "w": {
+              "t": "integer"
+            }
+          }
+        }
+      },
+      "faxiang": {
+        "t": "array",
+        "of": {
+          "t": "object",
+          "fields": {
+            "id": {
+              "t": "string"
+            },
+            "w": {
+              "t": "integer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "CLAN_GROWTH": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "cost": {
+          "t": "integer"
+        },
+        "months": {
+          "t": "integer"
+        },
+        "effect": {
+          "t": "string"
+        },
+        "bonus": {
+          "t": "object",
+          "fields": {
+            "fame": {
+              "t": "integer"
+            },
+            "followers": {
+              "t": "integer"
+            },
+            "insightXp": {
+              "t": "integer"
+            },
+            "stones": {
+              "t": "integer"
+            },
+            "beastPower": {
+              "t": "number"
+            },
+            "lingqi": {
+              "t": "number"
+            },
+            "piety": {
+              "t": "number"
+            }
+          },
+          "optional": [
+            "fame",
+            "followers",
+            "insightXp",
+            "stones",
+            "beastPower",
+            "lingqi",
+            "piety"
+          ]
+        }
+      }
+    }
+  },
+  "BEAST_GROWTH": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "stat": {
+          "t": "string"
+        },
+        "effect": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "BREAK_GATES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "gates": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        }
+      }
+    }
+  },
+  "BREAK_DESTINY": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "effect": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SHEN_LOCATIONS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "VOWS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        },
+        "domain": {
+          "t": "string"
+        },
+        "options": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "effect": {
+                "t": "string"
+              },
+              "delta": {
+                "t": "object",
+                "fields": {
+                  "followers": {
+                    "t": "integer"
+                  },
+                  "vowDebt": {
+                    "t": "integer"
+                  },
+                  "resentment": {
+                    "t": "integer"
+                  }
+                },
+                "optional": [
+                  "vowDebt",
+                  "resentment"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "DAOTRACE_CAP": {
     "t": "object",
     "fields": {

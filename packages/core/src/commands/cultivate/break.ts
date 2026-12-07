@@ -214,6 +214,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       c.holdEvent = true;
       c.breakPop = {
         title: `破境 · ${next.name}`,
+        phase: 'settle',
         poem: verse,
         sub: realmName(ctx, c),
         life: lifeBefore && next.life ? next.life - lifeBefore : 0,
@@ -259,6 +260,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     c.holdEvent = true;
     c.breakPop = {
       title: `破境未成 · ${realmName(ctx, c)}`,
+      phase: 'trib',
       poem: line,
       fail: true,
       damage,

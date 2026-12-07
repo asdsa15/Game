@@ -3,7 +3,7 @@
   "fixture": "combat-tactical-clock",
   "seed": 20261133,
   "contentVersion": "0.3.0",
-  "contentDigest": "b439d0d6abe5ada5",
+  "contentDigest": "ff2d7442b2204b4c",
   "generation": {
     "command": "node packages/sim/src/generate-golden.ts combat-tactical-clock",
     "format": "npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json",
@@ -160,7 +160,7 @@
           "el": "metal"
         }
       },
-      "stateHash": "a0c8ee1800f131a5",
+      "stateHash": "a0739b30583d3821",
       "rngState": 3619451562,
       "rngDraws": 9,
       "logTail": [],
@@ -221,10 +221,12 @@
         "sub": "move",
         "arg": "far"
       },
-      "stateHash": "0753e39cf74804e1",
+      "stateHash": "c0692adbb77d51c5",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": ["你移至far距离。"],
+      "logTail": [
+        "你移至far距离。"
+      ],
       "noticeTail": [],
       "clock": 2,
       "phase": "player",
@@ -292,11 +294,15 @@
         "sub": "skill",
         "arg": "落石诀"
       },
-      "stateHash": "0753e39cf74804e1",
+      "stateHash": "c0692adbb77d51c5",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": ["你移至far距离。"],
-      "noticeTail": ["距离不够（需中，当前远）"],
+      "logTail": [
+        "你移至far距离。"
+      ],
+      "noticeTail": [
+        "距离不够（需中，当前远）"
+      ],
       "clock": 2,
       "phase": "player",
       "gamePhase": "combat",
@@ -363,7 +369,7 @@
         "sub": "skill",
         "arg": "惊雷引"
       },
-      "stateHash": "347b0be97b9ecfe5",
+      "stateHash": "da4c1c486de3a79f",
       "rngState": 2355780222,
       "rngDraws": 13,
       "logTail": [
@@ -451,7 +457,7 @@
       "step": 5,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "930a0289619438b6",
+      "stateHash": "13aa7f0079c8e132",
       "rngState": 2355780222,
       "rngDraws": 13,
       "logTail": [
@@ -541,7 +547,7 @@
       "args": {
         "sub": "defend"
       },
-      "stateHash": "0647a9724b698869",
+      "stateHash": "18236f846df21efd",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -639,7 +645,7 @@
       "step": 7,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "b37b60c3934fdcf1",
+      "stateHash": "b55876c0c248a01d",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -702,7 +708,7 @@
         "sub": "move",
         "arg": "mid"
       },
-      "stateHash": "ddfb4c4f9f979363",
+      "stateHash": "5d64e28498711ea5",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -776,7 +782,7 @@
         "sub": "tal",
         "arg": "fuJin"
       },
-      "stateHash": "fea01962acb8e9d0",
+      "stateHash": "e4a6b67077cc0914",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -857,7 +863,7 @@
       "step": 10,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "58424729ce0afebc",
+      "stateHash": "e601f038c564b1e8",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -940,7 +946,7 @@
       "args": {
         "sub": "observe"
       },
-      "stateHash": "36c34a145a1b5fa9",
+      "stateHash": "40c850a73e69ba95",
       "rngState": 1723944552,
       "rngDraws": 15,
       "logTail": [
@@ -1030,7 +1036,7 @@
       "step": 12,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "3bc4676b00e584e7",
+      "stateHash": "9ba1584388c55709",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1104,7 +1110,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "dcf20f86df5ed990",
+      "stateHash": "3f91898554fb6046",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1179,7 +1185,7 @@
         "sub": "tal",
         "arg": "fuHuo"
       },
-      "stateHash": "f6ee4d699db0abe4",
+      "stateHash": "52003e9179edc78a",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1264,7 +1270,7 @@
       "step": 15,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "5d79c564c0618b4d",
+      "stateHash": "e0b1aec9c75e0bab",
       "rngState": 396332015,
       "rngDraws": 26,
       "logTail": [
@@ -1367,7 +1373,7 @@
       "args": {
         "sub": "attack"
       },
-      "stateHash": "8e7c437b5bf6c407",
+      "stateHash": "0ace490bd387e383",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1459,7 +1465,7 @@
       "step": 17,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "c96946fcbfe8c7bd",
+      "stateHash": "7e4a3d3ea68c5fc1",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1553,7 +1559,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "526d7c74f7c32ce5",
+      "stateHash": "6b833fbebeece98f",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1631,7 +1637,7 @@
       "step": 19,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "fe7c67ed3ea72e96",
+      "stateHash": "b0e11672f9bc764c",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1699,7 +1705,7 @@
       "args": {
         "sub": "defend"
       },
-      "stateHash": "9bb1faad1092e6c7",
+      "stateHash": "697e47ac09e9af63",
       "rngState": 1596062158,
       "rngDraws": 29,
       "logTail": [
@@ -1775,7 +1781,7 @@
       "step": 21,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "5a4c9624d20a98ff",
+      "stateHash": "764695d36a617929",
       "rngState": 964226488,
       "rngDraws": 31,
       "logTail": [
@@ -1831,7 +1837,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "8d51eedc669ab5c4",
+      "stateHash": "f5f503b763c419ce",
       "rngState": 964226488,
       "rngDraws": 31,
       "logTail": [

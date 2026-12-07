@@ -319,6 +319,48 @@ export function buildFamilyModel(
     } satisfies AdvancedCard;
   });
 
+  const projectState = record(clan.projects);
+  const projectCards = rows(content, 'CLAN_GROWTH').map((project) => {
+    const id = text(project.id);
+    const state = record(projectState[id]);
+    const done = !!state.done;
+    const inProgress = state.left !== undefined && !done;
+    const left = Math.max(0, integer(state.left));
+    const cost = Math.max(0, num(project.cost));
+    const months = Math.max(0, integer(project.months));
+    const reason = done
+      ? '已建成'
+      : inProgress
+        ? `在建中（余 ${format(left)} 月）`
+        : stones < cost
+          ? `尚缺 ${format(cost - stones)} 灵石`
+          : undefined;
+    return {
+      id,
+      title: text(project.name, id),
+      description: text(project.desc),
+      artKey: text(project.art),
+      tags: [done ? '已建成' : inProgress ? `在建 · 余 ${format(left)} 月` : '可动工'],
+      facts: [
+        fact('花费', format(cost)),
+        fact('工期', `${format(months)} 月`),
+        fact('落成', text(project.effect, '—')),
+      ],
+      actions: done
+        ? []
+        : [
+            playAction(
+              phase,
+              'do_clanproject',
+              [id],
+              inProgress ? '在建中' : '动工',
+              inProgress ? '月结自动推进' : `需 ${format(cost)} 灵石`,
+              reason,
+            ),
+          ].filter((action): action is AdvancedAction => !!action),
+    } satisfies AdvancedCard;
+  });
+
   const memberCards = disciples.length
     ? disciples.map((disciple, index) => ({
         id: text(disciple.id, `disciple-${index}`),
@@ -362,6 +404,12 @@ export function buildFamilyModel(
         title: '家族产业',
         note: '当前分配来自存档；本面板只展示，不伪造 core 未登记的分配命令。',
         cards: industryCards,
+      },
+      {
+        id: 'projects',
+        title: '族中项目',
+        note: '动工后按月推进；落成时结算一次家族收益。',
+        cards: projectCards,
       },
       {
         id: 'members',
@@ -562,6 +610,22 @@ export function buildShintoModel(
         hasShen ? undefined : '需神道之身',
       ),
       playAction(phase, 'do_exch', ['max'], '化香火钱', '按本月上限将香火兑为灵石', exchangeReason),
+      playAction(
+        phase,
+        'do_vow',
+        [],
+        '显圣应愿',
+        '抽一桩香客祈愿，三选一应下/不应/以愿制愿',
+        !hasShen ? '需神道之身' : undefined,
+      ),
+      playAction(
+        phase,
+        'do_vowpay',
+        [],
+        '还愿',
+        '以 20 香火抵一桩愿债，压低怨念',
+        !hasShen ? '需神道之身' : num(legacy.vowDebt) <= 0 ? '没有未还的愿' : undefined,
+      ),
     ].filter((action): action is AdvancedAction => !!action),
     sections: [
       {

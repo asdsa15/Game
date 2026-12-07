@@ -117,6 +117,11 @@ export const DOMAIN_KEYS = {
     'anchorTick',
     'renGong',
     'miaoUp',
+    // W1-4 / W5：神性档位、愿债、怨念。松域，加键即可。
+    'shenxing',
+    'vowDebt',
+    'resentment',
+    'vowPending',
   ],
   life: ['legacy', 'legacyMemory', 'legacyPact', 'dying', 'dyingUsed', 'pages', 'collapse'],
   meta: [
@@ -167,6 +172,11 @@ export const DOMAIN_KEYS = {
     'dockOpen',
     'lastLiturgy',
     'lastVerse',
+    // W1-4 / W2：授权与榜单来源。禁止放 strict 的 state.meta。
+    'grants',
+    'creationOrigin',
+    'createRerolls',
+    'legacyCreate',
   ],
 } as const;
 

@@ -25,7 +25,13 @@ const CODE_PREFIXES = ['packages/', 'apps/'];
 const CODE_IGNORES = [/\.test\.ts$/, /\/e2e\//, /\/dist\//, /\.snap$/];
 
 function git(args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  // core.quotepath=false：否则中文路径会被 git 输出成 "docs/00_\351..."，
+  // 与 DOC_TARGETS 的字面路径对不上，已同步的文档也会被误报为未同步。
+  return execFileSync('git', ['-c', 'core.quotepath=false', ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
 }
 
 function resolveBase() {

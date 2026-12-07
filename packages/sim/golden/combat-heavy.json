@@ -5,8 +5,10 @@
     {
       "step": 1,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "fe16b9db04cda642",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "c90593ff59489eee",
       "rngState": 2419721414,
       "logTail": [
         "这一下打得你退半步，脚跟磕在石上　试剑散修「疾剑」气血 −41",
@@ -17,8 +19,10 @@
     {
       "step": 2,
       "cmd": "do_cbt",
-      "args": ["defend"],
-      "stateHash": "4f24e668c2f1243b",
+      "args": [
+        "defend"
+      ],
+      "stateHash": "9d32a2a54cad6a0f",
       "rngState": 4251287227,
       "logTail": [
         "试剑散修蓄力重剑，气机暗蓄而未发（下回合释放，可打断）。",
@@ -31,8 +35,10 @@
     {
       "step": 3,
       "cmd": "do_cbt",
-      "args": ["rest"],
-      "stateHash": "70e9934981d9a02d",
+      "args": [
+        "rest"
+      ],
+      "stateHash": "7ca862b41c0d4c29",
       "rngState": 1156050074,
       "logTail": [
         "他指节擦过你额角，眼前白了一白　试剑散修「蓄力重剑·释放」气血 −60",
@@ -47,8 +53,11 @@
     {
       "step": 4,
       "cmd": "do_cbt",
-      "args": ["skill", "%E7%82%AF%E5%B1%B1%E6%8E%8C"],
-      "stateHash": "70e9934981d9a02d",
+      "args": [
+        "skill",
+        "%E7%82%AF%E5%B1%B1%E6%8E%8C"
+      ],
+      "stateHash": "7ca862b41c0d4c29",
       "rngState": 1156050074,
       "logTail": [
         "他指节擦过你额角，眼前白了一白　试剑散修「蓄力重剑·释放」气血 −60",
@@ -63,8 +72,11 @@
     {
       "step": 5,
       "cmd": "do_cbt",
-      "args": ["tal", "fuHuo"],
-      "stateHash": "050db59cb8f2fcb6",
+      "args": [
+        "tal",
+        "fuHuo"
+      ],
+      "stateHash": "64f3760f9fbc628a",
       "rngState": 2355780217,
       "logTail": [
         "先闻耳畔风声，痛乃至　试剑散修「疾剑」气血 −57",
@@ -80,8 +92,10 @@
     {
       "step": 6,
       "cmd": "do_cbt",
-      "args": ["observe"],
-      "stateHash": "0e739625fc902bc5",
+      "args": [
+        "observe"
+      ],
+      "stateHash": "abd58de16a1e36f1",
       "rngState": 1092108877,
       "logTail": [
         "他自侧面切入，你转得太慢　试剑散修「疾剑」气血 −47",
@@ -97,8 +111,10 @@
     {
       "step": 7,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -114,8 +130,11 @@
     {
       "step": 8,
       "cmd": "do_cbt",
-      "args": ["skill", "%E8%90%BD%E7%9F%B3%E8%AF%80"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "skill",
+        "%E8%90%BD%E7%9F%B3%E8%AF%80"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -131,8 +150,11 @@
     {
       "step": 9,
       "cmd": "do_cbt",
-      "args": ["tal", "fuZeng"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "tal",
+        "fuZeng"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -148,8 +170,11 @@
     {
       "step": 10,
       "cmd": "do_cbt",
-      "args": ["skill", "%E7%82%AF%E5%B1%B1%E6%8E%8C"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "skill",
+        "%E7%82%AF%E5%B1%B1%E6%8E%8C"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -165,8 +190,11 @@
     {
       "step": 11,
       "cmd": "do_cbt",
-      "args": ["tal", "fuLei"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "tal",
+        "fuLei"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -182,8 +210,10 @@
     {
       "step": 12,
       "cmd": "do_cbt",
-      "args": ["defend"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "defend"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -199,8 +229,10 @@
     {
       "step": 13,
       "cmd": "do_cbt",
-      "args": ["shi"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "shi"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -216,8 +248,11 @@
     {
       "step": 14,
       "cmd": "do_cbt",
-      "args": ["pill", "pillHp"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "pill",
+        "pillHp"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -233,8 +268,11 @@
     {
       "step": 15,
       "cmd": "do_cbt",
-      "args": ["pill", "huMai"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "pill",
+        "huMai"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -250,8 +288,11 @@
     {
       "step": 16,
       "cmd": "do_cbt",
-      "args": ["skill", "%E9%95%87%E5%8E%8B%E5%85%AB%E6%96%B9"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "skill",
+        "%E9%95%87%E5%8E%8B%E5%85%AB%E6%96%B9"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -267,8 +308,11 @@
     {
       "step": 17,
       "cmd": "do_cbt",
-      "args": ["tal", "fuFu"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "tal",
+        "fuFu"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -284,8 +328,10 @@
     {
       "step": 18,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -301,8 +347,10 @@
     {
       "step": 19,
       "cmd": "do_cbt",
-      "args": ["rest"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "rest"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -318,8 +366,11 @@
     {
       "step": 20,
       "cmd": "do_cbt",
-      "args": ["skill", "%E6%83%8A%E9%9B%B7%E5%BC%95"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "skill",
+        "%E6%83%8A%E9%9B%B7%E5%BC%95"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -335,8 +386,10 @@
     {
       "step": 21,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -352,8 +405,10 @@
     {
       "step": 22,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -369,8 +424,10 @@
     {
       "step": 23,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -386,8 +443,10 @@
     {
       "step": 24,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -403,8 +462,10 @@
     {
       "step": 25,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -420,8 +481,10 @@
     {
       "step": 26,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -437,8 +500,10 @@
     {
       "step": 27,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -454,8 +519,10 @@
     {
       "step": 28,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -471,8 +538,10 @@
     {
       "step": 29,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -488,8 +557,10 @@
     {
       "step": 30,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -505,8 +576,10 @@
     {
       "step": 31,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -522,8 +595,10 @@
     {
       "step": 32,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -539,8 +614,10 @@
     {
       "step": 33,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -556,8 +633,10 @@
     {
       "step": 34,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -573,8 +652,10 @@
     {
       "step": 35,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -590,8 +671,10 @@
     {
       "step": 36,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -607,8 +690,10 @@
     {
       "step": 37,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -624,8 +709,10 @@
     {
       "step": 38,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -641,8 +728,10 @@
     {
       "step": 39,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -658,8 +747,10 @@
     {
       "step": 40,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -675,8 +766,10 @@
     {
       "step": 41,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -692,8 +785,10 @@
     {
       "step": 42,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -709,8 +804,10 @@
     {
       "step": 43,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -726,8 +823,10 @@
     {
       "step": 44,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -743,8 +842,10 @@
     {
       "step": 45,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -760,8 +861,10 @@
     {
       "step": 46,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -777,8 +880,10 @@
     {
       "step": 47,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -794,8 +899,10 @@
     {
       "step": 48,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -811,8 +918,10 @@
     {
       "step": 49,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -828,8 +937,10 @@
     {
       "step": 50,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -845,8 +956,10 @@
     {
       "step": 51,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -862,8 +975,10 @@
     {
       "step": 52,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -879,8 +994,10 @@
     {
       "step": 53,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -896,8 +1013,10 @@
     {
       "step": 54,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -913,8 +1032,10 @@
     {
       "step": 55,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -930,8 +1051,10 @@
     {
       "step": 56,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -947,8 +1070,10 @@
     {
       "step": 57,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -964,8 +1089,10 @@
     {
       "step": 58,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -981,8 +1108,10 @@
     {
       "step": 59,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",
@@ -998,8 +1127,10 @@
     {
       "step": 60,
       "cmd": "do_cbt",
-      "args": ["attack"],
-      "stateHash": "c8e0182f44eabe18",
+      "args": [
+        "attack"
+      ],
+      "stateHash": "1e882a012102b214",
       "rngState": 1660003350,
       "logTail": [
         "生死之间有一线明悟，修为 +35。",

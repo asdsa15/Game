@@ -1139,6 +1139,7 @@ const LOCATION_KINDS = new Set([
   'ruin',
   'danger',
   'spirit_land',
+  'temple',
 ]);
 /** 与 `packages/core` 的命令表对齐：地点动作只是入口聚合，不许自造动作。 */
 const LOCATION_ACTION_KINDS = new Set([

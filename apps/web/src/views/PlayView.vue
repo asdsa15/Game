@@ -566,7 +566,9 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
     class="play"
     :data-phase="game.phase"
     :class="[
-      { 'is-create': !game.hasGame },
+      /* R2：previewCreation 会先建 state（phase=create 未 started）算候选池，
+         此时 hasGame 已翻真但创角未完成——创建段显示条件用 phase 而不是 hasGame。 */
+      { 'is-create': !game.hasGame || game.phase === 'create' },
       /* P4（方案 A §4.3）：karma 强调色偏移——魔道暗朱、正道偏青。 */
       alignmentAxisValue <= -100
         ? 'alignment-mo'
@@ -575,8 +577,8 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
           : '',
     ]"
   >
-    <!-- 创角段已拆为独立组件（方向七）：只在 !hasGame 时存在，进主循环后不再占 bundle。 -->
-    <CreatePhase v-if="!game.hasGame" @submitted="onCreated" />
+    <!-- 创角段已拆为独立组件（方向七）：只在创角未完成时存在，进主循环后不再占 bundle。 -->
+    <CreatePhase v-if="!game.hasGame || game.phase === 'create'" @submitted="onCreated" />
 
     <template v-else>
       <DyingCard v-if="game.phase === 'dying'" :death-reason="String(legacy.deathReason ?? '')" />

@@ -23,7 +23,7 @@ export interface CopyEntry {
 
 export const COPY_VERSION = 1;
 
-export const COPY_SOURCE = 'docs/06_界面视觉/并行分工_20261201/文案交付/copy_pack.json';
+export const COPY_SOURCE = 'docs/04_叙事与文本/文案交付_20261207/copy_pack.json';
 
 export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
   'empty.guchao': {

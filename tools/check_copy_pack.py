@@ -13,14 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # 2c7d5a1 把文案交付目录归档移动后未同步本脚本，导致 check:copy-pack 在任何新克隆（含 CI）必红；
 # 现指向 99_归档 的现位置（文件内容 R100 未变，仍是 C 线交付原文）。
-PACK = (
-    ROOT
-    / "docs/99_归档/202612_近期项目与过程记录/06_界面视觉/并行分工_20261201/文案交付/copy_pack.json"
-)
-READABLE = (
-    ROOT
-    / "docs/99_归档/202612_近期项目与过程记录/06_界面视觉/并行分工_20261201/文案交付/copy_pack_可读稿.md"
-)
+PACK = ROOT / "docs/04_叙事与文本/文案交付_20261207/copy_pack.json"
+READABLE = ROOT / "docs/04_叙事与文本/文案交付_20261207/copy_pack_可读稿.md"
 SPIRITS = ROOT / "packages/content/plan-b/tables/spirits_texts.json"
 
 ALLOWED_TARGETS = {

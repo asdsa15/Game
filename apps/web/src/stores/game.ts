@@ -6,11 +6,13 @@ import {
   apply,
   commandOf,
   createGame,
+  creationPool,
   importSave,
   isGameState,
   type ClientCommandName,
   type Command,
   type CreateGameArgs,
+  type CreationPool,
   type GameEvent,
   type GameState,
   type HeartDemonChoice,
@@ -60,6 +62,8 @@ export const useGame = defineStore('game', () => {
   const commands = ref<GameCommand[]>([]);
   const events = ref<GameEvent[]>([]);
   const prompt = ref<Extract<GameEvent, { type: 'prompt' }> | null>(null);
+  /** 创角三选一预览池（不落存档；由 seed + rngState 推导）。 */
+  const creationDraft = ref<CreationPool | null>(null);
   const notice = ref('');
   const error = ref('');
   const saving = ref<LocalSaveStatus>('unsaved');
@@ -230,10 +234,22 @@ export const useGame = defineStore('game', () => {
   }
 
   function create(args: CreateGameArgs = {}): boolean {
-    if (state.value) reset();
-    state.value = createGame({ seed: randomSeed(), contentVersion: getRuntimeContentVersion() });
+    if (state.value && (state.value.meta.phase !== 'create' || state.value.meta.started)) reset();
+    if (!state.value)
+      state.value = createGame({ seed: randomSeed(), contentVersion: getRuntimeContentVersion() });
     if (!dispatch('create', args)) return false;
+    creationDraft.value = null;
     return dispatch('start');
+  }
+
+  /** 创角预览：只重算池子，不进入游戏；`reroll` 消耗一次重掷并推进随机游标。 */
+  function previewCreation(reroll = false): boolean {
+    if (state.value && (state.value.meta.phase !== 'create' || state.value.meta.started)) reset();
+    if (!state.value)
+      state.value = createGame({ seed: randomSeed(), contentVersion: getRuntimeContentVersion() });
+    if (!dispatch('create', { mode: 'random', preview: true, reroll })) return false;
+    creationDraft.value = creationPool(state.value, CONTENT);
+    return true;
   }
 
   function closePrompt(): void {
@@ -261,6 +277,7 @@ export const useGame = defineStore('game', () => {
     commands,
     events,
     prompt,
+    creationDraft,
     notice,
     error,
     saving,
@@ -273,6 +290,7 @@ export const useGame = defineStore('game', () => {
     historyComplete,
     motionEpoch,
     create,
+    previewCreation,
     start: () => dispatch('start'),
     dispatch,
     reset,

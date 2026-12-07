@@ -166,6 +166,7 @@ export function doClan(ctx: CmdCtx, args: unknown[], action: string): void {
       peaks: null,
       ind: { farm: 0, work: 0, trade: 0, study: 0 },
       elder: pick(['shou', 'jin', 'li'], ctx.rng.next),
+      projects: {},
     });
     log(ctx, '立祠堂，开族府。', 'good', 'npc');
     advance(ctx);
@@ -203,6 +204,27 @@ export function doClan(ctx: CmdCtx, args: unknown[], action: string): void {
       if (arg(args) === 'shen') set(ctx, 'followers', vn(ctx, 'followers') + 60);
       else set(ctx, 'xiuwei', vn(ctx, 'xiuwei') + 10);
       log(ctx, '族运化作一线助力。', 'good', 'npc');
+    } else if (action === 'project') {
+      const id = arg(args);
+      const row = table<Record<string, unknown>[]>(ctx, 'CLAN_GROWTH').find(
+        (item) => item.id === id,
+      );
+      if (!row) {
+        notice(ctx, '没有这个族中项目');
+        return;
+      }
+      const projects = rec(clan.projects);
+      const current = rec(projects[id]);
+      if (current.left !== undefined || current.done) {
+        notice(ctx, current.done ? '这个项目已经建成' : '这个项目已在建');
+        return;
+      }
+      if (!spend(ctx, n(row.cost), '族中项目')) return;
+      projects[id] = { left: n(row.months), done: false };
+      clan.projects = projects;
+      set(ctx, 'clan', clan);
+      log(ctx, `族中动工：${String(row.name ?? id)}。`, 'good', 'npc');
+      advance(ctx);
     }
   }
 }

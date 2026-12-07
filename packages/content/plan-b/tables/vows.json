@@ -1,0 +1,506 @@
+[
+  {
+    "id": "harvest",
+    "name": "求丰年",
+    "art": "front_event_vow_harvest",
+    "text": "田里穗子空了一半，村里人抬着猪头来求你。",
+    "domain": "agriculture",
+    "options": [
+      {
+        "id": "answer",
+        "label": "应下",
+        "effect": "香火 +40，愿债 +1",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不应",
+        "effect": "香火 −10，怨念 +2",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "以愿制愿",
+        "effect": "香火 +10，愿债 +2",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "lawsuit",
+    "name": "问讼",
+    "art": "front_event_vow_lawsuit",
+    "text": "两家人为一条水渠告到祠前，都说是你先许的。",
+    "domain": "justice",
+    "options": [
+      {
+        "id": "answer",
+        "label": "断案",
+        "effect": "香火 +30，声望 +5",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不理",
+        "effect": "香火 −8，怨念 +1",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "托梦",
+        "effect": "香火 +15，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "theft",
+    "name": "失窃",
+    "art": "front_event_vow_theft",
+    "text": "祠里的铜炉不见了，守祠人跪着不敢抬头。",
+    "domain": "wealth",
+    "options": [
+      {
+        "id": "answer",
+        "label": "追回",
+        "effect": "香火 +25，因果 −5",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不问",
+        "effect": "香火 −12",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "示警",
+        "effect": "香火 +8，怨念 +2",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "marriage",
+    "name": "求姻缘",
+    "art": "front_event_vow_marriage",
+    "text": "姑娘把红线系在祠前的树上，系了三次。",
+    "domain": "family",
+    "options": [
+      {
+        "id": "answer",
+        "label": "牵线",
+        "effect": "香火 +20，愿债 +1",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "随缘",
+        "effect": "香火 −5",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "改命",
+        "effect": "香火 +12，因果 −3",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "mourning",
+    "name": "求安魂",
+    "art": "front_event_vow_mourning",
+    "text": "新坟前香火断了一夜，家里人梦见死者说冷。",
+    "domain": "death",
+    "options": [
+      {
+        "id": "answer",
+        "label": "安魂",
+        "effect": "香火 +25，阴德 +5",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不涉",
+        "effect": "香火 −6，怨念 +1",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "超度",
+        "effect": "香火 +15，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "lost",
+    "name": "寻失",
+    "art": "front_event_vow_lost",
+    "text": "孩子在山上走失，母亲把鞋都跑破了。",
+    "domain": "travel",
+    "options": [
+      {
+        "id": "answer",
+        "label": "指路",
+        "effect": "香火 +20，愿债 +1",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不答",
+        "effect": "香火 −10，怨念 +2",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "借灵",
+        "effect": "香火 +10，愿债 +2",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "study",
+    "name": "求文运",
+    "art": "front_event_vow_study",
+    "text": "书生把墨泼在祠前，说若中了就回来重修庙宇。",
+    "domain": "scholar",
+    "options": [
+      {
+        "id": "answer",
+        "label": "应许",
+        "effect": "香火 +18，声望 +3",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不佑",
+        "effect": "香火 −5",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "换题",
+        "effect": "香火 +8，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "drought",
+    "name": "求雨",
+    "art": "front_event_vow_drought",
+    "text": "河床裂了三指宽，县令亲自来抬你的神像。",
+    "domain": "weather",
+    "options": [
+      {
+        "id": "answer",
+        "label": "降雨",
+        "effect": "香火 +50，愿债 +2",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不雨",
+        "effect": "香火 −20，怨念 +3",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "借水",
+        "effect": "香火 +20，愿债 +3",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "offspring",
+    "name": "求子",
+    "art": "front_event_vow_offspring",
+    "text": "夫妻在祠里坐到天黑，什么也没说。",
+    "domain": "family",
+    "options": [
+      {
+        "id": "answer",
+        "label": "赐子",
+        "effect": "香火 +30，愿债 +2",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "无缘",
+        "effect": "香火 −6，怨念 +1",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "转求",
+        "effect": "香火 +12，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "illness",
+    "name": "求医",
+    "art": "front_event_vow_illness",
+    "text": "病人家属把药渣倒在祠门口，求你指一条路。",
+    "domain": "health",
+    "options": [
+      {
+        "id": "answer",
+        "label": "赐方",
+        "effect": "香火 +25，愿债 +1",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不医",
+        "effect": "香火 −12，怨念 +2",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "引医",
+        "effect": "香火 +10，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "plague",
+    "name": "止疫",
+    "art": "front_event_vow_plague",
+    "text": "城里一日抬出七口棺，家家门上都贴了你的符。",
+    "domain": "health",
+    "options": [
+      {
+        "id": "answer",
+        "label": "镇疫",
+        "effect": "香火 +60，功德 +10",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "闭祠",
+        "effect": "香火 −30，怨念 +4",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "借神",
+        "effect": "香火 +25，愿债 +3",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "house",
+    "name": "立宅",
+    "art": "front_event_vow_house",
+    "text": "新房上梁，主人请你先踩一踩地基。",
+    "domain": "home",
+    "options": [
+      {
+        "id": "answer",
+        "label": "安宅",
+        "effect": "香火 +18",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不去",
+        "effect": "香火 −4",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "改向",
+        "effect": "香火 +8，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "travel",
+    "name": "问行",
+    "art": "front_event_vow_travel",
+    "text": "商队要过黑风岭，来问你这一趟走不走得。",
+    "domain": "travel",
+    "options": [
+      {
+        "id": "answer",
+        "label": "指路",
+        "effect": "香火 +15",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不指",
+        "effect": "香火 −5",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "改道",
+        "effect": "香火 +8，愿债 +1",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "exorcise",
+    "name": "驱邪",
+    "art": "front_event_vow_exorcise",
+    "text": "村里闹了东西，鸡犬不宁，老人说只有你能压。",
+    "domain": "spirit",
+    "options": [
+      {
+        "id": "answer",
+        "label": "镇压",
+        "effect": "香火 +35，功德 +5",
+        "delta": {
+          "followers": 20,
+          "vowDebt": 1
+        }
+      },
+      {
+        "id": "refuse",
+        "label": "不管",
+        "effect": "香火 −15，怨念 +3",
+        "delta": {
+          "followers": -10,
+          "resentment": 2
+        }
+      },
+      {
+        "id": "redirect",
+        "label": "以邪制邪",
+        "effect": "香火 +20，因果 −5",
+        "delta": {
+          "followers": 10,
+          "vowDebt": 2
+        }
+      }
+    ]
+  }
+]

@@ -145,6 +145,12 @@ export {
 export { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './commands/world/timed.ts';
 export { timedEventInfo, type TimedChoice, type TimedEventInfo } from './rules/timed.ts';
 export { applyFruit, captureFruit } from './rules/fruit.ts';
+export {
+  creationPool,
+  rollCreationPool,
+  type CreationCandidate,
+  type CreationPool,
+} from './rules/creation.ts';
 export { RELICS, type RelicDef } from './rules/relics.ts';
 export { auctionInfoView, type AuctionCandidate } from './rules/auction.ts';
 export {

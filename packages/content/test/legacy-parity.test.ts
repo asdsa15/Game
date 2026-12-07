@@ -14,6 +14,13 @@ import dungeonsOverlay from '../plan-b/overlay/dungeons.json' with { type: 'json
 
 const NEW_TABLES = [
   'DAOTRACE_CAP',
+  'CREATION_WEIGHTS',
+  'CLAN_GROWTH',
+  'BEAST_GROWTH',
+  'BREAK_GATES',
+  'BREAK_DESTINY',
+  'SHEN_LOCATIONS',
+  'VOWS',
   'DISASTER',
   'DUNGEONS',
   'DUNGEON_REWARDS',

@@ -38,7 +38,8 @@ describe('scene asset registry', () => {
     ]);
     // 2026-12-06 P2：删掉重复的 front_foe_ghost_mid（与 front_foe_gui_mid 同一张「中阶诡修」，
     // 且无任何代码或内容表引用），注册总数 277 → 276。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(276);
+    // 2026-12-07 P0 批次一：三方案新增美术 46 键（灵兽六类/家族项目/三关/道果/投胎帖/神祠/神域/显圣），276 → 322。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(322);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);

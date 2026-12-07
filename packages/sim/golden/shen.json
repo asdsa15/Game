@@ -5,26 +5,39 @@
     {
       "step": 1,
       "cmd": "do_exch",
-      "args": ["max"],
-      "stateHash": "1a6bae7f1d2728cd",
+      "args": [
+        "max"
+      ],
+      "stateHash": "0ff2de9c7cdea433",
       "rngState": 20261201,
-      "logTail": ["化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"]
+      "logTail": [
+        "化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"
+      ]
     },
     {
       "step": 2,
       "cmd": "do_gate",
-      "args": ["natural"],
-      "stateHash": "1a6bae7f1d2728cd",
+      "args": [
+        "natural"
+      ],
+      "stateHash": "0ff2de9c7cdea433",
       "rngState": 20261201,
-      "logTail": ["化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"]
+      "logTail": [
+        "化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"
+      ]
     },
     {
       "step": 3,
       "cmd": "do_lu",
-      "args": ["%E5%8A%9B%E8%B4%AF%E5%8D%83%E9%92%A7"],
-      "stateHash": "6ecbff87d4043203",
+      "args": [
+        "%E5%8A%9B%E8%B4%AF%E5%8D%83%E9%92%A7"
+      ],
+      "stateHash": "e12517a45006ca39",
       "rngState": 20261201,
-      "logTail": ["受箓：灰箓·力贯千钧。", "化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"]
+      "logTail": [
+        "受箓：灰箓·力贯千钧。",
+        "化香火钱 3 石，香火散 330。殿里的灯暗了一寸。"
+      ]
     }
   ]
 }

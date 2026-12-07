@@ -5,16 +5,24 @@
     {
       "step": 1,
       "cmd": "do_enc",
-      "args": ["fenChai", "split"],
-      "stateHash": "659513eb8174b0ce",
+      "args": [
+        "fenChai",
+        "split"
+      ],
+      "stateHash": "327a5b926ee06f42",
       "rngState": 1851827017,
-      "logTail": ["你把柴束拆成两半分给他们。两个人都没赢，但都没打起来。功德 +8。"]
+      "logTail": [
+        "你把柴束拆成两半分给他们。两个人都没赢，但都没打起来。功德 +8。"
+      ]
     },
     {
       "step": 2,
       "cmd": "do_enc",
-      "args": ["yeKui", "dig"],
-      "stateHash": "31c8e98892caa8e2",
+      "args": [
+        "yeKui",
+        "dig"
+      ],
+      "stateHash": "822a6f313aadad16",
       "rngState": 3683392830,
       "logTail": [
         "根下是一小包前人埋的油纸符，两沓，还能用。",
@@ -24,8 +32,11 @@
     {
       "step": 3,
       "cmd": "do_enc",
-      "args": ["shiNiu", "find"],
-      "stateHash": "381c114903fe3e98",
+      "args": [
+        "shiNiu",
+        "find"
+      ],
+      "stateHash": "25a474be20fbe014",
       "rngState": 1219991347,
       "logTail": [
         "牛在你洞府上头的坡上吃草，吃得很好。老农塞给你五十灵石，你收了。功德 +25。",

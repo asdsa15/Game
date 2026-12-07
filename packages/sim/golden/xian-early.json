@@ -6,7 +6,7 @@
       "step": 1,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "63c446fe007b50f0",
+      "stateHash": "ec1be10a5eb4a27e",
       "rngState": 20261127,
       "logTail": [
         "久坐入定，自 388 年 1 月至 388 年 2 月，共 1 次打坐　修为 +10",
@@ -17,7 +17,7 @@
       "step": 2,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "587dcda29ceead08",
+      "stateHash": "6cdcfc9f520c806a",
       "rngState": 3683392753,
       "logTail": [
         "· 杂念如客至，送到门即休。",
@@ -30,7 +30,7 @@
       "step": 3,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "12790bcb51959cea",
+      "stateHash": "936967e126218ce6",
       "rngState": 524214403,
       "logTail": [
         "久坐入定，自 388 年 2 月至 389 年 4 月，共 14 次打坐　修为 +150",
@@ -47,7 +47,7 @@
       "step": 4,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "c4bac8c7e0f82f31",
+      "stateHash": "9039de0474fac8f5",
       "rngState": 4187346029,
       "logTail": [
         "· 数息三百后，忘了数息人。",
@@ -64,7 +64,7 @@
       "step": 5,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "f6af9c617686e9e5",
+      "stateHash": "0055ffb3d62dd457",
       "rngState": 1028167679,
       "logTail": [
         "久坐入定，自 389 年 4 月至 390 年 6 月，共 14 次打坐　修为 +150",
@@ -81,7 +81,7 @@
       "step": 6,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "3380d871565b51da",
+      "stateHash": "03fa10daf7660e2c",
       "rngState": 396332009,
       "logTail": [
         "· 杂念如客至，送到门即休。",
@@ -98,7 +98,7 @@
       "step": 7,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "2e4792f44165d904",
+      "stateHash": "d867eb92898b0338",
       "rngState": 1532120955,
       "logTail": [
         "久坐入定，自 390 年 6 月至 391 年 8 月，共 14 次打坐　修为 +150",
@@ -115,7 +115,7 @@
       "step": 8,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "202c545bbe44085c",
+      "stateHash": "df210b3cc4e00880",
       "rngState": 900285285,
       "logTail": [
         "· 丹田微暖处，如抱一枚春。",
@@ -132,7 +132,7 @@
       "step": 9,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "285165034d123fb8",
+      "stateHash": "2c0d2b4dbedf3e1a",
       "rngState": 2036074231,
       "logTail": [
         "久坐入定，自 391 年 8 月至 392 年 10 月，共 14 次打坐　修为 +150",
@@ -149,7 +149,7 @@
       "step": 10,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "bef543508f14b339",
+      "stateHash": "3ddae052d351d71b",
       "rngState": 1404238561,
       "logTail": [
         "· 数息三百后，忘了数息人。",
@@ -166,7 +166,7 @@
       "step": 11,
       "cmd": "cultivate_to",
       "args": [],
-      "stateHash": "d173c16c98a459b5",
+      "stateHash": "110b9a96ca153fa1",
       "rngState": 2540027507,
       "logTail": [
         "久坐入定，自 392 年 10 月至 393 年 12 月，共 14 次打坐　修为 +150",
@@ -183,7 +183,7 @@
       "step": 12,
       "cmd": "do_xbreak",
       "args": [],
-      "stateHash": "55ed6709835095b4",
+      "stateHash": "efc29c6e9a9bce38",
       "rngState": 3739757650,
       "logTail": [
         "破境未成，气血逆冲 −50，修为退至七成。",
@@ -200,7 +200,7 @@
       "step": 13,
       "cmd": "do_quench",
       "args": [],
-      "stateHash": "c2f373c7034281e2",
+      "stateHash": "c0c8b2eeee1fbeae",
       "rngState": 3739757650,
       "logTail": [
         "淬体：淬皮。气血上限 238，卸力 2%。",
@@ -216,8 +216,10 @@
     {
       "step": 14,
       "cmd": "do_med",
-      "args": [1],
-      "stateHash": "205aa89341485347",
+      "args": [
+        1
+      ],
+      "stateHash": "930a7734e3027001",
       "rngState": 580579300,
       "logTail": [
         "闭关 1 年，修为 +45",
@@ -234,7 +236,7 @@
       "step": 15,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e33ef711c43a97cc",
+      "stateHash": "1f9b9ad325082f2a",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -251,7 +253,7 @@
       "step": 16,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7da3c12e4fe40fe1",
+      "stateHash": "f61ea89ecb008fd7",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -268,7 +270,7 @@
       "step": 17,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7a7dfdb1ad465c6e",
+      "stateHash": "abe40955a738430c",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -285,7 +287,7 @@
       "step": 18,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "69078c390eae864a",
+      "stateHash": "8d780ded98d122a8",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -302,7 +304,7 @@
       "step": 19,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "c345b642255a3a39",
+      "stateHash": "26430fe4ce780f6b",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -319,7 +321,7 @@
       "step": 20,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "263696dc286e1973",
+      "stateHash": "04e451b42062de05",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -336,7 +338,7 @@
       "step": 21,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "be1a9dabc9781e09",
+      "stateHash": "01b8984e4c6723d3",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -353,7 +355,7 @@
       "step": 22,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d91cb7e17d94f123",
+      "stateHash": "0f72fed5653d174d",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -370,7 +372,7 @@
       "step": 23,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b55baa21a9fa5f1c",
+      "stateHash": "2c2cec9093df2a3e",
       "rngState": 580579300,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -387,7 +389,7 @@
       "step": 24,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2dcacff1533e425f",
+      "stateHash": "6d902c60cf6603ab",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -404,7 +406,7 @@
       "step": 25,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "05c61f3366c10eba",
+      "stateHash": "e98d8e57e563568e",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -421,7 +423,7 @@
       "step": 26,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "756f3c156ddb7b89",
+      "stateHash": "29e262ddbfb7259d",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -438,7 +440,7 @@
       "step": 27,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1e12507e049e5853",
+      "stateHash": "e176c465535ddf0f",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -455,7 +457,7 @@
       "step": 28,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "161638dcefa47b1b",
+      "stateHash": "2d0e35dc0b8bc047",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -472,7 +474,7 @@
       "step": 29,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "39f64005c72c9551",
+      "stateHash": "042f62fed1f60e95",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -489,7 +491,7 @@
       "step": 30,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "13819d5b25f3a06b",
+      "stateHash": "9be4e96e8ee76087",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -506,7 +508,7 @@
       "step": 31,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "08b2e6f53d1ead7f",
+      "stateHash": "68becba8f4b5ca3b",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -523,7 +525,7 @@
       "step": 32,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b1b608701b9d0d0d",
+      "stateHash": "ec41d1326c07b669",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -540,7 +542,7 @@
       "step": 33,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "6a69483a0bf87ba4",
+      "stateHash": "9d7d8213fd7dff50",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -557,7 +559,7 @@
       "step": 34,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "6cff3e76ce5e1dad",
+      "stateHash": "42904c2f5152cf91",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -574,7 +576,7 @@
       "step": 35,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1f9bc0a04143c26f",
+      "stateHash": "0b39b901d34ec35b",
       "rngState": 1716368246,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -591,7 +593,7 @@
       "step": 36,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2b7d6cd3dc39c5f6",
+      "stateHash": "e9e989836fba8f1c",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -608,7 +610,7 @@
       "step": 37,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "15bc83db1ed02edf",
+      "stateHash": "cefe503c71db9901",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -625,7 +627,7 @@
       "step": 38,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "19bcf74a893df0d6",
+      "stateHash": "749723c217b190d4",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -642,7 +644,7 @@
       "step": 39,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d2145ff1b3443136",
+      "stateHash": "c07000fcc39b44fc",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -659,7 +661,7 @@
       "step": 40,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "3d9ae556fbee5088",
+      "stateHash": "f0185ddfe9e73f1e",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -676,7 +678,7 @@
       "step": 41,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "29d2772d37326281",
+      "stateHash": "830c1490e530044b",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -693,7 +695,7 @@
       "step": 42,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "82d27f1690704629",
+      "stateHash": "b5ce5bee7dbdef5b",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -710,7 +712,7 @@
       "step": 43,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "a1801e6b084a5100",
+      "stateHash": "fd4696e72a35a3fe",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -727,7 +729,7 @@
       "step": 44,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0fb730f116506e65",
+      "stateHash": "7ad147a9a773edf7",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -744,7 +746,7 @@
       "step": 45,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "06ba70315b18503f",
+      "stateHash": "2c17a82d19f5ace9",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -761,7 +763,7 @@
       "step": 46,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "801d1ba527053467",
+      "stateHash": "f1e8040772f69791",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -778,7 +780,7 @@
       "step": 47,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4dcf3542b97134c3",
+      "stateHash": "027936b6ae4b69e9",
       "rngState": 2852157192,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -795,7 +797,7 @@
       "step": 48,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "55a166eb1b512464",
+      "stateHash": "b3eccdfdce45b4b8",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -812,7 +814,7 @@
       "step": 49,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e2b1f2a5996c5e1b",
+      "stateHash": "f3c7259c97c83567",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -829,7 +831,7 @@
       "step": 50,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "9a4abf06659aefd4",
+      "stateHash": "b3ef4e1837a8b820",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -846,7 +848,7 @@
       "step": 51,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b96a5d05601fb451",
+      "stateHash": "75f9da26628bd45d",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -863,7 +865,7 @@
       "step": 52,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f79e48b073f6ee01",
+      "stateHash": "9476dfecb38f233d",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -880,7 +882,7 @@
       "step": 53,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "dd94d8bcbfd80045",
+      "stateHash": "5be0f0fef368d7b9",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -897,7 +899,7 @@
       "step": 54,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "37dc6dbdc15d700d",
+      "stateHash": "284652cb38ad9841",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -914,7 +916,7 @@
       "step": 55,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e53c6cc39d7ee6ae",
+      "stateHash": "a7c13cafa7856bea",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -931,7 +933,7 @@
       "step": 56,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "88cf0721644d2c61",
+      "stateHash": "f0976da189f89e05",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -948,7 +950,7 @@
       "step": 57,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4b6f07fbb925bbe2",
+      "stateHash": "b06a96ba36801fde",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -965,7 +967,7 @@
       "step": 58,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f96a9e28b029fdac",
+      "stateHash": "56e8bd47aa8cc138",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -982,7 +984,7 @@
       "step": 59,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "aba19f92812aa8bd",
+      "stateHash": "57c327afd9297719",
       "rngState": 3987946138,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -999,7 +1001,7 @@
       "step": 60,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "32eb09582916b18f",
+      "stateHash": "155e3ce36845f693",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1016,7 +1018,7 @@
       "step": 61,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4076a5a698965a4b",
+      "stateHash": "6b0675518ff878d7",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1033,7 +1035,7 @@
       "step": 62,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "84a2b4d71906135d",
+      "stateHash": "2dbccdba718b3ba9",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1050,7 +1052,7 @@
       "step": 63,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "6f6b0ce6570aa278",
+      "stateHash": "2a784c77219c3cec",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1067,7 +1069,7 @@
       "step": 64,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "966ead438c6d7cd9",
+      "stateHash": "9cce5e32f64e2ded",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1084,7 +1086,7 @@
       "step": 65,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "071e9cffdc539139",
+      "stateHash": "a1ccd566642d33f5",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1101,7 +1103,7 @@
       "step": 66,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "6034b5c43e137f3d",
+      "stateHash": "257165b610ec9801",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1118,7 +1120,7 @@
       "step": 67,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "936b4cf29b73520a",
+      "stateHash": "6d0052a1d4dcb3fe",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1135,7 +1137,7 @@
       "step": 68,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b9d6786f124f3012",
+      "stateHash": "23ddcfe80e337266",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1152,7 +1154,7 @@
       "step": 69,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5b593a4e1393eefa",
+      "stateHash": "5a8f049553cdde1e",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1169,7 +1171,7 @@
       "step": 70,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "794ff118a5fd5e46",
+      "stateHash": "b348390d3fd63122",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1186,7 +1188,7 @@
       "step": 71,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5a5839616f9d0bf0",
+      "stateHash": "fdbf7047ad7f2c6c",
       "rngState": 828767788,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1203,7 +1205,7 @@
       "step": 72,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5a5acfc9ba3280e6",
+      "stateHash": "ccc26752252fa914",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1220,7 +1222,7 @@
       "step": 73,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "16852d45bf3630e9",
+      "stateHash": "b4030b679341bc63",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1237,7 +1239,7 @@
       "step": 74,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b9567d46acb6a7b5",
+      "stateHash": "da1bdeb9d9a4e677",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1254,7 +1256,7 @@
       "step": 75,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d3b45f85a6cb2ec4",
+      "stateHash": "cadfe9705ec0085e",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1271,7 +1273,7 @@
       "step": 76,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "78238ac53d532863",
+      "stateHash": "be13fa857df8c6c5",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1288,7 +1290,7 @@
       "step": 77,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "fbac6dda64eb1af8",
+      "stateHash": "82e71abfb974b98e",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1305,7 +1307,7 @@
       "step": 78,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "48f3228e4bd08b03",
+      "stateHash": "ba4b2a5ce63a844d",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1322,7 +1324,7 @@
       "step": 79,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "16afac7ca5cdcea8",
+      "stateHash": "f784d52575cf164e",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1339,7 +1341,7 @@
       "step": 80,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "22b490c8f05a460a",
+      "stateHash": "230a4eced1b40980",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1356,7 +1358,7 @@
       "step": 81,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "09edb6eeb152e16f",
+      "stateHash": "20507d190e2194a9",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1373,7 +1375,7 @@
       "step": 82,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5d3017c8c25186cb",
+      "stateHash": "ce84c5da9cb97979",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1390,7 +1392,7 @@
       "step": 83,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f8350e6db9e433f2",
+      "stateHash": "441ec8f31a5e7964",
       "rngState": 1964556734,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1407,7 +1409,7 @@
       "step": 84,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "bcde9229bd60604f",
+      "stateHash": "1c344b35a1e6c243",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1424,7 +1426,7 @@
       "step": 85,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "bcadd3ff2a211266",
+      "stateHash": "825eca628c7497d2",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1441,7 +1443,7 @@
       "step": 86,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "24c81d2a3586038e",
+      "stateHash": "01937397394b2642",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1458,7 +1460,7 @@
       "step": 87,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "490137a17ca8f450",
+      "stateHash": "69c59197d87b6f84",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1475,7 +1477,7 @@
       "step": 88,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b269fc9d7838c792",
+      "stateHash": "3813eb28584e8026",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1492,7 +1494,7 @@
       "step": 89,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "710666ecaee1d4df",
+      "stateHash": "68a14423b814e263",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1509,7 +1511,7 @@
       "step": 90,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b2f422cac88d704d",
+      "stateHash": "93808f03b9523c11",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1526,7 +1528,7 @@
       "step": 91,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "29e95c702e50624c",
+      "stateHash": "10f39661b23ed678",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1543,7 +1545,7 @@
       "step": 92,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "96cceba39a763943",
+      "stateHash": "59826324f11c90d7",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1560,7 +1562,7 @@
       "step": 93,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "625c0c0cefe282dc",
+      "stateHash": "6556b74be883a448",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1577,7 +1579,7 @@
       "step": 94,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "283fc3ea359c2cb6",
+      "stateHash": "fe8839f5f8402872",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1594,7 +1596,7 @@
       "step": 95,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4409c68d79fce359",
+      "stateHash": "e615fdb3427fd07d",
       "rngState": 3100345680,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1611,7 +1613,7 @@
       "step": 96,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1a9367f24fbbcc7b",
+      "stateHash": "c60bbbd86b8e672d",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1628,7 +1630,7 @@
       "step": 97,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "51a80b9dd31fb607",
+      "stateHash": "0a639953ea1782f5",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1645,7 +1647,7 @@
       "step": 98,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "79ac191538a52eb5",
+      "stateHash": "2b305dad13a50f4b",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1662,7 +1664,7 @@
       "step": 99,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e5feddd362e276ac",
+      "stateHash": "3ffac533a1b13362",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1679,7 +1681,7 @@
       "step": 100,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d779b7a609bf9e8d",
+      "stateHash": "e247773f942d5677",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1696,7 +1698,7 @@
       "step": 101,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1ea11a488afcb10f",
+      "stateHash": "67f652ec7585b73d",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1713,7 +1715,7 @@
       "step": 102,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "fc818603033fbac6",
+      "stateHash": "9621cde1d5b5fa90",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1730,7 +1732,7 @@
       "step": 103,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5de4d7606ee7b20c",
+      "stateHash": "3464516e4bd821de",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1747,7 +1749,7 @@
       "step": 104,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "03c5a13266402480",
+      "stateHash": "b7cd49b3771b8f2e",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1764,7 +1766,7 @@
       "step": 105,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "83258c62ebd1aa56",
+      "stateHash": "c8315c6571b16228",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1781,7 +1783,7 @@
       "step": 106,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "bd4109499673efbf",
+      "stateHash": "d8b2480e74fd63f1",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1798,7 +1800,7 @@
       "step": 107,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e6c1a2bd836b0897",
+      "stateHash": "a5f5ccdd1b053b65",
       "rngState": 4236134626,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1815,7 +1817,7 @@
       "step": 108,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "c70ecdc121460804",
+      "stateHash": "1e8d00453c331710",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1832,7 +1834,7 @@
       "step": 109,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f5e808bd53f00089",
+      "stateHash": "f9c97ee7f4144c05",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1849,7 +1851,7 @@
       "step": 110,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e69a9c69ad8df7ee",
+      "stateHash": "c3b4d8135e2c6962",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1866,7 +1868,7 @@
       "step": 111,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1e27b171a2ad9811",
+      "stateHash": "7a85d6510f652735",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1883,7 +1885,7 @@
       "step": 112,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "6b2ec18c734e643d",
+      "stateHash": "6002650b3c73fa99",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1900,7 +1902,7 @@
       "step": 113,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d326ed81a414ef69",
+      "stateHash": "a70ec158a117721d",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1917,7 +1919,7 @@
       "step": 114,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e06aab8f278694be",
+      "stateHash": "3af61b784642661a",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1934,7 +1936,7 @@
       "step": 115,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "432fc20d564c2329",
+      "stateHash": "6ee90ca67f2900a5",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1951,7 +1953,7 @@
       "step": 116,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b202ec5c5a568bf8",
+      "stateHash": "8542f9eb5862593c",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1968,7 +1970,7 @@
       "step": 117,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7978ca856479d20d",
+      "stateHash": "0beef96635cab1c9",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -1985,7 +1987,7 @@
       "step": 118,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1999ef5aea2182fb",
+      "stateHash": "5370076e936fd63f",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2002,7 +2004,7 @@
       "step": 119,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d671660e677d8bd2",
+      "stateHash": "5cc15141a1ff735e",
       "rngState": 1076956276,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2019,7 +2021,7 @@
       "step": 120,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "bb214a9fcb26c689",
+      "stateHash": "d0d3531ee60695df",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2036,7 +2038,7 @@
       "step": 121,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "9c20eaa981b4f43d",
+      "stateHash": "afd43bb85cf11597",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2053,7 +2055,7 @@
       "step": 122,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "3b938a30690850b3",
+      "stateHash": "b6fe6ac40d0c39dd",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2070,7 +2072,7 @@
       "step": 123,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0fc46c94c3492b18",
+      "stateHash": "fd1beea4006f3cd6",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2087,7 +2089,7 @@
       "step": 124,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e5df5bc35bee2758",
+      "stateHash": "f34653dad3d138fa",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2104,7 +2106,7 @@
       "step": 125,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2bee7cd496c9614c",
+      "stateHash": "7997abe7ec838df2",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2121,7 +2123,7 @@
       "step": 126,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "14ce4fb22c795ce1",
+      "stateHash": "b145cfe35ddca653",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2138,7 +2140,7 @@
       "step": 127,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b3473514284f8dd1",
+      "stateHash": "d9591430efc59a0f",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2155,7 +2157,7 @@
       "step": 128,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "9a96f046ab536bb5",
+      "stateHash": "c2df7b1d26cb9523",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2172,7 +2174,7 @@
       "step": 129,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "c0ec81ac4c632a98",
+      "stateHash": "de21c220629daca6",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2189,7 +2191,7 @@
       "step": 130,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "db30bae390d562ff",
+      "stateHash": "802052af7e15a381",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2206,7 +2208,7 @@
       "step": 131,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0d34db4da6db109b",
+      "stateHash": "f42ce72d53db1bdd",
       "rngState": 2212745222,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2223,7 +2225,7 @@
       "step": 132,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "45734f040be9758a",
+      "stateHash": "dfd69003f08c22ae",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2240,7 +2242,7 @@
       "step": 133,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "615562a252a55a30",
+      "stateHash": "a2b81d13381ea33c",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2257,7 +2259,7 @@
       "step": 134,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "9a4812e01a8d61e4",
+      "stateHash": "51ad4ea106654c50",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2274,7 +2276,7 @@
       "step": 135,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "8f1149b323986f47",
+      "stateHash": "589dab7dd266e21b",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2291,7 +2293,7 @@
       "step": 136,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e61ed19dcc1c4954",
+      "stateHash": "32fc245227da0f60",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2308,7 +2310,7 @@
       "step": 137,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "31a3e0e7c2f9345c",
+      "stateHash": "88f2931387d453a8",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2325,7 +2327,7 @@
       "step": 138,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "dab30b8e0826abf5",
+      "stateHash": "5ca6296081bce249",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2342,7 +2344,7 @@
       "step": 139,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "fafd9a8d19895ebf",
+      "stateHash": "50d58c9029ea45cb",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2359,7 +2361,7 @@
       "step": 140,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "252083dbb4a1ebaa",
+      "stateHash": "8cccc21512d1176e",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2376,7 +2378,7 @@
       "step": 141,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "87845cab484dc88c",
+      "stateHash": "b0874bbf2db766c8",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2393,7 +2395,7 @@
       "step": 142,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2338ab86d8c82e47",
+      "stateHash": "cf4a7e1ca86edeab",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2410,7 +2412,7 @@
       "step": 143,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2b439cde0bd65abf",
+      "stateHash": "2fc55f58f3b0dce3",
       "rngState": 3348534168,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2427,7 +2429,7 @@
       "step": 144,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "9f36746f73d8abf9",
+      "stateHash": "b042051a24d825c7",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2444,7 +2446,7 @@
       "step": 145,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "fd584cda704a3100",
+      "stateHash": "e1567c860b678002",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2461,7 +2463,7 @@
       "step": 146,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0b8ffe80972de490",
+      "stateHash": "b8e4ca936bb3cc22",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2478,7 +2480,7 @@
       "step": 147,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e84a2ea6170e9aa0",
+      "stateHash": "4c3ee63c0ce566f6",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2495,7 +2497,7 @@
       "step": 148,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "fb15ac4627a7190d",
+      "stateHash": "73a8ccab9fff3f67",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2512,7 +2514,7 @@
       "step": 149,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7d85ed5be902a958",
+      "stateHash": "4aad6a7f2ccb15e2",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2529,7 +2531,7 @@
       "step": 150,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "c8c311cdbecbb346",
+      "stateHash": "9f2324072eb3650c",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2546,7 +2548,7 @@
       "step": 151,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "35fa5f9360b99611",
+      "stateHash": "0e6dcbe09fbded5b",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2563,7 +2565,7 @@
       "step": 152,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "5e01db3a9089a0ba",
+      "stateHash": "b476a30f44924244",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2580,7 +2582,7 @@
       "step": 153,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f6815145fa5a65d8",
+      "stateHash": "6a1c902befd5db12",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2597,7 +2599,7 @@
       "step": 154,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "2d56444c3a39bcaf",
+      "stateHash": "685b2ed9b6b91795",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2614,7 +2616,7 @@
       "step": 155,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "3f2735a1e0428d26",
+      "stateHash": "4716c90b56329c98",
       "rngState": 189355818,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2631,7 +2633,7 @@
       "step": 156,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "32e0919b7cf76a5c",
+      "stateHash": "32f82af1ba93eea0",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2648,7 +2650,7 @@
       "step": 157,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "e52c9263e1657f13",
+      "stateHash": "60cf34c895ac1c17",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2665,7 +2667,7 @@
       "step": 158,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "bd337f2fc5716f63",
+      "stateHash": "c63f69752185e2bf",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2682,7 +2684,7 @@
       "step": 159,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "dced35c558d4b50c",
+      "stateHash": "7b700bdd57cd6f08",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2699,7 +2701,7 @@
       "step": 160,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "ce71c4a4cb299fe0",
+      "stateHash": "8cc0b5971d4474bc",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2716,7 +2718,7 @@
       "step": 161,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "39a9143b1ffe20e3",
+      "stateHash": "dd51543a0a979797",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2733,7 +2735,7 @@
       "step": 162,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "119dc33a5416c461",
+      "stateHash": "3d49f75b8622cedd",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2750,7 +2752,7 @@
       "step": 163,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "82f7c585f33593aa",
+      "stateHash": "cdd179e6ca7f9cbe",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2767,7 +2769,7 @@
       "step": 164,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "cb80b3d8642d4d75",
+      "stateHash": "5798edb5ff1283a1",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2784,7 +2786,7 @@
       "step": 165,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b52370e83a190202",
+      "stateHash": "4053810e12dc63f6",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2801,7 +2803,7 @@
       "step": 166,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "d6cfdefdde3b6b71",
+      "stateHash": "b855d24ede85736d",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2818,7 +2820,7 @@
       "step": 167,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "877441e1d8921a17",
+      "stateHash": "d5c7701dc6a8187b",
       "rngState": 1325144764,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2835,7 +2837,7 @@
       "step": 168,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "8b3a682fdd2a2fe4",
+      "stateHash": "e812509eb18923c6",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2852,7 +2854,7 @@
       "step": 169,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "47a180f8fdae8bd0",
+      "stateHash": "c60a7e6e8be1b72e",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2869,7 +2871,7 @@
       "step": 170,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "eefa4aa634fa8a11",
+      "stateHash": "6467b57420aeef17",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2886,7 +2888,7 @@
       "step": 171,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "05c28844ef02e228",
+      "stateHash": "381d6c7764725086",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2903,7 +2905,7 @@
       "step": 172,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "484435d599813f9b",
+      "stateHash": "aba0f8002f46586d",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2920,7 +2922,7 @@
       "step": 173,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "654f3bb239b86c61",
+      "stateHash": "9589b68435f601bb",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2937,7 +2939,7 @@
       "step": 174,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "dd8b7af9f4200e03",
+      "stateHash": "7167f080e5298475",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2954,7 +2956,7 @@
       "step": 175,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7c7597c6156c5d24",
+      "stateHash": "9f020bf9836209d2",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2971,7 +2973,7 @@
       "step": 176,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "dd173e82b5bf0953",
+      "stateHash": "8c4fbda0dd3a7139",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -2988,7 +2990,7 @@
       "step": 177,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "be0d7763e2ed0caf",
+      "stateHash": "041ceea40dc2f7e9",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3005,7 +3007,7 @@
       "step": 178,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0c1f23153f9cbc8f",
+      "stateHash": "234395a14fb296f5",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3022,7 +3024,7 @@
       "step": 179,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "643d4f82cf8ff658",
+      "stateHash": "dee6cf5cf806f3fa",
       "rngState": 2460933710,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3039,7 +3041,7 @@
       "step": 180,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "36a140f9b186ee66",
+      "stateHash": "bd1e26fecc957634",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3056,7 +3058,7 @@
       "step": 181,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "722e725d69616199",
+      "stateHash": "b46d3f357cdc9937",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3073,7 +3075,7 @@
       "step": 182,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "92a1ca9f8631bbab",
+      "stateHash": "00e7e83c01b2f4f9",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3090,7 +3092,7 @@
       "step": 183,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "53eb48248ad820e9",
+      "stateHash": "217c5974d899daef",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3107,7 +3109,7 @@
       "step": 184,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "67038f7b4382f5cb",
+      "stateHash": "0a0049115ff143d1",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3124,7 +3126,7 @@
       "step": 185,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4c7aa6dc3db34a61",
+      "stateHash": "733c9bcfabb103ff",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3141,7 +3143,7 @@
       "step": 186,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "0e039e1e1c57bc29",
+      "stateHash": "561add20c4558aeb",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3158,7 +3160,7 @@
       "step": 187,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7f6f363b44b40e1f",
+      "stateHash": "1c83b0413a59e9a9",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3175,7 +3177,7 @@
       "step": 188,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "b6865cc8f1d5d4b2",
+      "stateHash": "1fe3bcb0d7e31728",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3192,7 +3194,7 @@
       "step": 189,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "f8ac61d1ba948957",
+      "stateHash": "5ff278f599126725",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3209,7 +3211,7 @@
       "step": 190,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "432d081acad163bb",
+      "stateHash": "655bb3fb29b5ce0d",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3226,7 +3228,7 @@
       "step": 191,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "788700f61bc7544d",
+      "stateHash": "45ec48abccfb67af",
       "rngState": 3596722656,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3243,7 +3245,7 @@
       "step": 192,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "4276ef4ed43d7dca",
+      "stateHash": "c260f7b5170337c6",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3260,7 +3262,7 @@
       "step": 193,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "3aef1fee7c555cce",
+      "stateHash": "6dcf38a41b21f002",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3277,7 +3279,7 @@
       "step": 194,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "3962e223deff51fb",
+      "stateHash": "c8218ba24d91fe5f",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3294,7 +3296,7 @@
       "step": 195,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "a20a34934ac4eebd",
+      "stateHash": "2e855a24cf5eb6f9",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3311,7 +3313,7 @@
       "step": 196,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "1d7ba8660b0ca250",
+      "stateHash": "8a4de53de6ab734c",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3328,7 +3330,7 @@
       "step": 197,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "7ea929d891f2f1dd",
+      "stateHash": "0d337e115f51a079",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3345,7 +3347,7 @@
       "step": 198,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "405a9098e25fb374",
+      "stateHash": "bfc1adbc39dc7388",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3362,7 +3364,7 @@
       "step": 199,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "07869a66e47f4c70",
+      "stateHash": "949b6e41eecf7434",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",
@@ -3379,7 +3381,7 @@
       "step": 200,
       "cmd": "cultivate",
       "args": [],
-      "stateHash": "c67148de90634c97",
+      "stateHash": "5e6bf130191b8863",
       "rngState": 437544306,
       "logTail": [
         "本境修为已满，再坐也只是白坐——该破境了。",

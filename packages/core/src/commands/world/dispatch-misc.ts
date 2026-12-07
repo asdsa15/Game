@@ -21,6 +21,7 @@ import {
   vn,
 } from '../../rules/world.ts';
 import { cmdExplore, cmdIndustry, cmdUseArt } from './misc.ts';
+import { doVow, doVowPay, doVowPick } from './vows.ts';
 import {
   addAuctionItem,
   bidAuction,
@@ -68,6 +69,15 @@ import type { Rows } from './handlers.ts';
 
 export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
+    case 'do_vow':
+      doVow(ctx);
+      return true;
+    case 'do_vowpick':
+      doVowPick(ctx, values);
+      return true;
+    case 'do_vowpay':
+      doVowPay(ctx);
+      return true;
     case 'do_plant':
       cmdCavePlant(ctx, { plantId: arg(values), n: integer(values, 1, 1) });
       return true;

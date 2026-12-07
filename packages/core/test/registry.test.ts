@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.ts';
 import {
@@ -41,6 +42,13 @@ describe('命令注册表', () => {
     const table = replayCommands();
     expect(Object.keys(table).sort()).toEqual([...expected].sort());
     for (const name of expected) expect(table[name]).toBe(COMMAND_REGISTRY[name].fn);
+  });
+
+  it('注册表注释里的命令数与实际条目一致（W0-3 防笔误）', () => {
+    const source = readFileSync(new URL('../src/commands/registry.ts', import.meta.url), 'utf8');
+    const match = source.match(/不在注册表里新增 Zod schema：(\d+) 条命令/);
+    expect(match, '注册表头注释缺少命令数说明').not.toBeNull();
+    expect(Number(match?.[1])).toBe(COMMAND_NAMES.length);
   });
 
   it('客户端命令集合排除重放/迁移专用的 log、set-flag', () => {

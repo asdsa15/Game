@@ -1,9 +1,14 @@
 {
-  "$comment": "尚未接线的注册键白名单（P2 收口，2026-12-06）。check-art-wiring.cjs --check 两个方向都验：出现白名单外的死键 → 红（新图没接线）；白名单里的键已经接了 → 也红（该删条目，白名单不许腐烂）。P4 已把 26 张 NPC 立绘经 NPC_EXT 表 + npcExtSceneKey() 接进人物志，条目已删。",
+  "$comment": "尚未接线的注册键白名单（P2 收口，2026-12-06）。check-art-wiring.cjs --check 两个方向都验：出现白名单外的死键 → 红（新图没接线）；白名单里的键已经接了 → 也红（该删条目，白名单不许腐烂）。P4 已把 26 张 NPC 立绘经 NPC_EXT 表 + npcExtSceneKey() 接进人物志，条目已删。P0 批次一（2026-12-07）已把神祠、神域、显圣、三关、道果、家族项目、灵兽六类接入内容表/面板，对应 28 条白名单同步删除；front_event_vow_* 十四键经 front_event_ 前缀模板已判定可达，不入白名单。",
   "entries": {
     "front_cave_east": "core 的 cave 域没有方位字段；caveCardinalSceneKey() 已就绪，等福地分方位后再接",
     "front_cave_north": "同上",
     "front_cave_south": "同上",
-    "front_cave_west": "同上"
+    "front_cave_west": "同上",
+    "front_wuxing_jin": "五行图腾：02f47c9 历史注册且图已入库，创角五行选择等接图（五键同批）",
+    "front_wuxing_shui": "五行图腾：同 front_wuxing_jin",
+    "front_wuxing_mu": "五行图腾：同 front_wuxing_jin",
+    "front_wuxing_huo": "五行图腾：同 front_wuxing_jin",
+    "front_wuxing_tu": "五行图腾：同 front_wuxing_jin"
   }
 }

@@ -58,6 +58,10 @@ export const CULTIVATE_KEYS = [
   'unlockStage',
   'justBroke',
   'justClosed',
+  // W1-4：三关仪式与道伤。三处同改（KEYS + schema .optional() + DEFAULTS），
+  // 否则 normalizeCultivateState() 会把字段丢掉。
+  'breakRitual',
+  'breakScars',
 ] as const;
 
 /** meta 已经拥有的旧字段，v2 迁移时从 legacy 删除，避免两份真源。 */
@@ -131,6 +135,10 @@ export const CultivateStateSchema = z
     unlockStage: z.number().int().nonnegative(),
     justBroke: z.boolean(),
     justClosed: z.boolean(),
+    /** 进行中的破境仪式三关状态；null 表示没有仪式。 */
+    breakRitual: recordSchema.nullable().optional(),
+    /** 破境留下的道伤（每条形如 { realm, id, text, months }）。 */
+    breakScars: z.array(recordSchema).optional(),
   })
   .strict();
 
@@ -192,6 +200,8 @@ export const CULTIVATE_DEFAULTS: CultivateState = {
   unlockStage: 0,
   justBroke: false,
   justClosed: false,
+  breakRitual: null,
+  breakScars: [],
 };
 
 export function normalizeCultivateState(value: Record<string, unknown>): CultivateState {

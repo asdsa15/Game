@@ -1,0 +1,51 @@
+{
+  "roots": [
+    { "id": "pseudo", "w": 58 },
+    { "id": "true_", "w": 25 },
+    { "id": "earth", "w": 11 },
+    { "id": "mutate", "w": 4 },
+    { "id": "heaven", "w": 2 }
+  ],
+  "bodies": [
+    { "id": "plain", "w": 26 },
+    { "id": "sword", "w": 11 },
+    { "id": "nine", "w": 10 },
+    { "id": "ice", "w": 10 },
+    { "id": "xuan", "w": 10 },
+    { "id": "chun", "w": 10 },
+    { "id": "dao", "w": 3 },
+    { "id": "chaos", "w": 1 },
+    { "id": "huiling", "w": 8 },
+    { "id": "baisun", "w": 8 }
+  ],
+  "gongfa": {
+    "huang": 85,
+    "xuan": 15
+  },
+  "origins": [
+    { "id": "farm", "w": 13 },
+    { "id": "hunt", "w": 13 },
+    { "id": "merch", "w": 13 },
+    { "id": "office", "w": 10 },
+    { "id": "army", "w": 10 },
+    { "id": "fallen", "w": 8 },
+    { "id": "orphan", "w": 12 },
+    { "id": "scholar", "w": 11 },
+    { "id": "monk", "w": 6 },
+    { "id": "demon", "w": 4 }
+  ],
+  "faxiang": [
+    { "id": "g1", "w": 9 },
+    { "id": "g2", "w": 9 },
+    { "id": "g3", "w": 9 },
+    { "id": "g4", "w": 9 },
+    { "id": "g5", "w": 9 },
+    { "id": "g6", "w": 7 },
+    { "id": "g7", "w": 8 },
+    { "id": "g8", "w": 8 },
+    { "id": "g9", "w": 8 },
+    { "id": "g10", "w": 7 },
+    { "id": "g11", "w": 8 },
+    { "id": "g12", "w": 9 }
+  ]
+}

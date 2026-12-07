@@ -1,0 +1,62 @@
+[
+  {
+    "id": "marriage",
+    "name": "联姻",
+    "desc": "与一方势力结亲，换三十年互通有无。",
+    "art": "front_clan_project_marriage",
+    "cost": 800,
+    "months": 6,
+    "effect": "族望 +8，姻亲每月供 2 灵石",
+    "bonus": { "fame": 8, "followers": 20 }
+  },
+  {
+    "id": "school",
+    "name": "族学",
+    "desc": "延请西席，族中子弟自小识文断字。",
+    "art": "front_clan_project_school",
+    "cost": 600,
+    "months": 4,
+    "effect": "族中弟子悟性 +1",
+    "bonus": { "insightXp": 20 }
+  },
+  {
+    "id": "store",
+    "name": "族铺",
+    "desc": "在坊市盘下一间铺面，收售山货与丹药。",
+    "art": "front_clan_project_store",
+    "cost": 700,
+    "months": 3,
+    "effect": "每月 +6 灵石",
+    "bonus": { "stones": 120 }
+  },
+  {
+    "id": "armory",
+    "name": "族武库",
+    "desc": "置办兵甲符箓，供族中护卫取用。",
+    "art": "front_clan_project_armory",
+    "cost": 900,
+    "months": 5,
+    "effect": "族兵战力 +10%",
+    "bonus": { "beastPower": 0.1 }
+  },
+  {
+    "id": "leyline",
+    "name": "引灵脉",
+    "desc": "请阵师引一缕地脉入族地，灵气渐浓。",
+    "art": "front_clan_project_leyline",
+    "cost": 1500,
+    "months": 8,
+    "effect": "族地灵气 +1 档",
+    "bonus": { "lingqi": 0.1 }
+  },
+  {
+    "id": "shrine",
+    "name": "家祠",
+    "desc": "修一座家祠，四时祭祀，香火不绝。",
+    "art": "front_clan_project_shrine",
+    "cost": 500,
+    "months": 3,
+    "effect": "族望 +5，神道香火 +2/月",
+    "bonus": { "followers": 50, "piety": 0.05 }
+  }
+]

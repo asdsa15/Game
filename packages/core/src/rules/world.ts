@@ -324,6 +324,47 @@ export function encOp(ctx: CmdCtx, op: unknown[]): void {
   if (key === 'piety') set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + value, 0.5, 2));
 }
 
+function settleVowMonth(ctx: CmdCtx): void {
+  const debt = Math.max(0, n(v(ctx).vowDebt));
+  if (debt <= 0) return;
+  set(ctx, 'resentment', Math.max(0, n(v(ctx).resentment)) + Math.ceil(debt / 2));
+  set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) - 0.01 * debt, 0.5, 2));
+  if (ctx.s.meta.month % 3 === 0) log(ctx, '愿债未还，怨念又深一分。', 'danger', 'npc');
+}
+
+function settleClanProjectsMonth(ctx: CmdCtx): void {
+  const clan = rec(v(ctx).clan);
+  const projects = rec(clan.projects);
+  const entries = Object.entries(projects);
+  if (!entries.length) return;
+  const rows = table<Record<string, unknown>[]>(ctx, 'CLAN_GROWTH');
+  let changed = false;
+  for (const [id, raw] of entries) {
+    const project = rec(raw);
+    if (project.done) continue;
+    const left = Math.max(0, n(project.left) - 1);
+    project.left = left;
+    changed = true;
+    if (left > 0) {
+      projects[id] = project;
+      continue;
+    }
+    project.done = true;
+    projects[id] = project;
+    const row = rows.find((item) => item.id === id);
+    const bonus = rec(row?.bonus);
+    if (n(bonus.stones)) set(ctx, 'stones', vn(ctx, 'stones') + n(bonus.stones));
+    if (n(bonus.fame)) set(ctx, 'fame', vn(ctx, 'fame') + n(bonus.fame));
+    if (n(bonus.followers)) set(ctx, 'followers', vn(ctx, 'followers') + n(bonus.followers));
+    if (n(bonus.insightXp)) set(ctx, 'insightXp', vn(ctx, 'insightXp') + n(bonus.insightXp));
+    if (n(bonus.piety)) set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + n(bonus.piety), 0.5, 2));
+    if (n(bonus.lingqi)) set(ctx, 'lingqi', clamp(vn(ctx, 'lingqi', 1) + n(bonus.lingqi), 1, 3));
+    if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bonus.beastPower));
+    log(ctx, `族中项目落成：${String(row?.name ?? id)}。`, 'good', 'npc');
+  }
+  if (changed) set(ctx, 'clan', { ...clan, projects });
+}
+
 export function settleWorldMonth(ctx: CmdCtx): void {
   const fate = rec(v(ctx).fate);
   if (fate.id === 'fuxin') spend(ctx, 15, '负薪问道 · 负薪之资');
@@ -345,6 +386,8 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleTimedMonth(ctx);
     settleRelationsMonth(ctx);
     settleCompanionsMonth(ctx);
+    settleClanProjectsMonth(ctx);
+    settleVowMonth(ctx);
     // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。
     // 抽取器内部已用季节系数/候选非空调制，未触发则返回 null、不改状态。
     drawEvent(ctx);

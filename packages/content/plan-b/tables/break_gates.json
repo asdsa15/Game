@@ -1,0 +1,23 @@
+[
+  {
+    "id": "foundation",
+    "name": "立基",
+    "desc": "先问根基：灵根、功法、道心是否相合。",
+    "art": "front_moment_break_foundation",
+    "gates": ["灵根与主修同源或相生", "道书已读通一卷", "道心不低于 8"]
+  },
+  {
+    "id": "tribulation",
+    "name": "渡劫",
+    "desc": "再问天意：雷、水、火、风、蛊，各有一线生机。",
+    "art": "front_moment_break_trib",
+    "gates": ["备好对症之物", "气血不低于六成", "恩义无拖欠"]
+  },
+  {
+    "id": "settle",
+    "name": "收功",
+    "desc": "最后问己：新境既成，道果如何落子。",
+    "art": "front_moment_break_settle",
+    "gates": ["三关已过", "道伤未至沉疴", "选定一枚道果"]
+  }
+]

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT } from '@wendao/content';
 import {
   apply,
   cmdAdvanceXun,
@@ -22,6 +23,9 @@ import {
 const NOW = 1_700_000_000_000;
 const fresh = (seed = '20261121'): GameState =>
   createGame({ seed, contentVersion: '0.1.0', now: NOW });
+/** 创角校验要读内容表，测试也必须显式传内容，不能靠空表“静默兜底”。 */
+const createAt = (args?: Parameters<typeof cmdCreate>[1]) =>
+  apply(fresh(), cmdCreate, args, { content: CONTENT, now: () => NOW });
 
 describe('createGame', () => {
   it('同 seed + 同时间 → 完全相同（产物可复现）', () => {
@@ -45,14 +49,14 @@ describe('createGame', () => {
 
 describe('cmdCreate', () => {
   it('写入修炼域与开局共享字段，但仍保持 create 阶段', () => {
-    const { state, events } = apply(fresh(), cmdCreate, {
+    const { state, events } = createAt({
       name: '青云子',
       age: 18,
       cultivation: 'xian',
       gender: '女',
-      root: 'heaven',
+      root: 'earth',
       rootEls: ['metal', 'water'],
-      body: 'trained',
+      body: 'plain',
       gongfa: 'juqi',
     });
     expect(state.meta.phase).toBe('create');
@@ -60,9 +64,9 @@ describe('cmdCreate', () => {
     expect(state.domains.cultivate).toMatchObject({
       age: 18,
       cultivation: 'xian',
-      root: 'heaven',
+      root: 'earth',
       rootEls: ['metal', 'water'],
-      body: 'trained',
+      body: 'plain',
       gongfa: ['juqi'],
       daogong: 'juqi',
     });
@@ -77,16 +81,27 @@ describe('cmdCreate', () => {
   });
 
   it('默认道号与年龄可用，非法年龄被拒', () => {
-    const { state } = apply(fresh(), cmdCreate);
+    const { state } = createAt();
     expect(state.domains.cultivate).toMatchObject({ age: 16, cultivation: 'xian' });
     expect(state.domains.meta).toMatchObject({ name: '无名', gender: '男' });
-    expect(() => apply(fresh(), cmdCreate, { age: 15 })).toThrow(/16~60/);
-    expect(() => apply(fresh(), cmdCreate, { gender: '未知' as '男' })).toThrow(/性别/);
+    expect(() => createAt({ age: 15 })).toThrow(/16~60/);
+    expect(() => createAt({ gender: '未知' as '男' })).toThrow(/性别/);
+  });
+
+  it('创角 id 必须来自内容表，未知 id 显式拒绝（不再静默兜底）', () => {
+    expect(() => createAt({ root: 'fire' })).toThrow(/未知灵根/);
+    expect(() => createAt({ body: 'none' })).toThrow(/未知体质/);
+    expect(() => createAt({ body: 'trained' })).toThrow(/未知体质/);
+    expect(() => createAt({ gongfa: 'no-such' })).toThrow(/未知功法/);
+    expect(() => createAt({ gongfa: 'liehuo' })).toThrow(/道基功法/);
+    expect(() => createAt({ rootEls: ['light'] })).toThrow(/未知五行灵根/);
+    expect(() => createAt({ root: 'heaven', rootEls: ['metal', 'water'] })).toThrow(/灵根上限/);
+    expect(() => createAt({ root: 'pseudo', rootEls: ['metal', 'metal'] })).toThrow(/不可重复/);
   });
 
   it('创角后 start 再写纪事，链路可复现', () => {
     const run = () => {
-      const created = apply(fresh(), cmdCreate, { name: '长生', cultivation: 'xian' }).state;
+      const created = createAt({ name: '长生', cultivation: 'xian' }).state;
       const started = apply(created, cmdStart).state;
       return apply(started, cmdLog, { text: '入道。', cat: 'story' }).state;
     };

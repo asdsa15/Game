@@ -11,12 +11,18 @@ import { domainOf, isDomainRecord } from '../state/domains.ts';
 import { gameView } from '../state/view.ts';
 import { clamp, num } from '../rules/cultivate.ts';
 import { applyFruit } from '../rules/fruit.ts';
+import { rollCreationPool, type CreationCandidate } from '../rules/creation.ts';
 
 export interface CreateGameArgs {
   name?: string;
   age?: number;
   cultivation?: 'xian' | 'shen' | 'both';
   gender?: '男' | '女';
+  /** R2：默认随机投胎；只有旧档重放才走字面参数（mode:'legacy'）。 */
+  mode?: 'random' | 'legacy';
+  choiceIndex?: number;
+  reroll?: boolean;
+  preview?: boolean;
   root?: string | null;
   rootEls?: string[];
   body?: string;
@@ -24,6 +30,63 @@ export interface CreateGameArgs {
 }
 
 const STAT_KEYS = ['qualify', 'insight', 'sense', 'speed', 'heart', 'fate'] as const;
+
+function contentRows(ctx: CmdCtx, key: string): Record<string, unknown>[] {
+  const value = ctx.c[key];
+  return Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+}
+
+/**
+ * 创角参数里的 id 必须来自内容表：
+ * 旧实现把未知 root/body 静默按 1.0 倍率或 BODIES 末行结算，玩家看到的是
+ * "选了 A、实际是 B"。这里改成显式拒绝，避免静默失效。
+ */
+function assertCreateIds(
+  ctx: CmdCtx,
+  root: string | null,
+  rootEls: string[],
+  body: string,
+  gongfa: string,
+): void {
+  const roots = ctx.c.ROOTS;
+  const rootMap =
+    roots && typeof roots === 'object' && !Array.isArray(roots)
+      ? (roots as Record<string, { els?: unknown }>)
+      : {};
+  if (root !== null && !Object.prototype.hasOwnProperty.call(rootMap, root)) {
+    throw new CoreError('COMMAND_PRECONDITION', `未知灵根：${root}`);
+  }
+  const elements = ctx.c.ELEMENTS;
+  const elementIds =
+    elements && typeof elements === 'object' && !Array.isArray(elements)
+      ? new Set(Object.keys(elements))
+      : new Set<string>();
+  for (const element of rootEls) {
+    if (!elementIds.has(element)) {
+      throw new CoreError('COMMAND_PRECONDITION', `未知五行灵根：${element}`);
+    }
+  }
+  if (new Set(rootEls).size !== rootEls.length) {
+    throw new CoreError('COMMAND_PRECONDITION', '五行灵根不可重复');
+  }
+  if (root !== null) {
+    const cap = Math.max(0, Math.trunc(Number(rootMap[root]?.els ?? 5)));
+    if (rootEls.length > cap) {
+      throw new CoreError(
+        'COMMAND_PRECONDITION',
+        `灵根上限为 ${cap} 系，当前选了 ${rootEls.length} 系`,
+      );
+    }
+  }
+  if (!contentRows(ctx, 'BODIES').some((row) => row.id === body)) {
+    throw new CoreError('COMMAND_PRECONDITION', `未知体质：${body}`);
+  }
+  const gongfaRow = contentRows(ctx, 'GONGFA').find((row) => row.id === gongfa);
+  if (!gongfaRow) throw new CoreError('COMMAND_PRECONDITION', `未知功法：${gongfa}`);
+  if (gongfaRow.role !== 'dao') {
+    throw new CoreError('COMMAND_PRECONDITION', `初始主修功法必须是道基功法：${gongfa}`);
+  }
+}
 
 function lifeFor(ctx: CmdCtx, cultivation: NonNullable<CreateGameArgs['cultivation']>): number {
   const realms = ctx.c.XIAN_REALMS;
@@ -57,17 +120,49 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
   }
   const name = (args?.name ?? '').trim();
   if (name.length > 20) throw new CoreError('COMMAND_PRECONDITION', '道号不能超过 20 字');
-  const rootEls = (args?.rootEls ?? []).filter((v): v is string => typeof v === 'string');
-  const gongfa = (args?.gongfa ?? 'juqi').trim() || 'juqi';
-  const body = (args?.body ?? 'plain').trim() || 'plain';
+  const randomMode =
+    args?.mode === 'random' ||
+    args?.choiceIndex !== undefined ||
+    args?.preview === true ||
+    args?.reroll === true;
+  let candidate: CreationCandidate | null = null;
+  if (randomMode) {
+    const meta = isDomainRecord(ctx.s.domains.meta)
+      ? ctx.s.domains.meta
+      : (ctx.s.domains.meta = {});
+    const used = Math.max(0, Math.trunc(num(meta.createRerolls)));
+    if (args?.reroll) {
+      if (used >= 3) throw new CoreError('COMMAND_PRECONDITION', '本局重掷已达 3 次上限');
+      meta.createRerolls = used + 1;
+      // 推进一次真实游标：预览与结算都从新游标重建同一池。
+      ctx.rng.next();
+      ctx.s.meta.rngState = ctx.rng.state();
+    }
+    if (args?.preview) {
+      // 预览只落到状态与游标；池子由 `creationPool(state, content)` 纯推导，
+      // 不经 prompt，避免创角页被全局弹窗遮住。
+      return;
+    }
+    const pool = rollCreationPool(ctx.rng, ctx.c);
+    const index = Math.trunc(args?.choiceIndex ?? 0);
+    candidate = pool.candidates[index] ?? null;
+    if (!candidate) throw new CoreError('COMMAND_PRECONDITION', '创角候选不存在');
+  }
+  const root = candidate ? candidate.root : (args?.root ?? null);
+  const rootEls = candidate
+    ? [...candidate.rootEls]
+    : (args?.rootEls ?? []).filter((v): v is string => typeof v === 'string');
+  const gongfa = candidate ? candidate.gongfa : (args?.gongfa ?? 'juqi').trim() || 'juqi';
+  const body = candidate ? candidate.body : (args?.body ?? 'plain').trim() || 'plain';
+  if (!candidate) assertCreateIds(ctx, root, rootEls, body, gongfa);
   const lifeMax = lifeFor(ctx, cultivation);
 
   const cultivate: CultivateState = {
     ...structuredClone(CULTIVATE_DEFAULTS),
     age,
     cultivation,
-    root: args?.root ?? null,
-    rootEls: [...rootEls],
+    root,
+    rootEls,
     body,
     gongfa: [gongfa],
     daogong: gongfa,
@@ -82,9 +177,9 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     dao: '',
     gender,
     look: '眉目清朗',
-    origin: null,
+    origin: candidate?.origin ?? null,
     path: null,
-    faxiang: null,
+    faxiang: candidate?.faxiang ?? null,
     talents: [],
     stats: Object.fromEntries(STAT_KEYS.map((key) => [key, 8])),
     hp: 100,
@@ -111,6 +206,11 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     tutStep: 0,
     draft: null,
     createStep: 0,
+    // W1-4：创角来源与授权。旧档缺字段时按 legacy 处理（迁移链再打标）。
+    grants: null,
+    creationOrigin: candidate ? 'random' : 'legacy',
+    createRerolls: 0,
+    legacyCreate: false,
     mainline: '',
     insightXp: 0,
     bookRead: {},
@@ -193,6 +293,11 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     anchorTick: { wu: 0, ren: 0, shi: 0, yi: 0 },
     renGong: 0,
     miaoUp: {},
+    // W1-4：神性档位 / 愿债 / 怨念（消费点分别在 W5、W5-3、W7-2）。
+    shenxing: 0,
+    vowDebt: null,
+    resentment: 0,
+    vowPending: null,
     legacy: null,
     legacyMemory: null,
     legacyPact: null,

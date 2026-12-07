@@ -8,31 +8,80 @@
   "imageFormat": "webp",
   "quality": 82,
   "shapes": {
-    "banner": { "width": 1320, "height": 570 },
-    "portrait": { "width": 512, "height": 768 },
-    "square": { "width": 512, "height": 512 }
+    "banner": {
+      "width": 1320,
+      "height": 570
+    },
+    "portrait": {
+      "width": 512,
+      "height": 768
+    },
+    "square": {
+      "width": 512,
+      "height": 512
+    }
   },
   "assets": {
-    "front_ruin_yaowang_gu": { "shape": "banner", "category": "ruin" },
-    "front_ruin_jianzhong": { "shape": "banner", "category": "ruin" },
-    "front_ruin_guixu": { "shape": "banner", "category": "ruin" },
-    "front_ruin_tianji_ta": { "shape": "banner", "category": "ruin" },
-    "front_ruin_leiyuan": { "shape": "banner", "category": "ruin" },
-    "front_ruin_xuehe": { "shape": "banner", "category": "ruin" },
-    "front_ruin_taixu_gong": { "shape": "banner", "category": "ruin" },
-    "front_ruin_guard_yaowang_gu": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_jianzhong": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_guixu": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_tianji_ta": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_leiyuan": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_xuehe": { "shape": "portrait", "category": "ruin_guard" },
-    "front_ruin_guard_taixu_gong": { "shape": "portrait", "category": "ruin_guard" },
-    "front_beast_huyao": { "shape": "square", "category": "beast" },
-    "front_beast_jiaolong": { "shape": "square", "category": "beast" },
-    "front_beast_shixiong": { "shape": "square", "category": "beast" },
-    "front_beast_yanque": { "shape": "square", "category": "beast" },
-    "front_beast_xuangui": { "shape": "square", "category": "beast" },
-    "front_beast_leiying": { "shape": "square", "category": "beast" },
-    "front_event_by_ghost_borrow": { "shape": "banner", "category": "event" }
-  }
+    "front_ruin_yaowang_gu": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_jianzhong": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_guixu": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_tianji_ta": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_leiyuan": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_xuehe": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_taixu_gong": {
+      "shape": "banner",
+      "category": "ruin"
+    },
+    "front_ruin_guard_yaowang_gu": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_jianzhong": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_guixu": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_tianji_ta": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_leiyuan": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_xuehe": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_ruin_guard_taixu_gong": {
+      "shape": "portrait",
+      "category": "ruin_guard"
+    },
+    "front_event_by_ghost_borrow": {
+      "shape": "banner",
+      "category": "event"
+    }
+  },
+  "_notes": "front_beast_huyao/jiaolong/shixiong/yanque/xuangui/leiying 六键移入 spec p0-batch1（2026-12-07 商汤重绘图鉴版，替换本批 2026-12-05 山水版；scene-assets 键与 CompanionPanel 消费零改动）。"
 }

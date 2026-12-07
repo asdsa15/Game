@@ -31,7 +31,7 @@ const TABLE_NAMES = [
   'NPC_EXT',
 ];
 const EXPECTED_ROWS = {
-  LOCATIONS: 44,
+  LOCATIONS: 49,
   ROUTES: 28,
   TRIALS: 15,
   EVENT_THEMES: 135,
@@ -74,6 +74,13 @@ const PLAN_B_TABLE_NAMES = [
   'SKILL_ALLOWLIST',
   'CAVE',
   'DISASTER',
+  'CREATION_WEIGHTS',
+  'CLAN_GROWTH',
+  'BEAST_GROWTH',
+  'BREAK_GATES',
+  'BREAK_DESTINY',
+  'SHEN_LOCATIONS',
+  'VOWS',
 ];
 const PATCH_TABLE_NAMES = [
   'SHOP',
@@ -94,6 +101,7 @@ const LOCATION_KINDS = new Set([
   'ruin',
   'danger',
   'spirit_land',
+  'temple',
 ]);
 /** 动作入口只允许指向既有 core 命令（方案 B §F5「动作入口聚合」）。 */
 const ACTION_KINDS = new Set(['explore', 'market', 'rest', 'meet', 'combat', 'ruinsearch']);
@@ -192,8 +200,8 @@ function infer(samples) {
 const pkg = readJson(path.join(ROOT, 'package.json'));
 const planBManifest = readJson(path.join(ROOT, 'tables', 'plan-b-manifest.json'));
 assert(
-  typeof planBManifest.digest === 'string' && planBManifest.tables === 131,
-  '上游 plan-b 清单必须是 131 表，请先重跑 generate:plan-b',
+  typeof planBManifest.digest === 'string' && planBManifest.tables === 138,
+  '上游 plan-b 清单必须是 138 表，请先重跑 generate:plan-b',
 );
 
 /** 表名 → 真源文件名（下划线转连字符：EVENT_THEMES → event-themes.json）。 */

@@ -6,6 +6,7 @@
  * 颜色一律用 --ritual-* 固定深色组令牌，不引用随主题翻转的 --ink/--jade-deep/--strong。
  */
 import { computed } from 'vue';
+import SceneImage from './SceneImage.vue';
 import { useGame } from '../stores/game';
 
 const game = useGame();
@@ -23,6 +24,17 @@ const payload = computed(() =>
   record(game.prompt?.promptId === 'break-result' ? game.prompt.payload : null),
 );
 const isAscend = computed(() => String(payload.value.title ?? '').includes('道胎'));
+const BREAK_SCENES = {
+  foundation: 'front_moment_break_foundation',
+  trib: 'front_moment_break_trib',
+  settle: 'front_moment_break_settle',
+} as const;
+const breakPhase = computed<keyof typeof BREAK_SCENES>(() => {
+  const raw = String(payload.value.phase ?? '');
+  if (raw === 'foundation' || raw === 'trib' || raw === 'settle') return raw;
+  return payload.value.fail ? 'trib' : 'settle';
+});
+const breakScene = computed(() => BREAK_SCENES[breakPhase.value]);
 const subtitle = computed(() => String(payload.value.sub ?? ''));
 const poem = computed(() => String(payload.value.poem ?? ''));
 const lifeGain = computed(() => num(payload.value.life));
@@ -30,6 +42,7 @@ const lifeGain = computed(() => num(payload.value.life));
 
 <template>
   <div class="ritual-body">
+    <SceneImage :asset-key="breakScene" alt="" class="ritual-body__art" />
     <span class="ritual-body__eyebrow">
       {{ isAscend ? '飞升' : '破境' }}
     </span>
@@ -57,6 +70,16 @@ const lifeGain = computed(() => num(payload.value.life));
   gap: 10px;
   padding: 6px 4px 2px;
   text-align: center;
+}
+.ritual-body__art {
+  width: 100%;
+  max-height: 170px;
+  overflow: hidden;
+  border: 1px solid var(--ritual-edge);
+  border-radius: 6px;
+}
+.ritual-body__art :deep(img) {
+  object-position: center 42%;
 }
 .ritual-body__eyebrow {
   padding: 4px 12px;

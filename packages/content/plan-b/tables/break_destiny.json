@@ -1,0 +1,23 @@
+[
+  {
+    "id": "bold",
+    "name": "勇进",
+    "desc": "以攻代守，破境后斗法更锐。",
+    "art": "front_destiny_bold",
+    "effect": "战力 +8%，道伤风险 +5%"
+  },
+  {
+    "id": "steady",
+    "name": "守成",
+    "desc": "不求快，只求稳，境界根基更厚。",
+    "art": "front_destiny_steady",
+    "effect": "修为上限 +5%，破境耗时 +1 月"
+  },
+  {
+    "id": "risk",
+    "name": "逆取",
+    "desc": "借天劫余势强开一线，成则大进，败则重伤。",
+    "art": "front_destiny_risk",
+    "effect": "破境成功率 +5%，失败道伤 +1"
+  }
+]

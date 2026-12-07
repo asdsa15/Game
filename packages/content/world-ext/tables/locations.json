@@ -463,5 +463,65 @@
     "desc": "天阙城外的洞府，灵气浓而不燥。",
     "art": "front_kind_cave",
     "actions": [{ "id": "rest", "label": "洞中静养", "kind": "rest" }]
+  },
+  {
+    "id": "dongzhou_temple",
+    "name": "海晏祠",
+    "kind": "temple",
+    "region": "qingyue",
+    "desc": "东洲海口的旧祠，渔民出海前总要来上一炷香。",
+    "art": "front_place_temple_dongzhou",
+    "actions": [
+      { "id": "incense", "label": "上香祈愿", "kind": "meet" },
+      { "id": "rest", "label": "祠中静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "nanjiang_temple",
+    "name": "江神庙",
+    "kind": "temple",
+    "region": "nanyue",
+    "desc": "南江两岸共祀的水神小庙，汛期香火最盛。",
+    "art": "front_place_temple_nanjiang",
+    "actions": [
+      { "id": "incense", "label": "上香祈愿", "kind": "meet" },
+      { "id": "rest", "label": "祠中静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "ximo_temple",
+    "name": "西漠古祠",
+    "kind": "temple",
+    "region": "xisha",
+    "desc": "沙丘半埋的古祠，供着一尊无名的风神。",
+    "art": "front_place_temple_ximo",
+    "actions": [
+      { "id": "incense", "label": "上香祈愿", "kind": "meet" },
+      { "id": "rest", "label": "祠中静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "beiyuan_temple",
+    "name": "北原雪祠",
+    "kind": "temple",
+    "region": "beiyuan",
+    "desc": "雪线之上的石祠，香火稀薄，却从不熄灭。",
+    "art": "front_place_temple_beiyuan",
+    "actions": [
+      { "id": "incense", "label": "上香祈愿", "kind": "meet" },
+      { "id": "rest", "label": "祠中静修", "kind": "rest" }
+    ]
+  },
+  {
+    "id": "zhongzhou_temple",
+    "name": "中州天官祠",
+    "kind": "temple",
+    "region": "zhongzhou",
+    "desc": "天阙城里的天官祠，神廷的香火由此分往四方。",
+    "art": "front_place_temple_zhongzhou",
+    "actions": [
+      { "id": "incense", "label": "上香祈愿", "kind": "meet" },
+      { "id": "rest", "label": "祠中静修", "kind": "rest" }
+    ]
   }
 ]

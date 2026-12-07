@@ -71,6 +71,9 @@ export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): bo
     case 'do_clanluck':
       doClan(ctx, values, 'luck');
       return true;
+    case 'do_clanproject':
+      doClan(ctx, values, 'project');
+      return true;
     case 'do_npc':
       doNpcCall(ctx, values);
       return true;

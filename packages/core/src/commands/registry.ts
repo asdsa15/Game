@@ -15,7 +15,7 @@
  * - `replay: false`：不允许出现在结局重放链里（默认允许）。目前没有这样的命令，留作显式开关。
  *
  * 参数校验仍在各命令内部（命令自带 precondition 与 CoreError），注册表只负责"名字 → 函数"。
- * 不在注册表里新增 Zod schema：24 条命令的参数形状差异大，仓促统一会改变既有重放语义。
+ * 不在注册表里新增 Zod schema：23 条命令的参数形状差异大，仓促统一会改变既有重放语义。
  */
 import type { CmdCtx, Command } from '../engine/ctx.ts';
 import { cmdCreate } from './create.ts';

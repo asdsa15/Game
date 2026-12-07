@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT } from '@wendao/content';
 import {
   apply,
   caveOf,
@@ -28,7 +29,7 @@ function migrate(state: GameState): GameState {
 describe('v3 → v4 扩展迁移', () => {
   it('新局创角初始化全部扩展域与十年地灾倒计时', () => {
     const fresh = createGame({ seed: 'new', contentVersion: '0.3.0', now: 0 });
-    const state = apply(fresh, cmdCreate).state;
+    const state = apply(fresh, cmdCreate, undefined, { content: CONTENT }).state;
     expect(state.meta.stateVersion).toBe(4);
     expect(titlesOf(state)).toEqual({ owned: [], worn: null });
     expect(daotraceOf(state).traces).toEqual({});

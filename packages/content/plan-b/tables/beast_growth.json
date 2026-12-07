@@ -1,0 +1,50 @@
+[
+  {
+    "id": "combat",
+    "name": "斗兽",
+    "desc": "以战养战，灵兽主攻伐。",
+    "art": "front_beast_class_combat",
+    "stat": "power",
+    "effect": "战力 +15%"
+  },
+  {
+    "id": "mount",
+    "name": "坐骑",
+    "desc": "养其筋骨，供人乘骑远行。",
+    "art": "front_beast_class_mount",
+    "stat": "speed",
+    "effect": "遁速 +1 档"
+  },
+  {
+    "id": "pet",
+    "name": "伴灵",
+    "desc": "养在身边，通人性，解人意。",
+    "art": "front_beast_class_pet",
+    "stat": "bond",
+    "effect": "亲密 +10/月"
+  },
+  {
+    "id": "guard",
+    "name": "护山",
+    "desc": "伏于山门，遇敌先出。",
+    "art": "front_beast_class_guard",
+    "stat": "hp",
+    "effect": "护主减伤 10%"
+  },
+  {
+    "id": "gather",
+    "name": "采灵",
+    "desc": "嗅觉极灵，能寻灵草矿苗。",
+    "art": "front_beast_class_gather",
+    "stat": "gather",
+    "effect": "采集产出 +10%"
+  },
+  {
+    "id": "formation",
+    "name": "阵眼",
+    "desc": "与主人合阵，坐镇中宫。",
+    "art": "front_beast_class_formation",
+    "stat": "formation",
+    "effect": "兽阵威力 +10%"
+  }
+]

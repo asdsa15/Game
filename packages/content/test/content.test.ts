@@ -14,16 +14,16 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('138 张表，与清单一致', () => {
+  it('145 张表，与清单一致', () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(138);
-    expect(Object.keys(CONTENT).length).toBe(138);
+    expect(CONTENT_TABLE_NAMES.length).toBe(145);
+    expect(Object.keys(CONTENT).length).toBe(145);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(138);
-    expect(CONTENT_MANIFEST.records).toBe(1666);
+    expect(CONTENT_MANIFEST.tables).toBe(145);
+    expect(CONTENT_MANIFEST.records).toBe(1709);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
-    expect(CONTENT_MANIFEST.domains.plan_b).toBe(8);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(15);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）/ NPC_EXT（F8）。
     expect(CONTENT_MANIFEST.domains.world_ext).toBe(7);
   });
@@ -48,11 +48,11 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 138 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 145 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('b439d0d6abe5ada5');
+    expect(CONTENT_DIGEST).toBe('ff2d7442b2204b4c');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('4ae0f402a26733c1');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('c91a53b61f57e49b');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -469,9 +469,9 @@ describe('世界扩展层契约（地点 / 路线）', () => {
   const routes = () => asArray(CONTENT.ROUTES);
   const regionIds = new Set(asArray(CONTENT.REGIONS).map((row) => row.id));
 
-  it('44 个地点落在 5 州，每州不少于 8 个', () => {
-    expect(locations()).toHaveLength(44);
-    expect(new Set(locations().map((row) => row.id)).size).toBe(44);
+  it('49 个地点落在 5 州，每州不少于 8 个', () => {
+    expect(locations()).toHaveLength(49);
+    expect(new Set(locations().map((row) => row.id)).size).toBe(49);
     for (const row of locations()) expect(regionIds.has(String(row.region))).toBe(true);
     const perRegion = new Map<string, number>();
     for (const row of locations())
@@ -480,14 +480,14 @@ describe('世界扩展层契约（地点 / 路线）', () => {
     for (const count of perRegion.values()) expect(count).toBeGreaterThanOrEqual(8);
   });
 
-  it('25 张已有地点图全部有出处，其余走与类型同名的兜底图', () => {
+  it('30 张已有地点图全部有出处，其余走与类型同名的兜底图', () => {
     const withPlaceArt = locations().filter((row) => String(row.art).startsWith('front_place_'));
     const withKindArt = locations().filter((row) => String(row.art).startsWith('front_kind_'));
-    expect(withPlaceArt).toHaveLength(25);
+    expect(withPlaceArt).toHaveLength(30);
     expect(withKindArt).toHaveLength(19);
     for (const row of withKindArt) expect(row.art).toBe(`front_kind_${String(row.kind)}`);
     // 25 张图各归一处，不允许两地点共用同一张专属图。
-    expect(new Set(withPlaceArt.map((row) => row.art)).size).toBe(25);
+    expect(new Set(withPlaceArt.map((row) => row.art)).size).toBe(30);
   });
 
   it('地点动作只指向既有 core 命令，且每个地点至少一个入口', () => {
@@ -640,5 +640,36 @@ describe('COMBAT_CAPS 校验', () => {
     );
     expect(issuesOf(rows)).toEqual([]);
     expect(issuesOf(rows.filter((row) => row.id !== 'MAX_TICKS'))).toHaveLength(1);
+  });
+});
+
+describe('P0 批次一内容骨架（20261207）', () => {
+  const artOf = (row: Record<string, unknown>): string => String(row.art ?? '');
+
+  it('显圣 14 条，每条三选且专图键齐备', () => {
+    const vows = asArray(CONTENT.VOWS);
+    expect(vows).toHaveLength(14);
+    expect(new Set(vows.map((row) => row.id)).size).toBe(14);
+    for (const row of vows) {
+      expect(artOf(row)).toMatch(/^front_event_vow_[a-z0-9_]+$/);
+      expect(asArray(row.options)).toHaveLength(3);
+      expect(new Set(asArray(row.options).map((option) => option.id)).size).toBe(3);
+    }
+  });
+
+  it('神域 / 三关 / 道果 / 家族 / 灵兽表规模与 art 前缀正确', () => {
+    const expected: Array<[string, number, RegExp]> = [
+      ['SHEN_LOCATIONS', 5, /^front_(place_shen|kind_shenrealm)_?[a-z0-9_]*$/],
+      ['BREAK_GATES', 3, /^front_moment_break_[a-z0-9_]+$/],
+      ['BREAK_DESTINY', 3, /^front_destiny_[a-z0-9_]+$/],
+      ['CLAN_GROWTH', 6, /^front_clan_project_[a-z0-9_]+$/],
+      ['BEAST_GROWTH', 6, /^front_beast_class_[a-z0-9_]+$/],
+    ];
+    for (const [table, count, pattern] of expected) {
+      const rows = asArray(CONTENT[table]);
+      expect(rows, table).toHaveLength(count);
+      expect(new Set(rows.map((row) => row.id)).size, table).toBe(count);
+      for (const row of rows) expect(artOf(row), table).toMatch(pattern);
+    }
   });
 });

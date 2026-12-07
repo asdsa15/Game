@@ -8,10 +8,10 @@
  *
  * 状态由 store 持有；本组件只负责表单交互与提交，不复制任何规则。
  */
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import SceneImage from '../../components/SceneImage.vue';
-import { wuxingSceneKey } from '../../scene-assets';
+import { sceneKey, type SceneAssetKey } from '../../scene-assets';
 import { useGame } from '../../stores/game';
 import { useSession } from '../../stores/session';
 
@@ -24,76 +24,86 @@ interface ContentRow {
   [key: string]: unknown;
 }
 
-const rows = <T,>(key: string): T[] => (Array.isArray(CONTENT[key]) ? (CONTENT[key] as T[]) : []);
-const record = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+const rowsFor = <T,>(key: string): T[] =>
+  Array.isArray(CONTENT[key]) ? (CONTENT[key] as T[]) : [];
+const record = <T = Record<string, unknown>,>(value: unknown): Record<string, T> =>
+  value && typeof value === 'object' ? (value as Record<string, T>) : {};
 
-const roots = computed(() =>
-  Object.entries(record(CONTENT.ROOTS)).map(([id, value]): ContentRow => ({
-    id,
-    ...record(value),
-  })),
+const roots = computed(() => record<ContentRow>(CONTENT.ROOTS));
+const bodies = computed(() => rowsFor<ContentRow>('BODIES'));
+const gongfas = computed(() => rowsFor<ContentRow>('GONGFA'));
+const origins = computed(() => rowsFor<ContentRow>('ORIGINS'));
+const faxiangs = computed(() => rowsFor<ContentRow>('FAXIANG'));
+const elements = computed(() => record<ContentRow>(CONTENT.ELEMENTS));
+
+const pool = computed(() => game.creationDraft);
+const selected = ref(0);
+
+/* P0 批次一：投胎帖卡背（三张）与逆命符。字面量数组供 check-art-wiring 识别接线；
+   键缺失回 null，SceneImage 不渲染。 */
+const CREATE_CARD_ART = [
+  'front_create_card_1',
+  'front_create_card_2',
+  'front_create_card_3',
+] as const;
+const cardArtKey = (index: number): SceneAssetKey | null => sceneKey(CREATE_CARD_ART[index] ?? '');
+const rerollArtKey = sceneKey('front_create_reroll');
+const rerollsUsed = computed(() =>
+  Number((game.state?.domains.meta as Record<string, unknown> | undefined)?.createRerolls ?? 0),
 );
-const elements = computed(() =>
-  Object.entries(record(CONTENT.ELEMENTS)).map(([id, value]): ContentRow => ({
-    id,
-    ...record(value),
-  })),
-);
-const bodies = computed(() => rows<ContentRow>('BODIES'));
-const gongfas = computed(() => rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'));
-/** 灵根上限取 ROOTS 的 els 字段（与 core 的 create.ts 一致），旧实现读的是 limit，恒为 1。 */
-const rootLimit = computed(() => {
-  const roots = record(CONTENT.ROOTS);
-  const root = record(roots[String(form.value.root)]) as { els?: unknown };
-  const limit = Number(root.els ?? 5);
-  return Number.isFinite(limit) && limit > 0 ? limit : 5;
-});
-/**
- * 五行卡片必须经 `wuxingSceneKey()` 映射到场景注册表里真实存在的键。
- * 直接用 ELEMENTS 的 id（metal/wood/...）会拿到 undefined，SceneImage 会在
- * 渲染期抛 "Cannot read properties of undefined (reading 'shape')" 并让整页 blank。
- */
-const elementCards = computed(() =>
-  elements.value.flatMap((el) => {
-    const sceneKey = wuxingSceneKey(el.id);
-    return sceneKey ? [{ id: el.id, name: String(el.name ?? el.id), sceneKey }] : [];
-  }),
-);
+const rerollsLeft = computed(() => Math.max(0, 3 - rerollsUsed.value));
+
+function nameIn(list: ContentRow[], id: string): string {
+  const row = list.find((item) => item.id === id);
+  return String(row?.name ?? id);
+}
+function rootName(id: string): string {
+  return String(roots.value[id]?.name ?? id);
+}
+function elementNames(ids: string[]): string {
+  return ids.map((id) => String(elements.value[id]?.name ?? id)).join('·');
+}
+function bodyName(id: string): string {
+  return nameIn(bodies.value, id);
+}
+function gongfaName(id: string): string {
+  return nameIn(gongfas.value, id);
+}
+function originName(id: string): string {
+  return nameIn(origins.value, id);
+}
+function faxiangName(id: string | null): string {
+  return id ? nameIn(faxiangs.value, id) : '无法相';
+}
 
 const form = ref({
   name: '',
   age: 16,
   cultivation: 'xian' as 'xian' | 'shen' | 'both',
   gender: '男' as '男' | '女',
-  root: 'fire',
-  body: 'none',
-  gongfa: '',
-  rootEls: [] as string[],
 });
 
 const emit = defineEmits<{ submitted: [] }>();
 
-function toggleElement(id: string): void {
-  const current = form.value.rootEls;
-  if (current.includes(id)) {
-    form.value.rootEls = current.filter((item) => item !== id);
-    return;
-  }
-  if (current.length >= rootLimit.value) return;
-  form.value.rootEls = [...current, id];
+onMounted(() => {
+  game.previewCreation();
+});
+
+function reroll(): void {
+  if (rerollsLeft.value <= 0) return;
+  selected.value = 0;
+  game.previewCreation(true);
 }
 
 function submitCreate(): void {
+  if (!pool.value) return;
   const ok = game.create({
     name: form.value.name || '无名',
     age: Number(form.value.age) || 16,
     cultivation: form.value.cultivation,
     gender: form.value.gender,
-    root: form.value.root,
-    body: form.value.body,
-    gongfa: form.value.gongfa || undefined,
-    rootEls: [...form.value.rootEls],
+    mode: 'random',
+    choiceIndex: selected.value,
   });
   if (!ok) return;
   // `game.create()` 内部已经 dispatch('start')（见 stores/game.ts），这里再发一次会撞
@@ -155,64 +165,53 @@ function submitCreate(): void {
           <option value="女">女</option>
         </select>
       </div>
-      <div class="field choice-field">
-        <label for="root">灵根</label
-        ><select id="root" v-model="form.root" data-testid="create-root">
-          <option v-for="r in roots" :key="r.id" :value="r.id">{{ r.name }} · {{ r.desc }}</option>
-        </select>
-      </div>
-      <div class="field choice-field">
-        <label for="body">体质</label
-        ><select id="body" v-model="form.body" data-testid="create-body">
-          <option v-for="b in bodies" :key="b.id" :value="b.id">{{ b.name }} · {{ b.eff }}</option>
-        </select>
-      </div>
-      <div class="field choice-field">
-        <label for="gongfa">初始功法</label
-        ><select id="gongfa" v-model="form.gongfa">
-          <option v-for="g in gongfas" :key="g.id" :value="g.id">
-            《{{ g.name }}》 · {{ g.eff }}
-          </option>
-        </select>
-      </div>
-      <fieldset class="elements">
-        <legend>五行灵根（按灵根上限选择）</legend>
-        <p class="element-limit">已纳 {{ form.rootEls.length }} / {{ rootLimit }} 系</p>
-        <div class="element-grid">
-          <label
-            v-for="el in elementCards"
-            :key="el.id"
-            class="element-card"
-            :class="{
-              on: form.rootEls.includes(el.id),
-              'is-limit': form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id),
-            }"
+      <fieldset class="fate-pool">
+        <legend>投胎帖（三选一）</legend>
+        <p class="fate-note">天定其命，你只选走哪一条。</p>
+        <div class="fate-grid">
+          <button
+            v-for="(candidate, index) in pool?.candidates ?? []"
+            :key="index"
+            type="button"
+            class="fate-card"
+            :class="{ on: selected === index }"
+            :data-testid="`create-pool-${index}`"
+            @click="selected = index"
           >
-            <input
-              class="element-check"
-              type="checkbox"
-              :checked="form.rootEls.includes(el.id)"
-              :disabled="form.rootEls.length >= rootLimit && !form.rootEls.includes(el.id)"
-              @change="toggleElement(el.id)"
+            <SceneImage
+              v-if="cardArtKey(index)"
+              :asset-key="cardArtKey(index)!"
+              alt=""
+              class="fate-card-art"
             />
-            <span class="element-art" aria-hidden="true">
-              <SceneImage :asset-key="el.sceneKey" :alt="`${el.name}灵根图腾`" />
+            <span class="fate-root">
+              {{ rootName(candidate.root) }} · {{ elementNames(candidate.rootEls) }}
             </span>
-            <span class="element-name">{{ el.name }}</span>
-            <span class="element-state">{{
-              form.rootEls.includes(el.id)
-                ? '已纳'
-                : form.rootEls.length >= rootLimit
-                  ? '已满'
-                  : '未选'
-            }}</span>
-          </label>
+            <span class="fate-line">{{ bodyName(candidate.body) }}</span>
+            <span class="fate-line">《{{ gongfaName(candidate.gongfa) }}》</span>
+            <span class="fate-line">
+              {{ originName(candidate.origin) }} · {{ faxiangName(candidate.faxiang) }}
+            </span>
+          </button>
         </div>
+        <p v-if="!pool" class="note">正在推演命数…</p>
       </fieldset>
     </div>
     <div class="create-footer">
       <p v-if="game.error" class="err">{{ game.error }}</p>
-      <button class="btn" type="submit" data-testid="create-submit">踏入仙途</button>
+      <button
+        class="btn ghost reroll-btn"
+        type="button"
+        data-testid="create-reroll"
+        :disabled="rerollsLeft <= 0"
+        @click="reroll"
+      >
+        <SceneImage v-if="rerollArtKey" :asset-key="rerollArtKey" alt="" class="reroll-mark" />
+        重掷（余 {{ rerollsLeft }}）
+      </button>
+      <button class="btn" type="submit" data-testid="create-submit" :disabled="!pool">
+        踏入仙途
+      </button>
     </div>
   </form>
 </template>
@@ -444,5 +443,129 @@ function submitCreate(): void {
   align-items: center;
   padding: 0 16px 16px;
   gap: 16px;
+}
+
+/* ===== 投胎帖三选一（R2 交互 + P0 批次一卡背图）。
+   符纸图铺满卡背，中部压字；暗化渐变保文字对比；选中态翡翠描边。 ===== */
+.fate-pool {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 12px;
+}
+.fate-pool legend {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 0 6px;
+}
+.fate-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .fate-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.fate-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 4px;
+  min-height: 170px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-surface);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 120ms ease;
+}
+.fate-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+.fate-card.on {
+  border-color: var(--jade);
+  box-shadow:
+    inset 0 -2px 0 var(--jade),
+    0 0 0 1px var(--jade);
+}
+.fate-card:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+}
+.fate-card-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.fate-card-art :deep(.scene-image) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.fate-card-art :deep(img) {
+  object-position: center 32%;
+}
+.fate-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 16, 13, 0.18) 0%,
+    rgba(12, 16, 13, 0.34) 55%,
+    rgba(10, 14, 11, 0.72) 100%
+  );
+}
+.fate-card > span {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.fate-root {
+  color: #fff3d6;
+  font-family: var(--font-title);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.fate-line {
+  color: rgba(246, 236, 210, 0.86);
+  font-size: 12px;
+}
+.fate-card.on .fate-root {
+  color: #ffe9b0;
+}
+.reroll-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.reroll-mark {
+  width: 22px;
+}
+.reroll-mark :deep(.scene-image) {
+  border-radius: 50%;
+}
+.reroll-mark :deep(img) {
+  border-radius: 50%;
 }
 </style>

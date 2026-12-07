@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { CONTENT } from '@wendao/content';
 import {
   CoreError,
   apply,
+  cmdCreate,
   cmdStart,
   createGame,
   isGameState,
   isLoadableState,
   migrateState,
+  normalizeCultivateState,
   parseGameState,
   type GameState,
 } from '../src/index.ts';
@@ -63,5 +66,26 @@ describe('域级状态校验', () => {
   it('createGame 的外壳与空域可以通过严格校验', () => {
     expect(() => parseGameState(fresh())).not.toThrow();
     expect(isLoadableState(fresh())).toBe(true);
+  });
+
+  it('W1-4 新字段：旧档缺字段按默认补齐，新局写入松域默认值', () => {
+    const normalize = normalizeCultivateState({ age: 18 });
+    expect(normalize.breakRitual).toBeNull();
+    expect(normalize.breakScars).toEqual([]);
+
+    const created = apply(fresh(), cmdCreate, { name: '新档' }, { content: CONTENT }).state;
+    expect(created.domains.shinto).toMatchObject({
+      shenxing: 0,
+      vowDebt: null,
+      resentment: 0,
+    });
+    expect(created.domains.meta).toMatchObject({
+      grants: null,
+      creationOrigin: 'legacy',
+      createRerolls: 0,
+      legacyCreate: false,
+    });
+    expect(created.domains.cultivate).toMatchObject({ breakRitual: null, breakScars: [] });
+    expect(() => parseGameState(created)).not.toThrow();
   });
 });
