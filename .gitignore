@@ -11,6 +11,10 @@ art/reference/
 !art/ui/
 !art/ui/**
 
+# 生图原图源目录：原图主仓在 D:\wendao-art-source\generated，
+# 裁剪产物进 art/scenes/ 入库，原图本身不入库（见 AGENTS.md §二.5）
+生图产出/
+
 # ===== 归档与手工备份 =====
 _backup/
 
@@ -33,6 +37,8 @@ apps/api/data/
 
 # ===== 会话临时文件 =====
 .qoder/
+.qoder-input-files/
+.qoder-input-images/
 test-results/
 .tmp/
 .dumate/
