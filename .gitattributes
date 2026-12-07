@@ -15,6 +15,10 @@
 *.woff2 binary
 *.ttf binary
 
+# AI 记忆层是 append-only：并行 worktree 各自追加，union 合并避免每次合并都冲突。
+# 重复 ID / 重复标题由 npm run check:ai-memory 兜底；_pending 按天单文件，不参与 union。
+docs/00_AI记忆/*.md merge=union
+
 # GitHub 语言统计只统计现行源码，排除冻结旧运行时、构建产物和预览工具
 legacy/** linguist-vendored
 mobile/apk/wendao/** linguist-generated

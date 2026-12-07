@@ -47,7 +47,7 @@
 | 云存档/榜单 | `apps/api/src/repo/` + `contracts/save.ts` | 视图层 |
 | 契约字段 | `packages/contracts/src/` | 各 app 的本地副本 |
 | 判断当前状态 | `README.md` + `docs/00_项目地图.md` + `架构分析文档.md` | 十几份落地记录 |
-| 历史为什么这么改 | `docs/99_归档/` | 现行文档 |
+| 历史为什么这么改 | `docs/00_AI记忆/INDEX.md`（结论）→ `docs/99_归档/`（证据） | 现行状态文档 |
 
 ---
 
