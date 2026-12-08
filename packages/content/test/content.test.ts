@@ -14,16 +14,16 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('145 张表，与清单一致', () => {
+  it('146 张表，与清单一致', () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(145);
-    expect(Object.keys(CONTENT).length).toBe(145);
+    expect(CONTENT_TABLE_NAMES.length).toBe(146);
+    expect(Object.keys(CONTENT).length).toBe(146);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(145);
-    expect(CONTENT_MANIFEST.records).toBe(1709);
+    expect(CONTENT_MANIFEST.tables).toBe(146);
+    expect(CONTENT_MANIFEST.records).toBe(1713);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
-    expect(CONTENT_MANIFEST.domains.plan_b).toBe(15);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(16);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）/ NPC_EXT（F8）。
     expect(CONTENT_MANIFEST.domains.world_ext).toBe(7);
   });
@@ -48,11 +48,11 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 145 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 146 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('ff2d7442b2204b4c');
+    expect(CONTENT_DIGEST).toBe('2eefdc351185eb7e');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('c91a53b61f57e49b');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('f0d80a8ceacb754b');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });

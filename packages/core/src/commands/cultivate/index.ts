@@ -2,6 +2,7 @@ export { cmdCultivate, cmdCultivateTo, cmdMeditate, type MeditateArgs } from './
 export {
   cmdAnswerHeartDemon,
   cmdBreakXian,
+  cmdChooseBreakDestiny,
   cmdCompleteAfterBreak,
   cmdConfirmTribulation,
   cmdContinueAfterBreak,
@@ -10,6 +11,7 @@ export {
   cmdTransformDaotai,
   type HeartDemonChoice,
   type PrepareBreakArgs,
+  type BreakDestinyChoice,
 } from './break.ts';
 export { cmdBreakShenPillar, cmdBreakShenPosition } from './shinto.ts';
 export { cmdQuench } from './quench.ts';

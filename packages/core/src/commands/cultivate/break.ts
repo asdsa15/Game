@@ -35,6 +35,13 @@ import {
   grantTribLayerReward,
   recordTribLayerPass,
 } from '../../rules/trib-layer.ts';
+import {
+  addDestinyScars,
+  destinyBonusOf,
+  destinyPickedInRealm,
+  destinyRows,
+  pushDestinyPick,
+} from '../../rules/destiny.ts';
 import { afterAction, consumeQuality, requirePlay } from './shared.ts';
 
 /**
@@ -212,6 +219,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       if (canGrantShenTong(ctx, c)) c.afterBreak.push('shentong');
       if (ctx.s.meta.started && !legacyOf(ctx.s).fate) c.afterBreak.push('fate');
       c.holdEvent = true;
+      if (ctx.contentDraw !== false) c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'settle' };
       c.breakPop = {
         title: `破境 · ${next.name}`,
         phase: 'settle',
@@ -257,7 +265,14 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       applyTribLayerPenalty(ctx, c.trib.id);
       c.trib = null;
     }
+    // 道伤：带 scarOnFail 的道果（逆取）让失败留下疤痕，每道伤 -5% 下次破境成功率。
+    const scarCount = destinyBonusOf(ctx, c).scarOnFail;
+    if (scarCount > 0) {
+      const added = addDestinyScars(c, scarCount, c.xRealm);
+      if (added > 0) emitLog(ctx, `道伤随身：留下 ${added} 道疤痕。`, 'danger', 'cult');
+    }
     c.holdEvent = true;
+    if (ctx.contentDraw !== false) c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'trib' };
     c.breakPop = {
       title: `破境未成 · ${realmName(ctx, c)}`,
       phase: 'trib',
@@ -291,8 +306,47 @@ export const cmdBreakXian: Command = (ctx) => {
     return;
   }
   if (isMajorXianBreak(ctx, c) && !c.trib && c.xRealm < 5) {
+    const ritual = c.breakRitual ?? {};
+    // 黄金对照（contentDraw:false）保持旧一键链；新流程强制先过“立基”关。
+    const gated = ctx.contentDraw !== false;
+    if (gated && ritual.phase !== 'foundation' && ritual.phase !== 'tribulation') {
+      const gate = breakGate(ctx, c);
+      if (!gate.ok) {
+        ctx.emit({
+          type: 'notice',
+          text: `立基未成：${gate.blocked.map((row) => row.label).join('、')}`,
+          cls: 'danger',
+        });
+        return;
+      }
+      c.breakRitual = { ...ritual, phase: 'foundation' };
+      ctx.emit({
+        type: 'prompt',
+        promptId: 'break-phase:foundation',
+        title: '破境 · 立基',
+        payload: { rows: gate.rows, art: 'front_moment_break_foundation' },
+      });
+      return;
+    }
+    if (gated && ritual.phase === 'foundation') {
+      const trib = rollTribulation(ctx, c);
+      c.trib = { ...trib };
+      c.breakRitual = { ...ritual, phase: 'tribulation' };
+      ctx.emit({
+        type: 'prompt',
+        promptId: 'tribulation',
+        title: `天劫 · ${trib.name}`,
+        payload: {
+          rate: xianBreakRate(ctx, c),
+          tribulation: trib,
+          counter: tribCounter(ctx, String(trib.id), c),
+        },
+      });
+      return;
+    }
     const trib = rollTribulation(ctx, c);
     c.trib = { ...trib };
+    c.breakRitual = { ...ritual, phase: 'tribulation' };
     ctx.emit({
       type: 'prompt',
       promptId: 'tribulation',
@@ -387,6 +441,38 @@ export const cmdAnswerHeartDemon: Command<{ choice: HeartDemonChoice }> = (ctx, 
     emitLog(ctx, '你借了它的力。它没有讨价，只是记下了。', 'danger', 'story');
   }
   resolveXianBreak(ctx, rate);
+};
+
+export type BreakDestinyChoice = 'bold' | 'steady' | 'risk';
+
+/**
+ * 道果三选（成长性方案 §三「逆天改命/道果」）。
+ *
+ * 规则（内核为准，前端只回填）：
+ * - 只能在**破境成功晋入新大境**后的定境面板选（breakPop.phase === 'settle'）；
+ *   破境失败的结算面板（phase 'trib'）不提供道果。
+ * - 每个大境只能选一个：同一大境重复选 → 拒绝。
+ * - 选完即**永久被动**：效果记在 breakRitual.destinies，由 rules/destiny.ts
+ *   在破境率与修行所得处统一读取，不会被 breakBonus / cultBonus 的逐次清零冲掉。
+ * - 数值全部来自内容表 BREAK_DESTINY，内核不写死倍率。
+ */
+export const cmdChooseBreakDestiny: Command<{ id: string }> = (ctx, args) => {
+  const c = requirePlay(ctx);
+  const id = String(args?.id ?? '');
+  const row = destinyRows(ctx).find((item) => item.id === id);
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', `未知道果：${id}`);
+  const pop = c.breakPop;
+  if (!pop || pop.phase !== 'settle' || pop.fail) {
+    ctx.emit({ type: 'notice', text: '此刻无道果可选', cls: 'danger' });
+    return;
+  }
+  if (destinyPickedInRealm(c, c.xRealm)) {
+    ctx.emit({ type: 'notice', text: '此境道果已定', cls: 'danger' });
+    return;
+  }
+  pushDestinyPick(c, { id, realm: c.xRealm });
+  const effect = String(row.effect ?? '');
+  emitLog(ctx, `道果·${String(row.name ?? id)}：${effect}。`, 'good', 'cult');
 };
 
 export const cmdContinueAfterBreak: Command = (ctx) => {

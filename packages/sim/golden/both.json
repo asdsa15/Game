@@ -5,22 +5,15 @@
     {
       "step": 1,
       "cmd": "do_st",
-      "args": [
-        "%E9%A1%BA%E5%B9%B3%E5%BE%81%EF%BC%88%E5%91%BD%E6%9C%AF%EF%BC%89"
-      ],
+      "args": ["%E9%A1%BA%E5%B9%B3%E5%BE%81%EF%BC%88%E5%91%BD%E6%9C%AF%EF%BC%89"],
       "stateHash": "47b4ce82f80419cf",
       "rngState": 20261202,
-      "logTail": [
-        "得神通：顺平征（命术双属）—— 战力上升，交手时「术」里可用。"
-      ]
+      "logTail": ["得神通：顺平征（命术双属）—— 战力上升，交手时「术」里可用。"]
     },
     {
       "step": 2,
       "cmd": "do_yin",
-      "args": [
-        "zhi",
-        "0"
-      ],
+      "args": ["zhi", "0"],
       "stateHash": "97b94ffcf8f0773b",
       "rngState": 1219991345,
       "logTail": [

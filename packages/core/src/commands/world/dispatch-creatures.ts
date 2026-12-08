@@ -1,6 +1,7 @@
 // 世界动作分发·creatures 域（从 dispatch.ts 拆出）。
 import type { CmdCtx } from '../../engine/ctx.ts';
 import {
+  cmdBeastClass,
   cmdBeastFeed,
   cmdBeastOfficer,
   cmdBeastTrain,
@@ -54,6 +55,9 @@ export function dispatchCreatures(ctx: CmdCtx, name: string, values: unknown[]):
       return true;
     case 'do_beastwar':
       cmdBeastWar(ctx, { index: Number(values[0] ?? 0) });
+      return true;
+    case 'do_beastclass':
+      cmdBeastClass(ctx, { cls: arg(values) });
       return true;
     case 'do_beastofficer':
       cmdBeastOfficer(ctx);

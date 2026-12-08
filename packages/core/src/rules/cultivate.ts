@@ -13,6 +13,7 @@ import { seasonFactors } from './season.ts';
 import { syncTitleLifeBonus } from './bonus.ts';
 import { settleSpiritsXun } from './spirits.ts';
 import { clamp, emitLog, num, sharedNum, stat, table } from './base.ts';
+import { destinyBonusOf } from './destiny.ts';
 
 export { legacyOf, requireCultivate, type CultivateState };
 export {
@@ -239,6 +240,8 @@ export function monthXiuwei(ctx: CmdCtx, c = requireCultivate(ctx.s)): number {
   if (isBoth(c)) value *= 0.8;
   if (c.meditate) value *= 2;
   value *= Math.max(c.cultBonus, c.kaiMaiXun > 0 ? 1.2 : 1);
+  // 道果（守成）：永久被动，与每次破境清零的 cultBonus 分开算。
+  value *= 1 + destinyBonusOf(ctx, c).cultGain;
   const arrears = Math.max(0, num(legacyOf(ctx.s).arrears));
   const fixed = table<{ arrearsFloor: number; arrearsStep: number }>(ctx, 'FIXED_COST');
   if (arrears) value *= Math.max(fixed.arrearsFloor, 1 - fixed.arrearsStep * arrears);

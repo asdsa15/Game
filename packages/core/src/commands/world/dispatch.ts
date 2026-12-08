@@ -6,6 +6,9 @@ import { cmdBenmingPre } from './companions.ts';
 import { doLife, type WorldActionArgs } from './handlers.ts';
 
 export const WORLD_ACTIONS = [
+  'do_breakphase',
+  'do_breakdestiny',
+  'do_beastclass',
   'do_vow',
   'do_vowpick',
   'do_vowpay',

@@ -40,6 +40,7 @@ const TABLE_NAMES = [
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
+  'SHENXING_TIERS',
   'VOWS',
 ];
 const PATCH_TABLE_NAMES = [
@@ -640,8 +641,8 @@ const merged = {
 // combat 域多两张内容层补充表（COMBAT_CAPS / FOE_BASE，见 tools/extract-content.mjs 的
 // EXTRA_TABLES），它们随旧提取产物一起签入，所以基线变成 121，合并总数变成 130。
 assert(
-  Object.keys(merged).length === 138,
-  `合并结果必须是 138 张表，实际 ${Object.keys(merged).length}`,
+  Object.keys(merged).length === 139,
+  `合并结果必须是 139 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 
@@ -724,6 +725,7 @@ const generated = [
   "import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };",
   "import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };",
   "import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };",
+  "import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'json' };",
   "import vows from '../plan-b/tables/vows.json' with { type: 'json' };",
   "import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };",
   "import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };",
@@ -748,6 +750,7 @@ const generated = [
   '  BREAK_GATES: breakGates,',
   '  BREAK_DESTINY: breakDestiny,',
   '  SHEN_LOCATIONS: shenLocations,',
+  '  SHENXING_TIERS: shenxingTiers,',
   '  VOWS: vows,',
   '};',
   'export const PLAN_B_OVERLAYS = {',

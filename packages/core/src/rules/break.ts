@@ -1,5 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
+import { destinyBonusOf, destinyScarPenalty } from './destiny.ts';
+import { shenxingBreakBonus } from './shenxing.ts';
 import {
   clamp,
   emitLog,
@@ -159,6 +161,10 @@ export function xianBreakRate(ctx: CmdCtx, c = requireCultivate(ctx.s)): number 
   if (daoyinPaired(c)) rate += 0.06;
   rate += c.breakBonus;
   rate += prepBonus(ctx, c);
+  // 道果是**永久被动**：与 breakBonus（每次尝试清零的临时加成）分开算，不被重置冲掉。
+  rate += destinyBonusOf(ctx, c).breakRate;
+  // 道伤：每道伤 -5% 破境成功率（至多 3 道）。
+  rate -= destinyScarPenalty(c);
   if (hpRatio(ctx) < 0.33) rate -= 0.15;
   if (hpRatio(ctx) < 0.66) rate -= 0.06;
   const hooks = legacyOf(ctx.s).hooks;
@@ -210,6 +216,7 @@ export function pillarRate(ctx: CmdCtx, mode: BreakMode, c = requireCultivate(ct
   const lingqi = table<{ v: number }[]>(ctx, 'LINGQI')[sharedNum(ctx, 'lingqi', 1)]?.v ?? 1;
   if (lingqi >= 2) adjustment += 5;
   if (c.xianghuo > pillar(ctx, c).need * 1.5) adjustment += 5;
+  adjustment += Math.round(shenxingBreakBonus(ctx) * 100);
   if (hpRatio(ctx) < 0.33) adjustment -= 15;
   if (c.sanxuan === 'tong' && mode === 'borrow') adjustment += 10;
   if (c.sanxuan === 'dou' && mode === 'seize') adjustment += 10;

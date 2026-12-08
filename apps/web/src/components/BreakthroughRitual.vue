@@ -5,9 +5,11 @@
  * 嵌在 GameModal 的 ritual 变体内（S23：弹窗已是固定深色组），这里只出大字结果 + 诗句 + 主按钮。
  * 颜色一律用 --ritual-* 固定深色组令牌，不引用随主题翻转的 --ink/--jade-deep/--strong。
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
 import SceneImage from './SceneImage.vue';
 import { useGame } from '../stores/game';
+import type { SceneAssetKey } from '../scene-assets';
 
 const game = useGame();
 
@@ -35,6 +37,29 @@ const breakPhase = computed<keyof typeof BREAK_SCENES>(() => {
   return payload.value.fail ? 'trib' : 'settle';
 });
 const breakScene = computed(() => BREAK_SCENES[breakPhase.value]);
+const destinies = Array.isArray(CONTENT.BREAK_DESTINY)
+  ? (CONTENT.BREAK_DESTINY as Record<string, unknown>[])
+  : [];
+/** 本大境已定的道果（内核按大境记录，前端只读出来置灰）。 */
+const picked = computed(() => {
+  const cultivate = record(game.state?.domains.cultivate);
+  const ritual = record(cultivate.breakRitual);
+  const realm = num(cultivate.xRealm);
+  const picks = Array.isArray(ritual.destinies) ? ritual.destinies : [];
+  const hit = picks.find(
+    (item) =>
+      item && typeof item === 'object' && num((item as Record<string, unknown>).realm) === realm,
+  );
+  return hit ? String((hit as Record<string, unknown>).id ?? '') : '';
+});
+const chosen = ref('');
+const destinyArt = (row: Record<string, unknown>): SceneAssetKey =>
+  String(row.art) as SceneAssetKey;
+function chooseDestiny(id: string): void {
+  if (chosen.value || picked.value) return;
+  chosen.value = id;
+  game.dispatch('world-action', { name: 'do_breakdestiny', args: [id] });
+}
 const subtitle = computed(() => String(payload.value.sub ?? ''));
 const poem = computed(() => String(payload.value.poem ?? ''));
 const lifeGain = computed(() => num(payload.value.life));
@@ -52,6 +77,26 @@ const lifeGain = computed(() => num(payload.value.life));
     <p v-if="lifeGain > 0" class="ritual-body__life">
       寿元上限 <b class="ritual-body__num">+{{ Math.round(lifeGain) }}</b>
     </p>
+
+    <div v-if="breakPhase === 'settle' && destinies.length" class="ritual-body__destiny">
+      <p class="ritual-body__destiny-title">{{ picked ? '道果已定' : '择一道果' }}</p>
+      <div class="ritual-body__destiny-grid">
+        <button
+          v-for="row in destinies"
+          :key="String(row.id)"
+          type="button"
+          class="ritual-body__destiny-card"
+          :class="{ on: (chosen || picked) === String(row.id) }"
+          :disabled="!!chosen || !!picked"
+          :data-testid="`destiny-${String(row.id)}`"
+          @click="chooseDestiny(String(row.id))"
+        >
+          <SceneImage :asset-key="destinyArt(row)" alt="" />
+          <b>{{ row.name }}</b>
+          <small>{{ row.effect }}</small>
+        </button>
+      </div>
+    </div>
 
     <button
       class="btn ritual-body__action"
@@ -119,6 +164,51 @@ const lifeGain = computed(() => num(payload.value.life));
   font-variant-numeric: tabular-nums;
   line-height: 1;
   vertical-align: -2px;
+}
+.ritual-body__destiny {
+  width: 100%;
+  margin-top: 4px;
+}
+.ritual-body__destiny-title {
+  margin: 0 0 8px;
+  color: color-mix(in srgb, var(--ritual-num) 70%, transparent);
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+.ritual-body__destiny-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ritual-body__destiny-card {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--ritual-edge);
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--ritual-num) 82%, transparent);
+  cursor: pointer;
+}
+.ritual-body__destiny-card.on {
+  border-color: var(--ritual-num);
+}
+.ritual-body__destiny-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ritual-body__destiny-card :deep(img) {
+  border-radius: 4px;
+}
+.ritual-body__destiny-card b {
+  color: var(--ritual-num);
+  font-family: var(--font-title);
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+.ritual-body__destiny-card small {
+  font-size: 11px;
+  line-height: 1.5;
 }
 .ritual-body__action {
   margin-top: 8px;

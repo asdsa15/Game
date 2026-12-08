@@ -51,6 +51,12 @@ const beastArtKey = (beast: Record<string, unknown>): string | null =>
   spiritArtKey(String(beast.id ?? ''));
 const beastScene = (beast: Record<string, unknown>): SceneAssetKey | null =>
   beastSceneKey(beast.id);
+const beastClasses = computed<Record<string, unknown>[]>(() =>
+  Array.isArray(CONTENT.BEAST_GROWTH) ? (CONTENT.BEAST_GROWTH as Record<string, unknown>[]) : [],
+);
+const activeClass = computed(() => String(war.value?.cls ?? ''));
+const classScene = (row: Record<string, unknown>): SceneAssetKey =>
+  String(row.art) as SceneAssetKey;
 const hungryMonths = computed(() =>
   Math.max(0, (game.state?.meta.turn ?? 0) - Number(legacy.value.beastFedMonth ?? 0) - 1),
 );
@@ -364,6 +370,28 @@ function confirmRefine(): void {
         <b>尚无伴生</b>
         <p>秘境、坊市与炉中皆可结缘。</p>
       </div>
+      <section v-if="beasts.length" class="panel cp-card">
+        <h3>灵兽定位</h3>
+        <p class="note">
+          主战：{{ war?.name ?? '无' }} · 当前定位：
+          {{ beastClasses.find((row) => row.id === activeClass)?.name ?? '未定' }}
+        </p>
+        <div class="cp-class-grid">
+          <button
+            v-for="row in beastClasses"
+            :key="String(row.id)"
+            type="button"
+            class="cp-class-card"
+            :class="{ on: activeClass === String(row.id) }"
+            :disabled="!can('do_beastclass')"
+            @click="run('do_beastclass', [String(row.id)])"
+          >
+            <SceneImage :asset-key="classScene(row)" alt="" />
+            <b>{{ row.name }}</b>
+            <small>{{ row.effect }}</small>
+          </button>
+        </div>
+      </section>
       <section class="panel cp-card">
         <h3>温养</h3>
         <p>
@@ -620,6 +648,44 @@ input {
 }
 .cp-beast-grid {
   margin-top: 12px;
+}
+.cp-class-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.cp-class-card {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+  color: var(--strong);
+  text-align: left;
+  cursor: pointer;
+}
+.cp-class-card.on {
+  border-color: var(--jade);
+  box-shadow: inset 0 -2px 0 var(--jade);
+}
+.cp-class-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cp-class-card :deep(img) {
+  border-radius: 4px;
+}
+.cp-class-card b {
+  font-family: var(--font-title);
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.cp-class-card small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
 }
 .cp-beast-art {
   width: 100%;

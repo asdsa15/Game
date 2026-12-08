@@ -5,9 +5,7 @@
     {
       "step": 1,
       "cmd": "do_setgf",
-      "args": [
-        "yufeng"
-      ],
+      "args": ["yufeng"],
       "stateHash": "c2aad46d72aad14a",
       "rngState": 20261129,
       "logTail": [
@@ -18,9 +16,7 @@
     {
       "step": 2,
       "cmd": "do_buybook",
-      "args": [
-        "xuanjing"
-      ],
+      "args": ["xuanjing"],
       "stateHash": "94d18c55d5107354",
       "rngState": 20261129,
       "logTail": [
@@ -32,9 +28,7 @@
     {
       "step": 3,
       "cmd": "do_readbook",
-      "args": [
-        "xuanjing"
-      ],
+      "args": ["xuanjing"],
       "stateHash": "66cc79c269480f74",
       "rngState": 20261129,
       "logTail": [

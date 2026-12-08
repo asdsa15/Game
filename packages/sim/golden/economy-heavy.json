@@ -6,46 +6,31 @@
     {
       "step": 1,
       "cmd": "do_buy",
-      "args": [
-        "pillHp"
-      ],
+      "args": ["pillHp"],
       "stateHash": "bf774b42d2fe5fc2",
       "rngState": 1851827016,
-      "logTail": [
-        "购得「回春丹」 ×3（丸）。"
-      ]
+      "logTail": ["购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 2,
       "cmd": "do_sellmat",
-      "args": [
-        "lanyouCao"
-      ],
+      "args": ["lanyouCao"],
       "stateHash": "8d843e9bd0ee3300",
       "rngState": 1851827016,
-      "logTail": [
-        "购得「回春丹」 ×3（丸）。"
-      ]
+      "logTail": ["购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 3,
       "cmd": "do_selltal",
-      "args": [
-        "fuHuo"
-      ],
+      "args": ["fuHuo"],
       "stateHash": "7f5e8d84fc60e64c",
       "rngState": 1851827016,
-      "logTail": [
-        "在坊市摆摊卖出 火符（份）（中品），得灵石 44。",
-        "购得「回春丹」 ×3（丸）。"
-      ]
+      "logTail": ["在坊市摆摊卖出 火符（份）（中品），得灵石 44。", "购得「回春丹」 ×3（丸）。"]
     },
     {
       "step": 4,
       "cmd": "do_buybook",
-      "args": [
-        "bailian"
-      ],
+      "args": ["bailian"],
       "stateHash": "aad7dc7c1b492dde",
       "rngState": 1851827016,
       "logTail": [

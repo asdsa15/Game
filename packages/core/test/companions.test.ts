@@ -58,6 +58,15 @@ describe('P3b 本命与灵兽域', () => {
     expect(trained.state.meta.xun).toBe(1);
   });
 
+  it('灵兽六类定位可切换，未知类拒绝', () => {
+    const state = fresh({ barn: [beast], warBeast: 0 });
+    const combat = run(state, 'do_beastclass', ['combat']);
+    expect((toLegacyView(combat.state).barn as Record<string, unknown>[])[0]?.cls).toBe('combat');
+    const guard = run(combat.state, 'do_beastclass', ['guard']);
+    expect((toLegacyView(guard.state).barn as Record<string, unknown>[])[0]?.cls).toBe('guard');
+    expect(() => run(guard.state, 'do_beastclass', ['nope'])).toThrow(/未知灵兽定位/);
+  });
+
   it('开战部署灵兽，兽令与本法术均可执行', () => {
     const started = apply(fresh({ barn: [beast], warBeast: 0 }), cmdStartCombat, undefined, {
       content: CONTENT,

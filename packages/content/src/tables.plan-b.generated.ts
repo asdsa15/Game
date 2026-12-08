@@ -16,6 +16,7 @@ import beastGrowth from '../plan-b/tables/beast_growth.json' with { type: 'json'
 import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };
 import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };
 import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };
+import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'json' };
 import vows from '../plan-b/tables/vows.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
@@ -40,6 +41,7 @@ export const PLAN_B_TABLES = {
   BREAK_GATES: breakGates,
   BREAK_DESTINY: breakDestiny,
   SHEN_LOCATIONS: shenLocations,
+  SHENXING_TIERS: shenxingTiers,
   VOWS: vows,
 };
 export const PLAN_B_OVERLAYS = {
@@ -64,6 +66,7 @@ export const PLAN_B_TABLE_NAMES = [
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
+  'SHENXING_TIERS',
   'VOWS',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;

@@ -69,7 +69,9 @@ test('@smoke 观此生传记可打开起居注面板', async ({ page }) => {
 });
 
 test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) => {
-  await createCharacter(page, { body: 'dao' });
+  // R2：创角不再接受字面体质——本用例要的是**新生胎息**角色（economy-heavy 种子是练气，境界对不上），
+  // 因此走创角流程；体质随机不影响断言（闭关到 100 年必满 30 点修为，破境率也不看体质）。
+  await createCharacter(page);
 
   await page.getByLabel('年', { exact: true }).fill('100');
   await page.getByTestId('cultivate-meditate').click();

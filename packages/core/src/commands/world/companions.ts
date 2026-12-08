@@ -145,6 +145,20 @@ export const cmdBeastWar: Command<{ index: number }> = (ctx, args) => {
   log(ctx, `主战 · ${String(beast.name ?? '灵兽')}。`, 'good', 'misc');
 };
 
+/** 灵兽六类：斗兽/坐骑/伴灵/护山/采灵/阵眼。 */
+export const cmdBeastClass: Command<{ cls: string }> = (ctx, args) => {
+  requirePlay(ctx);
+  const list = arr(v(ctx).barn);
+  if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏是空的');
+  const row = rows(ctx, 'BEAST_GROWTH').find((item) => item.id === args?.cls);
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', `未知灵兽定位：${String(args?.cls)}`);
+  const index = clamp(Math.trunc(num(v(ctx).warBeast)), 0, list.length - 1);
+  const beast = rec(list[index]);
+  beast.cls = row.id;
+  set(ctx, 'barn', list);
+  log(ctx, `灵兽定位：${String(row.name ?? row.id)}。`, 'good', 'misc');
+};
+
 export const cmdBeastOfficer: Command = (ctx) => {
   const c = requirePlay(ctx);
   if (c.cultivation !== 'shen') throw new CoreError('COMMAND_PRECONDITION', '仙道无此职');

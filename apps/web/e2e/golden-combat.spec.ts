@@ -17,7 +17,9 @@ test('战斗已装备神通显示对应图标', async ({ page }) => {
 });
 
 test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', async ({ page }) => {
-  await createCharacter(page, { body: 'sword', root: 'heaven' });
+  // R2：创角不再接受字面体质/灵根，需要特定体质时直接播种状态。
+  await seedGame(page, { body: 'sword', root: 'heaven', rootEls: ['metal'] });
+  await page.goto('/play');
   await actionCard(page, 'start-combat').click();
 
   await expect(page.locator('.combat-shell')).toBeVisible();
@@ -85,7 +87,8 @@ test('@smoke 主动斗法按战术时钟行动并在战后返回主界面', asyn
 
 test('移动端战斗替换行事页且等待与行动可滚动到视口', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await createCharacter(page, { body: 'sword', root: 'heaven' });
+  await seedGame(page, { body: 'sword', root: 'heaven', rootEls: ['metal'] });
+  await page.goto('/play');
   await actionCard(page, 'start-combat').click();
 
   await expect(page.locator('.combat-shell')).toBeVisible();

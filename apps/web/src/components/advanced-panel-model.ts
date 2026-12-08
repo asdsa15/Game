@@ -460,6 +460,9 @@ export function buildShintoModel(
         : '香火不足'
       : undefined;
 
+  const shenxingList = rows(content, 'SHENXING_TIERS');
+  const shenxingIndex = Math.max(0, Math.min(shenxingList.length - 1, integer(legacy.shenxing)));
+  const shenxingRow = shenxingList[shenxingIndex] ?? {};
   const facts: AdvancedFact[] = [
     fact('香火', format(xianghuo)),
     fact('信徒', format(followers)),
@@ -473,6 +476,7 @@ export function buildShintoModel(
     fact('庙号', text(legacy.miaoHao, '未受封')),
     fact('神职', text(legacy.shenwei, '未授职')),
     fact('果位', text(guowei.rank, '无')),
+    fact('神性', text(shenxingRow.name, '无名野祀')),
     fact('当前阶段', PHASE_NAMES[text(phase)] ?? text(phase, '未知')),
   ];
 
@@ -533,6 +537,14 @@ export function buildShintoModel(
       ),
     } satisfies AdvancedCard;
   });
+
+  const shenLocationCards = rows(content, 'SHEN_LOCATIONS').map((location) => ({
+    id: text(location.id),
+    title: text(location.name, text(location.id)),
+    description: text(location.desc),
+    artKey: text(location.art),
+    tags: [text(location.kind, '神域')],
+  }));
 
   const votive = record(legacy.votive);
   const votiveCards = rows(content, 'VOTIVE_ITEMS').flatMap((item): AdvancedCard[] => {
@@ -662,6 +674,12 @@ export function buildShintoModel(
         title: '供奉法物',
         note: '制作供奉可积累法物，再售予香客换取灵石。',
         cards: votiveCards,
+      },
+      {
+        id: 'shenlocations',
+        title: '神域',
+        note: '天阙、星君、酆都、雷部与神域门；进出规则待 W7 接入。',
+        cards: shenLocationCards,
       },
     ],
   };

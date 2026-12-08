@@ -2,22 +2,31 @@
   {
     "id": "bold",
     "name": "勇进",
-    "desc": "以攻代守，破境后斗法更锐。",
+    "desc": "以攻代守，破境更易。",
     "art": "front_destiny_bold",
-    "effect": "战力 +8%，道伤风险 +5%"
+    "breakRate": 0.05,
+    "cultGain": 0,
+    "scarOnFail": 0,
+    "effect": "破境率 +5%"
   },
   {
     "id": "steady",
     "name": "守成",
-    "desc": "不求快，只求稳，境界根基更厚。",
+    "desc": "不求快，只求稳，根基更厚。",
     "art": "front_destiny_steady",
-    "effect": "修为上限 +5%，破境耗时 +1 月"
+    "breakRate": 0,
+    "cultGain": 0.05,
+    "scarOnFail": 0,
+    "effect": "修行所得 +5%"
   },
   {
     "id": "risk",
     "name": "逆取",
     "desc": "借天劫余势强开一线，成则大进，败则重伤。",
     "art": "front_destiny_risk",
-    "effect": "破境成功率 +5%，失败道伤 +1"
+    "breakRate": 0.05,
+    "cultGain": 0,
+    "scarOnFail": 1,
+    "effect": "破境率 +5%，破境失败记一道伤"
   }
 ]

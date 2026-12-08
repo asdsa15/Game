@@ -9,6 +9,7 @@ import CompanionPanel from '../../components/CompanionPanel.vue';
 import DebtCallPanel from '../../components/modals/DebtCallPanel.vue';
 import FateChoicePanel from '../../components/modals/FateChoicePanel.vue';
 import VowChoicePanel from '../../components/modals/VowChoicePanel.vue';
+import BreakPhasePanel from '../../components/modals/BreakPhasePanel.vue';
 import BreakthroughRitual from '../../components/BreakthroughRitual.vue';
 import { useGame } from '../../stores/game';
 
@@ -67,6 +68,9 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     </p>
     <button class="btn" @click="game.dispatch('confirm-tribulation')">直面天劫</button></template
   >
+  <template v-else-if="game.prompt?.promptId === 'break-phase:foundation'">
+    <BreakPhasePanel />
+  </template>
   <template v-else-if="game.prompt?.promptId === 'vow-choice'">
     <VowChoicePanel />
   </template>

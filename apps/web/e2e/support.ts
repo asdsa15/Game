@@ -127,21 +127,32 @@ export async function openCharacterCreation(page: Page): Promise<void> {
   await expect(page.getByTestId('create-submit')).toBeVisible();
 }
 
+/**
+ * 创角（R2 随机投胎）：三张投胎帖由 seed 推导，同 seed 同池。
+ *
+ * 旧实现有 `create-body` / `create-root` 下拉，字面参数已在 W0-1 收进内核、
+ * 创角页改为投胎帖三选一，两个 testid 不复存在——这里不再按字面选体质/灵根，
+ * 改为选第几张投胎帖（poolIndex）。需要固定体质/灵根的用例改用
+ * `seedGame` 直接播种状态，而不是走创角 UI。
+ */
 export async function createCharacter(
   page: Page,
   options: {
     name?: string;
     gender?: '男' | '女';
-    body?: string;
-    root?: string;
+    /** 选第几张投胎帖（0 起，默认第一张）。 */
+    poolIndex?: number;
     beforeSubmit?: () => Promise<void>;
   } = {},
 ): Promise<void> {
   await openCharacterCreation(page);
   await page.getByTestId('create-name').fill(options.name ?? '黄金散修');
   if (options.gender) await page.getByTestId('create-gender').selectOption(options.gender);
-  if (options.body) await page.getByTestId('create-body').selectOption(options.body);
-  if (options.root) await page.getByTestId('create-root').selectOption(options.root);
+  // 投胎帖是异步推演出来的（onMounted → previewCreation），必须等它出现再选。
+  const index = options.poolIndex ?? 0;
+  const card = page.getByTestId(`create-pool-${index}`);
+  await expect(card).toBeVisible();
+  await card.click();
   await options.beforeSubmit?.();
   await page.getByTestId('create-submit').click();
 

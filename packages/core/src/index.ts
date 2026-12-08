@@ -55,6 +55,7 @@ export {
   cmdBreakShenPillar,
   cmdBreakShenPosition,
   cmdBreakXian,
+  cmdChooseBreakDestiny,
   cmdCompleteAfterBreak,
   cmdConfirmTribulation,
   cmdContinueAfterBreak,

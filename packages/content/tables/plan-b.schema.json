@@ -742,6 +742,15 @@
         "art": {
           "t": "string"
         },
+        "breakRate": {
+          "t": "number"
+        },
+        "cultGain": {
+          "t": "number"
+        },
+        "scarOnFail": {
+          "t": "integer"
+        },
         "effect": {
           "t": "string"
         }
@@ -766,6 +775,35 @@
           "t": "string"
         },
         "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SHENXING_TIERS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "minFollowers": {
+          "t": "integer"
+        },
+        "minPiety": {
+          "t": "number"
+        },
+        "breakRate": {
+          "t": "number"
+        },
+        "incenseMul": {
+          "t": "number"
+        },
+        "desc": {
           "t": "string"
         }
       }

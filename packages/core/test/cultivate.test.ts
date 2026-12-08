@@ -348,7 +348,12 @@ describe('P2a 破境与门槛', () => {
 
   it('跨大境先定天劫，确认后才掷结果', () => {
     const state = fresh({ xRealm: 1, xStage: 8, xiuwei: 150 });
-    const rolled = run(state, cmdBreakXian);
+    const foundation = run(state, cmdBreakXian);
+    expect(requireCultivate(foundation.state).trib).toBeNull();
+    expect(
+      promptEvents(foundation.events).some((event) => event.promptId === 'break-phase:foundation'),
+    ).toBe(true);
+    const rolled = run(foundation.state, cmdBreakXian);
     expect(requireCultivate(rolled.state).trib).not.toBeNull();
     expect(rolled.state.meta.xun).toBe(0);
     expect(promptEvents(rolled.events).some((event) => event.promptId === 'tribulation')).toBe(

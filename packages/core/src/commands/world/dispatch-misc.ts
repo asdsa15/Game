@@ -22,6 +22,8 @@ import {
 } from '../../rules/world.ts';
 import { cmdExplore, cmdIndustry, cmdUseArt } from './misc.ts';
 import { doVow, doVowPay, doVowPick } from './vows.ts';
+import { cmdChooseBreakDestiny } from '../cultivate/index.ts';
+import { cmdBreakXian } from '../cultivate/index.ts';
 import {
   addAuctionItem,
   bidAuction,
@@ -69,6 +71,12 @@ import type { Rows } from './handlers.ts';
 
 export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
+    case 'do_breakphase':
+      cmdBreakXian(ctx);
+      return true;
+    case 'do_breakdestiny':
+      cmdChooseBreakDestiny(ctx, { id: String(values[0] ?? '') });
+      return true;
     case 'do_vow':
       doVow(ctx);
       return true;

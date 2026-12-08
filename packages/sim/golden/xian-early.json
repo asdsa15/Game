@@ -216,9 +216,7 @@
     {
       "step": 14,
       "cmd": "do_med",
-      "args": [
-        1
-      ],
+      "args": [1],
       "stateHash": "930a7734e3027001",
       "rngState": 580579300,
       "logTail": [

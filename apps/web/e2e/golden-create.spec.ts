@@ -13,7 +13,10 @@ test('@smoke 游客从登录页直接创角并进入主界面', async ({ page })
   await expect(page).toHaveURL(/\/play$/);
   await expect(page.getByTestId('create-name')).toBeVisible();
   await expect(page.locator('.create-scene img')).toBeVisible();
-  await expect(page.locator('.element-card')).toHaveCount(5);
+  // R2：创角改为三张投胎帖（随机池），不再是五行灵根卡片。
+  await expect(page.getByTestId('create-pool-0')).toBeVisible();
+  await expect(page.getByTestId('create-pool-1')).toBeVisible();
+  await expect(page.getByTestId('create-pool-2')).toBeVisible();
   await page.getByTestId('create-name').fill('游客青玄');
   await page.getByTestId('create-submit').click();
 

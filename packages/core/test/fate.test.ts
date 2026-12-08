@@ -49,7 +49,14 @@ describe('P3b 命格域', () => {
     cultivate.xiuwei = realm.need;
     state.meta.rngState = 0;
     state.meta.rngDraws = 0;
-    const rolled = apply(state, cmdBreakXian, undefined, { content: CONTENT, now: () => 0 });
+    const foundation = apply(state, cmdBreakXian, undefined, { content: CONTENT, now: () => 0 });
+    expect(foundation.events).toContainEqual(
+      expect.objectContaining({ type: 'prompt', promptId: 'break-phase:foundation' }),
+    );
+    const rolled = apply(foundation.state, cmdBreakXian, undefined, {
+      content: CONTENT,
+      now: () => 0,
+    });
     expect(rolled.events).toContainEqual(
       expect.objectContaining({ type: 'prompt', promptId: 'tribulation' }),
     );

@@ -36,7 +36,11 @@ function beastTier(ctx: CmdCtx, bond: number): Record<string, unknown> {
   return tier;
 }
 export function beastPower(ctx: CmdCtx): number {
-  return clamp(num(gameView(ctx.s).beastPower, 1), 0.5, num(rec(ctx.c.BEAST_CARE).powerCap, 1.8));
+  const view = gameView(ctx.s);
+  let power = clamp(num(view.beastPower, 1), 0.5, num(rec(ctx.c.BEAST_CARE).powerCap, 1.8));
+  // 灵兽六类：斗兽主攻伐，战力 +15%。其余定位由面板/后续规则消费。
+  if (String(warBeast(view)?.cls ?? '') === 'combat') power *= 1.15;
+  return power;
 }
 export function beastAttackBonus(ctx: CmdCtx): number {
   const beast = warBeast(gameView(ctx.s));

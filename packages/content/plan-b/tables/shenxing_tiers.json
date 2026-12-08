@@ -1,0 +1,38 @@
+[
+  {
+    "id": "nameless",
+    "name": "无名野祀",
+    "minFollowers": 0,
+    "minPiety": 0,
+    "breakRate": 0,
+    "incenseMul": 1,
+    "desc": "香火未凝，神性不显。"
+  },
+  {
+    "id": "condensed",
+    "name": "香火初凝",
+    "minFollowers": 100,
+    "minPiety": 1,
+    "breakRate": 0,
+    "incenseMul": 1.05,
+    "desc": "信众过百，香火有了形状。"
+  },
+  {
+    "id": "minor",
+    "name": "神性小成",
+    "minFollowers": 300,
+    "minPiety": 1.2,
+    "breakRate": 0.03,
+    "incenseMul": 1.1,
+    "desc": "神性小成，破柱多一分把握。"
+  },
+  {
+    "id": "major",
+    "name": "神性大成",
+    "minFollowers": 800,
+    "minPiety": 1.5,
+    "breakRate": 0.05,
+    "incenseMul": 1.15,
+    "desc": "神性大成，香火自旺。"
+  }
+]
