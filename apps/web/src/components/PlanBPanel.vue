@@ -41,7 +41,7 @@ interface AnchorView {
 
 const props = withDefaults(
   defineProps<{
-    /** 只渲染这几页（按主导航归位的两层面板：道藏 3 页、蛊巢 2 页、福地 1 页、人物页头 1 页）。 */
+    /** 只渲染这几页（按主导航归位的两层面板：道藏 3 页、兽苑 2 页、福地 1 页、人物页头 1 页）。 */
     only?: readonly string[];
     /** 面板标题，缺省「仙途」。 */
     title?: string;
@@ -184,11 +184,11 @@ const tabLabel = computed(() => tabs.find((item) => item.id === tab.value)?.labe
 const panelTitle = computed(() => props.title || '仙途');
 const visibleCards = computed(() => active.value.cards);
 /**
- * 空态文案键：只接**真实存在**的空态——蛊巢无灵虫、福地未解锁。
+ * 空态文案键：只接**真实存在**的空态——兽苑无灵虫、福地未解锁。
  * 道号等模型空态没有对应文案键，继续用模型旧文案；福地「已辟但无设施」当前不可区分，按终审 §3.1 不强套。
  */
 const EMPTY_COPY_KEYS: Partial<Record<PanelTab, string>> = {
-  spirits: 'empty.guchao',
+  spirits: 'empty.beastyard',
   cave: 'empty.fudi',
 };
 /** 空态纸面小插画（ui-art 注册表）：仅接有图的键，缺图时组件自动只留文案。 */
@@ -984,7 +984,7 @@ const daotraceRing = computed(() => {
     grid-template-columns: minmax(0, 1fr) 280px;
     max-width: 1052px;
   }
-  /* 蛊巢 / 福地这类单体挂载没有右侧摘要：P5 放宽到 1060，让收集网格排到 3–4 列。 */
+  /* 兽苑 / 福地这类单体挂载没有右侧摘要：P5 放宽到 1060，让收集网格排到 3–4 列。 */
   .pb-layout.is-solo {
     grid-template-columns: minmax(0, 1fr);
     max-width: 1060px;

@@ -77,7 +77,7 @@ const META_PAGES = ['meta'] as const;
     <PlanBPanel :only="APERTURE_PAGES" banner="ui_banner_daozang" />
   </section>
   <section v-else-if="tab === 'spirits'" class="tab-page">
-    <PlanBPanel :only="NEST_PAGES" title="蛊巢" :summary="false" banner="ui_banner_guchao" />
+    <PlanBPanel :only="NEST_PAGES" title="兽苑" :summary="false" banner="ui_banner_guchao" />
   </section>
   <section v-else-if="tab === 'cave'" class="tab-page">
     <TabScene fallback-key="front_cave_center" alt="洞天福地" label="福地" />

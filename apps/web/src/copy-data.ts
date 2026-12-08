@@ -26,9 +26,9 @@ export const COPY_VERSION = 1;
 export const COPY_SOURCE = 'docs/04_叙事与文本/文案交付_20261207/copy_pack.json';
 
 export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
-  'empty.guchao': {
-    scene: '蛊巢空态：尚无灵虫',
-    text: '蛊巢虚寂，未收一虫。灵虫可助战、炼材、守福地，道途不孤。',
+  'empty.beastyard': {
+    scene: '兽苑空态：尚无灵虫',
+    text: '兽苑虚寂，未收一虫。灵虫可助战、炼材、守福地，道途不孤。',
     next: '前往秘境',
     target: 'play/trial/dungeon',
   },

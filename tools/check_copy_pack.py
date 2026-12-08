@@ -85,7 +85,7 @@ for e in entries:
         issues.append(f"{k} text 带待核标记，不得上屏")
 
 empty_keys = {k for k in keys if k.startswith("empty.")}
-need = {"empty." + x for x in ("guchao", "xingnang", "fangshi", "daozang", "renshi", "jishi", "zhangmu", "fudi", "tuteng", "gongming", "lianzhao", "yiji")}
+need = {"empty." + x for x in ("beastyard", "xingnang", "fangshi", "daozang", "renshi", "jishi", "zhangmu", "fudi", "tuteng", "gongming", "lianzhao", "yiji")}
 if empty_keys != need:
     issues.append(f"空态12页不齐: 缺{sorted(need - empty_keys)} 多{sorted(empty_keys - need)}")
 

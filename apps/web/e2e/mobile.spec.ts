@@ -145,7 +145,7 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 });
 
-test('390px 蛊巢合击与炼炉动画无横向溢出', async ({ page }) => {
+test('390px 兽苑合击与炼炉动画无横向溢出', async ({ page }) => {
   const combos = (await import('@wendao/content')).CONTENT.SPIRIT_COMBOS as Array<{
     members: string[];
   }>;

@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await prepareGuest(page);
 });
 
-test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福地归据点', async ({ page }) => {
+test('三层 tab 压平后：道号归人物、道藏三页、兽苑两页、福地归据点', async ({ page }) => {
   await createCharacter(page);
   await expect(page.locator('.wd-statusbar .wd-goal')).toContainText('当前目标');
 
@@ -36,7 +36,7 @@ test('三层 tab 压平后：道号归人物、道藏三页、蛊巢两页、福
   await expect(page.locator('.pb-cards')).toBeVisible();
 
   await gameNav(page, 'spirits');
-  await expect(page.getByRole('heading', { name: '蛊巢', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '兽苑', exact: true })).toBeVisible();
   const nestChips = page.getByRole('navigation', { name: '仙途分类' });
   await expect(nestChips.getByRole('button')).toHaveCount(2);
   await nestChips.getByTestId('panel-chip-spirits').click();
@@ -99,7 +99,7 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     .toBe(true);
 });
 
-test('蛊巢合击页加载 24 张图片并标记激活组合', async ({ page }) => {
+test('兽苑合击页加载 24 张图片并标记激活组合', async ({ page }) => {
   const combos = CONTENT.SPIRIT_COMBOS as Array<{ members: string[] }>;
   const members = combos[0]!.members;
   await seedGame(page, {

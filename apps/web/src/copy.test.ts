@@ -84,8 +84,8 @@ describe('占位符与页签解析', () => {
 
 describe('空态取值', () => {
   it('常规空态带可执行 CTA', () => {
-    const empty = emptyCopy('empty.guchao');
-    expect(empty?.text).toContain('蛊巢虚寂');
+    const empty = emptyCopy('empty.beastyard');
+    expect(empty?.text).toContain('兽苑虚寂');
     expect(empty?.next).toBe('前往秘境');
     expect(empty?.target).toBe('play/trial/dungeon');
     expect(empty?.inPanel).toBe(false);

@@ -33,7 +33,7 @@ const TAB_DEFS = {
     { id: 'expansion', label: '道藏' },
     { id: 'shinto', label: '神道' },
   ],
-  nest: [{ id: 'spirits', label: '蛊巢' }],
+  nest: [{ id: 'spirits', label: '兽苑' }],
   craft: [{ id: 'craft', label: '百工' }],
   bag: [{ id: 'bag', label: '行囊' }],
   person: [

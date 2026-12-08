@@ -168,7 +168,7 @@ export async function gameNav(page: Page, tab: PlayTab): Promise<void> {
   const main = mainTabOf(tab);
   if (!main) throw new Error(`未知页签：${tab}`);
   await page.getByTestId('nav-main').getByTestId(mainNavTestId(main)).click();
-  // 单页签分组（行囊 / 百工 / 蛊巢）不渲染子导航。
+  // 单页签分组（行囊 / 百工 / 兽苑）不渲染子导航。
   if (PLAY_TABS[main].length > 1) {
     await page.getByTestId('nav-sub').getByTestId(subNavTestId(tab)).click();
   }
