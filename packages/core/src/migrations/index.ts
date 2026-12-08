@@ -4,6 +4,7 @@ import { m001FromLegacy } from './001_from_legacy.ts';
 import { m002Cultivate } from './002_cultivate.ts';
 import { m003Domains } from './003_domains.ts';
 import { m004Expansion } from './004_expansion.ts';
+import { m005CreationBeasts } from './005_creation_beasts.ts';
 
 /**
  * 迁移链。
@@ -40,6 +41,7 @@ export const MIGRATIONS: readonly Migration[] = [
   m002Cultivate,
   m003Domains,
   m004Expansion,
+  m005CreationBeasts,
 ];
 
 function versionOf(input: unknown): number {

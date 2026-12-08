@@ -58,6 +58,7 @@ describe('cmdCreate', () => {
       rootEls: ['metal', 'water'],
       body: 'plain',
       gongfa: 'juqi',
+      mode: 'legacy',
     });
     expect(state.meta.phase).toBe('create');
     expect(state.meta.started).toBe(false);
@@ -89,14 +90,33 @@ describe('cmdCreate', () => {
   });
 
   it('创角 id 必须来自内容表，未知 id 显式拒绝（不再静默兜底）', () => {
-    expect(() => createAt({ root: 'fire' })).toThrow(/未知灵根/);
-    expect(() => createAt({ body: 'none' })).toThrow(/未知体质/);
-    expect(() => createAt({ body: 'trained' })).toThrow(/未知体质/);
-    expect(() => createAt({ gongfa: 'no-such' })).toThrow(/未知功法/);
-    expect(() => createAt({ gongfa: 'liehuo' })).toThrow(/道基功法/);
-    expect(() => createAt({ rootEls: ['light'] })).toThrow(/未知五行灵根/);
-    expect(() => createAt({ root: 'heaven', rootEls: ['metal', 'water'] })).toThrow(/灵根上限/);
-    expect(() => createAt({ root: 'pseudo', rootEls: ['metal', 'metal'] })).toThrow(/不可重复/);
+    const legacy = { mode: 'legacy' } as const;
+    expect(() => createAt({ ...legacy, root: 'fire' })).toThrow(/未知灵根/);
+    expect(() => createAt({ ...legacy, body: 'none' })).toThrow(/未知体质/);
+    expect(() => createAt({ ...legacy, body: 'trained' })).toThrow(/未知体质/);
+    expect(() => createAt({ ...legacy, gongfa: 'no-such' })).toThrow(/未知功法/);
+    expect(() => createAt({ ...legacy, gongfa: 'liehuo' })).toThrow(/道基功法/);
+    expect(() => createAt({ ...legacy, rootEls: ['light'] })).toThrow(/未知五行灵根/);
+    expect(() => createAt({ ...legacy, root: 'heaven', rootEls: ['metal', 'water'] })).toThrow(
+      /灵根上限/,
+    );
+    expect(() => createAt({ ...legacy, root: 'pseudo', rootEls: ['metal', 'metal'] })).toThrow(
+      /不可重复/,
+    );
+  });
+
+  it('新局不接受字面创角参数（M-2：仅旧档重放放行；rootEls 豁免）', () => {
+    expect(() => createAt({ root: 'earth', body: 'plain', gongfa: 'juqi' })).toThrow(
+      /字面参数仅限旧档重放/,
+    );
+    expect(() => createAt({ body: 'dao' })).toThrow(/字面参数仅限旧档重放/);
+    expect(() => createAt({ gongfa: 'zaohua' })).toThrow(/字面参数仅限旧档重放/);
+    // rootEls 不属于种类指定（灵根/体质/功法），测试惯例保留：
+    const els = createAt({ rootEls: ['metal'] });
+    expect(els.state.domains.cultivate).toMatchObject({ root: null, rootEls: ['metal'] });
+    // 随机模式忽略字面参数，不拒绝。
+    const random = createAt({ mode: 'random', preview: true, root: 'heaven' });
+    expect(random.state.domains.cultivate).toBeUndefined();
   });
 
   it('创角后 start 再写纪事，链路可复现', () => {

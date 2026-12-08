@@ -30,7 +30,7 @@ describe('v3 → v4 扩展迁移', () => {
   it('新局创角初始化全部扩展域与十年地灾倒计时', () => {
     const fresh = createGame({ seed: 'new', contentVersion: '0.3.0', now: 0 });
     const state = apply(fresh, cmdCreate, undefined, { content: CONTENT }).state;
-    expect(state.meta.stateVersion).toBe(4);
+    expect(state.meta.stateVersion).toBe(5);
     expect(titlesOf(state)).toEqual({ owned: [], worn: null });
     expect(daotraceOf(state).traces).toEqual({});
     expect(codexOf(state).seen).toEqual({});
@@ -40,7 +40,7 @@ describe('v3 → v4 扩展迁移', () => {
 
   it('补齐五个扩展域与称号默认值，不删除旧域', () => {
     const state = migrate(v3({ economy: { stones: 9 }, legacy: { custom: 1 } }));
-    expect(state.meta.stateVersion).toBe(4);
+    expect(state.meta.stateVersion).toBe(5);
     expect(titlesOf(state)).toEqual({ owned: [], worn: null });
     expect(daotraceOf(state).traces).toEqual({});
     expect(codexOf(state).seen).toEqual({});
@@ -87,7 +87,7 @@ describe('v3 → v4 扩展迁移', () => {
       },
       natalOwned: null,
     });
-    expect(state.domains.encounter).toMatchObject({ barn: [{ id: 'old_beast', bond: 37 }] });
+    expect(state.domains.beasts).toMatchObject({ barn: [{ id: 'old_beast', bond: 37 }] });
   });
 
   it('多只战兽仅所选出战，旧键完整保留', () => {
@@ -106,8 +106,22 @@ describe('v3 → v4 扩展迁移', () => {
       beast_a: { equipped: false, xp: 10 },
       beast_b: { equipped: true, xp: 20 },
     });
-    expect(state.domains.encounter).toHaveProperty('barn');
-    expect(state.domains.encounter).toHaveProperty('warBeast', 1);
+    expect(state.domains.beasts).toHaveProperty('barn');
+    expect(state.domains.beasts).toHaveProperty('warBeast', 1);
+  });
+
+  it('v4→v5：legacyCreate 打标，灵兽七键迁入 beasts 域', () => {
+    const state = migrate(v3({ encounter: { barn: [{ id: 'b1', bond: 5 }], warBeast: 0 } }));
+    expect(state.meta.stateVersion).toBe(5);
+    expect(state.domains.beasts).toMatchObject({
+      barn: [{ id: 'b1', bond: 5 }],
+      warBeast: 0,
+      beastPower: 1,
+      beastOfficer: false,
+      yaoshou: false,
+    });
+    expect(state.domains.encounter).not.toHaveProperty('barn');
+    expect(state.domains.meta).toMatchObject({ legacyCreate: true });
   });
 
   it('无战兽旧档得到空灵虫域且不报错', () => {

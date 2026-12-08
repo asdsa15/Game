@@ -84,7 +84,14 @@ export interface GoldenMismatch {
   actualLogTail: string[];
 }
 
-const PLAN_B_STATE_KEYS = new Set(['titles', 'daotrace', 'codex', 'spirits']);
+const PLAN_B_STATE_KEYS = new Set([
+  'titles',
+  'daotrace',
+  'codex',
+  'spirits',
+  // v5 内部标记：只区分新旧命令链，不参与玩法；旧引擎帧没有它，进 canonical 会全量假漂移。
+  'legacyCreate',
+]);
 
 const SHARED_KEYS = [
   ...new Set([

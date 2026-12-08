@@ -85,6 +85,7 @@ describe('R2 创角随机内核', () => {
       fresh(),
       cmdCreate,
       {
+        mode: 'legacy',
         root: 'heaven',
         rootEls: ['metal'],
         body: 'plain',

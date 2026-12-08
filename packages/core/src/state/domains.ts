@@ -61,6 +61,15 @@ export const DOMAIN_KEYS = {
     'relics',
     'daoFruit',
     'inDongtian',
+    'dungeon',
+    'dungeonKnown',
+    'dungeonCleared',
+    'dungeonBest',
+    'dungeonCooldown',
+    'dungeonWindow',
+  ],
+  // M-1（v5）：灵兽七键从 encounter 拆出独立域；roster/active 改名随 W6-2 内容合并。
+  beasts: [
     'barn',
     'warBeast',
     'beastBond',
@@ -68,12 +77,6 @@ export const DOMAIN_KEYS = {
     'beastOfficer',
     'beastPower',
     'yaoshou',
-    'dungeon',
-    'dungeonKnown',
-    'dungeonCleared',
-    'dungeonBest',
-    'dungeonCooldown',
-    'dungeonWindow',
   ],
   event: [
     'lastEventId',

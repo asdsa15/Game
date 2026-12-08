@@ -29,7 +29,7 @@ describe('方案 B 长局稳定性', () => {
       now: () => 0,
     }).state;
     expect(state.meta.year - startYear).toBe(100);
-    expect(state.meta.stateVersion).toBe(4);
+    expect(state.meta.stateVersion).toBe(5);
     expect(state.meta.phase).toBe('play');
     expect(() => hashState(state)).not.toThrow();
     expect(state.domains).toHaveProperty('cave.disaster.activeId');

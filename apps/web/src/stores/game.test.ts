@@ -56,6 +56,7 @@ describe('game store', () => {
         name: '测试道友',
         age: 18,
         cultivation: 'xian',
+        mode: 'legacy',
         root: 'true_',
         rootEls: ['wood'],
         body: 'plain',
@@ -70,7 +71,14 @@ describe('game store', () => {
 
   it('打坐积累修为并产生纪事，且自动存档', () => {
     const game = useGame();
-    game.create({ name: '打坐', root: 'true_', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    game.create({
+      name: '打坐',
+      mode: 'legacy',
+      root: 'true_',
+      rootEls: ['wood'],
+      body: 'plain',
+      gongfa: 'juqi',
+    });
     const before = (game.state?.domains.cultivate as { xiuAcc: number }).xiuAcc;
     expect(game.dispatch('cultivate')).toBe(true);
     expect((game.state?.domains.cultivate as { xiuAcc: number }).xiuAcc).toBeGreaterThan(before);
@@ -82,9 +90,9 @@ describe('game store', () => {
 
   it('旧版本本地档加载时先迁移到当前版本', () => {
     const game = useGame();
-    game.create({ name: '旧本地档', rootEls: ['water'] });
+    game.create({ name: '旧本地档', mode: 'legacy', rootEls: ['water'] });
     const old = JSON.parse(JSON.stringify(game.state)) as GameState;
-    old.meta.stateVersion = STATE_VERSION - 1;
+    old.meta.stateVersion = 3; // 降到 004 负责补域的版本：链会真实演练"补齐 daotrace/codex/spirits/cave"
     delete old.domains.daotrace;
     delete old.domains.codex;
     delete old.domains.spirits;
@@ -111,7 +119,7 @@ describe('game store', () => {
     const game = useGame();
     game.create({ name: '旧云档', rootEls: ['wood'] });
     const old = JSON.parse(JSON.stringify(game.state)) as GameState;
-    old.meta.stateVersion = STATE_VERSION - 1;
+    old.meta.stateVersion = 3; // 降到 004 负责补域的版本：链会真实演练"补齐 daotrace/codex/spirits/cave"
     delete old.domains.daotrace;
     delete old.domains.codex;
     delete old.domains.spirits;

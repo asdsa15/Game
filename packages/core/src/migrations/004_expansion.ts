@@ -91,14 +91,20 @@ export const m004Expansion: Migration = {
       string,
       SpiritEntry
     >;
+    // 灵兽键位置随 DOMAIN_KEYS 演化：v3 固定形状在 encounter，新路由在 beasts，
+    // v2 以前在 legacy。三个来源按优先级读取，保证灵虫推断不受域拆分影响。
+    const beastsDomain = record(domains.beasts);
+    const encounterDomain = record(domains.encounter);
     const barn = Array.isArray(legacy.barn)
       ? legacy.barn
-      : Array.isArray(record(domains.encounter).barn)
-        ? (record(domains.encounter).barn as unknown[])
-        : [];
+      : Array.isArray(beastsDomain.barn)
+        ? (beastsDomain.barn as unknown[])
+        : Array.isArray(encounterDomain.barn)
+          ? (encounterDomain.barn as unknown[])
+          : [];
     const warBeast = Math.max(
       0,
-      Math.trunc(num(record(domains.encounter).warBeast ?? legacy.warBeast)),
+      Math.trunc(num(beastsDomain.warBeast ?? encounterDomain.warBeast ?? legacy.warBeast)),
     );
     barn.forEach((value, index) => {
       const beast = record(value);

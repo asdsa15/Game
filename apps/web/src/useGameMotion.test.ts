@@ -172,7 +172,7 @@ describe('本命动效与读档基线（C-5）', () => {
 
   it('对局内锻造（快照从无到有）播本命动效', async () => {
     const game = useGame();
-    game.create({ name: '锻造', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    game.create({ name: '锻造', mode: 'legacy', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
     const motion = useGameMotion();
     forgeBenming(game, { form: 'jue', tier: 1 });
     await nextTick();
@@ -181,7 +181,13 @@ describe('本命动效与读档基线（C-5）', () => {
 
   it('读档装载含本命的旧档不播动效（装载帧抑制）', async () => {
     const writer = useGame();
-    writer.create({ name: '旧档', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    writer.create({
+      name: '旧档',
+      mode: 'legacy',
+      rootEls: ['wood'],
+      body: 'plain',
+      gongfa: 'juqi',
+    });
     forgeBenming(writer, { form: 'jue', tier: 1 });
     writer.saveLocal();
 
@@ -195,7 +201,13 @@ describe('本命动效与读档基线（C-5）', () => {
 
   it('读档后的真实锻造仍会播动效（抑制只覆盖装载帧）', async () => {
     const writer = useGame();
-    writer.create({ name: '二段', rootEls: ['wood'], body: 'plain', gongfa: 'juqi' });
+    writer.create({
+      name: '二段',
+      mode: 'legacy',
+      rootEls: ['wood'],
+      body: 'plain',
+      gongfa: 'juqi',
+    });
     forgeBenming(writer, { form: 'jue', tier: 1 });
     writer.saveLocal();
 

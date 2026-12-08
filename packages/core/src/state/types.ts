@@ -15,7 +15,7 @@ import { assertGameDomains, domainIssue } from './validate.ts';
  */
 
 export const STATE_FORMAT = 'wendao-state';
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export const PHASES = ['create', 'play', 'combat', 'dying', 'over'] as const;
 export const PhaseSchema = z.enum(PHASES);

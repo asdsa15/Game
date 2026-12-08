@@ -46,7 +46,7 @@ describe('迁移链：旧档 → 新外壳', () => {
     expect(state.meta.phase).toBe('play');
     expect(state.meta.started).toBe(true);
     expect(state.meta.importedFrom).toBe('legacy/10.2');
-    expect(state.meta.stateVersion).toBe(4);
+    expect(state.meta.stateVersion).toBe(5);
     expect(state.domains.cultivate).toMatchObject({
       age: 42,
       cultivation: 'xian',
@@ -138,7 +138,7 @@ describe('迁移链：旧档 → 新外壳', () => {
       savedAt: NOW,
       from: 'v2',
     });
-    expect(migrated.meta.stateVersion).toBe(4);
+    expect(migrated.meta.stateVersion).toBe(5);
     expect(migrated.domains.cultivate).toBeDefined();
     expect(migrated.meta.rngState).toBe(v1.meta.rngState);
   });

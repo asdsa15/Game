@@ -125,6 +125,20 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     args?.choiceIndex !== undefined ||
     args?.preview === true ||
     args?.reroll === true;
+  // M-2：字面参数只在旧档重放（mode:'legacy' 或迁移链打过 legacyCreate 标）时放行。
+  // 新局只能随机投胎——防“开局指定天灵根+先天道体+天阶功法”绕过随机池。
+  // rootEls 豁免：要素组合的强制随机随 UI 全随机化收口，且它不改变灵根/体质种类。
+  const hasLiterals =
+    args?.root !== undefined || args?.body !== undefined || args?.gongfa !== undefined;
+  if (hasLiterals && !randomMode && args?.mode !== 'legacy') {
+    const metaRecord = isDomainRecord(ctx.s.domains.meta) ? ctx.s.domains.meta : {};
+    if (metaRecord.legacyCreate !== true) {
+      throw new CoreError(
+        'COMMAND_PRECONDITION',
+        '创角字面参数仅限旧档重放：新局请走随机投胎（mode: random）',
+      );
+    }
+  }
   let candidate: CreationCandidate | null = null;
   if (randomMode) {
     const meta = isDomainRecord(ctx.s.domains.meta)
