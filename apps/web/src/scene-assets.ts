@@ -1511,7 +1511,11 @@ const definitions = {
    * 神廷二十二员天将僚属立绘（巡天司 5 / 镇岳司 6 / 司命司 6 / 纠察司 5，司色 巡天青/镇岳黄/司命白/纠察黑）。
    * 键名 front_tianjiang_officer_<id> 与 tianjiangSceneKey 的 front_tianjiang_${value} 前缀兼容，
    * CelestialGallery.vue 已消费该函数——经 helper+prefix 途径自动可达，无需白名单；
-   * 内容表 TIANJIANG_ROSTER（22 行 id/name/office/edict/bio/art）落地后入表生效。\n   * 批次五 front_ending_shenjun 尚未生图（《生图需求补充》§八）。 ===== */
+   * 内容表 TIANJIANG_ROSTER（22 行 id/name/office/edict/bio/art）落地后入表生效。
+   * 批次五 front_ending_shenjun / 批次六 front_ending_shenge 已出图并入 scenes，
+   * endingScenes 即刻可达：结局卡（PlayView / endingSceneKey）直取，不需白名单。 ===== */
+  front_ending_shenjun: front('front_ending_shenjun', '结局·真君临世', '真', 1320, 570, 'banner'),
+  front_ending_shenge: front('front_ending_shenge', '结局·神格飞升', '神', 1320, 570, 'banner'),
   front_tianjiang_officer_xuan_tan: front(
     'front_tianjiang_officer_xuan_tan',
     '神廷·玄坛巡夜使',
@@ -2311,6 +2315,9 @@ const endingScenes: Record<string, SceneAssetKey> = {
   zhengjue: 'front_ending_zhengjue',
   mojue: 'front_ending_mojue',
   xieju: 'front_ending_xieju',
+  /* 批次五/六：真君临世（W7-1）与神格飞升（W7-2）结局专图，ending-texts 已就位。 */
+  shenjun: 'front_ending_shenjun',
+  shenge: 'front_ending_shenge',
 };
 
 const regionScenes: Record<string, SceneAssetKey> = {

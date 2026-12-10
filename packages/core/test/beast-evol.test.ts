@@ -3,6 +3,8 @@ import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
 import {
   apply,
+  cmdCombatAction,
+  cmdStartCombat,
   cmdWorldAction,
   migrateState,
   toLegacyView,
@@ -112,5 +114,38 @@ describe('进化判词与脉系名（增量文本第二批）', () => {
     expect(joined).toContain('月落寒潭');
     expect(joined).toContain('霜刃雪狐');
     expect(joined).toContain('吐息含锋');
+  });
+});
+
+describe('灵兽三阶显化被动（W4-4）', () => {
+  function fight(beastId: string, evol: number): string {
+    let state = apply(
+      fresh([beast(beastId, { bond: 60, evol })], { stones: 1000 }),
+      cmdStartCombat,
+      undefined,
+      options,
+    ).state;
+    let logs = '';
+    for (let i = 0; i < 5; i += 1) {
+      const result = apply(state, cmdCombatAction, { sub: 'attack' }, options);
+      state = result.state;
+      logs += result.events
+        .filter((event) => event.type === 'log')
+        .map((event) => String(event.text))
+        .join('\n');
+      if (logs.includes('狐火') || logs.includes('崩山一击') || logs.includes('雷羽一振')) break;
+      if (state.meta.phase !== 'combat') break;
+    }
+    return logs;
+  }
+
+  it('三阶狐妖命中后上灼烧，二阶不触发', () => {
+    expect(fight('huyao', 3)).toContain('狐火');
+    expect(fight('huyao', 2)).not.toContain('狐火');
+  });
+
+  it('三阶石熊崩山破防、三阶雷鹰引雷追伤', () => {
+    expect(fight('shixiong', 3)).toContain('崩山一击');
+    expect(fight('leiying', 3)).toContain('雷羽一振');
   });
 });

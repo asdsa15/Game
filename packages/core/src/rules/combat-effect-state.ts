@@ -314,3 +314,31 @@ export function migrateCombatEffects(c: CombatState): void {
   ])
     delete c[key];
 }
+
+/**
+ * W4-4 灵兽显化被动（三阶）：狐火灼烧 / 崩山破防 / 引雷雷击。
+ * 只在主战兽显化且已到三阶时触发；黄金路径（contentDraw:false）不写状态，避免 frames 漂移。
+ */
+export function beastOnHit(ctx: CmdCtx, c: CombatState, damage: number): number {
+  if (ctx.contentDraw === false) return 0;
+  const field = rec(c.beast);
+  if (!field || n(field.hp, 0) <= 0) return 0;
+  if (n(field.evol, 1) < 3) return 0;
+  const id = String(field.id ?? '');
+  if (id === 'huyao') {
+    applyEffect(ctx, c, 'foe', { type: 'burn', source: 'beast', turns: 2, mul: 1 });
+    log(ctx, '狐火顺着爪痕爬上敌身，烧得他衣角发焦。', 'combo');
+    return 0;
+  }
+  if (id === 'shixiong') {
+    applyEffect(ctx, c, 'foe', { type: 'mark', source: 'beast', turns: 1, value: 1 });
+    log(ctx, '崩山一击砸在甲胄接缝上，护体气机被拍开一道口子。', 'combo');
+    return 0;
+  }
+  if (id === 'leiying') {
+    const extra = Math.max(1, Math.round(n(rec(c.foe).hpMax, 1) * 0.06));
+    log(ctx, `雷羽一振，天上追落一道雷（追加 ${extra}）。`, 'combo');
+    return extra;
+  }
+  return 0;
+}

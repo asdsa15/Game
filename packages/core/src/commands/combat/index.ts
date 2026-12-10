@@ -37,6 +37,7 @@ import {
   ensureCombatClock,
 } from '../../rules/combat-clock.ts';
 import { deployCompanions } from '../../rules/companions.ts';
+import { beastFirstStrikeLead } from '../../rules/beast-passive.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 
 export interface CombatActionArgs {
@@ -176,7 +177,8 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
   pre.rankUp = false;
   setv(ctx, 'preBuff', pre);
   ensureCombatClock(combat);
-  ensureIntentQueue(ctx, combat);
+  // 雷羽「先手 +1」只作用于开局排程；战斗中补排（stun 后、意图耗尽）不加这一拍。
+  ensureIntentQueue(ctx, combat, beastFirstStrikeLead(ctx));
   deployCompanions(ctx, combat);
   refreshCombatActions(ctx, combat);
   setv(ctx, 'combat', combat);

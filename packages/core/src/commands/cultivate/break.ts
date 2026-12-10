@@ -1,5 +1,6 @@
 import type { Command, CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
+import { settleShenBreakTrib, shenBreakTribKind } from '../../rules/shenfaith-trib.ts';
 import {
   advanceCultivationTime,
   clamp,
@@ -236,6 +237,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       if (layerLine) emitLog(ctx, layerLine, 'good');
       recordTribLayerPass(ctx);
       emitLog(ctx, `天劫已渡：${c.trib.name}此关，得生路焉。`, 'good');
+      settleShenBreakTrib(ctx, c.trib);
       c.trib = null;
     }
     ctx.emit({ type: 'notice', text: `破境 · ${realmName(ctx, c)}`, cls: 'good' });
@@ -263,6 +265,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       tribFailPenalty(ctx, c);
       // F20：既有惩罚照旧，劫层再叠加一档（先判后清 c.trib.id，否则拿不到层）。
       applyTribLayerPenalty(ctx, c.trib.id);
+      settleShenBreakTrib(ctx, c.trib);
       c.trib = null;
     }
     // 道伤：带 scarOnFail 的道果（逆取）让失败留下疤痕，每道伤 -5% 下次破境成功率。
@@ -330,7 +333,9 @@ export const cmdBreakXian: Command = (ctx) => {
     }
     if (gated && ritual.phase === 'foundation') {
       const trib = rollTribulation(ctx, c);
-      c.trib = { ...trib };
+      // 神道玩家：已到天劫则由神道天劫接管本次引劫（飞升除外）。
+      const shenKind = ctx.contentDraw === false ? null : shenBreakTribKind(ctx);
+      c.trib = shenKind ? { ...trib, shen: shenKind } : { ...trib };
       c.breakRitual = { ...ritual, phase: 'tribulation' };
       ctx.emit({
         type: 'prompt',
@@ -340,12 +345,14 @@ export const cmdBreakXian: Command = (ctx) => {
           rate: xianBreakRate(ctx, c),
           tribulation: trib,
           counter: tribCounter(ctx, String(trib.id), c),
+          shen: shenKind,
         },
       });
       return;
     }
     const trib = rollTribulation(ctx, c);
-    c.trib = { ...trib };
+    const shenKind = ctx.contentDraw === false ? null : shenBreakTribKind(ctx);
+    c.trib = shenKind ? { ...trib, shen: shenKind } : { ...trib };
     c.breakRitual = { ...ritual, phase: 'tribulation' };
     ctx.emit({
       type: 'prompt',
@@ -355,6 +362,7 @@ export const cmdBreakXian: Command = (ctx) => {
         rate: xianBreakRate(ctx, c),
         tribulation: trib,
         counter: tribCounter(ctx, String(trib.id), c),
+        shen: shenKind,
       },
     });
     return;

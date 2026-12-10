@@ -3,6 +3,7 @@ import type { CombatState, EffectState, FoeState, IntentState } from '../state/c
 import { advanceCultivationTime, table } from './cultivate.ts';
 import { companionGuard } from './companions.ts';
 import { battleDefGuard } from './combat-bonus.ts';
+import { beastFirstTurnDodgeRate } from './beast-passive.ts';
 import { seasonFactors } from './season.ts';
 import {
   arr,
@@ -190,6 +191,19 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
     removeEffect(c, 'me', 'moveUsed');
     ensureIntentQueue(ctx, c);
     return true;
+  }
+// W4-4 狐媚：战起首回合有一次 8% 闪避，一场只用一次。
+  // 黄金路径（contentDraw:false）不掷骰、不写标记，否则固定序列的 frames 会漂移。
+  if (ctx.contentDraw !== false) {
+    const dodgeRate = beastFirstTurnDodgeRate(ctx, c);
+    if (dodgeRate > 0 && ctx.rng.next() < dodgeRate) {
+      c.beastDodgeUsed = true;
+      log(ctx, '狐影一晃，你脚下错开半步，这一击扑了个空。', 'good');
+      removeEffect(c, 'me', 'defending');
+      removeEffect(c, 'me', 'moveUsed');
+      ensureIntentQueue(ctx, c);
+      return true;
+    }
   }
   const ratio = Math.min(
     2.5,
@@ -397,3 +411,5 @@ export function settleLose(ctx: CmdCtx, c: CombatState): void {
   advanceCultivationTime(ctx, 1);
 }
 export { beastAttackBonus as beastBonus } from './companions.ts';
+
+export { beastOnHit } from './combat-effect-state.ts';

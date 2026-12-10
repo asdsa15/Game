@@ -195,10 +195,14 @@ export function fateCultMul(ctx: CmdCtx, c: CultivateState): number {
 
 function bodyDef(ctx: CmdCtx, c: CultivateState): Body {
   const bodies = table<Body[]>(ctx, 'BODIES');
-  return (
-    bodies.find((body) => body.id === c.body) ??
-    bodies[bodies.length - 1] ?? { id: 'plain', name: '凡体' }
-  );
+  // R1 旁路：负面体质来自 CREATION_EXTRA（不改 BODIES 真源），找不到时仍回退凡体。
+  // 直读 ctx.c：裁剪内容（测试夹具）没有该表时不应抛 CoreError。
+  const raw = ctx.c.CREATION_EXTRA;
+  const extra = Array.isArray(raw)
+    ? (raw as (Body & { kind?: string })[]).filter((row) => row.kind === 'body')
+    : [];
+  const found = [...bodies, ...extra].find((body) => body.id === c.body);
+  return found ?? bodies[bodies.length - 1] ?? { id: 'plain', name: '凡体' };
 }
 
 function xiuweiGongfaMul(ctx: CmdCtx, c: CultivateState, health: number): number {

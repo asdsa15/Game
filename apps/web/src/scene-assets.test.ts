@@ -44,7 +44,8 @@ describe('scene asset registry', () => {
     // 2026-12-09 P0 批次二：三方案新增美术 20 键（兽劫/器劫/器域/宗门建筑/小比/家族设施），322 → 342。
     // 2026-12-10 P0 批次三：灵兽进化 12 + 天将 6 + 结局横幅 3，342 → 363。
     // 2026-12-10 P0 批次四：神廷二十二员僚属立绘，363 → 385。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(385);
+    // 2026-12-10 P0 批次五/六：真君临世 + 神格飞升结局横幅，385 → 387。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(387);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -123,6 +124,8 @@ describe('scene asset registry', () => {
     expect(endingSceneKey('zhengjue')).toBe('front_ending_zhengjue');
     expect(endingSceneKey('mojue')).toBe('front_ending_mojue');
     expect(endingSceneKey('xieju')).toBe('front_ending_xieju');
+    expect(endingSceneKey('shenjun')).toBe('front_ending_shenjun');
+    expect(endingSceneKey('shenge')).toBe('front_ending_shenge');
     // P0 批次三：灵兽进化（id+阶段）与天将（司职短名）语义化取图；非法 id/阶段回 null。
     expect(beastEvolSceneKey('huyao', 2)).toBe('front_beast_evol_huyao_2');
     expect(beastEvolSceneKey('leiying', 3)).toBe('front_beast_evol_leiying_3');

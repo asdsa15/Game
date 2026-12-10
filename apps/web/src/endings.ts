@@ -17,6 +17,7 @@ export const ENDINGS: EndingOption[] = [
   { id: 'mojue', name: '魔道决', kind: 'great' },
   { id: 'xieju', name: '邪祀', kind: 'great' },
   { id: 'shenjun', name: '真君临世', kind: 'great' },
+  { id: 'shenge', name: '神格飞升', kind: 'great' },
   { id: 'xiaoyao', name: '逍遥', kind: 'good' },
   { id: 'reinc', name: '百世书', kind: 'renew' },
   { id: 'sit', name: '坐化', kind: 'death' },

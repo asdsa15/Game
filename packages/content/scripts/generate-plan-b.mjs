@@ -49,7 +49,8 @@ const TABLE_NAMES = [
   'SHENXING_TIERS',
   'VOWS',
   'HIGH_COMBAT_TEXT',
-  'TIANJIANG_ROSTER',
+'TIANJIANG_ROSTER',
+  'CREATION_EXTRA',
 ];
 const PATCH_TABLE_NAMES = [
   'SHOP',
@@ -539,10 +540,11 @@ assert(
 );
 const endingRows = overlays.meta.ENDINGS;
 assertRows(source.TIANJIANG_ROSTER, 22, 'TIANJIANG_ROSTER');
-assertRows(endingRows, 4, 'meta.ENDINGS');
+assertRows(source.CREATION_EXTRA, 3, 'CREATION_EXTRA');
+assertRows(endingRows, 5, 'meta.ENDINGS');
 assert(
-  JSON.stringify(endingRows.map((row) => row.id)) === '["zhengjue","mojue","xieju","shenjun"]',
-  'meta overlay 必须按顺序追加 zhengjue/mojue/xieju/shenjun',
+  JSON.stringify(endingRows.map((row) => row.id)) === '["zhengjue","mojue","xieju","shenjun","shenge"]',
+  'meta overlay 必须按顺序追加 zhengjue/mojue/xieju/shenjun/shenge',
 );
 for (const [index, row] of endingRows.entries()) {
   const at = `meta.ENDINGS[${index}]`;
@@ -650,8 +652,8 @@ const merged = {
 // combat 域多两张内容层补充表（COMBAT_CAPS / FOE_BASE，见 tools/extract-content.mjs 的
 // EXTRA_TABLES），它们随旧提取产物一起签入，所以基线变成 121，合并总数变成 130。
 assert(
-  Object.keys(merged).length === 147,
-  `合并结果必须是 147 张表，实际 ${Object.keys(merged).length}`,
+Object.keys(merged).length === 148,
+  `合并结果必须是 148 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 
@@ -744,6 +746,7 @@ const generated = [
   "import vows from '../plan-b/tables/vows.json' with { type: 'json' };",
   "import highCombatText from '../plan-b/tables/high_combat_text.json' with { type: 'json' };",
   "import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type: 'json' };",
+  "import creationExtra from '../plan-b/tables/creation_extra.json' with { type: 'json' };",
   "import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };",
   "import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };",
   "import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };",
@@ -777,6 +780,7 @@ const generated = [
   '  VOWS: vows,',
   '  HIGH_COMBAT_TEXT: highCombatText,',
   '  TIANJIANG_ROSTER: tianjiangRoster,',
+  '  CREATION_EXTRA: creationExtra,',
   '};',
   'export const PLAN_B_OVERLAYS = {',
   '  realm: realmOverlay,',

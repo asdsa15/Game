@@ -121,7 +121,15 @@ export function hpRatio(ctx: CmdCtx): number {
 }
 export function bodyDef(ctx: CmdCtx): Row {
   const rows = table<Row[]>(ctx, 'BODIES');
-  return rows.find((r) => r.id === requireCultivate(ctx.s).body) ?? rows[rows.length - 1] ?? {};
+  // R1 旁路：负面体质来自 CREATION_EXTRA，与 BODIES 同口径合并（旧 id 不受影响）。
+  // 直读 ctx.c：裁剪内容（测试夹具）没有该表时不应抛 CoreError。
+  const raw = ctx.c.CREATION_EXTRA;
+  const extra = Array.isArray(raw) ? (raw as Row[]).filter((row) => row.kind === 'body') : [];
+  return (
+    [...rows, ...extra].find((r) => r.id === requireCultivate(ctx.s).body) ??
+    rows[rows.length - 1] ??
+    {}
+  );
 }
 export function rootPowerMul(ctx: CmdCtx): number {
   const c = requireCultivate(ctx.s);

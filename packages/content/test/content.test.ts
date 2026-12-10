@@ -14,16 +14,16 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-it("154 张表，与清单一致", () => {
+it("155 张表，与清单一致", () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-expect(CONTENT_TABLE_NAMES.length).toBe(154);
-    expect(Object.keys(CONTENT).length).toBe(154);
+expect(CONTENT_TABLE_NAMES.length).toBe(155);
+    expect(Object.keys(CONTENT).length).toBe(155);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(154);
-    expect(CONTENT_MANIFEST.records).toBe(1945);
+expect(CONTENT_MANIFEST.tables).toBe(155);
+    expect(CONTENT_MANIFEST.records).toBe(1949);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
-    expect(CONTENT_MANIFEST.domains.plan_b).toBe(24);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(25);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）/ NPC_EXT（F8）。
     expect(CONTENT_MANIFEST.domains.world_ext).toBe(7);
   });
@@ -48,11 +48,11 @@ expect(CONTENT_TABLE_NAMES.length).toBe(154);
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-it('汇总指纹是实际 154 表内容，并保留旧版独立指纹', () => {
+it('汇总指纹是实际 155 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('c55d610a5c82c212');
+    expect(CONTENT_DIGEST).toBe('885ff9f042804791');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('87e796ccdd8228c1');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('6546be981cb43159');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -246,9 +246,9 @@ describe('方案 B 内容契约', () => {
     }
 expect(
       asArray(CONTENT.ENDINGS)
-        .slice(-4)
+        .slice(-5)
         .map((row) => row.id),
-    ).toEqual(['zhengjue', 'mojue', 'xieju', 'shenjun']);
+    ).toEqual(['zhengjue', 'mojue', 'xieju', 'shenjun', 'shenge']);
   });
 
   it('神廷四司名录 22 员：司部 5/6/6/5，诏词与短传齐备、立绘键对齐', () => {

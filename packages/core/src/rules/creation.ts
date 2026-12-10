@@ -83,13 +83,20 @@ function rootElements(
   return sample(rng, elements, Math.min(cap, elements.length));
 }
 
+/** R1 旁路：创角增量行（负面体质 / 引香诀）来自 plan-b 的 CREATION_EXTRA，不改 legacy 真源。 */
+function extraRows(content: Readonly<Record<string, unknown>>, kind: string): Row[] {
+  return rows(content, 'CREATION_EXTRA').filter((row) => row.kind === kind);
+}
+
 function gongfaPool(
   content: Readonly<Record<string, unknown>>,
   rootEls: string[],
+  extra = true,
 ): { id: string; tier: string }[] {
   const sheng = record(content.SHENG);
   const main = rootEls[0];
-  return rows(content, 'GONGFA')
+  const all = extra ? [...rows(content, 'GONGFA'), ...extraRows(content, 'gongfa')] : rows(content, 'GONGFA');
+  return all
     .filter((row) => row.role === 'dao' && (row.tier === 'huang' || row.tier === 'xuan'))
     .filter((row) => {
       const el = typeof row.el === 'string' ? row.el : null;
@@ -103,6 +110,7 @@ function oneCandidate(
   rng: Rng,
   content: Readonly<Record<string, unknown>>,
   weights: Record<string, unknown>,
+  extra = true,
 ): CreationCandidate {
   const roots = record(content.ROOTS) as Record<string, Row>;
   const bodies = rows(content, 'BODIES').map((row) => ({
@@ -142,7 +150,13 @@ function oneCandidate(
     'pseudo',
   );
   const rootEls = rootElements(rng, content, root, roots);
-  const bodyPool = bodies.map((row) => ({ ...row, w: bodyWeights.get(row.id) ?? 0 }));
+  const extraBodies = extra
+    ? extraRows(content, 'body').map((row) => ({ id: String(row.id), w: Number(row.w ?? 0) }))
+    : [];
+  const bodyPool = [
+    ...bodies.map((row) => ({ ...row, w: bodyWeights.get(row.id) ?? 0 })),
+    ...extraBodies,
+  ];
   const body = weightedPick(rng, bodyPool, 'plain');
   const origin = weightedPick(
     rng,
@@ -155,7 +169,7 @@ function oneCandidate(
     'g1',
   );
 
-  const pool = gongfaPool(content, rootEls);
+  const pool = gongfaPool(content, rootEls, extra);
   const tierWeights = record(weights.gongfa);
   const gongfa = weightedPick(
     rng,
@@ -166,12 +180,17 @@ function oneCandidate(
   return { root, rootEls, body, gongfa, origin, faxiang: fx };
 }
 
-function buildPool(rng: Rng, content: Readonly<Record<string, unknown>>, count = 3): CreationPool {
+function buildPool(
+  rng: Rng,
+  content: Readonly<Record<string, unknown>>,
+  count = 3,
+  extra = true,
+): CreationPool {
   const weights = record(content.CREATION_WEIGHTS);
   const candidates: CreationCandidate[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < count * 4 && candidates.length < count; i++) {
-    const candidate = oneCandidate(rng, content, weights);
+    const candidate = oneCandidate(rng, content, weights, extra);
     const key = [
       candidate.root,
       candidate.rootEls.join('+'),
@@ -185,7 +204,7 @@ function buildPool(rng: Rng, content: Readonly<Record<string, unknown>>, count =
     candidates.push(candidate);
   }
   while (candidates.length < count) {
-    candidates.push(oneCandidate(rng, content, weights));
+    candidates.push(oneCandidate(rng, content, weights, extra));
   }
   return { candidates, draws: rng.draws() };
 }
@@ -194,24 +213,27 @@ function buildPool(rng: Rng, content: Readonly<Record<string, unknown>>, count =
 export function creationPool(
   state: GameState,
   content: Readonly<Record<string, unknown>>,
+  extra = true,
 ): CreationPool {
-  return buildPool(makeRng(state.meta.rngState >>> 0), content);
+  return buildPool(makeRng(state.meta.rngState >>> 0), content, 3, extra);
 }
 
 /** 命令内结算：消费 ctx.rng 的同一段随机序列，保证重放逐位一致。 */
 export function rollCreationPool(
   rng: Rng,
   content: Readonly<Record<string, unknown>>,
+  extra = true,
 ): CreationPool {
-  return buildPool(rng, content);
+  return buildPool(rng, content, 3, extra);
 }
 
 export function creationCandidateAt(
   state: GameState,
   content: Readonly<Record<string, unknown>>,
   index: number,
+  extra = true,
 ): CreationCandidate {
-  const pool = creationPool(state, content);
+  const pool = creationPool(state, content, extra);
   const candidate = pool.candidates[index];
   if (!candidate) throw new CoreError('COMMAND_PRECONDITION', '创角候选不存在');
   return candidate;

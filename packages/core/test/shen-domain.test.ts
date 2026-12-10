@@ -53,11 +53,11 @@ describe('W7-1 神域进出节点', () => {
   });
 
   it('神域与洞天互斥：在域内过天门被拒，退出后可进', () => {
-    const logs = (state: GameState): string =>
-      state.events
+    const logs = (result: { events: Array<Record<string, unknown>> }): string =>
+      result.events
         .filter((event) => event.type === 'log')
-        .map((event) => String(event.text))
-.join('\n');
+        .map((event) => String(event.text ?? ''))
+        .join('\n');
     // 先按正途受箓（do_lu），确保天门准入条件只差「不在神域」这一项。
     const withLu = run(fresh({ ...rank(3), xianghuo: 900 }), 'do_lu', ['明霜松岭']);
     const entered = run(withLu.state, 'do_shenenter');

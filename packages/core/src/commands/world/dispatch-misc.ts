@@ -75,6 +75,7 @@ import {
 import type { Rows } from './handlers.ts';
 import { doShenOrder } from './world.ts';
 import { cmdShenClaim, cmdShenEnter, cmdShenExit } from './shendomain.ts';
+import { cmdShenTrib } from './shenfaith-trib.ts';
 import { cmdTianjiang } from './tianjiang.ts';
 
 export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): boolean {
@@ -484,6 +485,9 @@ case 'do_shenord':
       return true;
     case 'do_shenclaim':
       cmdShenClaim(ctx);
+      return true;
+    case 'do_shentrib':
+      cmdShenTrib(ctx, { kind: arg(values, 1) || arg(values) });
       return true;
     case 'do_anchor': {
       const id = arg(values);

@@ -104,7 +104,15 @@ export function deployCompanions(ctx: CmdCtx, combat: CombatState): void {
       table<Record<string, unknown>>(ctx, 'BEAST_STOCK').find((row) => row.id === beast.id),
     );
     const hpMax = Math.max(20, Math.round(30 + num(stock.hp, 1) * 25 * beastPower(ctx)));
-    combat.beast = { name: beast.name, el: beast.el, hp: hpMax, hpMax };
+    // 显化态要带上 id/evol：W4-4 的三阶被动（狐火/崩山/引雷）靠这两个字段判定。
+    combat.beast = {
+      id: beast.id,
+      evol: beastEvolStage(beast),
+      name: beast.name,
+      el: beast.el,
+      hp: hpMax,
+      hpMax,
+    };
     log(ctx, `${String(beast.name ?? '灵兽')}绕到你身侧，压低了身子。`);
   }
   const benming = rec(view.benming);

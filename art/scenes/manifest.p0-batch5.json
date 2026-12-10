@@ -1,0 +1,27 @@
+{
+  "format": "wendao-scenes-art",
+  "version": 1,
+  "pipelineVersion": 3,
+  "spec": "p0-batch5",
+  "imageFormat": "webp",
+  "quality": 82,
+  "count": 1,
+  "assets": {
+    "front_ending_shenjun": {
+      "category": "ending",
+      "source": "art/generated/p0_batch5_20261210/front_ending_shenjun.png",
+      "sourceSha256": "95c6287c74279d915eaa5c36179bb016afb06c771dd977188b1bd7e9990ee652",
+      "file": "front_ending_shenjun.webp",
+      "width": 1320,
+      "height": 570,
+      "shape": "banner",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "fbf1af78db2c2ad78603197c0e0ee6245a2917411773df04f9b9210f4f506e95",
+      "bytes": 82236,
+      "barCropped": 50,
+      "trim": 0,
+      "compose": "crop"
+    }
+  }
+}

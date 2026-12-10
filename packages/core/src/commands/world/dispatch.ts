@@ -11,6 +11,7 @@ export const WORLD_ACTIONS = [
   'do_shenenter',
   'do_shenexit',
   'do_shenclaim',
+  'do_shentrib',
 'do_beastclass',
   'do_beastexplore',
   'do_beastgroom',

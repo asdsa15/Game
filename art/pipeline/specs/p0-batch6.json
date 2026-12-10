@@ -1,0 +1,23 @@
+{
+  "format": "wendao-p0-batch6-spec",
+  "version": 1,
+  "batch": "p0_batch6_20261210",
+  "sourceDir": "p0_batch6_20261210",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch6.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": {
+      "width": 1320,
+      "height": 570
+    }
+  },
+  "assets": {
+    "front_ending_shenge": {
+      "shape": "banner",
+      "category": "ending"
+    }
+  },
+  "_notes": "P0 批次六（2026-12-10 生图线落源仓，1 张）：W7-2 神格飞升结局横幅（暮青+暖黄灯点，庙檐一角+未熄灯，上方留白给天光）。源 1584×713 裁条 41 后 cover 1320×570（左右各裁约 14px，近无损）。内容层零改动。"
+}

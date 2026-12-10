@@ -26,6 +26,7 @@ import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'j
 import vows from '../plan-b/tables/vows.json' with { type: 'json' };
 import highCombatText from '../plan-b/tables/high_combat_text.json' with { type: 'json' };
 import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type: 'json' };
+import creationExtra from '../plan-b/tables/creation_extra.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
 import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
@@ -59,6 +60,7 @@ export const PLAN_B_TABLES = {
   VOWS: vows,
   HIGH_COMBAT_TEXT: highCombatText,
   TIANJIANG_ROSTER: tianjiangRoster,
+  CREATION_EXTRA: creationExtra,
 };
 export const PLAN_B_OVERLAYS = {
   realm: realmOverlay,
@@ -92,6 +94,7 @@ export const PLAN_B_TABLE_NAMES = [
   'VOWS',
   'HIGH_COMBAT_TEXT',
   'TIANJIANG_ROSTER',
+  'CREATION_EXTRA',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;
 export const PLAN_B_PATCH_TABLE_NAMES = [

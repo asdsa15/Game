@@ -29,7 +29,8 @@ const NEW_TABLES = [
   'SHENXING_TIERS',
   'VOWS',
   'HIGH_COMBAT_TEXT',
-  'TIANJIANG_ROSTER',
+'TIANJIANG_ROSTER',
+  'CREATION_EXTRA',
   'DISASTER',
   'DUNGEONS',
   'DUNGEON_REWARDS',
@@ -136,7 +137,7 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
         assert.deepEqual(actual.slice(expectedRows.length), metaOverlay.ENDINGS);
         assert.deepEqual(
           actual.slice(expectedRows.length).map((row) => row.id),
-          ['zhengjue', 'mojue', 'xieju', 'shenjun'],
+          ['zhengjue', 'mojue', 'xieju', 'shenjun', 'shenge'],
         );
       } else {
         assert.deepEqual(CONTENT[name], expected, `表 ${name} 与旧版不一致`);

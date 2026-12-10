@@ -1,5 +1,5 @@
 import type { CmdCtx } from '../engine/ctx.ts';
-import { requireCultivate } from '../state/cultivate.ts';
+import { cultivateOf, requireCultivate } from '../state/cultivate.ts';
 import {
   requireSpirits,
   spiritsOf,
@@ -423,12 +423,41 @@ export function pickWeightedSpirit(
   return lastPositive;
 }
 
-export function drawSpirit(ctx: CmdCtx, source: SpiritSource): string | null {
-  const rows = spiritDefinitions(ctx).filter(
+/**
+ * 灵虫抽取的境界分档（暂缓项收口）。
+ *
+ * 口径：只看 `SPIRITS.turn`（1..6 阶），境界越高能遇的虫阶越高；不改 66 行的 id / art /
+ * `spirit_sources` 权重，也不新增内容表——档位写死在这里，与 `SPIRIT_XP_THRESHOLDS`
+ * 这类既有常量同风格。
+ *
+ * 只作用于「探索掉落 / 秘境」；市集、拍卖、炼制按钱与配方说话，不按境界卡。
+ */
+export const SPIRIT_TURN_CAP_BY_REALM = [2, 3, 4, 5, 6] as const;
+
+const REALM_GATED_SPIRIT_SOURCES = new Set<SpiritSource>(['drop', 'dungeon']);
+
+/** 境界（`xRealm`）→ 可遇最高虫阶；超出档位表按末档封顶。 */
+export function spiritTurnCap(xRealm: number): number {
+  const raw = Number.isFinite(xRealm) ? Math.trunc(xRealm) : 0;
+  const idx = Math.max(0, Math.min(SPIRIT_TURN_CAP_BY_REALM.length - 1, raw));
+  return SPIRIT_TURN_CAP_BY_REALM[idx]!;
+}
+
+/** 某来源的抽取池：先按 refine 收窄，再按境界收窄虫阶。 */
+export function spiritDrawPool(ctx: CmdCtx, source: SpiritSource): SpiritDefinition[] {
+  const base = spiritDefinitions(ctx).filter(
     (row) => source !== 'refine' || !!row.recipe || row.natal,
   );
-  const roll = ctx.rng.next();
-  return pickWeightedSpirit(rows, source, roll)?.id ?? null;
+  if (!REALM_GATED_SPIRIT_SOURCES.has(source)) return base;
+  const cap = spiritTurnCap(cultivateOf(ctx.s)?.xRealm ?? 0);
+  const gated = base.filter((row) => Number(row.turn) <= cap);
+  // 内容表若把某档删空，回落整池，避免"境界越高越抽不到虫"。
+  return gated.length ? gated : base;
+}
+
+export function drawSpirit(ctx: CmdCtx, source: SpiritSource): string | null {
+  const rows = spiritDrawPool(ctx, source);
+  return pickWeightedSpirit(rows, source, ctx.rng.next())?.id ?? null;
 }
 
 export function hiddenSpiritPool(ctx: CmdCtx): SpiritDefinition[] {

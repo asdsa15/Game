@@ -31,6 +31,7 @@ import {
 import { gainSkillDaotrace } from './combat-daotrace.ts';
 import { clampHealBonus, combatCaps } from './combat-caps.ts';
 import { highCombatCategoryFor, highCombatLine } from './high-combat-text.ts';
+import { beastFleeBonus, beastSurgeBonus } from './beast-passive.ts';
 import {
   calcGap,
   resolveDamage,
@@ -43,6 +44,7 @@ import {
 import {
   applyEffect,
   beastBonus,
+  beastOnHit,
   consumeEffect,
   effectTicks,
   effectValue,
@@ -216,7 +218,7 @@ export function executeCombatAction(
       setv(ctx, 'preBuff', p);
     }
     const observed = hasEffect(c, 'me', 'observed') || sure;
-    const damage = resolveDamage({
+let damage = resolveDamage({
       ratio,
       foeMax: foe.hpMax,
       base: 0.19,
@@ -240,8 +242,15 @@ export function executeCombatAction(
       shred: effectTicks(c, 'foe', 'shred'),
       shredV: effectValue(c, 'foe', 'shred', 0.2),
       guard: effectValue(c, 'foe', 'guard'),
-      variance: 0.94 + ctx.rng.next() * 0.12,
+variance: 0.94 + ctx.rng.next() * 0.12,
     });
+    // W4-4 兴浪：蛟龙三阶显化态首击伤害 +20%，一场只用一次；黄金路径不写标记。
+    const surge = ctx.contentDraw === false ? 0 : beastSurgeBonus(ctx, c);
+    if (surge > 0) {
+      damage = Math.round(damage * (1 + surge));
+      c.beastSurgeUsed = true;
+      log(ctx, '蛟龙腾身，卷起一道浪头，随你这一击压了过去。', 'combo');
+    }
     const counter = consumeEffect(c, 'foe', 'counter');
     if (counter > 0) {
       setv(
@@ -612,7 +621,9 @@ export function executeCombatAction(
     }
     const odds = clamp(
       0.4 +
-        n(rec(view(ctx).stats).speed) * 0.035 +
+n(rec(view(ctx).stats).speed) * 0.035 +
+        // 疾羽「遁速 +1 档」：与 speed 每档 0.035 同权，只在战斗内遁走时生效。
+        beastFleeBonus(ctx) +
         artBonus(ctx, 'move') +
         fateAdd(ctx, 'flee') +
         n(gongfaEffect(ctx).escape) -
@@ -813,6 +824,11 @@ export function executeCombatAction(
     result.note += '；位格差得太远，这一下几乎打不动他';
   if (result.damage > 0 && (sub === 'shentong' ? markBefore : hasEffect(c, 'foe', 'mark')))
     result.damage = Math.round(result.damage * 1.25);
+  // 灵兽显化被动（W4-4）：三阶狐火 / 崩山 / 引雷，命中后补效果与追加伤害。
+  if (result.damage > 0 && ['attack', 'skill', 'shi', 'shentong', 'cast'].includes(sub)) {
+    const beastExtra = beastOnHit(ctx, c, result.damage);
+    if (beastExtra > 0) result.damage += beastExtra;
+  }
   // 高阶战斗描述（增量文本第二批）：金丹以上按结果出气氛句，不参与数值结算。
   if (result.damage > 0) {
     const highCategory = highCombatCategoryFor({

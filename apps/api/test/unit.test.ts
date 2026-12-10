@@ -277,8 +277,8 @@ describe('计分', () => {
     expect(computeScore({ realm: -3, age: -10, ending: 'fall' })).toBe(0);
   });
 
-  it('十六个结局都登记了档次（W7-1 新增 shenjun）', () => {
-    expect(Object.keys(ENDING_BONUS)).toHaveLength(16);
+  it('十七个结局都登记了档次（W7-2 新增 shenge）', () => {
+    expect(Object.keys(ENDING_BONUS)).toHaveLength(17);
   });
 
   it('KNOWN_ENDINGS 必须覆盖内容包 ENDINGS 表全集（新增结局先登记再上线）', () => {
@@ -290,6 +290,7 @@ describe('计分', () => {
     expect(ids).toContain('zhengjue');
     expect(ids).toContain('mojue');
     expect(ids).toContain('shenjun');
+    expect(ids).toContain('shenge');
     expect(ids).toContain('xieju');
     const missing = ids.filter((id) => !KNOWN_ENDINGS.includes(id));
     expect(missing).toEqual([]);

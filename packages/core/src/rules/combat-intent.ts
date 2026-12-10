@@ -131,8 +131,10 @@ export function takeIntent(c: CombatState): IntentState | null {
   return intent;
 }
 
-export function ensureIntentQueue(ctx: CmdCtx, c: CombatState): void {
-  if (!nextIntent(c)) c.intentQueue = scheduleIntentCycle(ctx, c, n(c.clock) + 10);
+export function ensureIntentQueue(ctx: CmdCtx, c: CombatState, leadTicks = 0): void {
+  // leadTicks：雷羽「先手 +1」在战斗开局把敌方首个意图推后 1 拍（只由开局调用传入）。
+  const lead = Math.max(0, Math.trunc(leadTicks));
+  if (!nextIntent(c)) c.intentQueue = scheduleIntentCycle(ctx, c, n(c.clock) + 10 + lead);
   const queue = intentQueue(c);
   c.intentQueue = queue;
   syncFoeNextAt(c);

@@ -1,0 +1,27 @@
+{
+  "format": "wendao-scenes-art",
+  "version": 1,
+  "pipelineVersion": 3,
+  "spec": "p0-batch6",
+  "imageFormat": "webp",
+  "quality": 82,
+  "count": 1,
+  "assets": {
+    "front_ending_shenge": {
+      "category": "ending",
+      "source": "art/generated/p0_batch6_20261210/front_ending_shenge.png",
+      "sourceSha256": "46be31485815b6595c213e5acc7bee7c2e6a575e768cd771058b37b8d82ff400",
+      "file": "front_ending_shenge.webp",
+      "width": 1320,
+      "height": 570,
+      "shape": "banner",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "9c5c2109a79cb6d909f146a7ce09cad500aa08f97b5728221a1a1596e67839e1",
+      "bytes": 48868,
+      "barCropped": 41,
+      "trim": 0,
+      "compose": "crop"
+    }
+  }
+}

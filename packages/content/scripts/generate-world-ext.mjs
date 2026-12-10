@@ -89,7 +89,8 @@ const PLAN_B_TABLE_NAMES = [
   'SHENXING_TIERS',
   'VOWS',
   'HIGH_COMBAT_TEXT',
-  'TIANJIANG_ROSTER',
+'TIANJIANG_ROSTER',
+  'CREATION_EXTRA',
 ];
 const PATCH_TABLE_NAMES = [
   'SHOP',
@@ -209,8 +210,8 @@ function infer(samples) {
 const pkg = readJson(path.join(ROOT, 'package.json'));
 const planBManifest = readJson(path.join(ROOT, 'tables', 'plan-b-manifest.json'));
 assert(
-  typeof planBManifest.digest === 'string' && planBManifest.tables === 147,
-  '上游 plan-b 清单必须是 147 表，请先重跑 generate:plan-b',
+typeof planBManifest.digest === 'string' && planBManifest.tables === 148,
+  '上游 plan-b 清单必须是 148 表，请先重跑 generate:plan-b',
 );
 
 /** 表名 → 真源文件名（下划线转连字符：EVENT_THEMES → event-themes.json）。 */

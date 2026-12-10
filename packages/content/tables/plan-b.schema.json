@@ -1433,6 +1433,53 @@
       }
     }
   },
+  "CREATION_EXTRA": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "eff": {
+          "t": "string"
+        },
+        "pow": {
+          "t": "number"
+        },
+        "quenchMul": {
+          "t": "number"
+        },
+        "w": {
+          "t": "integer"
+        },
+        "tier": {
+          "t": "string"
+        },
+        "el": {
+          "t": "any",
+          "nullable": true
+        },
+        "role": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "pow",
+        "quenchMul",
+        "w",
+        "tier",
+        "el",
+        "role"
+      ]
+    }
+  },
   "DAOTRACE_CAP": {
     "t": "object",
     "fields": {

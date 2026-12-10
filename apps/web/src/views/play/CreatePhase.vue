@@ -11,7 +11,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import SceneImage from '../../components/SceneImage.vue';
-import { sceneKey, type SceneAssetKey } from '../../scene-assets';
+import { sceneKey, wuxingSceneKey, type SceneAssetKey } from '../../scene-assets';
 import { useGame } from '../../stores/game';
 import { useSession } from '../../stores/session';
 
@@ -47,6 +47,9 @@ const CREATE_CARD_ART = [
   'front_create_card_3',
 ] as const;
 const cardArtKey = (index: number): SceneAssetKey | null => sceneKey(CREATE_CARD_ART[index] ?? '');
+/* 五行图腾：候选命格的第一个本命元素决定卡角小图（metal/wood/water/fire/earth → front_wuxing_*）。 */
+const elementArtKey = (ids: unknown): SceneAssetKey | null =>
+  wuxingSceneKey(Array.isArray(ids) ? ids[0] : null);
 const rerollArtKey = sceneKey('front_create_reroll');
 const rerollsUsed = computed(() =>
   Number((game.state?.domains.meta as Record<string, unknown> | undefined)?.createRerolls ?? 0),
@@ -68,6 +71,22 @@ function bodyName(id: string): string {
 }
 function gongfaName(id: string): string {
   return nameIn(gongfas.value, id);
+}
+/* R1 品级色标：品阶名与颜色只做展示，数值仍由内容表决定。 */
+const GONGFA_TIER_LABEL: Record<string, string> = {
+  huang: '黄阶',
+  xuan: '玄阶',
+  di: '地阶',
+  tian: '天阶',
+  xian: '仙阶',
+};
+function gongfaTier(id: string): string {
+  const row = gongfas.value.find((item) => item.id === id);
+  const tier = String(row?.tier ?? 'huang');
+  return Object.hasOwn(GONGFA_TIER_LABEL, tier) ? tier : 'huang';
+}
+function gongfaTierLabel(id: string): string {
+  return GONGFA_TIER_LABEL[gongfaTier(id)] ?? '黄阶';
 }
 function originName(id: string): string {
   return nameIn(origins.value, id);
@@ -184,11 +203,22 @@ function submitCreate(): void {
               alt=""
               class="fate-card-art"
             />
+            <SceneImage
+              v-if="elementArtKey(candidate.rootEls)"
+              :asset-key="elementArtKey(candidate.rootEls)!"
+              :alt="`本命${elementNames([String((candidate.rootEls ?? [])[0] ?? '')])}图腾`"
+              class="fate-card-element"
+            />
             <span class="fate-root">
               {{ rootName(candidate.root) }} · {{ elementNames(candidate.rootEls) }}
             </span>
             <span class="fate-line">{{ bodyName(candidate.body) }}</span>
-            <span class="fate-line">《{{ gongfaName(candidate.gongfa) }}》</span>
+            <span
+              class="fate-line fate-gongfa"
+              :class="`tier-${gongfaTier(candidate.gongfa)}`"
+              :title="gongfaTierLabel(candidate.gongfa)"
+              >《{{ gongfaName(candidate.gongfa) }}》</span
+            >
             <span class="fate-line">
               {{ originName(candidate.origin) }} · {{ faxiangName(candidate.faxiang) }}
             </span>
@@ -523,6 +553,23 @@ function submitCreate(): void {
 .fate-card-art :deep(img) {
   object-position: center 32%;
 }
+/* 五行图腾角标：卡背之上的小图，纯展示，不参与选卡命中区。 */
+.fate-card-element {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+.fate-card-element :deep(.scene-image) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
 .fate-card::after {
   content: '';
   position: absolute;
@@ -540,6 +587,22 @@ function submitCreate(): void {
   position: relative;
   z-index: 2;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+/* R1 品级色标：五阶五色，与 ELEMENTS 的取色同一套低饱和调。 */
+.fate-gongfa.tier-huang {
+  color: #d9c9a3;
+}
+.fate-gongfa.tier-xuan {
+  color: #8fb7a6;
+}
+.fate-gongfa.tier-di {
+  color: #8aa9c9;
+}
+.fate-gongfa.tier-tian {
+  color: #c9a45c;
+}
+.fate-gongfa.tier-xian {
+  color: #b58fc9;
 }
 .fate-root {
   color: #fff3d6;

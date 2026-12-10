@@ -157,7 +157,8 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
       // 不经 prompt，避免创角页被全局弹窗遮住。
       return;
     }
-    const pool = rollCreationPool(ctx.rng, ctx.c);
+    // 线上（含预览）走全池；黄金对照 `contentDraw:false` 保持旧池，避免既有基线漂移。
+    const pool = rollCreationPool(ctx.rng, ctx.c, ctx.contentDraw !== false);
     const index = Math.trunc(args?.choiceIndex ?? 0);
     candidate = pool.candidates[index] ?? null;
     if (!candidate) throw new CoreError('COMMAND_PRECONDITION', '创角候选不存在');

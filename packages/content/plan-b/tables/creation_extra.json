@@ -1,0 +1,29 @@
+[
+  {
+    "id": "frail",
+    "kind": "body",
+    "name": "虚浮之体",
+    "eff": "气不归元：战力 −6%，淬体之费加五成",
+    "pow": 0.94,
+    "quenchMul": 1.5,
+    "w": 8
+  },
+  {
+    "id": "leaden",
+    "kind": "body",
+    "name": "滞重之体",
+    "eff": "身沉气滞：战力 −8%，淬体之费翻倍",
+    "pow": 0.92,
+    "quenchMul": 2,
+    "w": 6
+  },
+  {
+    "id": "yinxiang",
+    "kind": "gongfa",
+    "name": "引香诀",
+    "tier": "xuan",
+    "el": null,
+    "role": "dao",
+    "eff": "以香引气：玄阶入门，香火可化修为"
+  }
+]

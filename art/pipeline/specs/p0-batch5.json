@@ -1,0 +1,23 @@
+{
+  "format": "wendao-p0-batch5-spec",
+  "version": 1,
+  "batch": "p0_batch5_20261210",
+  "sourceDir": "p0_batch5_20261210",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch5.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": {
+      "width": 1320,
+      "height": 570
+    }
+  },
+  "assets": {
+    "front_ending_shenjun": {
+      "shape": "banner",
+      "category": "ending"
+    }
+  },
+  "_notes": "P0 批次五（2026-12-10 生图线落源仓，1 张）：W7-1 真君临世结局横幅。源 1360×882 裁条 50 后 cover 1320×570（上下居中各裁约 122px，目检金穹顶完整）。同目录 redo_front_ending_shenjun.png 为重做版且殿门口含人物影子（违 §8.3 人不入画），不取；管线按键名取正式版。内容层零改动（结局键不落内容表，check:content:fresh 指纹不变）。"
+}

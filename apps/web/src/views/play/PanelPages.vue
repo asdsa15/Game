@@ -5,6 +5,7 @@
  */
 import { defineAsyncComponent, h } from 'vue';
 import TabScene from './TabScene.vue';
+import CaveDirections from './CaveDirections.vue';
 
 defineProps<{ tab: string }>();
 
@@ -81,6 +82,7 @@ const META_PAGES = ['meta'] as const;
   </section>
   <section v-else-if="tab === 'cave'" class="tab-page">
     <TabScene fallback-key="front_cave_center" alt="洞天福地" label="福地" />
+    <CaveDirections />
     <PlanBPanel :only="CAVE_PAGES" title="福地" :summary="false" />
   </section>
   <section v-else-if="tab === 'shinto'" class="tab-page">
