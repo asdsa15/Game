@@ -11,9 +11,9 @@ from check_copy_pack import load_allowed_targets  # noqa: E402
 
 
 class CopyPackTargetsTest(unittest.TestCase):
-    def test_loads_all_22_targets_from_play_tabs(self) -> None:
+    def test_loads_all_targets_from_play_tabs(self) -> None:
         targets = load_allowed_targets()
-        self.assertEqual(len(targets), 22)
+        self.assertEqual(len(targets), 23)
         self.assertIn("play/trial/levels", targets)
         self.assertIn("play/nest/spirits", targets)
         self.assertIn("play/person/family", targets)

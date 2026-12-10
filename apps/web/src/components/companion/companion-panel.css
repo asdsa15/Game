@@ -1,0 +1,294 @@
+.companion-panel {
+  min-width: 0;
+}
+.companion-panel h2,
+.companion-panel h3 {
+  margin: 0;
+}
+.companion-panel .cp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.companion-panel .cp-card {
+  margin-top: 12px;
+  padding: 12px;
+  max-width: 860px;
+}
+.companion-panel .cp-natal-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.companion-panel .acard-art {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--edge));
+}
+.companion-panel .acard-art .scene-image {
+  width: 100%;
+  height: 100%;
+}
+.companion-panel .acard-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.companion-panel .acard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.companion-panel .acard-name {
+  font-family: var(--font-title);
+  font-size: 17px;
+  color: var(--strong);
+}
+.companion-panel .acard-tiers {
+  display: inline-flex;
+  gap: 4px;
+}
+.companion-panel .statgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.companion-panel .statgrid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.companion-panel .statgrid-cell {
+  display: grid;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--jade) 26%, var(--edge-faint));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--jade) 7%, var(--panel-surface));
+}
+.companion-panel .statgrid-cell dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.companion-panel .statgrid-cell dd {
+  margin: 0;
+  color: var(--jade-deep);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.companion-panel .acard-passive,
+.companion-panel .acard-skill {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.companion-panel .acard-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.companion-panel .inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+}
+.companion-panel .inline-field input {
+  width: 160px;
+  min-height: 30px;
+}
+.companion-panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.companion-panel select,
+.companion-panel input {
+  min-width: 0;
+  max-width: 100%;
+}
+.companion-panel .cp-forge-layout {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.companion-panel .cp-forge-copy {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.companion-panel .cp-forge-copy label {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.companion-panel .cp-forge-art {
+  width: 100%;
+}
+.companion-panel .cp-forge-copy input {
+  flex: 0 1 160px;
+  max-width: 200px;
+}
+.companion-panel .cp-forge-copy select {
+  width: auto;
+  max-width: 200px;
+}
+.companion-panel .stepper {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  overflow: hidden;
+  max-width: 420px;
+}
+.companion-panel .stepper li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 1px solid var(--edge);
+}
+.companion-panel .stepper li:first-child {
+  border-left: 0;
+}
+.companion-panel .stepper li.done {
+  background: var(--jade);
+  color: var(--paper);
+}
+.companion-panel .stepper li.on {
+  color: var(--strong);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.companion-panel .stepper-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.companion-panel .stepper-label {
+  white-space: nowrap;
+}
+.companion-panel .cp-tier-motion {
+  --motion-size: 16px;
+}
+.companion-panel .cp-domain-card {
+  display: grid;
+  gap: 10px;
+}
+.companion-panel .cp-domain-meter {
+  display: grid;
+  gap: 4px;
+}
+.companion-panel .cp-domain-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.companion-panel .cp-domain-bar {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--edge) 45%, transparent);
+}
+.companion-panel .cp-domain-fill {
+  display: block;
+  height: 100%;
+  background: var(--jade);
+}
+.companion-panel .cp-domain-next {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--edge-faint));
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
+}
+.companion-panel .cp-domain-trial-art {
+  width: 84px;
+  height: 84px;
+  border-radius: 6px;
+}
+.companion-panel .cp-domain-next-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.companion-panel .cp-domain-layers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.companion-panel .cp-domain-layer {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.companion-panel .cp-domain-layer.reached {
+  border-color: var(--jade);
+}
+.companion-panel .cp-domain-layer.next {
+  border-color: var(--gold);
+}
+.companion-panel .cp-domain-layer-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+}
+.companion-panel .cp-domain-layer-body {
+  display: grid;
+  gap: 4px;
+}
+.companion-panel .cp-refine {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.companion-panel .cp-refine-steps,
+.companion-panel .cp-refine-run {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.companion-panel .cp-refine-run {
+  margin-top: 8px;
+}
+.companion-panel .cp-refine .note {
+  margin: 6px 0 0;
+}
+.companion-panel .cp-refine-steps .btn.on {
+  border-color: var(--gold);
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel-surface));
+}
+@media (max-width: 560px) {
+  .companion-panel .cp-forge-layout,
+  .companion-panel .cp-domain-next,
+  .companion-panel .cp-domain-layers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .companion-panel .cp-forge-art {
+    max-width: 230px;
+    margin-inline: auto;
+  }
+}

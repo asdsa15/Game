@@ -7,14 +7,13 @@ on:
     branches: [master, main, 'p5-*', 'feat/**']
   pull_request:
 
-# 合并门槛（方案 §10）：
-#   lint  —— 含 core 的边界规则（DOM / Math.random / fetch / node:* 一律禁）
-#   format:check —— 只查新架构（apps + packages），旧单文件版不参与
-#   typecheck —— 四包 + 两个应用
-#   test —— api 53 项 + 四个包
-#   content —— 137 表（四段递进 119→122→131→137，2026-12-06 实测 1640 条）的类型快照与语义校验，且必须与 wxcs3-data.js 一致
+# 合并门槛（Arch-3 · A4-3 三轨并行化）：
+#   static-unit     —— lint / format / typecheck / 6 包单测 / 内容与美术对账 / 体量预算
+#   e2e-web         —— 日常全栈构建 + 包体预算 + Playwright E2E（与 static-unit 并行）
+#   release-package —— 76 MB 便携单文件 + mobile/desktop 同步 + 四端指纹（仅 master 推送 / tag）
+#   visual          —— Windows 6 屏视觉回归
 jobs:
-  verify:
+  static-unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,27 +42,23 @@ jobs:
       - name: 类型检查（四包 + 两应用）
         run: npm run typecheck
 
-      - name: 全栈生产构建
-        run: npm run build
-
       - name: 单元与集成测试
         run: npm test
 
       - name: 发布门禁与桌面窗口回归
         run: npm run test:release
 
-      - name: 内容校验与黄金基线（137 表）
+      - name: 内容校验与黄金基线
         run: |
           npm run check:content
           npm run check:content:fresh
           npm run check:golden
 
       # 美术资产与文案包是构建输入，缺一项新克隆就会红，必须进合并门槛。
-      # scenes 两项此前不在 CI（清理审查 N1）：keys=注册键对账+接线白名单，pipeline=全 spec 源图/产物对账。
       - name: 美术对账、文案包与旧版清单
         env:
           PYTHONUTF8: '1'
-          PYTHONIOENCODING: utf-8
+          PYTHONIOENCODING: 'utf-8'
         run: |
           npm run check:art:plan-b
           npm run check:art:brand
@@ -78,22 +73,8 @@ jobs:
       - name: 旧版回归与静态检查
         env:
           PYTHONUTF8: '1'
-          PYTHONIOENCODING: utf-8
+          PYTHONIOENCODING: 'utf-8'
         run: python tools/run_all.py
-
-      - name: 安装 Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: 浏览器黄金路径、移动布局与单文件离线验收
-        run: npm -w @wendao/web run test:e2e
-
-      - name: 新前端 PWA 与 APK 源码打包
-        run: |
-          python mobile/build.py
-          python mobile/sync_apk.py
-
-      - name: 同步桌面产物
-        run: npm --prefix desktop run sync
 
       # 体量预算是门禁；文档同步只是提醒（清理审查 C1：脚本默认退出 0，本就无门禁语义，合并进同一步）。
       # AI 记忆层同样只在 --strict 下阻塞：格式 / ID / 指针错必须拦，stale / 数字漂移只提醒。
@@ -107,12 +88,29 @@ jobs:
           npm run check:doc-sync || true
           npm run check:ai-memory -- --strict
 
-      - name: 四端完整内容指纹门禁
-        env:
-          # CI 不跑 desktop pack（需 Electron 下载），ASAR 必然缺失；显式跳过并告警，其余四端仍严格比对。
-          # 本地 `npm run verify` 不设此变量，仍要求 ASAR 参与校验。
-          WENDAO_ALLOW_MISSING_ASAR: '1'
-        run: npm run check:dist
+  e2e-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 全栈日常构建与包体预算
+        run: |
+          npm run build
+          npm run check:bundle
+
+      - name: 安装 Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 浏览器黄金路径与移动布局验收
+        run: npm -w @wendao/web run test:e2e
 
       # 失败可观测（P1）：e2e 红时直接拿到 trace 与 error-context，不用靠日志猜。
       - name: 上传测试失败现场
@@ -125,6 +123,42 @@ jobs:
             apps/web/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  release-package:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 发布全栈构建（含便携单文件）
+        run: npm run build:release
+
+      - name: 新前端 PWA 与 APK 源码打包
+        run: |
+          python mobile/build.py
+          python mobile/sync_apk.py
+
+      - name: 同步桌面产物
+        run: npm --prefix desktop run sync
+
+      - name: 四端完整内容指纹门禁
+        env:
+          # CI 不跑 desktop pack（需 Electron 下载），ASAR 必然缺失；显式跳过并告警，其余四端仍严格比对。
+          # 本地 `npm run verify` 不设此变量，仍要求 ASAR 参与校验。
+          WENDAO_ALLOW_MISSING_ASAR: '1'
+        run: npm run check:dist
 
   # 视觉回归（P1）：基线按平台命名（win32），固定在 windows runner 比对，避免跨平台字体差异误报。
   visual:

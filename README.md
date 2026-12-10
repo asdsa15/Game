@@ -254,4 +254,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build:release` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-10（Feat-1 落地：本命器域前端接线、兽苑统一三栏、宗门移入据点、家族月产预览/族规/族老/五年族议与蛟龙石熊进化判词）_
+_最后更新：2026-12-10（Arch-3 落地：场景旧 JPG 全量转 WebP、styles.css 死规则清理与 tokens.css 覆写归位、GamePanels/CompanionPanel/HomeView 按域拆分并纳管、CI 三轨并行化）_
