@@ -306,6 +306,17 @@ export function breakGate(ctx: CmdCtx, c = requireCultivate(ctx.s)): BreakGateRe
       hint: '显圣、庙会、施香都能抬虔诚，别让它跌回半信半疑。',
     });
   }
+  if (isShen(c)) {
+    // 柱位折抵（W5-2）：柱位达即视为「修为满」这一门槛达成，但三关仍须逐一过。
+    const p = pillar(ctx, c);
+    add({
+      id: 'pillar',
+      label: '柱位折抵',
+      ok: true,
+      text: `柱位「${p.name}·${p.miao}」：折抵“修为满”门槛（本柱香火门槛 ${p.need}）`,
+      hint: '折抵只替代修为满；立基/渡劫/收功三关不可免，破境仍须逐关确认。',
+    });
+  }
   const blocked = rows.filter((row) => !row.ok);
   return { ok: blocked.length === 0, blocked, rows };
 }

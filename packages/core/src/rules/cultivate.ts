@@ -62,6 +62,8 @@ interface Pillar {
   need: number;
   life: number | null;
   miao: string;
+  /** 香火→修为折算系数（0.6→3，神道 W5-1 消费）。 */
+  coeff: number;
 }
 
 interface Gongfa {

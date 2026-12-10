@@ -1644,5 +1644,185 @@
       "ritual": 0.25
     },
     "art": "spirit_sp_60_yin_yang_fish"
+  },
+  {
+    "id": "sp_crimson_blue_otter",
+    "name": "灵虫·赤青獭",
+    "turn": 6,
+    "daotong": 820,
+    "role": "combat",
+    "rarity": "epic",
+    "feed": "chiYangSha",
+    "hungerLimit": 12,
+    "base": {
+      "power": 46,
+      "life": 220,
+      "speed": 12
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.4
+    },
+    "recipe": {
+      "out": "fuHuo",
+      "mats": {
+        "chiYangSha": 2,
+        "zhenQi": 1
+      },
+      "cost": 70
+    },
+    "art": "spirit_sp_crimson_blue_otter"
+  },
+  {
+    "id": "sp_ink_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "turn": 6,
+    "daotong": 800,
+    "role": "scout",
+    "rarity": "epic",
+    "feed": "liuShaJing",
+    "hungerLimit": 12,
+    "base": {
+      "power": 30,
+      "life": 170,
+      "speed": 14
+    },
+    "spirit_sources": {
+      "cave": 0.3,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.2
+    },
+    "recipe": {
+      "out": "qingyezhou",
+      "mats": {
+        "liuShaJing": 2,
+        "starSand": 1
+      },
+      "cost": 70
+    },
+    "art": "spirit_sp_ink_red_lizard"
+  },
+  {
+    "id": "sp_snow_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "turn": 6,
+    "daotong": 900,
+    "role": "combat",
+    "rarity": "legendary",
+    "feed": "hanYuanYu",
+    "hungerLimit": 12,
+    "base": {
+      "power": 52,
+      "life": 200,
+      "speed": 15
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.3,
+      "expedition": 0.3,
+      "ritual": 0.3
+    },
+    "recipe": {
+      "out": "huiLing",
+      "mats": {
+        "hanYuanYu": 2,
+        "jinLing": 1
+      },
+      "cost": 80
+    },
+    "art": "spirit_sp_snow_golden_mantis"
+  },
+  {
+    "id": "sp_star_moth",
+    "name": "灵虫·星蛾",
+    "turn": 6,
+    "daotong": 780,
+    "role": "gather",
+    "rarity": "epic",
+    "feed": "starSand",
+    "hungerLimit": 12,
+    "base": {
+      "power": 24,
+      "life": 150,
+      "speed": 13
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.2,
+      "expedition": 0.3,
+      "ritual": 0.3
+    },
+    "recipe": {
+      "out": "ningShen",
+      "mats": {
+        "starSand": 2,
+        "yueYunZhi": 1
+      },
+      "cost": 70
+    },
+    "art": "spirit_sp_star_moth"
+  },
+  {
+    "id": "sp_violet_white_deer",
+    "name": "灵虫·紫白鹿",
+    "turn": 6,
+    "daotong": 880,
+    "role": "support",
+    "rarity": "legendary",
+    "feed": "mudanYao",
+    "hungerLimit": 12,
+    "base": {
+      "power": 28,
+      "life": 240,
+      "speed": 11
+    },
+    "spirit_sources": {
+      "cave": 0.1,
+      "market": 0.2,
+      "expedition": 0.2,
+      "ritual": 0.5
+    },
+    "recipe": {
+      "out": "xuming",
+      "mats": {
+        "mudanYao": 2,
+        "longYan": 1
+      },
+      "cost": 80
+    },
+    "art": "spirit_sp_violet_white_deer"
+  },
+  {
+    "id": "sp_yinyang_fish",
+    "name": "灵虫·赤阴鱼",
+    "turn": 6,
+    "daotong": 760,
+    "role": "alchemy",
+    "rarity": "epic",
+    "feed": "wuxingling",
+    "hungerLimit": 12,
+    "base": {
+      "power": 26,
+      "life": 180,
+      "speed": 10
+    },
+    "spirit_sources": {
+      "cave": 0.2,
+      "market": 0.2,
+      "expedition": 0.2,
+      "ritual": 0.4
+    },
+    "recipe": {
+      "out": "pillHp",
+      "mats": {
+        "wuxingling": 2,
+        "zhuSha": 1
+      },
+      "cost": 70
+    },
+    "art": "spirit_sp_yinyang_fish"
   }
 ]

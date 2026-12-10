@@ -45,6 +45,12 @@ BANNER_KEYS = {
     "ui_banner_xingnang": "ui_banner_xingnang",
     "ui_banner_daozang": "ui_banner_daozang",
     "ui_banner_renshi": "ui_banner_renshi",
+    # P0 批次二新增：源不在 ui_20261201、尺寸/裁切线与旧源不同，用 dict 条目声明。
+    # 可选 cropTop：正数下移裁窗（多保留下部），负数上移；先跑居中目检后再定。
+    "ui_banner_shen": {
+        "source": "art/generated/p0_batch2_20261208/ui_banner_shen.png",
+        "expectedCut": 784,
+    },
 }
 EMPTY_KEYS = [
     "ui_empty_bag",
@@ -105,21 +111,30 @@ def find_cut(g: np.ndarray) -> int:
     return y + 1
 
 
-def derive_banner(key: str, folder: str) -> dict:
-    im = load_src(folder)
+def derive_banner(key: str, spec) -> dict:
+    """dict 条目（自定义源/裁切线/裁窗偏移）与旧字符串条目（ui_20261201/{folder} 目录）共用衍生逻辑。"""
+    if isinstance(spec, str):
+        folder, expected_cut, crop_top = spec, 688, None
+        source = f"art/generated/ui_20261201/{folder}/{folder}_src.png"
+        im = load_src(folder)
+    else:
+        source = spec["source"]
+        expected_cut, crop_top = spec["expectedCut"], spec.get("cropTop")
+        im = Image.open(os.path.join(ROOT, source))
     g = gray(im)
     cut = find_cut(g)
-    if abs(cut - 688) > 4:
-        raise SystemExit(f"{folder}: 横幅裁切线异常 cut={cut}（预期 688±4），须人工复核")
+    if abs(cut - expected_cut) > 4:
+        raise SystemExit(f"{key}: 横幅裁切线异常 cut={cut}（预期 {expected_cut}±4），须人工复核")
     body = im.crop((0, 0, im.width, cut))
     win_h = round(body.width * BANNER_SIZE[1] / BANNER_SIZE[0])
-    top = max(0, (body.height - win_h) // 2)
+    centered = max(0, (body.height - win_h) // 2)
+    top = max(0, min(centered + crop_top, body.height - win_h)) if crop_top else centered
     der = body.crop((0, top, body.width, top + win_h)).resize(BANNER_SIZE, Image.LANCZOS)
     rel = f"banner/{key}.webp"
     path = os.path.join(OUT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     der.save(path, "WEBP", quality=82, method=6)
-    return dict(key=key, source=f"art/generated/ui_20261201/{folder}/{folder}_src.png", file=rel,
+    return dict(key=key, source=source, file=rel,
                 format="webp", width=BANNER_SIZE[0], height=BANNER_SIZE[1])
 
 
@@ -264,8 +279,8 @@ def derive_fx(event: str) -> list[dict]:
 
 def build_all() -> list[dict]:
     assets: list[dict] = []
-    for key, folder in BANNER_KEYS.items():
-        assets.append(derive_banner(key, folder))
+    for key, spec in BANNER_KEYS.items():
+        assets.append(derive_banner(key, spec))
     for key in EMPTY_KEYS:
         assets.append(derive_empty(key))
     for event in FX_EVENTS:

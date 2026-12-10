@@ -30,6 +30,7 @@ import {
 } from './combat-model.ts';
 import { gainSkillDaotrace } from './combat-daotrace.ts';
 import { clampHealBonus, combatCaps } from './combat-caps.ts';
+import { highCombatCategoryFor, highCombatLine } from './high-combat-text.ts';
 import {
   calcGap,
   resolveDamage,
@@ -812,6 +813,17 @@ export function executeCombatAction(
     result.note += '；位格差得太远，这一下几乎打不动他';
   if (result.damage > 0 && (sub === 'shentong' ? markBefore : hasEffect(c, 'foe', 'mark')))
     result.damage = Math.round(result.damage * 1.25);
+  // 高阶战斗描述（增量文本第二批）：金丹以上按结果出气氛句，不参与数值结算。
+  if (result.damage > 0) {
+    const highCategory = highCombatCategoryFor({
+      foeHp: n(foe.hp, 0),
+      damage: result.damage,
+      foeHpMax: n(foe.hpMax, 1),
+      gap: gap.gap,
+    });
+    const highLine = highCategory ? highCombatLine(ctx, c, highCategory) : null;
+    if (highLine) log(ctx, highLine, '');
+  }
   const finished = finishWinCheck(
     ctx,
     c,

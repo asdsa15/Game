@@ -22,6 +22,7 @@ import {
   vn,
 } from '../../rules/world.ts';
 import { cmdStartCombat } from '../combat/index.ts';
+import { sectGrowth, sectPromotionGaps } from '../../rules/sect.ts';
 import { rows, arg, integer, learnGongfa } from './shared.ts';
 import type { Rows } from './shared.ts';
 
@@ -93,8 +94,13 @@ export function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
   } else if (action === 'up') {
     const ranks = arr(data.ranks).map(rec);
     const next = ranks[n(sect.rank) + 1];
-    if (!next || n(sect.contrib) < n(next.need)) {
-      notice(ctx, '贡献不足');
+    if (!next) {
+      notice(ctx, '已至最高职位');
+      return;
+    }
+    const gaps = sectPromotionGaps(ctx);
+    if (gaps.length) {
+      notice(ctx, `晋升还需：${gaps.join('、')}`);
       return;
     }
     sect.rank = n(sect.rank) + 1;
@@ -102,6 +108,90 @@ export function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
       sect.peak = Math.floor(ctx.rng.next() * arr(data.peaks).length);
     set(ctx, 'sect', sect);
     log(ctx, `晋升${next.name}。`, 'good', 'npc');
+    advance(ctx);
+  } else if (action === 'faction') {
+    const row = sectGrowth(ctx, 'faction').find((item) => item.id === arg(args));
+    if (!row) {
+      notice(ctx, '无此派系');
+      return;
+    }
+    if (n(sect.rank) < 1) {
+      notice(ctx, '内门以下不议派系');
+      return;
+    }
+    if (String(sect.faction ?? '')) {
+      notice(ctx, '派系已定，改换要等下一次大比');
+      return;
+    }
+    sect.faction = row.id;
+    set(ctx, 'sect', sect);
+    log(ctx, `入「${String(row.name)}」一脉。`, 'good', 'npc');
+  } else if (action === 'duty') {
+    const turn = ctx.s.meta.turn;
+    const dutyTurn = n(rec(sect.duty).turn);
+    if (dutyTurn > 0 && dutyTurn === turn) {
+      notice(ctx, '本月差事已领');
+      return;
+    }
+    const gain = 20 + n(sect.rank) * 15;
+    sect.contrib = n(sect.contrib) + gain;
+    sect.prestige = n(sect.prestige) + 4;
+    sect.dutyDone = n(sect.dutyDone) + 1;
+    sect.duty = { turn };
+    set(ctx, 'sect', sect);
+    log(ctx, `领了一桩差事：贡献 +${gain}，声望 +4。`, 'good', 'npc');
+    advance(ctx);
+  } else if (action === 'build') {
+    const row = sectGrowth(ctx, 'building').find((item) => item.id === arg(args));
+    if (!row) {
+      notice(ctx, '无此建筑');
+      return;
+    }
+    const levels = arr(row.levels).map(rec);
+    const buildings = rec(sect.buildings);
+    const current = clamp(Math.trunc(n(buildings[String(row.id)])), 0, levels.length);
+    if (current >= levels.length) {
+      notice(ctx, '已至顶层');
+      return;
+    }
+    const cost = n(levels[current]?.cost);
+    if (n(sect.contrib) < cost) {
+      notice(ctx, `贡献不足 ${cost}`);
+      return;
+    }
+    buildings[String(row.id)] = current + 1;
+    sect.buildings = buildings;
+    sect.contrib = n(sect.contrib) - cost;
+    set(ctx, 'sect', sect);
+    log(ctx, `重修${String(row.name)}至 ${current + 1} 级：${String(levels[current]?.effect ?? '')}。`, 'good', 'npc');
+    advance(ctx);
+  } else if (action === 'tournament') {
+    const year = Math.floor((ctx.s.meta.turn - 1) / 12) + 1;
+    const history = arr(sect.tournaments).map(rec);
+    if (history.some((item) => n(item.year) === year)) {
+      notice(ctx, '今年大比已过');
+      return;
+    }
+    const rounds = sectGrowth(ctx, 'tournament').sort((a, b) => n(a.round) - n(b.round));
+    const arena = clamp(Math.trunc(n(rec(sect.buildings).arena)), 0, 3);
+    const score =
+      n(sect.prestige) + stat(ctx, 'heart') * 6 + n(sect.rank) * 25 + arena * 10 + ctx.rng.next() * 40;
+    let myRank = clamp(Math.round(60 - (score - 120) * 0.5), 1, 40);
+    let prestige = 0;
+    let stones = 0;
+    for (const round of rounds) {
+      if (score < 90 + n(round.foeRealm) * 45) break;
+      prestige += n(round.prestige);
+      stones += n(round.reward);
+      myRank = Math.min(myRank, clamp(Math.round(n(round.round) * 2.5 + ctx.rng.next() * 2), 1, 40));
+    }
+    if (arena >= 3) myRank = Math.max(1, myRank - 2);
+    history.push({ year, rank: myRank });
+    sect.tournaments = history;
+    sect.prestige = n(sect.prestige) + prestige;
+    set(ctx, 'sect', sect);
+    set(ctx, 'stones', vn(ctx, 'stones') + stones);
+    log(ctx, `大比第 ${myRank} 名：声望 +${prestige}，灵石 +${stones}。`, 'good', 'npc');
     advance(ctx);
   } else if (action === 'quit') {
     const betray = rec(data.betray);
@@ -222,8 +312,14 @@ export function doClan(ctx: CmdCtx, args: unknown[], action: string): void {
       if (!spend(ctx, n(row.cost), '族中项目')) return;
       projects[id] = { left: n(row.months), done: false };
       clan.projects = projects;
-      set(ctx, 'clan', clan);
-      log(ctx, `族中动工：${String(row.name ?? id)}。`, 'good', 'npc');
+set(ctx, 'clan', clan);
+      // 家族项目立项词（增量文本第一批）：三项有定稿，其余沿用原式。
+      log(
+        ctx,
+        String(rec(row.texts).start ?? '') || `族中动工：${String(row.name ?? id)}。`,
+        'good',
+        'npc',
+      );
       advance(ctx);
     }
   }

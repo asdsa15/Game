@@ -11,13 +11,21 @@ import skillAllowlist from '../plan-b/tables/skill_allowlist.json' with { type: 
 import cave from '../plan-b/tables/cave.json' with { type: 'json' };
 import disaster from '../plan-b/tables/disaster.json' with { type: 'json' };
 import creationWeights from '../plan-b/tables/creation_weights.json' with { type: 'json' };
+import natalGrowth from '../plan-b/tables/natal_growth.json' with { type: 'json' };
+import sectGrowth from '../plan-b/tables/sect_growth.json' with { type: 'json' };
+import shenOrder from '../plan-b/tables/shen_order.json' with { type: 'json' };
+import tianjiangOffices from '../plan-b/tables/tianjiang_offices.json' with { type: 'json' };
 import clanGrowth from '../plan-b/tables/clan_growth.json' with { type: 'json' };
 import beastGrowth from '../plan-b/tables/beast_growth.json' with { type: 'json' };
+import beastSpecies from '../plan-b/tables/beast_species.json' with { type: 'json' };
+import beastFormation from '../plan-b/tables/beast_formation.json' with { type: 'json' };
 import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };
 import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };
 import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };
 import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'json' };
 import vows from '../plan-b/tables/vows.json' with { type: 'json' };
+import highCombatText from '../plan-b/tables/high_combat_text.json' with { type: 'json' };
+import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
 import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
@@ -36,13 +44,21 @@ export const PLAN_B_TABLES = {
   CAVE: cave,
   DISASTER: disaster,
   CREATION_WEIGHTS: creationWeights,
+  NATAL_GROWTH: natalGrowth,
+  SECT_GROWTH: sectGrowth,
+  SHEN_ORDER: shenOrder,
+  TIANJIANG_OFFICES: tianjiangOffices,
   CLAN_GROWTH: clanGrowth,
   BEAST_GROWTH: beastGrowth,
+  BEAST_SPECIES: beastSpecies,
+  BEAST_FORMATION: beastFormation,
   BREAK_GATES: breakGates,
   BREAK_DESTINY: breakDestiny,
   SHEN_LOCATIONS: shenLocations,
   SHENXING_TIERS: shenxingTiers,
   VOWS: vows,
+  HIGH_COMBAT_TEXT: highCombatText,
+  TIANJIANG_ROSTER: tianjiangRoster,
 };
 export const PLAN_B_OVERLAYS = {
   realm: realmOverlay,
@@ -61,13 +77,21 @@ export const PLAN_B_TABLE_NAMES = [
   'CAVE',
   'DISASTER',
   'CREATION_WEIGHTS',
+  'NATAL_GROWTH',
+  'SECT_GROWTH',
+  'SHEN_ORDER',
+  'TIANJIANG_OFFICES',
   'CLAN_GROWTH',
   'BEAST_GROWTH',
+  'BEAST_SPECIES',
+  'BEAST_FORMATION',
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
   'SHENXING_TIERS',
   'VOWS',
+  'HIGH_COMBAT_TEXT',
+  'TIANJIANG_ROSTER',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;
 export const PLAN_B_PATCH_TABLE_NAMES = [

@@ -2,7 +2,7 @@
   "format": "wendao-plan-b-art",
   "version": 1,
   "pipelineVersion": 5,
-  "count": 251,
+  "count": 257,
   "assets": [
     {
       "key": "spirit_sp_01_green_wood",
@@ -663,6 +663,72 @@
       "height": 256,
       "quality": 84,
       "outputSha256": "1eb88d8fb6a0cf27e306531a2c42f8e641a896fa3f871e38a781bd070b45bd90"
+    },
+    {
+      "key": "spirit_sp_crimson_blue_otter",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_crimson_blue_otter.png",
+      "sourceSha256": "b147743af42a8ff59a15ee3d0a6b5661471453d4ac2c74c9c7b5355cf4cf2601",
+      "file": "spirits/spirit_sp_crimson_blue_otter.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "091a193610d62a5ae1ef134dc04f42f7c765ed6cb0e2516b69f2bb48ce197369"
+    },
+    {
+      "key": "spirit_sp_ink_red_lizard",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_ink_red_lizard.png",
+      "sourceSha256": "f2cf7f7a04d3a8e7e593cc0f3e263815f955c902070f83677c7f33fa90895cfb",
+      "file": "spirits/spirit_sp_ink_red_lizard.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "19c1075226d6d25d3520e03612b2c9692ca4fcffff4b8be3fa55a3fd3d482dd1"
+    },
+    {
+      "key": "spirit_sp_snow_golden_mantis",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_snow_golden_mantis.png",
+      "sourceSha256": "a5916726626f3be54ff1e361380d0d1e5b35fb4e02421413fdefa0120c6b97b6",
+      "file": "spirits/spirit_sp_snow_golden_mantis.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "155d17320fa688bd611ba386c77d143b421259699286fa9a5363179a2de9f222"
+    },
+    {
+      "key": "spirit_sp_star_moth",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_star_moth.png",
+      "sourceSha256": "5f36cdd9e4ef881e17e63db90abddd5c04f8a4a5457766643925249d4b73b181",
+      "file": "spirits/spirit_sp_star_moth.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "66638e3d10e746893c5589719a5d4bb655601d34c648278d5be77e69a2e734f8"
+    },
+    {
+      "key": "spirit_sp_violet_white_deer",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_violet_white_deer.png",
+      "sourceSha256": "c5cb054bde01901fab942f01aedb7da050ff439b797275a3483efc407f91ce16",
+      "file": "spirits/spirit_sp_violet_white_deer.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "f78b6800b3f7d21e40494c9863cc36c991fd1588d8c438dd208c8b5c915ffd68"
+    },
+    {
+      "key": "spirit_sp_yinyang_fish",
+      "category": "spirits",
+      "source": "art/generated/p0_batch3_20261209/spirit_sp_yinyang_fish.png",
+      "sourceSha256": "964b1b597ac1926ae3223ae599396c02b3af4906e76f266a9b66dbd48384aa55",
+      "file": "spirits/spirit_sp_yinyang_fish.jpg",
+      "width": 256,
+      "height": 256,
+      "quality": 84,
+      "outputSha256": "3d79c948e5cb9be15c97276459140e34b3457a372b3e33f3b89e7d7d22e95951"
     },
     {
       "key": "npc_bainingshuang",

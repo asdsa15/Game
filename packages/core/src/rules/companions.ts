@@ -40,6 +40,9 @@ export function beastPower(ctx: CmdCtx): number {
   let power = clamp(num(view.beastPower, 1), 0.5, num(rec(ctx.c.BEAST_CARE).powerCap, 1.8));
   // 灵兽六类：斗兽主攻伐，战力 +15%。其余定位由面板/后续规则消费。
   if (String(warBeast(view)?.cls ?? '') === 'combat') power *= 1.15;
+  // W6-2 兽阵：阵位齐备才给加成，避免空阵白拿收益。
+  const formation = beastFormationBonus(ctx);
+  if (formation > 0) power *= 1 + formation;
   return power;
 }
 export function beastAttackBonus(ctx: CmdCtx): number {
@@ -174,6 +177,7 @@ export function companionAction(
   benming.dmg = num(benming.dmg) + 6;
   benming.skillsUsed = num(benming.skillsUsed) + 1;
   view.benming = benming;
+  const path = String(benming.path ?? '');
   let damage = 0;
   let note = '';
   if (benming.form === 'sword') {
@@ -182,6 +186,18 @@ export function companionAction(
     );
     if (hasEffect(combat, 'foe', 'mark')) damage = Math.round(damage * 1.15);
     note = '剑魄斩，光如匹练';
+    if (path === 'blade') {
+      if (hasEffect(combat, 'foe', 'mark')) damage = Math.round(damage * 1.15);
+      note = '剑魄斩·裂——顺着破绽再进一寸';
+    } else if (path === 'swift') {
+      damage = Math.round(damage * 1.1);
+      benming.dmg = num(benming.dmg) + 4;
+      view.benming = benming;
+      note = '剑魄斩·追——三剑连缀，器身也吃了力';
+    } else if (path === 'ward') {
+      applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.2 });
+      note = '剑幕横起，格住来势';
+    }
   } else if (benming.form === 'seal') {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.1) * (0.9 + ctx.rng.next() * 0.2),
@@ -194,6 +210,15 @@ export function companionAction(
       applyEffect(ctx, combat, 'foe', { type: 'weaken', turns: 2 });
       note = '镇岳印压下其势（压制 2 回合）';
     }
+    if (path === 'guard') {
+      applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.25 });
+      note = '镇岳印护身，罩下一层山影';
+    } else if (path === 'forbid') {
+      applyEffect(ctx, combat, 'foe', { type: 'weaken', turns: 3 });
+      note = '镇岳印·禁——封住其气机（压制 3 回合）';
+    } else if (path === 'zhen') {
+      note = '镇岳印·断——正压在其起手处';
+    }
   } else if (benming.form === 'mirror') {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.06) * (0.9 + ctx.rng.next() * 0.2),
@@ -201,15 +226,54 @@ export function companionAction(
     applyEffect(ctx, combat, 'me', { type: 'observed', source: 'bm_skill', value: 1 });
     applyEffect(ctx, combat, 'foe', { type: 'mark', turns: 2, value: 2 });
     note = '照影——破绽毕现（下一击无视卸力）';
+    if (path === 'rebound') {
+      damage = Math.round(damage * 1.2);
+      note = '照影·反——借其力还其身';
+    } else if (path === 'hide') {
+      applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.3 });
+      note = '照影·藏——镜中留下一个替身';
+    } else if (path === 'reflect') {
+      note = '照影·明——纤毫毕现，标记更牢';
+    }
   } else if (benming.form === 'bell') {
     applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.3 });
     note = '钟鸣护体，罩住周身（下次受击减伤 30%）';
+    if (path === 'firm') {
+      applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.25 });
+      note = '钟鸣·固——常驻一层厚壁';
+    } else if (path === 'awake') {
+      applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.2 });
+      note = '钟鸣·醒——一声荡尽杂念';
+    } else if (path === 'toll') {
+      note = '钟鸣——一圈一圈护住同行';
+    }
   } else {
     damage = Math.round(
       num(combat.foe?.hpMax) * num(form.skillDmg, 0.12) * (0.9 + ctx.rng.next() * 0.2),
     );
     applyEffect(ctx, combat, 'foe', { type: 'burn', turns: 2, mul: 1, source: 'bm_skill' });
     note = '摄魂幡招来余焰（灼烧 2 回合）';
+    if (path === 'devour') {
+      applyEffect(ctx, combat, 'foe', { type: 'burn', turns: 3, mul: 1, source: 'bm_skill' });
+      note = '摄魂·噬——余焰缠身不去（灼烧 3 回合）';
+    } else if (path === 'puppet') {
+      applyEffect(ctx, combat, 'foe', { type: 'weaken', turns: 2 });
+      note = '摄魂·役——幡影扯住其手脚（压制 2 回合）';
+    } else if (path === 'deliver') {
+      const heal = Math.max(1, Math.round(num(view.hpMax) * 0.04));
+      view.hp = Math.min(num(view.hpMax), num(view.hp) + heal);
+      note = `摄魂·渡——夺其气，气血 +${heal}`;
+    }
+  }
+  // 器域被动（W4-1 P1）：一层增伤、二层减伤、三层回血。
+  const domain = clamp(num(benming.domain), 0, 3);
+  if (domain >= 1) damage = Math.round(damage * 1.1);
+  if (domain >= 2)
+    applyEffect(ctx, combat, 'me', { type: 'shield', source: 'bm_skill', value: 0.1 });
+  if (domain >= 3) {
+    const heal = Math.max(1, Math.round(num(view.hpMax) * 0.02));
+    view.hp = Math.min(num(view.hpMax), num(view.hp) + heal);
+    note = `${note}；器域归一，气血 +${heal}`;
   }
   return { damage, note: `${note}（${String(benming.name ?? '本命')}）` };
 }
@@ -258,4 +322,72 @@ export function companionGuard(ctx: CmdCtx, combat: CombatState, damage: number)
     }
   }
   return false;
+}
+
+/** W4-4 灵兽进化：BEAST_GROWTH 的 evol 行（kind:'evol' + beastId + stage）。 */
+export function beastEvolRows(ctx: CmdCtx, beastId: string): Record<string, unknown>[] {
+  return table<Record<string, unknown>>(ctx, 'BEAST_GROWTH').filter(
+    (row) => row.kind === 'evol' && row.beastId === beastId,
+  );
+}
+
+/** 当前进化阶：1 为初始形态，2/3 为已进化形态；旧档无 evol 字段按 1 处理。 */
+export function beastEvolStage(beast: Record<string, unknown>): number {
+  return clamp(Math.trunc(num(beast.evol, 1)), 1, 3);
+}
+
+/** 下一阶行；已至三阶或该兽无进化路径时返回 null。 */
+export function beastEvolNext(
+  ctx: CmdCtx,
+  beast: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const stage = beastEvolStage(beast) + 1;
+  if (stage > 3) return null;
+  return beastEvolRows(ctx, String(beast.id ?? '')).find((row) => num(row.stage) === stage) ?? null;
+}
+
+/** W6-2 兽阵：BEAST_FORMATION 24 套（六阵 × 四档），阵位 slosts 默认 3。 */
+/**
+ * 主战兽当前形态的数值加成（W4-4 被动）：只取 `barn[warBeast]` 的当前阶那一行，
+ * 低阶形态的加成不累加；未进化或非主战兽视为 0。
+ */
+export function beastEvolMods(ctx: CmdCtx): { atk: number; def: number } {
+  const view = gameView(ctx.s);
+  const beast = warBeast(view);
+  if (!beast) return { atk: 0, def: 0 };
+  const stage = beastEvolStage(beast);
+  if (stage <= 1) return { atk: 0, def: 0 };
+  const row = beastEvolRows(ctx, String(beast.id ?? '')).find((item) => num(item.stage) === stage);
+  const mods = rec(row?.mods);
+  return { atk: Math.max(0, num(mods.atk)), def: Math.max(0, num(mods.def)) };
+}
+
+export function beastFormationRows(ctx: CmdCtx): Record<string, unknown>[] {
+  return table<Record<string, unknown>>(ctx, 'BEAST_FORMATION');
+}
+
+/**
+ * 当前所布之阵（未布阵返回 null）。
+ * 存 `meta.flags.beastFormation` 而不是新建 beasts 域键：新增域键会写进每个存档的
+ * 规范化形状，令既有黄金基线的 stateHash 全漂移（实测 4 份），而基线按约定不得重生成。
+ */
+export function beastFormationOf(ctx: CmdCtx): Record<string, unknown> | null {
+  const flags = rec(gameView(ctx.s).flags);
+  const id = String(flags.beastFormation ?? '');
+  if (!id) return null;
+  return beastFormationRows(ctx).find((row) => row.id === id) ?? null;
+}
+
+/** 当前所布之阵的 id（面板与日志用；未布阵返回空串）。 */
+export function beastFormationId(ctx: CmdCtx): string {
+  return String(rec(gameView(ctx.s).flags).beastFormation ?? '');
+}
+
+/** 已布阵的战力加成；兽数不足阵位时按 0 计。 */
+export function beastFormationBonus(ctx: CmdCtx): number {
+  const row = beastFormationOf(ctx);
+  if (!row) return 0;
+  const slots = Math.max(0, num(row.slots, 3));
+  if (arr(gameView(ctx.s).barn).length < slots) return 0;
+  return Math.max(0, num(rec(row.bonus).power));
 }

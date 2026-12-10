@@ -1,0 +1,37 @@
+{
+  "format": "wendao-p0-batch2-spec",
+  "version": 1,
+  "batch": "p0_batch2_20261208",
+  "sourceDir": "p0_batch2_20261208",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch2.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_event_beast_trib_1": { "shape": "banner", "category": "beast_trib" },
+    "front_event_beast_trib_2": { "shape": "banner", "category": "beast_trib" },
+    "front_event_beast_trib_3": { "shape": "banner", "category": "beast_trib" },
+    "front_event_natal_trib_1": { "shape": "banner", "category": "natal_trib" },
+    "front_event_natal_trib_2": { "shape": "banner", "category": "natal_trib" },
+    "front_event_natal_trib_3": { "shape": "banner", "category": "natal_trib" },
+    "front_event_natal_domain_1": { "shape": "banner", "category": "natal_domain" },
+    "front_event_natal_domain_2": { "shape": "banner", "category": "natal_domain" },
+    "front_event_natal_domain_3": { "shape": "banner", "category": "natal_domain" },
+    "front_sect_trial": { "shape": "banner", "category": "sect_trial" },
+    "front_sect_build_alchemy": { "shape": "square", "category": "sect_build" },
+    "front_sect_build_arena": { "shape": "square", "category": "sect_build" },
+    "front_sect_build_beast": { "shape": "square", "category": "sect_build" },
+    "front_sect_build_forge": { "shape": "square", "category": "sect_build" },
+    "front_sect_build_library": { "shape": "square", "category": "sect_build" },
+    "front_clan_facility_cangjing": { "shape": "square", "category": "clan_facility" },
+    "front_clan_facility_danfang": { "shape": "square", "category": "clan_facility" },
+    "front_clan_facility_lianqi": { "shape": "square", "category": "clan_facility" },
+    "front_clan_facility_lingtian": { "shape": "square", "category": "clan_facility" },
+    "front_clan_facility_yanwu": { "shape": "square", "category": "clan_facility" }
+  },
+  "_notes": "三方案 P0 批次二（2026-12-08 生图线直接落源仓，文件名即最终键名；5 张 redo_*.png 与正式版 sha256 一致，属同图副本不入 spec，留源目录不入库）。内容：A3 兽劫预兆 3（front_event_beast_trib_*，等 W4-4 兽劫事件接线）、B1 器劫预兆 3（front_event_natal_trib_*，等 W4-1 器劫事件）、B2 器域三层 3（front_event_natal_domain_*，等 W4-1 器域）、C1 宗门建筑 5（front_sect_build_{alchemy,arena,beast,forge,library}，等 W4-2 宗门建筑表）、C2 宗门小比 1（front_sect_trial，等 W4-2）、D1 家族设施 5（front_clan_facility_{cangjing,danfang,lianqi,lingtian,yanwu}，等 W4-3 设施表）。SECT_GROWTH 表尚未落地、CLAN_GROWTH 无设施行——键名以生图交付为准，内容批落地时按这些键回填 art 字段。源 banner 1360×831（平台映射与本批一不同），自动裁条 cut=784 后 cover 居中裁 1320×570。ui_banner_shen 同批产出但走 ui 管线（prepare_ui_art.py），不在本 spec。"
+}

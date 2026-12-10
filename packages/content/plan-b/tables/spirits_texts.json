@@ -358,5 +358,41 @@
     "name": "灵虫·阴阳鱼",
     "desc": "一阴一阳首尾相逐，游动时灵气自成循环，是调匀虫巢气息的珍品。",
     "art": "spirit_sp_60_yin_yang_fish"
+  },
+  {
+    "id": "sp_crimson_blue_otter",
+    "name": "灵虫·赤青獭",
+    "desc": "背脊赤如炭火，腹下青似寒潭，一物兼两色，性烈却能辨主人气息。",
+    "art": "spirit_sp_crimson_blue_otter"
+  },
+  {
+    "id": "sp_ink_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "desc": "通体墨黑，唯尾尖一点朱红；贴地疾走时能带起一线沙雾。",
+    "art": "spirit_sp_ink_red_lizard"
+  },
+  {
+    "id": "sp_snow_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "desc": "前肢覆雪色薄霜，刃口却泛金，落下时无声而断石。",
+    "art": "spirit_sp_snow_golden_mantis"
+  },
+  {
+    "id": "sp_star_moth",
+    "name": "灵虫·星蛾",
+    "desc": "翅上斑点如夜空碎星，夜行时鳞粉落处，灵气自聚成小涡。",
+    "art": "spirit_sp_star_moth"
+  },
+  {
+    "id": "sp_violet_white_deer",
+    "name": "灵虫·紫白鹿",
+    "desc": "鹿角缠紫藤，蹄踏白雪，卧在虫巢旁能让躁动的灵虫静下来。",
+    "art": "spirit_sp_violet_white_deer"
+  },
+  {
+    "id": "sp_yinyang_fish",
+    "name": "灵虫·赤阴鱼",
+    "desc": "鳞分红黑，游动时半身映火、半身映水，是炼丹时压住炉火的良伴。",
+    "art": "spirit_sp_yinyang_fish"
   }
 ]

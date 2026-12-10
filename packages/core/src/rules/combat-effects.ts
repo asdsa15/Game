@@ -2,6 +2,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, EffectState, FoeState, IntentState } from '../state/combat.ts';
 import { advanceCultivationTime, table } from './cultivate.ts';
 import { companionGuard } from './companions.ts';
+import { battleDefGuard } from './combat-bonus.ts';
 import { seasonFactors } from './season.ts';
 import {
   arr,
@@ -22,6 +23,7 @@ import {
 } from './combat-model.ts';
 import { clampBurnMul, clampPoisonPct, combatCaps } from './combat-caps.ts';
 import { ensureIntentQueue, takeIntent } from './combat-intent.ts';
+import { highCombatLine } from './high-combat-text.ts';
 import { setCombatPosition } from './combat-position.ts';
 import {
   DOT_TYPES,
@@ -216,6 +218,9 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
   );
   if (reduction > 0) base *= Math.min(0.95, Math.max(0.05, 1 - reduction));
   consumeEffect(c, 'me', 'shield');
+  // W4-4：玄甲/负碑形态护主减伤（上限 30%，battleDefGuard 内已 clamp）。
+  const evoGuard = battleDefGuard(ctx);
+  if (evoGuard > 0) base *= 1 - evoGuard;
   const natal = rec(view(ctx).benming);
   if (natal.form === 'bell') base *= 0.94;
   let total = 0;
@@ -236,6 +241,11 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
       `${randomCombatLine(ctx, deflect(ctx, c, 'me') >= 0.25 ? 'fDefl' : 'fHit')}\u3000${foe.name}「${intent.name}」气血 −${total}`,
       'danger',
     );
+    // 受击化力（增量文本第二批）：金丹以上、且真被压到减伤/格挡时出一条，纯气氛。
+    if (reduction > 0 || evoGuard > 0 || hasEffect(c, 'me', 'defending')) {
+      const guardLine = highCombatLine(ctx, c, 'guard', 0.4);
+      if (guardLine) log(ctx, guardLine, '');
+    }
     if (n(c.shiLayers) < 4) {
       if (hasEffect(c, 'me', 'defending')) {
         c.shiLayers = n(c.shiLayers) + 1;

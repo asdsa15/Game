@@ -4,8 +4,10 @@ import { requirePlay } from '../cultivate/shared.ts';
 import { cmdCompleteAfterBreak } from '../cultivate/break.ts';
 import { doCbt } from '../combat/index.ts';
 import { requireCombat } from '../../state/combat.ts';
-import { arr, num, rec, warBeast } from '../../rules/companions.ts';
+import { arr, beastEvolNext, beastFormationRows, num, rec, warBeast } from '../../rules/companions.ts';
 import { advance, log, set, spend, v, vn } from '../../rules/world.ts';
+import { sectPerks } from '../../rules/sect.ts';
+import { shenOrderPerks } from '../../rules/shenorder.ts';
 import { batchResult, type BatchResult } from '../../rules/batch.ts';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
@@ -17,7 +19,10 @@ export const cmdBeastFeed: Command = (ctx) => {
   const list = arr(v(ctx).barn);
   if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏是空的');
   const care = rec(ctx.c.BEAST_CARE);
-  const cost = num(care.feedStone, 120);
+  const cost = Math.max(
+    1,
+    Math.round(num(care.feedStone, 120) * (1 - sectPerks(ctx).feedDiscount)),
+  );
   if (!spend(ctx, cost, '喂养妖物'))
     throw new CoreError('COMMAND_PRECONDITION', `灵石不足 ${cost}`);
   for (const value of list) {
@@ -41,7 +46,10 @@ export function cmdFeedBatch(ctx: CmdCtx, args: FeedBatchArgs): BatchResult {
   if (!ids.length) return batchResult(0, [{ id: '', reason: '未选择灵兽' }]);
   const list = arr(v(ctx).barn);
   const care = rec(ctx.c.BEAST_CARE);
-  const cost = num(care.feedStone, 120);
+  const cost = Math.max(
+    1,
+    Math.round(num(care.feedStone, 120) * (1 - sectPerks(ctx).feedDiscount)),
+  );
   const bond = num(care.feedBond, 6);
   const seen = new Set<string>();
   const selected: number[] = [];
@@ -220,10 +228,23 @@ export const cmdBenmingRefine: Command = (ctx) => {
   if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
   if (!spend(ctx, 15, '本命温养')) throw new CoreError('COMMAND_PRECONDITION', '灵石不足');
   advance(ctx, 1);
-  benming.xp = Math.min(100, num(benming.xp) + 20 + Math.round(ctx.rng.next() * 10));
-  set(ctx, 'benming', benming);
-  log(ctx, `你以本命血温养${String(benming.name ?? '本命')}，器身渐通灵性。`, 'good', 'cult');
+benming.xp = Math.min(100, num(benming.xp) + 20 + Math.round(ctx.rng.next() * 10));
+  // 合道后祭炼兼养器域感悟，为开层/渡器劫积势。
+  if (num(benming.tier, 1) >= 4) benming.domainXp = Math.min(100, num(benming.domainXp) + 20);
+set(ctx, 'benming', benming);
+  // 器域温养反馈（增量文本第二批）：已开器域后按层取文，未开域沿用通用句。
+  const domainRow = natalRows(ctx, 'domain').find((item) => num(item.level) === num(benming.domain));
+  const warm = arr(rec(domainRow?.texts).warm).map(String).filter(Boolean);
+  if (warm.length) {
+    const pick = warm[Math.min(warm.length - 1, Math.floor(ctx.rng.next() * warm.length))];
+    log(ctx, String(pick ?? ''), 'good', 'cult');
+  } else {
+    log(ctx, `你以本命血温养${String(benming.name ?? '本命')}，器身渐通灵性。`, 'good', 'cult');
+  }
 };
+
+/** 器质门槛：进阶到下一阶所需 temper（v6.2 本命器质，W4-1）。 */
+export const NATAL_TEMPER_GATES: Record<number, number> = { 1: 20, 2: 45, 3: 70 };
 
 export const cmdBenmingAdvance: Command = (ctx) => {
   const c = requirePlay(ctx);
@@ -231,12 +252,71 @@ export const cmdBenmingAdvance: Command = (ctx) => {
   const tier = num(benming.tier, 1);
   if (!benming.form || tier >= 4) throw new CoreError('COMMAND_PRECONDITION', '本命未铸或已至合道');
   if (num(benming.xp) < 100) throw new CoreError('COMMAND_PRECONDITION', '祭炼未圆');
-  if ((tier === 2 && c.xRealm < 2) || (tier === 3 && c.xRealm < 3))
+  const temperNeed = NATAL_TEMPER_GATES[tier] ?? 0;
+  if (num(benming.temper) < temperNeed)
+    throw new CoreError('COMMAND_PRECONDITION', `器质不足 ${temperNeed}（现 ${num(benming.temper)}）`);
+  if ((tier === 2 && c.xRealm < 2) || (tier === 3 && c.xRealm < 4))
     throw new CoreError('COMMAND_PRECONDITION', '境界未至');
   benming.tier = tier + 1;
   benming.xp = 0;
+  if (tempterRow(ctx, String(benming.form ?? '')) && benming.temper === undefined) benming.temper = 0;
   set(ctx, 'benming', benming);
   log(ctx, `本命进阶：${['认主', '通灵', '共命', '合道'][tier]}。`, 'good', 'cult');
+};
+
+function tempterRow(ctx: CmdCtx, form: string): Record<string, unknown> | undefined {
+  return rows(ctx, 'NATAL_GROWTH').find((row) => row.kind === 'temper' && row.form === form);
+}
+
+/** 器路：通灵（tier 2）时五形各择一路，共 15 条；择定不改。 */
+export const cmdBenmingPath: Command<{ path: string }> = (ctx, args) => {
+  requirePlay(ctx);
+  const benming = rec(v(ctx).benming);
+  if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
+  if (num(benming.tier, 1) < 2) throw new CoreError('COMMAND_PRECONDITION', '通灵时方可择路');
+  if (benming.path) throw new CoreError('COMMAND_PRECONDITION', '器路已定，终身不改');
+  const row = rows(ctx, 'NATAL_GROWTH').find(
+    (item) =>
+      item.kind === 'path' && item.form === benming.form && item.path === String(args?.path ?? ''),
+  );
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', `无此器路：${String(args?.path ?? '')}`);
+  benming.path = row.path;
+  if (benming.temper === undefined) benming.temper = 0;
+  set(ctx, 'benming', benming);
+  log(ctx, `器路既定：${String(row.name)}——${String(row.passive)}。`, 'good', 'cult');
+};
+
+/** 器质：以对应材料淬炼 0→100，决定进阶门槛与品级。 */
+export const cmdBenmingTemper: Command = (ctx) => {
+  requirePlay(ctx);
+  const benming = rec(v(ctx).benming);
+  if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
+  const row = tempterRow(ctx, String(benming.form));
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', '此器形暂无淬炼法');
+  if (num(benming.temper, 0) >= 100) throw new CoreError('COMMAND_PRECONDITION', '器质已满');
+  const itemId = String(row.itemId);
+  const count = Math.max(
+    1,
+    Math.floor(
+      num(row.count, 1) *
+        (1 - Math.max(sectPerks(ctx).temperDiscount, shenOrderPerks(ctx).temperDiscount)),
+    ),
+  );
+  const bag = rec(v(ctx).bagMat);
+  if (num(bag[itemId]) < count)
+    throw new CoreError('COMMAND_PRECONDITION', `材料不足：${itemId} × ${count}`);
+  bag[itemId] = num(bag[itemId]) - count;
+  set(ctx, 'bagMat', bag);
+  const temper = clamp(num(benming.temper, 0) + num(row.gain, 12), 0, 100);
+  benming.temper = temper;
+  benming.quality = temper >= 70 ? 'fine' : temper >= 40 ? 'normal' : 'rough';
+  set(ctx, 'benming', benming);
+  log(
+    ctx,
+    `以${String(row.name)}淬炼${String(benming.name ?? '本命')}，器质 ${temper}/100（${String(benming.quality)}）。`,
+    'good',
+    'cult',
+  );
 };
 
 export const cmdBenmingRepair: Command = (ctx) => {
@@ -249,6 +329,72 @@ export const cmdBenmingRepair: Command = (ctx) => {
   benming.dmg = 0;
   set(ctx, 'benming', benming);
   log(ctx, '你以温玉粉末填了裂纹，器身复光。', 'good', 'cult');
+};
+
+function natalRows(ctx: CmdCtx, kind: string): Record<string, unknown>[] {
+  return rows(ctx, 'NATAL_GROWTH').filter((row) => row.kind === kind);
+}
+
+/** 器劫成算：底率 + 器质/500 − 裂纹×0.05，上限 0.85。 */
+function trialRate(benming: Record<string, unknown>, base: number): number {
+  return clamp(base + num(benming.temper) / 500 - num(benming.scar) * 0.05, 0.1, 0.85);
+}
+
+/** 器劫预兆：只报成算与裂纹，不掷骰。 */
+export const cmdBenmingTrial: Command = (ctx) => {
+  requirePlay(ctx);
+  const benming = rec(v(ctx).benming);
+  if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
+  if (num(benming.tier, 1) < 4) throw new CoreError('COMMAND_PRECONDITION', '合道之后才有器域可渡');
+  const level = clamp(num(benming.domain) + 1, 1, 3);
+const row = natalRows(ctx, 'trial').find((item) => num(item.level) === level);
+  const rate = trialRate(benming, num(row?.base, 0.5));
+  // 器劫文案（增量文本第二批）：pre-warn 与临头提示，先报势再报算。
+  const trialTexts = rec(row?.texts);
+  if (String(trialTexts.warn ?? '')) log(ctx, String(trialTexts.warn), '', 'cult');
+  if (String(trialTexts.prompt ?? '')) log(ctx, String(trialTexts.prompt), '', 'cult');
+  log(
+    ctx,
+    `器身夜里自己响了三次。下一重器劫成算约 ${Math.round(rate * 100)}%（裂纹 ${num(benming.scar)} 道，器质 ${num(benming.temper)}）。`,
+    '',
+    'cult',
+  );
+};
+
+/** 器域突破：器域感悟满 100 后以材料渡器劫，失败只涨器损/裂纹，不毁本命。 */
+export const cmdBenmingDomain: Command = (ctx) => {
+  requirePlay(ctx);
+  const benming = rec(v(ctx).benming);
+  if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
+  if (num(benming.tier, 1) < 4) throw new CoreError('COMMAND_PRECONDITION', '合道之后方可开器域');
+  const domain = clamp(num(benming.domain), 0, 3);
+  if (domain >= 3) throw new CoreError('COMMAND_PRECONDITION', '器域已满');
+  if (num(benming.domainXp) < 100)
+    throw new CoreError('COMMAND_PRECONDITION', `器域感悟未满（${num(benming.domainXp)}/100）`);
+  const row = natalRows(ctx, 'domain').find((item) => num(item.level) === domain + 1);
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', '器域表缺此层');
+  const itemId = String(row.itemId);
+  const count = num(row.count, 2);
+  const bag = rec(v(ctx).bagMat);
+  if (num(bag[itemId]) < count)
+    throw new CoreError('COMMAND_PRECONDITION', `材料不足：${itemId} × ${count}`);
+  bag[itemId] = num(bag[itemId]) - count;
+  set(ctx, 'bagMat', bag);
+const rate = trialRate(benming, num(row.base, 0.5));
+  const trialTexts = rec(natalRows(ctx, 'trial').find((item) => num(item.level) === domain + 1)?.texts);
+  if (ctx.rng.next() < rate) {
+    benming.domain = domain + 1;
+    benming.domainXp = 0;
+    if (String(trialTexts.success ?? '')) log(ctx, String(trialTexts.success), 'good', 'cult');
+    log(ctx, `器劫既过，器域开至 ${domain + 1} 层：${String(row.passive)}。`, 'good', 'cult');
+  } else {
+    benming.dmg = num(benming.dmg) + 20;
+    benming.domainXp = Math.max(0, num(benming.domainXp) - 30);
+benming.scar = clamp(num(benming.scar) + 1, 0, 3);
+    if (String(trialTexts.fail ?? '')) log(ctx, String(trialTexts.fail), 'danger', 'cult');
+    log(ctx, '器劫未过：器损 +20，感悟 −30，器身多一道裂纹。', 'danger', 'cult');
+  }
+  set(ctx, 'benming', benming);
 };
 
 export const cmdBenmingName: Command<{ name: string }> = (ctx, args) => {
@@ -273,6 +419,114 @@ export const cmdBenmingPre: Command = (ctx) => {
   if (!benming.form || num(benming.tier) < 3 || combat.bmPreUsed)
     throw new CoreError('COMMAND_PRECONDITION', '本命尚未共命或本场已出鞘');
   combat.bmPreUsed = true;
-  combat.bmVeil = 1;
+combat.bmVeil = 1;
   log(ctx, `你把${String(benming.name ?? '本命')}悬在身前。它认得这个姿势。`, 'good');
+};
+
+/** W4-4 带兽探索：耗灵石一旬，涨亲密。 */
+export const cmdBeastExplore: Command = (ctx) => {
+  requirePlay(ctx);
+  const list = arr(v(ctx).barn);
+  if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏是空的');
+  const care = rec(ctx.c.BEAST_CARE);
+  const cost = Math.max(
+    1,
+    Math.round(num(care.exploreStone, 30) * (1 - sectPerks(ctx).feedDiscount)),
+  );
+  if (!spend(ctx, cost, '与灵兽同行'))
+    throw new CoreError('COMMAND_PRECONDITION', `灵石不足 ${cost}`);
+  const index = clamp(Math.trunc(num(v(ctx).warBeast)), 0, list.length - 1);
+  const beast = rec(list[index]);
+  beast.bond = clamp(num(beast.bond) + 4 + Math.round(ctx.rng.next() * 4), -99, 100);
+  set(ctx, 'barn', list);
+  set(ctx, 'beastBond', clamp(vn(ctx, 'beastBond') + 4, -99, 100));
+  advance(ctx, 1);
+  log(ctx, `你带着${String(beast.name ?? '灵兽')}出山走了旬日，它一路嗅嗅停停。`, 'good', 'misc');
+};
+
+/** W4-4 梳养：每攒满 100 点梳养，妖力 +2%（不超 BEAST_CARE.powerCap）。 */
+export const cmdBeastGroom: Command = (ctx) => {
+  requirePlay(ctx);
+  const list = arr(v(ctx).barn);
+  if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏是空的');
+  const care = rec(ctx.c.BEAST_CARE);
+  const cost = Math.max(
+    1,
+    Math.round(num(care.groomStone, 60) * (1 - sectPerks(ctx).feedDiscount)),
+  );
+  if (!spend(ctx, cost, '为灵兽梳养'))
+    throw new CoreError('COMMAND_PRECONDITION', `灵石不足 ${cost}`);
+  const index = clamp(Math.trunc(num(v(ctx).warBeast)), 0, list.length - 1);
+  const beast = rec(list[index]);
+  beast.groomXp = num(beast.groomXp) + 25;
+  const cap = num(care.powerCap, 1.8);
+  let raised = false;
+  while (num(beast.groomXp) >= 100) {
+    beast.groomXp = num(beast.groomXp) - 100;
+    if (vn(ctx, 'beastPower') < cap) {
+      set(ctx, 'beastPower', Math.min(cap, Math.round((vn(ctx, 'beastPower') + 0.02) * 100) / 100));
+      raised = true;
+    }
+  }
+  set(ctx, 'barn', list);
+  advance(ctx, 1);
+  log(
+    ctx,
+    raised
+      ? `${String(beast.name ?? '灵兽')}筋骨渐壮，气息沉了一分。`
+      : `你为${String(beast.name ?? '灵兽')}梳毛理爪，它眯起眼不动。`,
+    'good',
+    'misc',
+  );
+};
+
+/** W4-4 进化：按 BEAST_GROWTH 的 evol 行校验亲密/灵石，成功后形态升阶。 */
+export const cmdBeastEvol: Command = (ctx) => {
+  requirePlay(ctx);
+  const list = arr(v(ctx).barn);
+  if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏是空的');
+  const index = clamp(Math.trunc(num(v(ctx).warBeast)), 0, list.length - 1);
+  const beast = rec(list[index]);
+  const next = beastEvolNext(ctx, beast);
+  if (!next) throw new CoreError('COMMAND_PRECONDITION', '此兽已至形态尽头');
+  const needBond = num(next.bond);
+  if (num(beast.bond) < needBond)
+    throw new CoreError('COMMAND_PRECONDITION', `亲密不足 ${needBond}（现 ${num(beast.bond)}）`);
+  const cost = num(next.stones);
+  if (!spend(ctx, cost, '灵兽进化'))
+    throw new CoreError('COMMAND_PRECONDITION', `灵石不足 ${cost}`);
+  beast.evol = num(next.stage);
+  set(ctx, 'barn', list);
+  advance(ctx, Math.max(1, num(next.months, 2)));
+  // 进化判词与宿命短注（增量文本第二批）：先出蜕变异象，再报形态与被动，末附短注。
+  const evolTexts = rec(next.texts);
+  if (String(evolTexts.evol ?? '')) log(ctx, String(evolTexts.evol), 'good', 'misc');
+  const label = String(next.epithet ?? '') || String(next.name ?? '');
+  log(
+    ctx,
+    `${String(beast.name ?? '灵兽')}褪去旧形——${label}：${String(next.passive)}。`,
+    'good',
+    'misc',
+  );
+  if (String(evolTexts.note ?? '')) log(ctx, String(evolTexts.note), '', 'misc');
+};
+
+/** W6-2 布阵 / 拆阵：兽数须达阵位，阵 id 须在 BEAST_FORMATION 内；空 id 表示散阵。 */
+export const cmdBeastFormation: Command<{ id?: string }> = (ctx, args) => {
+  requirePlay(ctx);
+  const id = String(args?.id ?? '');
+  const flags = rec(v(ctx).flags);
+  if (!id) {
+    set(ctx, 'flags', { ...flags, beastFormation: '' });
+    log(ctx, '你把兽阵散了。', '', 'misc');
+    return;
+  }
+  const row = beastFormationRows(ctx).find((item) => item.id === id);
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', `没有这路兽阵：${id}`);
+  const slots = Math.max(0, num(row.slots, 3));
+  const barn = arr(v(ctx).barn);
+  if (barn.length < slots)
+    throw new CoreError('COMMAND_PRECONDITION', `兽数不足 ${slots}（现 ${barn.length}）`);
+  set(ctx, 'flags', { ...flags, beastFormation: id });
+  log(ctx, `兽阵既成——${String(row.name ?? id)}。`, 'good', 'misc');
 };

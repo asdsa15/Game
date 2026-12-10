@@ -2,7 +2,7 @@
  "format": "wendao-ui-art",
  "version": 1,
  "pipelineVersion": 1,
- "count": 91,
+ "count": 92,
  "assets": [
   {
    "key": "ui_banner_xingshi",
@@ -73,6 +73,16 @@
    "height": 570,
    "sourceSha256": "c153d43282b553e22db4f57602e244c332d8b9a212531b08d58c3fd84c4e5728",
    "outputSha256": "3c85e11af9e65f0d14cce24599fef6ab36a30957a1d59a46d173d144ca39cdf5"
+  },
+  {
+   "key": "ui_banner_shen",
+   "source": "art/generated/p0_batch2_20261208/ui_banner_shen.png",
+   "file": "banner/ui_banner_shen.webp",
+   "format": "webp",
+   "width": 1320,
+   "height": 570,
+   "sourceSha256": "89ef63a20e04b19476505689da3cacbebfce6f646882428f1c93414743ce3f78",
+   "outputSha256": "6f032708dd4cdfb2656451af3a5196ebf03b7b347a296f60b364e9f7eb7972a5"
   },
   {
    "key": "ui_empty_bag",

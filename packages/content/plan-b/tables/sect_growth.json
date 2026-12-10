@@ -1,0 +1,213 @@
+[
+  {
+    "kind": "faction",
+    "id": "zheng",
+    "name": "守正",
+    "stance": "守正",
+    "taskBonus": 0,
+    "promotionNeed": 0,
+    "monthlyEvent": "同门论道，声望 +2",
+    "prestige": 2,
+    "contrib": 0,
+    "pay": 0
+  },
+  {
+    "kind": "faction",
+    "id": "jin",
+    "name": "进取",
+    "stance": "进取",
+    "taskBonus": 0.15,
+    "promotionNeed": 0.1,
+    "monthlyEvent": "抢下几桩差事，贡献 +10",
+    "prestige": 0,
+    "contrib": 10,
+    "pay": 0
+  },
+  {
+    "kind": "faction",
+    "id": "zhong",
+    "name": "中立",
+    "stance": "中立",
+    "taskBonus": 0,
+    "promotionNeed": 0,
+    "monthlyEvent": "照旧领俸，灵石 +5",
+    "prestige": 0,
+    "contrib": 0,
+    "pay": 5
+  },
+  {
+    "kind": "hall",
+    "id": "hall_forge",
+    "name": "炼宝殿",
+    "perk": "本命淬炼材料 −20%",
+    "temperDiscount": 0.2,
+    "feedDiscount": 0,
+    "pillMonth": 0,
+    "favorBonus": 0,
+    "art": "front_sect_build_forge"
+  },
+  {
+    "kind": "hall",
+    "id": "hall_alchemy",
+    "name": "炼丹殿",
+    "perk": "每月丹药 +1",
+    "temperDiscount": 0,
+    "feedDiscount": 0,
+    "pillMonth": 1,
+    "favorBonus": 0,
+    "art": "front_sect_build_alchemy"
+  },
+  {
+    "kind": "hall",
+    "id": "hall_beast",
+    "name": "御兽殿",
+    "perk": "灵兽喂养 −20%",
+    "temperDiscount": 0,
+    "feedDiscount": 0.2,
+    "pillMonth": 0,
+    "favorBonus": 0,
+    "art": "front_sect_build_beast"
+  },
+  {
+    "kind": "hall",
+    "id": "hall_hehuan",
+    "name": "合欢殿",
+    "perk": "人情往来 +1",
+    "temperDiscount": 0,
+    "feedDiscount": 0,
+    "pillMonth": 0,
+    "favorBonus": 1,
+    "art": "front_sect_trial"
+  },
+  {
+    "kind": "building",
+    "id": "library",
+    "name": "藏经阁",
+    "art": "front_sect_build_library",
+    "levels": [
+      { "level": 1, "cost": 600, "effect": "开外门层", "unlock": "wai" },
+      { "level": 2, "cost": 1800, "effect": "开内门层", "unlock": "nei" },
+      { "level": 3, "cost": 5000, "effect": "开真传层", "unlock": "zhen" }
+    ]
+  },
+  {
+    "kind": "building",
+    "id": "forge",
+    "name": "炼宝殿",
+    "art": "front_sect_build_forge",
+    "levels": [
+      { "level": 1, "cost": 800, "effect": "淬炼材料 −20%", "unlock": "temper" },
+      { "level": 2, "cost": 2400, "effect": "淬炼材料 −30%", "unlock": "temper2" },
+      { "level": 3, "cost": 6400, "effect": "淬炼材料 −40%", "unlock": "temper3" }
+    ]
+  },
+  {
+    "kind": "building",
+    "id": "alchemy",
+    "name": "炼丹殿",
+    "art": "front_sect_build_alchemy",
+    "levels": [
+      { "level": 1, "cost": 700, "effect": "每月丹药 +1", "unlock": "pill" },
+      { "level": 2, "cost": 2100, "effect": "每月丹药 +2", "unlock": "pill2" },
+      { "level": 3, "cost": 5600, "effect": "每月丹药 +3", "unlock": "pill3" }
+    ]
+  },
+  {
+    "kind": "building",
+    "id": "beast",
+    "name": "兽栏",
+    "art": "front_sect_build_beast",
+    "levels": [
+      { "level": 1, "cost": 700, "effect": "喂养 −20%", "unlock": "feed" },
+      { "level": 2, "cost": 2100, "effect": "喂养 −30%", "unlock": "feed2" },
+      { "level": 3, "cost": 5600, "effect": "喂养 −40%", "unlock": "feed3" }
+    ]
+  },
+  {
+    "kind": "building",
+    "id": "arena",
+    "name": "演武场",
+    "art": "front_sect_build_arena",
+    "levels": [
+      { "level": 1, "cost": 900, "effect": "每月声望 +1", "unlock": "prestige" },
+      { "level": 2, "cost": 2700, "effect": "每月声望 +2", "unlock": "prestige2" },
+      { "level": 3, "cost": 7200, "effect": "大比名次 +2", "unlock": "tournament" }
+    ]
+  },
+  {
+    "kind": "tier",
+    "id": "tier_1",
+    "rank": 1,
+    "name": "外门弟子",
+    "contrib": 500,
+    "prestige": 50,
+    "tasks": 3,
+    "duty": 0,
+    "tournament": 0,
+    "faction": false,
+    "building": 0
+  },
+  {
+    "kind": "tier",
+    "id": "tier_2",
+    "rank": 2,
+    "name": "内门弟子",
+    "contrib": 2000,
+    "prestige": 150,
+    "tasks": 0,
+    "duty": 1,
+    "tournament": 0,
+    "faction": false,
+    "building": 0
+  },
+  {
+    "kind": "tier",
+    "id": "tier_3",
+    "rank": 3,
+    "name": "真传",
+    "contrib": 8000,
+    "prestige": 400,
+    "tasks": 0,
+    "duty": 0,
+    "tournament": 8,
+    "faction": true,
+    "building": 0
+  },
+  {
+    "kind": "tier",
+    "id": "tier_4",
+    "rank": 4,
+    "name": "长老",
+    "contrib": 30000,
+    "prestige": 900,
+    "tasks": 0,
+    "duty": 0,
+    "tournament": 3,
+    "faction": true,
+    "building": 2
+  },
+  {
+    "kind": "tournament",
+    "id": "round_1",
+    "round": 1,
+    "foeRealm": 1,
+    "reward": 60,
+    "prestige": 20
+  },
+  {
+    "kind": "tournament",
+    "id": "round_2",
+    "round": 2,
+    "foeRealm": 2,
+    "reward": 150,
+    "prestige": 45
+  },
+  {
+    "kind": "tournament",
+    "id": "round_3",
+    "round": 3,
+    "foeRealm": 3,
+    "reward": 400,
+    "prestige": 100
+  }
+]

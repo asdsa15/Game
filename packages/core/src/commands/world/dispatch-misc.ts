@@ -24,6 +24,7 @@ import { cmdExplore, cmdIndustry, cmdUseArt } from './misc.ts';
 import { doVow, doVowPay, doVowPick } from './vows.ts';
 import { cmdChooseBreakDestiny } from '../cultivate/index.ts';
 import { cmdBreakXian } from '../cultivate/index.ts';
+import { cmdXiangQi } from '../cultivate/index.ts';
 import {
   addAuctionItem,
   bidAuction,
@@ -34,9 +35,13 @@ import {
 } from '../../rules/auction.ts';
 import {
   cmdBenmingAdvance,
+  cmdBenmingDomain,
   cmdBenmingForge,
   cmdBenmingName,
+  cmdBenmingPath,
   cmdBenmingRepair,
+  cmdBenmingTemper,
+  cmdBenmingTrial,
 } from './companions.ts';
 import {
   cmdDiscipleAdd,
@@ -68,6 +73,9 @@ import {
   doShinto,
 } from './handlers.ts';
 import type { Rows } from './handlers.ts';
+import { doShenOrder } from './world.ts';
+import { cmdShenClaim, cmdShenEnter, cmdShenExit } from './shendomain.ts';
+import { cmdTianjiang } from './tianjiang.ts';
 
 export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
@@ -77,6 +85,9 @@ export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): bool
     case 'do_breakdestiny':
       cmdChooseBreakDestiny(ctx, { id: String(values[0] ?? '') });
       return true;
+    case 'do_tianjiang':
+      cmdTianjiang(ctx, { action: String(values[0] ?? 'grant'), id: arg(values, 1) });
+      return true;
     case 'do_vow':
       doVow(ctx);
       return true;
@@ -85,6 +96,11 @@ export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): bool
       return true;
     case 'do_vowpay':
       doVowPay(ctx);
+      return true;
+    case 'do_xiangqi':
+      cmdXiangQi(ctx, {
+        amount: arg(values) === 'max' ? 'max' : Number(values[0] ?? values[0] ?? 0),
+      });
       return true;
     case 'do_plant':
       cmdCavePlant(ctx, { plantId: arg(values), n: integer(values, 1, 1) });
@@ -107,6 +123,18 @@ export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): bool
       return true;
     case 'do_bmadv':
       cmdBenmingAdvance(ctx);
+      return true;
+    case 'do_bmpath':
+      cmdBenmingPath(ctx, { path: arg(values) });
+      return true;
+    case 'do_bmtemper':
+      cmdBenmingTemper(ctx);
+      return true;
+    case 'do_bmdomain':
+      cmdBenmingDomain(ctx);
+      return true;
+    case 'do_bmtrial':
+      cmdBenmingTrial(ctx);
       return true;
     case 'do_bmrepair':
       cmdBenmingRepair(ctx);
@@ -444,6 +472,18 @@ export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): bool
       return true;
     case 'do_zhenjun':
       doShinto(ctx, values, 'zhenjun');
+      return true;
+case 'do_shenord':
+      doShenOrder(ctx, values.slice(1), arg(values, 0));
+      return true;
+    case 'do_shenenter':
+      cmdShenEnter(ctx);
+      return true;
+    case 'do_shenexit':
+      cmdShenExit(ctx);
+      return true;
+    case 'do_shenclaim':
+      cmdShenClaim(ctx);
       return true;
     case 'do_anchor': {
       const id = arg(values);

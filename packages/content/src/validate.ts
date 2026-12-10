@@ -870,7 +870,7 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   for (const kind of ['turn', 'daotong'])
     if (!codexKinds.has(kind)) reject('CODEX', '[*].kind', `缺少 ${kind} 图鉴组`);
 
-  if (spirits.length !== 60) reject('SPIRITS', '(root)', '必须恰好包含 60 只灵虫');
+  if (spirits.length !== 66) reject('SPIRITS', '(root)', '必须恰好包含 66 只灵虫');
   let recipeCount = 0;
   spirits.forEach((spirit, i) => {
     const at = `[${i}]`;
@@ -925,9 +925,9 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
       }
     }
   });
-  if (recipeCount !== 40) reject('SPIRITS', '[*].recipe', '必须恰好包含 40 个内嵌配方');
+  if (recipeCount !== 46) reject('SPIRITS', '[*].recipe', '必须恰好包含 46 个内嵌配方');
 
-  if (spiritTexts.length !== 60) reject('SPIRITS_TEXTS', '(root)', '必须恰好包含 60 条灵虫文案');
+  if (spiritTexts.length !== 66) reject('SPIRITS_TEXTS', '(root)', '必须恰好包含 66 条灵虫文案');
   if (
     JSON.stringify(spiritTexts.map((row) => row.id)) !==
     JSON.stringify(spirits.map((row) => row.id))

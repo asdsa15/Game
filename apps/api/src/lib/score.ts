@@ -16,6 +16,8 @@ export const ENDING_BONUS: Record<string, number> = {
   modao: 800, // 魔道至尊
   zhengjue: 1200, // 正道誓
   mojue: 800, // 魔道决
+  xieju: 900, // 邪祀（W7 新增，位于正道誓与魔道决之间）
+  shenjun: 1600, // 真君临世（W7-1 争位三试+守位十年，高于法相归位）
   xiaoyao: 600, // 逍遥
   reinc: 200, // 百世书
   sit: 100, // 坐化

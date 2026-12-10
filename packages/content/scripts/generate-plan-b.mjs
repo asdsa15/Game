@@ -35,13 +35,21 @@ const TABLE_NAMES = [
   'CAVE',
   'DISASTER',
   'CREATION_WEIGHTS',
+  'NATAL_GROWTH',
+  'SECT_GROWTH',
+  'SHEN_ORDER',
+  'TIANJIANG_OFFICES',
   'CLAN_GROWTH',
   'BEAST_GROWTH',
+  'BEAST_SPECIES',
+  'BEAST_FORMATION',
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
   'SHENXING_TIERS',
   'VOWS',
+  'HIGH_COMBAT_TEXT',
+  'TIANJIANG_ROSTER',
 ];
 const PATCH_TABLE_NAMES = [
   'SHOP',
@@ -261,7 +269,7 @@ assert(conditions.size === TITLE_CONDITIONS.size, 'TITLES 条件必须覆盖八�
 
 // 图鉴：组成员不得重复或跨表错引。
 const spirits = source.SPIRITS;
-assertRows(spirits, 60, 'SPIRITS');
+assertRows(spirits, 66, 'SPIRITS');
 const spiritIds = uniqueIds(spirits, 'id', 'SPIRITS');
 for (const id of spiritIds) assert(id.startsWith('sp_'), `SPIRITS id 必须以 sp_ 开头：${id}`);
 const codex = source.CODEX;
@@ -346,10 +354,10 @@ for (const [index, spirit] of spirits.entries()) {
     }
   }
 }
-assert(recipes === 40, 'SPIRITS 必须恰好包含 40 个内嵌配方');
+assert(recipes === 46, 'SPIRITS 必须恰好包含 46 个内嵌配方');
 
 const spiritTexts = source.SPIRITS_TEXTS;
-assertRows(spiritTexts, 60, 'SPIRITS_TEXTS');
+assertRows(spiritTexts, 66, 'SPIRITS_TEXTS');
 uniqueIds(spiritTexts, 'id', 'SPIRITS_TEXTS');
 assert(
   JSON.stringify(spiritTexts.map((row) => row.id)) === JSON.stringify(spirits.map((row) => row.id)),
@@ -530,10 +538,11 @@ assert(
   'meta overlay 只允许扩展 ENDINGS',
 );
 const endingRows = overlays.meta.ENDINGS;
-assertRows(endingRows, 2, 'meta.ENDINGS');
+assertRows(source.TIANJIANG_ROSTER, 22, 'TIANJIANG_ROSTER');
+assertRows(endingRows, 4, 'meta.ENDINGS');
 assert(
-  JSON.stringify(endingRows.map((row) => row.id)) === '["zhengjue","mojue"]',
-  'meta overlay 必须按顺序追加 zhengjue/mojue',
+  JSON.stringify(endingRows.map((row) => row.id)) === '["zhengjue","mojue","xieju","shenjun"]',
+  'meta overlay 必须按顺序追加 zhengjue/mojue/xieju/shenjun',
 );
 for (const [index, row] of endingRows.entries()) {
   const at = `meta.ENDINGS[${index}]`;
@@ -641,8 +650,8 @@ const merged = {
 // combat 域多两张内容层补充表（COMBAT_CAPS / FOE_BASE，见 tools/extract-content.mjs 的
 // EXTRA_TABLES），它们随旧提取产物一起签入，所以基线变成 121，合并总数变成 130。
 assert(
-  Object.keys(merged).length === 139,
-  `合并结果必须是 139 张表，实际 ${Object.keys(merged).length}`,
+  Object.keys(merged).length === 147,
+  `合并结果必须是 147 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 
@@ -720,13 +729,21 @@ const generated = [
   "import cave from '../plan-b/tables/cave.json' with { type: 'json' };",
   "import disaster from '../plan-b/tables/disaster.json' with { type: 'json' };",
   "import creationWeights from '../plan-b/tables/creation_weights.json' with { type: 'json' };",
+  "import natalGrowth from '../plan-b/tables/natal_growth.json' with { type: 'json' };",
+  "import sectGrowth from '../plan-b/tables/sect_growth.json' with { type: 'json' };",
+  "import shenOrder from '../plan-b/tables/shen_order.json' with { type: 'json' };",
+  "import tianjiangOffices from '../plan-b/tables/tianjiang_offices.json' with { type: 'json' };",
   "import clanGrowth from '../plan-b/tables/clan_growth.json' with { type: 'json' };",
   "import beastGrowth from '../plan-b/tables/beast_growth.json' with { type: 'json' };",
+  "import beastSpecies from '../plan-b/tables/beast_species.json' with { type: 'json' };",
+  "import beastFormation from '../plan-b/tables/beast_formation.json' with { type: 'json' };",
   "import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };",
   "import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };",
   "import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };",
   "import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'json' };",
   "import vows from '../plan-b/tables/vows.json' with { type: 'json' };",
+  "import highCombatText from '../plan-b/tables/high_combat_text.json' with { type: 'json' };",
+  "import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type: 'json' };",
   "import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };",
   "import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };",
   "import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };",
@@ -745,13 +762,21 @@ const generated = [
   '  CAVE: cave,',
   '  DISASTER: disaster,',
   '  CREATION_WEIGHTS: creationWeights,',
+  '  NATAL_GROWTH: natalGrowth,',
+  '  SECT_GROWTH: sectGrowth,',
+  '  SHEN_ORDER: shenOrder,',
+  '  TIANJIANG_OFFICES: tianjiangOffices,',
   '  CLAN_GROWTH: clanGrowth,',
   '  BEAST_GROWTH: beastGrowth,',
+  '  BEAST_SPECIES: beastSpecies,',
+  '  BEAST_FORMATION: beastFormation,',
   '  BREAK_GATES: breakGates,',
   '  BREAK_DESTINY: breakDestiny,',
   '  SHEN_LOCATIONS: shenLocations,',
   '  SHENXING_TIERS: shenxingTiers,',
   '  VOWS: vows,',
+  '  HIGH_COMBAT_TEXT: highCombatText,',
+  '  TIANJIANG_ROSTER: tianjiangRoster,',
   '};',
   'export const PLAN_B_OVERLAYS = {',
   '  realm: realmOverlay,',

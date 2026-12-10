@@ -1,4 +1,10 @@
-export { cmdCultivate, cmdCultivateTo, cmdMeditate, type MeditateArgs } from './cultivate.ts';
+export {
+  cmdCultivate,
+  cmdCultivateTo,
+  cmdMeditate,
+  cmdXiangQi,
+  type MeditateArgs,
+} from './cultivate.ts';
 export {
   cmdAnswerHeartDemon,
   cmdBreakXian,

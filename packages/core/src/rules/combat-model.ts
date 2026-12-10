@@ -10,6 +10,7 @@ import { daotraceMultiplier } from './daotrace.ts';
 import { resonanceBonus } from './codex.ts';
 import { relicMultiplier } from './relics.ts';
 import { spiritCombatModifiers } from './spirits.ts';
+import { battleAtkBonus } from './combat-bonus.ts';
 
 export interface Row {
   [key: string]: unknown;
@@ -336,9 +337,11 @@ export function computePower(ctx: CmdCtx): number {
   const daotrace = c.daotong ? daotraceMultiplier(ctx, c.daotong) : 1;
   const resonance = 1 + resonanceBonus(ctx).power;
   const relic = relicMultiplier(view(ctx).relics, 'dmg');
+  // W4-4 / W6-3：灵兽当前形态与六部天将的加成折进同一乘区，仍封顶 4。
+  const battle = 1 + battleAtkBonus(ctx);
   const multiplier = Math.min(
     4,
-    daotrace * resonance * relic * Math.max(0, 1 + power.pct) * spirit.powerMultiplier,
+    daotrace * resonance * relic * Math.max(0, 1 + power.pct) * spirit.powerMultiplier * battle,
   );
   return Math.max(
     1,

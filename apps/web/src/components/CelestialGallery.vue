@@ -1,10 +1,85 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { runtimeContent } from '@wendao/content';
+import { toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { celestialArtKey } from '../plan-b-art';
+import { tianjiangSceneKey } from '../scene-assets';
+import { useGame } from '../stores/game';
 import PlanBArt from './PlanBArt.vue';
+import SceneImage from './SceneImage.vue';
 
 const CONTENT = runtimeContent;
+const game = useGame();
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
+/** W6-3：已敕封天将存 meta.flags.tianjiang（不新建域键，黄金 stateHash 不漂移）。 */
+const grantedIds = computed<string[]>(() => {
+  const raw = record(legacy.value.flags).tianjiang;
+  return Array.isArray(raw) ? raw.map(String) : [];
+});
+/** 六部天将：立绘走 front_tianjiang_*，成本/坛位/月供由 core 的 do_tianjiang 判定。 */
+const depts = computed(() =>
+  (Array.isArray(CONTENT.TIANJIANG_OFFICES) ? CONTENT.TIANJIANG_OFFICES : []).map((row) => {
+    const item = record(row);
+    const id = String(item.id ?? '');
+    return {
+      id,
+      name: String(item.name ?? id),
+      effect: String(item.effect ?? ''),
+      upkeep: Number(record(item.upkeep).xianghuo ?? 0),
+      art: tianjiangSceneKey(id),
+      granted: grantedIds.value.includes(id),
+    };
+  }),
+);
+/** W7-1：神域进出状态存 shinto.shenDomain（松域新键，旧档缺省即不在神域）。 */
+const shenDomain = computed(() => {
+  const raw = record(legacy.value.shenDomain);
+  return {
+    inDomain: raw.inDomain === true,
+    months: Number(raw.months ?? 0),
+    claim: String(raw.claim ?? ''),
+  };
+});
+const shenStatus = computed(() => {
+  if (!shenDomain.value.inDomain) return '尚在人间';
+  const claim =
+    shenDomain.value.claim === 'won'
+      ? '（已得真君位）'
+      : shenDomain.value.claim === 'struck'
+        ? '（名分已褫）'
+        : '';
+  return `在神域${claim} · 守位 ${shenDomain.value.months} 月`;
+});
+/** W7-1：神廷四司僚属名录（TIANJIANG_ROSTER 22 行），图走 front_tianjiang_officer_<id>。 */
+const roster = computed(() =>
+  (Array.isArray(CONTENT.TIANJIANG_ROSTER) ? CONTENT.TIANJIANG_ROSTER : []).map((row) => {
+    const item = record(row);
+    const id = String(item.id ?? '');
+    return {
+      id,
+      name: String(item.name ?? id),
+      office: String(item.office ?? ''),
+      edict: String(item.edict ?? ''),
+      art: tianjiangSceneKey(`officer_${id}`),
+    };
+  }),
+);
+const officeGroups = computed(() =>
+  ['巡天司', '镇岳司', '司命司', '纠察司'].map((office) => ({
+    office,
+    rows: roster.value.filter((row) => row.office === office),
+  })),
+);
+function can(action: string): boolean {
+  return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
+}
+function run(action: string, args: unknown[] = []): void {
+  if (can(action)) game.dispatch('world-action', { name: action, args });
+}
 const sections = computed(() => {
   const text = (value: unknown): string => (typeof value === 'string' ? value : '');
   return [
@@ -50,6 +125,81 @@ const sections = computed(() => {
         </article>
       </div>
     </section>
+    <section class="cg-group" aria-label="神域">
+      <div class="cg-heading">
+        <h4>神域门</h4>
+        <span>{{ shenStatus }}；门后云海无声，与洞天不可并立。</span>
+      </div>
+      <div class="cg-actions">
+        <button
+          v-if="!shenDomain.inDomain"
+          type="button"
+          class="btn sm"
+          :disabled="!can('do_shenenter')"
+          @click="run('do_shenenter')"
+        >
+          入神域
+        </button>
+        <button
+          v-else
+          type="button"
+          class="btn ghost sm"
+          :disabled="!can('do_shenexit')"
+          @click="run('do_shenexit')"
+        >
+          归阳世
+        </button>
+      </div>
+    </section>
+    <section class="cg-group" aria-label="四司僚属">
+      <div class="cg-heading">
+        <h4>四司僚属</h4>
+        <span>巡天、镇岳、司命、纠察；二十二员各领其职，诏词与立绘皆入表。</span>
+      </div>
+      <div v-for="group in officeGroups" :key="group.office" class="cg-sub">
+        <h5>{{ group.office }}（{{ group.rows.length }} 员）</h5>
+        <div class="cg-grid">
+          <article v-for="row in group.rows" :key="row.id" class="cg-card">
+            <SceneImage v-if="row.art" :asset-key="row.art" :alt="row.name" />
+            <PlanBArt v-else :art-key="null" :label="row.name" shape="portrait" />
+            <b>{{ row.name }}</b>
+            <span class="cg-note">{{ row.edict }}</span>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="cg-group" aria-label="六部天将">
+      <div class="cg-heading">
+        <h4>六部天将</h4>
+        <span>神道之身可敕封，坛位三位；每月按位供香火，供不上者自归天界。</span>
+      </div>
+      <div class="cg-grid">
+        <article v-for="row in depts" :key="row.id" class="cg-card">
+          <SceneImage v-if="row.art" :asset-key="row.art" :alt="row.name" />
+          <PlanBArt v-else :art-key="null" :label="row.name" shape="portrait" />
+          <b>{{ row.name }}</b>
+          <span class="cg-note">{{ row.effect }} · 月供 {{ row.upkeep }}</span>
+          <button
+            v-if="row.granted"
+            type="button"
+            class="btn ghost sm"
+            :disabled="!can('do_tianjiang')"
+            @click="run('do_tianjiang', ['revoke', row.id])"
+          >
+            解印
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn ghost sm"
+            :disabled="!can('do_tianjiang')"
+            @click="run('do_tianjiang', ['grant', row.id])"
+          >
+            敕封
+          </button>
+        </article>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -61,6 +211,21 @@ const sections = computed(() => {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--edge-faint);
+}
+.cg-sub {
+  margin-top: 10px;
+}
+.cg-sub h5 {
+  margin: 0 0 6px;
+  font-family: var(--font-title);
+  font-size: 13px;
+  color: var(--gold-dim);
+}
+.cg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 .celestial-gallery h3,
 .celestial-gallery h4 {

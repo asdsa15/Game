@@ -21,6 +21,13 @@ import {
   vn,
 } from '../../rules/world.ts';
 import { alignmentAxis, alignmentEndingId } from '../../rules/alignment.ts';
+import { shenDomainOf } from '../../rules/shendomain.ts';
+import {
+  setShenOrder,
+  shenOrderGaps,
+  shenOrderOf,
+  shenOrderRows,
+} from '../../rules/shenorder.ts';
 import { rows, arg, integer } from './shared.ts';
 import type { Rows } from './shared.ts';
 
@@ -129,6 +136,87 @@ export function doEncounter(ctx: CmdCtx, args: unknown[]): void {
   } else log(ctx, '事已了结。', '', 'enc');
   advance(ctx);
 }
+/** 神廷祀脉：join / up / office / duty / task，位阶存 miaoUp.order。 */
+export function doShenOrder(ctx: CmdCtx, args: unknown[], action: string): void {
+  const order = shenOrderOf(ctx);
+  if (action === 'join') {
+    if (!hasShen(ctx)) {
+      notice(ctx, '此身不入神道');
+      return;
+    }
+    if (n(order.rank) > 0) {
+      notice(ctx, '已在神廷录名');
+      return;
+    }
+    if (vn(ctx, 'merit') < 50 || vn(ctx, 'xianghuo') < 200) {
+      notice(ctx, '功德或香火不足');
+      return;
+    }
+    setShenOrder(ctx, { rank: 1, office: '', arrears: 0, dutyTurn: 0, tasksDone: 0 });
+    log(ctx, '受祠祝之职，神廷录名——自此受敕，不受师。', 'good', 'npc');
+    return;
+  }
+  if (n(order.rank) <= 0) {
+    notice(ctx, '尚未入神廷');
+    return;
+  }
+  if (action === 'up') {
+    const gaps = shenOrderGaps(ctx);
+    if (gaps.length) {
+      notice(ctx, `升迁还需：${gaps.join('、')}`);
+      return;
+    }
+    const rank = Math.min(5, n(order.rank) + 1);
+    const row = shenOrderRows(ctx, 'rank').find((item) => n(item.rank) === rank);
+    setShenOrder(ctx, { ...order, rank });
+    log(ctx, `迁${String(row?.name ?? '下一阶')}，神廷位阶既进。`, 'good', 'npc');
+    advance(ctx);
+  } else if (action === 'office') {
+    const row = shenOrderRows(ctx, 'office').find((item) => item.id === arg(args));
+    if (!row) {
+      notice(ctx, '无此司职');
+      return;
+    }
+    if (n(order.rank) < 2) {
+      notice(ctx, '庙祝以上方可领司职');
+      return;
+    }
+    if (String(order.office ?? '')) {
+      notice(ctx, '司职已定');
+      return;
+    }
+    setShenOrder(ctx, { ...order, office: String(row.id) });
+    log(ctx, `领${String(row.name)}司职：${String(row.perk)}。`, 'good', 'npc');
+  } else if (action === 'duty') {
+    const turn = ctx.s.meta.turn;
+    const dutyTurn = n(order.dutyTurn);
+    if (dutyTurn > 0 && dutyTurn === turn) {
+      notice(ctx, '本月职守已领');
+      return;
+    }
+    setShenOrder(ctx, { ...order, dutyTurn: turn, tasksDone: n(order.tasksDone) + 1 });
+    set(ctx, 'merit', vn(ctx, 'merit') + 8);
+    set(ctx, 'xianghuo', vn(ctx, 'xianghuo') + 40);
+    log(ctx, '领一桩职守：功德 +8，香火 +40。', 'good', 'npc');
+  } else if (action === 'task') {
+    const row = shenOrderRows(ctx, 'task').find((item) => item.id === arg(args));
+    if (!row) {
+      notice(ctx, '无此差事');
+      return;
+    }
+    advance(ctx);
+    if (ctx.s.meta.phase !== 'play') return;
+    set(ctx, 'merit', vn(ctx, 'merit') + n(row.contrib));
+    set(ctx, 'xianghuo', vn(ctx, 'xianghuo') + Math.round(n(row.contrib) * 2));
+    log(ctx, `应下${String(row.name)}：功德 +${n(row.contrib)}。`, 'good', 'npc');
+    if (ctx.rng.next() < n(row.risk)) {
+      const damage = Math.round(vn(ctx, 'hpMax') * (0.1 + ctx.rng.next() * 0.2));
+      set(ctx, 'hp', Math.max(1, vn(ctx, 'hp') - damage));
+      log(ctx, `差事里受了伤，气血 −${damage}。`, 'danger', 'npc');
+    }
+  }
+}
+
 export function doShinto(ctx: CmdCtx, args: unknown[], action: string): void {
   const id = arg(args);
   if (action === 'exchange') {
@@ -159,8 +247,9 @@ export function doShinto(ctx: CmdCtx, args: unknown[], action: string): void {
     if (
       !gate ||
       !hasShen(ctx) ||
-      vn(ctx, 'xianghuo') < n(gate.cost) ||
-      (!v(ctx).inDongtian && !v(ctx).lu)
+vn(ctx, 'xianghuo') < n(gate.cost) ||
+      (!v(ctx).inDongtian && !v(ctx).lu) ||
+      (!v(ctx).inDongtian && rec(v(ctx).shenDomain).inDomain === true)
     ) {
       notice(ctx, '条件不足');
       return;
@@ -230,7 +319,17 @@ export function doShinto(ctx: CmdCtx, args: unknown[], action: string): void {
     set(ctx, 'stKind', kinds);
     log(ctx, `得神通：${short}（${kindName}）—— 战力上升，交手时「术」里可用。`, 'good', 'cult');
     advance(ctx);
-  } else if (action === 'zhenjun') {
+} else if (action === 'zhenjun') {
+    // W7-1 互斥：争位成功且守位满十年者走 shenjun，不再落回法相线（两套不同来源的真君）。
+    const domain = shenDomainOf(ctx);
+    if (domain.claim === 'won' && domain.ready) {
+      set(ctx, 'endingId', 'shenjun');
+      ctx.s.meta.phase = 'over';
+      set(ctx, 'combat', null);
+      set(ctx, 'deathReason', '守位十年，香火未断。神廷无人再提你的出身，只唤你真君。');
+      log(ctx, '守位满十年，你成了第十二位真君——这一位是自己争来的。', 'good', 'story');
+      return;
+    }
     const flags = rec(v(ctx).flags);
     const factionEnding =
       flags.zhengjue || flags.mojue

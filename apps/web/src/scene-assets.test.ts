@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  beastEvolSceneKey,
   CORE_ARTIFACT_IDS,
   SCENE_ASSETS,
   artifactSceneKey,
@@ -13,6 +14,7 @@ import {
   pillarSceneKey,
   regionSceneKey,
   resolveSceneAsset,
+  tianjiangSceneKey,
   transmissionSceneKey,
   tribSceneKey,
   wuxingSceneKey,
@@ -39,7 +41,10 @@ describe('scene asset registry', () => {
     // 2026-12-06 P2：删掉重复的 front_foe_ghost_mid（与 front_foe_gui_mid 同一张「中阶诡修」，
     // 且无任何代码或内容表引用），注册总数 277 → 276。
     // 2026-12-07 P0 批次一：三方案新增美术 46 键（灵兽六类/家族项目/三关/道果/投胎帖/神祠/神域/显圣），276 → 322。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(322);
+    // 2026-12-09 P0 批次二：三方案新增美术 20 键（兽劫/器劫/器域/宗门建筑/小比/家族设施），322 → 342。
+    // 2026-12-10 P0 批次三：灵兽进化 12 + 天将 6 + 结局横幅 3，342 → 363。
+    // 2026-12-10 P0 批次四：神廷二十二员僚属立绘，363 → 385。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(385);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -114,7 +119,21 @@ describe('scene asset registry', () => {
     expect(tribSceneKey('gu')).toBe('trib_gu');
     expect(tribSceneKey('yan')).toBeNull();
     expect(endingSceneKey('ascend')).toBe('end_ascend');
-    expect(endingSceneKey('zhengjue')).toBeNull(); // 无专图，调用方兜底
+    // P0 批次三：正觉/魔决专图上线；邪祀图已备但 W7 结局登记前不会从结局流取到。
+    expect(endingSceneKey('zhengjue')).toBe('front_ending_zhengjue');
+    expect(endingSceneKey('mojue')).toBe('front_ending_mojue');
+    expect(endingSceneKey('xieju')).toBe('front_ending_xieju');
+    // P0 批次三：灵兽进化（id+阶段）与天将（司职短名）语义化取图；非法 id/阶段回 null。
+    expect(beastEvolSceneKey('huyao', 2)).toBe('front_beast_evol_huyao_2');
+    expect(beastEvolSceneKey('leiying', 3)).toBe('front_beast_evol_leiying_3');
+    expect(beastEvolSceneKey('huyao', 1)).toBeNull();
+    expect(beastEvolSceneKey('nope', 2)).toBeNull();
+    expect(tianjiangSceneKey('lei')).toBe('front_tianjiang_lei');
+    expect(tianjiangSceneKey('cai')).toBe('front_tianjiang_cai');
+    // P0 批次四：二十二员僚属同走 front_tianjiang_ 前缀，CelestialGallery 同函数取图。
+    expect(tianjiangSceneKey('officer_xuan_tan')).toBe('front_tianjiang_officer_xuan_tan');
+    expect(tianjiangSceneKey('officer_bai_ze')).toBe('front_tianjiang_officer_bai_ze');
+    expect(tianjiangSceneKey('nope')).toBeNull();
     expect(pillarSceneKey(3)).toBe('pillar_3');
     expect(pillarSceneKey(12)).toBe('pillar_7');
     expect(pillarSceneKey(-2)).toBeNull();

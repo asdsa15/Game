@@ -75,13 +75,21 @@ const PLAN_B_TABLE_NAMES = [
   'CAVE',
   'DISASTER',
   'CREATION_WEIGHTS',
+  'NATAL_GROWTH',
+  'SECT_GROWTH',
+  'SHEN_ORDER',
+  'TIANJIANG_OFFICES',
   'CLAN_GROWTH',
   'BEAST_GROWTH',
+  'BEAST_SPECIES',
+  'BEAST_FORMATION',
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
   'SHENXING_TIERS',
   'VOWS',
+  'HIGH_COMBAT_TEXT',
+  'TIANJIANG_ROSTER',
 ];
 const PATCH_TABLE_NAMES = [
   'SHOP',
@@ -201,8 +209,8 @@ function infer(samples) {
 const pkg = readJson(path.join(ROOT, 'package.json'));
 const planBManifest = readJson(path.join(ROOT, 'tables', 'plan-b-manifest.json'));
 assert(
-  typeof planBManifest.digest === 'string' && planBManifest.tables === 139,
-  '上游 plan-b 清单必须是 139 表，请先重跑 generate:plan-b',
+  typeof planBManifest.digest === 'string' && planBManifest.tables === 147,
+  '上游 plan-b 清单必须是 147 表，请先重跑 generate:plan-b',
 );
 
 /** 表名 → 真源文件名（下划线转连字符：EVENT_THEMES → event-themes.json）。 */

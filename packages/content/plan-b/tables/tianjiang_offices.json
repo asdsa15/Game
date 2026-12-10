@@ -1,0 +1,110 @@
+[
+  {
+    "id": "cai",
+    "dept": "财",
+    "name": "财部天将",
+    "art": "front_tianjiang_cai",
+    "cost": {
+      "xianghuo": 300,
+      "merit": 40
+    },
+    "upkeep": {
+      "xianghuo": 20
+    },
+    "grant": {
+      "power": 0.04
+    },
+    "effect": "随行分财：战后灵石 +8%",
+    "desc": "掌一方财帛，最擅在尸骸与废墟里翻出值钱物。"
+  },
+  {
+    "id": "dou",
+    "dept": "斗",
+    "name": "斗部天将",
+    "art": "front_tianjiang_dou",
+    "cost": {
+      "xianghuo": 400,
+      "merit": 60
+    },
+    "upkeep": {
+      "xianghuo": 28
+    },
+    "grant": {
+      "power": 0.07
+    },
+    "effect": "临阵争先：开战首回合伤害 +7%",
+    "desc": "好斗成性，敕封后总要抢在主人前头出手。"
+  },
+  {
+    "id": "huo",
+    "dept": "火",
+    "name": "火部天将",
+    "art": "front_tianjiang_huo",
+    "cost": {
+      "xianghuo": 420,
+      "merit": 65
+    },
+    "upkeep": {
+      "xianghuo": 30
+    },
+    "grant": {
+      "power": 0.06
+    },
+    "effect": "焚营：敌方持续伤害 +6%",
+    "desc": "披甲带火，行过处草石俱焦，攻城最利。"
+  },
+  {
+    "id": "lei",
+    "dept": "雷",
+    "name": "雷部天将",
+    "art": "front_tianjiang_lei",
+    "cost": {
+      "xianghuo": 460,
+      "merit": 70
+    },
+    "upkeep": {
+      "xianghuo": 34
+    },
+    "grant": {
+      "power": 0.08
+    },
+    "effect": "雷罚：暴击判定 +8%",
+    "desc": "雷部执法，落锤即判，最恨邪祟与背誓者。"
+  },
+  {
+    "id": "shui",
+    "dept": "水",
+    "name": "水部天将",
+    "art": "front_tianjiang_shui",
+    "cost": {
+      "xianghuo": 340,
+      "merit": 50
+    },
+    "upkeep": {
+      "xianghuo": 22
+    },
+    "grant": {
+      "power": 0.04
+    },
+    "effect": "涤尘：每旬回复气血 +4%",
+    "desc": "掌江河湖海，能洗伤也能洗罪。"
+  },
+  {
+    "id": "wen",
+    "dept": "瘟",
+    "name": "瘟部天将",
+    "art": "front_tianjiang_wen",
+    "cost": {
+      "xianghuo": 380,
+      "merit": 55
+    },
+    "upkeep": {
+      "xianghuo": 26
+    },
+    "grant": {
+      "power": 0.05
+    },
+    "effect": "行瘟：敌方攻速 -5%",
+    "desc": "面目不清，所过之处人畜俱病，非万不得已不敕。"
+  }
+]

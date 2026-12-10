@@ -15,9 +15,11 @@ import {
   num,
   pillar,
   settleMonth,
+  table,
   xrealm,
 } from '../../rules/cultivate.ts';
 import { sitFull } from '../../rules/break.ts';
+import { rec, set, v, vn } from '../../rules/world.ts';
 import { XUN_PER_MONTH } from '../../state/types.ts';
 import { afterAction, requirePlay } from './shared.ts';
 
@@ -59,6 +61,46 @@ function cultivateOnce(ctx: CmdCtx): boolean {
 /** 旧 ACT.cultivate：一次坐满本月余旬，收益先入账，再走月度结算。 */
 export const cmdCultivate: Command = (ctx) => {
   cultivateOnce(ctx);
+};
+
+/**
+ * 化香为气（W5-1）：香火 → 修为，按柱位系数（0.6→3）折抵；
+ * 先天道体「香火之化 +50%」落为汇率 ×1.5，月限额度与化香火钱共用 EXCHANGE 口径。
+ */
+export const cmdXiangQi: Command<{ amount: number | 'max' }> = (ctx, args) => {
+  const c = requirePlay(ctx);
+  if (!hasShenLine(c)) throw new CoreError('COMMAND_PRECONDITION', '此身未立香火之道');
+  const data = rec(table<Record<string, unknown>>(ctx, 'EXCHANGE'));
+  const box = num(rec(rec(v(ctx)).miaoUp).box);
+  // 月限沿用化香火钱的灵石额度口径，按 1 石 = xiangPerStone 香火折算成香火额度。
+  const stoneCap =
+    num(data.outCapBase) +
+    Math.floor(vn(ctx, 'followers') / num(data.outCapPer, 1)) +
+    num(data.outCapBox) * box;
+  const cap = Math.max(1, stoneCap) * num(data.xiangPerStone, 100);
+  const remain = Math.max(0, cap - vn(ctx, 'xiangExchangeMonth'));
+  const afford = Math.floor(num(c.xianghuo));
+  const asked =
+    args?.amount === 'max' || args?.amount === undefined
+      ? afford
+      : Math.trunc(num(args?.amount));
+  const want = Math.min(asked, afford, remain);
+  if (want < 1) {
+    emitLog(ctx, '香火化不出气：月限已尽，或香火不足。');
+    return;
+  }
+  const coeff = pillar(ctx, c).coeff;
+  const bodyMul = c.body === 'dao' ? 1.5 : 1;
+  c.xianghuo -= want;
+  const gained = gainXiuwei(ctx, want * coeff * bodyMul, c);
+  set(ctx, 'xiangExchangeMonth', vn(ctx, 'xiangExchangeMonth') + want);
+  emitLog(
+    ctx,
+    `化香为气：散香火 ${want}，得修为 ${gained}${bodyMul > 1 ? '（先天道体 ×1.5）' : ''}。`,
+    gained > 0 ? 'good' : '',
+    'cult',
+  );
+  afterAction(ctx, c);
 };
 
 /** 旧 ACT.cultivate_to：逐次调用真实打坐，停止顺序为阶段 → 境满 → 弹窗。 */

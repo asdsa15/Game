@@ -1258,6 +1258,436 @@ const definitions = {
     'banner',
   ),
   front_kind_shenrealm: front('front_kind_shenrealm', '神域', '神', 1320, 570, 'banner'),
+
+  /* ===== P0 批次二（三方案新增美术，20261208 生图线直接落源仓，20 键）：
+   * A3 兽劫预兆 / B1 器劫预兆 / B2 器域三层 / C1 宗门建筑 / C2 宗门小比 / D1 家族设施。
+   * SECT_GROWTH 与 CLAN_GROWTH 设施行尚未落地（W4 批），键名以生图交付为准，
+   * 内容批落地时按这些键回填 art 字段；未接线键登记在 scripts/art-wiring-allowlist.json。
+   * 同批 ui_banner_shen 走 ui 管线（prepare_ui_art.py BANNER_KEYS dict 条目）。 ===== */
+  front_event_beast_trib_1: front(
+    'front_event_beast_trib_1',
+    '兽劫预兆·血月',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_beast_trib_2: front(
+    'front_event_beast_trib_2',
+    '兽劫预兆·龙狼对峙',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_beast_trib_3: front(
+    'front_event_beast_trib_3',
+    '兽劫预兆·金鹿望月',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_trib_1: front(
+    'front_event_natal_trib_1',
+    '器劫预兆·钟悬乌云',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_trib_2: front(
+    'front_event_natal_trib_2',
+    '器劫预兆·金玺赤光',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_trib_3: front(
+    'front_event_natal_trib_3',
+    '器劫预兆·法阵天象',
+    '兆',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_domain_1: front(
+    'front_event_natal_domain_1',
+    '器域·冰澜剑界',
+    '域',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_domain_2: front(
+    'front_event_natal_domain_2',
+    '器域·金剑圣环',
+    '域',
+    1320,
+    570,
+    'banner',
+  ),
+  front_event_natal_domain_3: front(
+    'front_event_natal_domain_3',
+    '器域·宝鼎云庭',
+    '域',
+    1320,
+    570,
+    'banner',
+  ),
+  front_sect_trial: front('front_sect_trial', '宗门小比', '比', 1320, 570, 'banner'),
+  front_sect_build_alchemy: front(
+    'front_sect_build_alchemy',
+    '宗门·丹楼',
+    '丹',
+    512,
+    512,
+    'square',
+  ),
+  front_sect_build_arena: front('front_sect_build_arena', '宗门·斗法台', '斗', 512, 512, 'square'),
+  front_sect_build_beast: front('front_sect_build_beast', '宗门·兽苑', '兽', 512, 512, 'square'),
+  front_sect_build_forge: front('front_sect_build_forge', '宗门·器阁', '器', 512, 512, 'square'),
+  front_sect_build_library: front(
+    'front_sect_build_library',
+    '宗门·藏经塔',
+    '藏',
+    512,
+    512,
+    'square',
+  ),
+  front_clan_facility_cangjing: front(
+    'front_clan_facility_cangjing',
+    '家族·藏经阁',
+    '阁',
+    512,
+    512,
+    'square',
+  ),
+  front_clan_facility_danfang: front(
+    'front_clan_facility_danfang',
+    '家族·丹房',
+    '丹',
+    512,
+    512,
+    'square',
+  ),
+  front_clan_facility_lianqi: front(
+    'front_clan_facility_lianqi',
+    '家族·炼器坊',
+    '炼',
+    512,
+    512,
+    'square',
+  ),
+  front_clan_facility_lingtian: front(
+    'front_clan_facility_lingtian',
+    '家族·灵田',
+    '田',
+    512,
+    512,
+    'square',
+  ),
+  front_clan_facility_yanwu: front(
+    'front_clan_facility_yanwu',
+    '家族·演武场',
+    '武',
+    512,
+    512,
+    'square',
+  ),
+
+  /* ===== P0 批次三（三方案新增美术，20261209 生图线直接落源仓，21 键）：
+   * W4-4 灵兽进化 12（BEAST_STOCK 六兽 × 2/3 阶，beastEvolSceneKey 取图）/
+   * W6-3 天将敕封 6（财斗火雷水瘟六部，tianjiangSceneKey 取图）/
+   * W7 结局横幅 3（endingScenes 映射即刻可达，邪祀待 W7 结局登记）。\n   * 另 6 张 spirit_sp_* 新兽种走 plan-b 管线（SPIRITS 表 W6-2 回填 art 后生效）。 ===== */
+  front_beast_evol_huyao_2: front(
+    'front_beast_evol_huyao_2',
+    '狐妖·二阶',
+    '狐',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_huyao_3: front(
+    'front_beast_evol_huyao_3',
+    '狐妖·3阶',
+    '狐',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_jiaolong_2: front(
+    'front_beast_evol_jiaolong_2',
+    '蛟·2阶',
+    '蛟',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_jiaolong_3: front(
+    'front_beast_evol_jiaolong_3',
+    '蛟·3阶',
+    '蛟',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_shixiong_2: front(
+    'front_beast_evol_shixiong_2',
+    '石熊·2阶',
+    '熊',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_shixiong_3: front(
+    'front_beast_evol_shixiong_3',
+    '石熊·3阶',
+    '熊',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_yanque_2: front(
+    'front_beast_evol_yanque_2',
+    '焰雀·2阶',
+    '雀',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_yanque_3: front(
+    'front_beast_evol_yanque_3',
+    '焰雀·3阶',
+    '雀',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_xuangui_2: front(
+    'front_beast_evol_xuangui_2',
+    '玄龟·2阶',
+    '龟',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_xuangui_3: front(
+    'front_beast_evol_xuangui_3',
+    '玄龟·3阶',
+    '龟',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_leiying_2: front(
+    'front_beast_evol_leiying_2',
+    '雷鹰·2阶',
+    '鹰',
+    512,
+    768,
+    'portrait',
+  ),
+  front_beast_evol_leiying_3: front(
+    'front_beast_evol_leiying_3',
+    '雷鹰·3阶',
+    '鹰',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_cai: front('front_tianjiang_cai', '天将·财部', '财', 512, 768, 'portrait'),
+  front_tianjiang_dou: front('front_tianjiang_dou', '天将·斗部', '斗', 512, 768, 'portrait'),
+  front_tianjiang_huo: front('front_tianjiang_huo', '天将·火部', '火', 512, 768, 'portrait'),
+  front_tianjiang_lei: front('front_tianjiang_lei', '天将·雷部', '雷', 512, 768, 'portrait'),
+  front_tianjiang_shui: front('front_tianjiang_shui', '天将·水部', '水', 512, 768, 'portrait'),
+  front_tianjiang_wen: front('front_tianjiang_wen', '天将·瘟部', '瘟', 512, 768, 'portrait'),
+  front_ending_zhengjue: front('front_ending_zhengjue', '结局·正道誓', '正', 1320, 570, 'banner'),
+  front_ending_mojue: front('front_ending_mojue', '结局·魔道决', '魔', 1320, 570, 'banner'),
+  front_ending_xieju: front('front_ending_xieju', '结局·邪祀', '邪', 1320, 570, 'banner'),
+
+  /* ===== P0 批次四（三方案新增美术，20261210 生图线直接落源仓，22 键）：
+   * 神廷二十二员天将僚属立绘（巡天司 5 / 镇岳司 6 / 司命司 6 / 纠察司 5，司色 巡天青/镇岳黄/司命白/纠察黑）。
+   * 键名 front_tianjiang_officer_<id> 与 tianjiangSceneKey 的 front_tianjiang_${value} 前缀兼容，
+   * CelestialGallery.vue 已消费该函数——经 helper+prefix 途径自动可达，无需白名单；
+   * 内容表 TIANJIANG_ROSTER（22 行 id/name/office/edict/bio/art）落地后入表生效。\n   * 批次五 front_ending_shenjun 尚未生图（《生图需求补充》§八）。 ===== */
+  front_tianjiang_officer_xuan_tan: front(
+    'front_tianjiang_officer_xuan_tan',
+    '神廷·玄坛巡夜使',
+    '巡',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_qing_feng: front(
+    'front_tianjiang_officer_qing_feng',
+    '神廷·青锋荡魔将',
+    '锋',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_chi_yu: front(
+    'front_tianjiang_officer_chi_yu',
+    '神廷·赤羽传令官',
+    '令',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_bai_ze: front(
+    'front_tianjiang_officer_bai_ze',
+    '神廷·白泽察微将',
+    '泽',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_zhui_feng: front(
+    'front_tianjiang_officer_zhui_feng',
+    '神廷·追风擒拿使',
+    '追',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_zhen_yue: front(
+    'front_tianjiang_officer_zhen_yue',
+    '神廷·镇岳搬山将',
+    '岳',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_fen_shui: front(
+    'front_tianjiang_officer_fen_shui',
+    '神廷·分水定澜将',
+    '澜',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_si_yu: front(
+    'front_tianjiang_officer_si_yu',
+    '神廷·司雨行云使',
+    '雨',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_hou_tu: front(
+    'front_tianjiang_officer_hou_tu',
+    '神廷·厚土护疆将',
+    '土',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_xi_yan: front(
+    'front_tianjiang_officer_xi_yan',
+    '神廷·熄焰镇火将',
+    '熄',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_jing_hai: front(
+    'front_tianjiang_officer_jing_hai',
+    '神廷·靖海平波将',
+    '海',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_si_ming: front(
+    'front_tianjiang_officer_si_ming',
+    '神廷·司命注生使',
+    '命',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_yan_shou: front(
+    'front_tianjiang_officer_yan_shou',
+    '神廷·延寿增福官',
+    '寿',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_du_e: front(
+    'front_tianjiang_officer_du_e',
+    '神廷·度厄解难使',
+    '厄',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_yin_hun: front(
+    'front_tianjiang_officer_yin_hun',
+    '神廷·引魂渡津使',
+    '魂',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_si_nong: front(
+    'front_tianjiang_officer_si_nong',
+    '神廷·司农百谷神',
+    '谷',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_shou_cang: front(
+    'front_tianjiang_officer_shou_cang',
+    '神廷·守藏典籍官',
+    '典',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_hei_mian: front(
+    'front_tianjiang_officer_hei_mian',
+    '神廷·黑面无私判',
+    '判',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_zhi_bian: front(
+    'front_tianjiang_officer_zhi_bian',
+    '神廷·执鞭监祀使',
+    '鞭',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_suan_ye: front(
+    'front_tianjiang_officer_suan_ye',
+    '神廷·算业司簿官',
+    '簿',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_zheng_qi: front(
+    'front_tianjiang_officer_zheng_qi',
+    '神廷·正气除邪将',
+    '正',
+    512,
+    768,
+    'portrait',
+  ),
+  front_tianjiang_officer_tian_gu: front(
+    'front_tianjiang_officer_tian_gu',
+    '神廷·天鼓警世使',
+    '鼓',
+    512,
+    768,
+    'portrait',
+  ),
   front_place_shen_tianting: front(
     'front_place_shen_tianting',
     '神域·太一天廷',
@@ -1877,6 +2307,10 @@ const endingScenes: Record<string, SceneAssetKey> = {
   sit: 'end_sit',
   daohua: 'end_daohua',
   fall: 'end_fall',
+  /* P0 批次三：正觉/魔劫专图（20261209）；邪祀为 W7 新结局，图先备、结局登记后生效。 */
+  zhengjue: 'front_ending_zhengjue',
+  mojue: 'front_ending_mojue',
+  xieju: 'front_ending_xieju',
 };
 
 const regionScenes: Record<string, SceneAssetKey> = {
@@ -1899,10 +2333,27 @@ export function tribSceneKey(id: unknown): SceneAssetKey | null {
   return Object.hasOwn(tribScenes, value) ? tribScenes[value]! : null;
 }
 
-/** 结局卡横幅：正道誓/魔道决无专图，回 null 由调用方兜底。 */
+/** 结局卡横幅：结局 id → 专图（正道誓/魔道决 20261209 批次三起有专图；无专图回 null 由调用方兜底）。 */
 export function endingSceneKey(id: unknown): SceneAssetKey | null {
   const value = String(id ?? '');
   return Object.hasOwn(endingScenes, value) ? endingScenes[value]! : null;
+}
+
+/** 灵兽进化立绘（BEAST_STOCK.id + 阶段 2/3；BEAST_GROWTH evol 行回填 art 前供进化预览直接取图）。 */
+export function beastEvolSceneKey(id: unknown, stage: unknown): SceneAssetKey | null {
+  const beast = String(id ?? '');
+  const step = String(stage ?? '');
+  if (!/^[a-z][a-z0-9_]*$/.test(beast) || !/^[23]$/.test(step)) return null;
+  const key = `front_beast_evol_${beast}_${step}`;
+  return Object.hasOwn(SCENE_ASSETS, key) ? (key as SceneAssetKey) : null;
+}
+
+/** 天将敕封立绘（TIANJIANG 司职短名 cai/dou/huo/lei/shui/wen；表对象化后供敕封面板取图）。 */
+export function tianjiangSceneKey(id: unknown): SceneAssetKey | null {
+  const value = String(id ?? '');
+  if (!/^[a-z][a-z0-9_]*$/.test(value)) return null;
+  const key = `front_tianjiang_${value}`;
+  return Object.hasOwn(SCENE_ASSETS, key) ? (key as SceneAssetKey) : null;
 }
 
 /** 香火柱衬底：按柱位（0-7）选图，越界取最高柱。 */

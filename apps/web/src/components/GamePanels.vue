@@ -676,6 +676,10 @@ onBeforeUnmount(() => {
               <dd>{{ sect.rankName }}</dd>
               <dt>贡献</dt>
               <dd>{{ format(sect.contribution) }}</dd>
+              <dt>声望</dt>
+              <dd>{{ format(sect.prestige) }}</dd>
+              <dt>派系</dt>
+              <dd>{{ sect.factionName }}</dd>
               <dt v-if="sect.nextRankName">晋升</dt>
               <dd v-if="sect.nextRankName">
                 {{ sect.nextRankName }} · 需 {{ sect.nextRankNeed }} 贡献
@@ -690,6 +694,70 @@ onBeforeUnmount(() => {
               @click="run(sect.promotion)"
             >
               {{ sect.promotion?.disabledReason ?? sect.promotion?.label ?? '暂不可用' }}
+            </button>
+          </div>
+        </section>
+
+        <section class="gp-section wd-section" aria-labelledby="gp-sect-build-title">
+          <header class="gp-section-head wd-section-head">
+            <div class="wd-section-heading">
+              <h4 id="gp-sect-build-title">殿堂与建筑</h4>
+              <span class="note">派系月俸不同，建筑以贡献重修</span>
+            </div>
+            <div class="wd-section-head-right">
+              <span class="wd-badge ink">{{ sect.factionName }}</span>
+            </div>
+          </header>
+          <div class="wd-section-body">
+            <div class="gp-card-grid wd-itemgrid">
+              <article v-for="b in sect.buildings" :key="b.id" class="gp-card wd-item">
+                <div class="wd-item-main">
+                  <strong>{{ b.name }}</strong>
+                  <span class="wd-badge ink">{{ b.level }} 级</span>
+                </div>
+                <p class="note">{{ b.effect || '尚未重修' }}</p>
+                <button
+                  class="gp-button btn sm"
+                  type="button"
+                  :disabled="!canAct || !b.action || !!b.action.disabledReason"
+                  :title="b.action?.disabledReason"
+                  @click="run(b.action)"
+                >
+                  {{ b.action?.disabledReason ?? b.action?.label ?? '—' }}
+                </button>
+              </article>
+            </div>
+            <div v-if="sect.factions.length && sect.factionName === '未择'" class="gp-faction-row">
+              <p class="note">入哪一脉，往后月俸与差事都不同：</p>
+              <button
+                v-for="f in sect.factions"
+                :key="f.id"
+                class="btn ghost sm"
+                type="button"
+                :disabled="!canAct || !f.action || !!f.action.disabledReason"
+                :title="f.action?.disabledReason ?? f.stance"
+                @click="run(f.action)"
+              >
+                {{ btnLabel('btn.confirm', '择定') }} · {{ f.name }}
+              </button>
+            </div>
+            <button
+              class="gp-button btn gp-wide"
+              type="button"
+              :disabled="!canAct || !sect.duty || !!sect.duty.disabledReason"
+              :title="sect.duty?.disabledReason"
+              @click="run(sect.duty)"
+            >
+              {{ sect.duty?.disabledReason ?? btnLabel('btn.act', '领一桩差事') }}
+            </button>
+            <button
+              class="gp-button btn gp-wide"
+              type="button"
+              :disabled="!canAct || !sect.tournament || !!sect.tournament.disabledReason"
+              :title="sect.tournament?.disabledReason"
+              @click="run(sect.tournament)"
+            >
+              {{ sect.tournament?.disabledReason ?? btnLabel('btn.breakthrough', '赴宗门大比') }}
             </button>
           </div>
         </section>

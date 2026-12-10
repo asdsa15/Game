@@ -1,0 +1,146 @@
+[
+  {
+    "id": "hct_press_1",
+    "category": "press",
+    "realm": 4,
+    "text": "未见法诀起手，周身三丈灵气已尽归汝掌中，敌之气机先自一窒。"
+  },
+  {
+    "id": "hct_press_2",
+    "category": "press",
+    "realm": 4,
+    "text": "眸光微抬，神识如无形之网悄然罩落；敌尚在蓄势，退路已尽数封死。"
+  },
+  {
+    "id": "hct_press_3",
+    "category": "press",
+    "realm": 5,
+    "text": "衣袖未动，脚下青石已无声化粉；一缕无形威压先至，压得敌手呼吸一滞。"
+  },
+  {
+    "id": "hct_press_4",
+    "category": "press",
+    "realm": 5,
+    "text": "仅以指尖轻叩剑柄，清越剑鸣震散方圆十丈流云，敌之术法未发先乱。"
+  },
+  {
+    "id": "hct_press_5",
+    "category": "press",
+    "realm": 6,
+    "text": "负手立于风中，气海如渊渟岳峙；敌方杀意刚起，便觉如坠冰窟，心生退意。"
+  },
+  {
+    "id": "hct_press_6",
+    "category": "press",
+    "realm": 6,
+    "text": "一步踏出，缩地成寸，人未至而掌风已封住敌手周身七处大穴。"
+  },
+  {
+    "id": "hct_break_1",
+    "category": "break",
+    "realm": 4,
+    "text": "并指轻划，无声无息；敌之护体宝光如薄冰遇沸水，寸寸消融。"
+  },
+  {
+    "id": "hct_break_2",
+    "category": "break",
+    "realm": 4,
+    "text": "抬手一按，仿佛托起整座山岳之重；敌之法宝哀鸣一声，灵光瞬间黯淡。"
+  },
+  {
+    "id": "hct_break_3",
+    "category": "break",
+    "realm": 5,
+    "text": "一缕真气凝作细丝，穿过重重法阵间隙，精准点在敌手灵力流转最滞涩处。"
+  },
+  {
+    "id": "hct_break_4",
+    "category": "break",
+    "realm": 5,
+    "text": "掌心微吐清光，不带半分烟火气，却将敌方苦心祭炼的护身符箓一击震碎。"
+  },
+  {
+    "id": "hct_break_5",
+    "category": "break",
+    "realm": 6,
+    "text": "剑气未出鞘，仅凭鞘风横扫，便将敌之漫天火雨劈作两半，余势不减。"
+  },
+  {
+    "id": "hct_break_6",
+    "category": "break",
+    "realm": 6,
+    "text": "看似平平无奇的一记直拳，落处虚空微微一颤，护体真元应声而碎。"
+  },
+  {
+    "id": "hct_guard_1",
+    "category": "guard",
+    "realm": 4,
+    "text": "来势汹汹，及身三寸却如泥牛入海，唯衣袖微拂，纹丝不动。"
+  },
+  {
+    "id": "hct_guard_2",
+    "category": "guard",
+    "realm": 4,
+    "text": "漫天法宝轰然而至，汝仅以护体道韵轻轻一转，便将万钧之力引向脚下深土。"
+  },
+  {
+    "id": "hct_guard_3",
+    "category": "guard",
+    "realm": 5,
+    "text": "剑锋已抵眉心，汝不闪不避，两指轻夹剑脊，那口飞剑便如生根般再难寸进。"
+  },
+  {
+    "id": "hct_guard_4",
+    "category": "guard",
+    "realm": 5,
+    "text": "烈焰扑面而来，汝神色如常，大袖一卷，满天火浪尽数收归袖里乾坤。"
+  },
+  {
+    "id": "hct_guard_5",
+    "category": "guard",
+    "realm": 6,
+    "text": "敌之杀招重重落在身前，却似击中一团流云，半点不受力，反震得敌手气血翻涌。"
+  },
+  {
+    "id": "hct_guard_6",
+    "category": "guard",
+    "realm": 6,
+    "text": "任凭雷火交加，汝立于阵中如老僧入定，周身清光流转，连发丝亦未曾凌乱。"
+  },
+  {
+    "id": "hct_slay_1",
+    "category": "slay",
+    "realm": 4,
+    "text": "胜负已分于出招之前。敌尚欲结印，眉心一点红痕已悄然浮现。"
+  },
+  {
+    "id": "hct_slay_2",
+    "category": "slay",
+    "realm": 4,
+    "text": "剑光一闪即收，天地复归寂静；敌手僵立原地，半晌方才颓然倒地。"
+  },
+  {
+    "id": "hct_slay_3",
+    "category": "slay",
+    "realm": 5,
+    "text": "掌风掠过，敌之护身法器碎成漫天星屑；汝已收势转身，不曾回头再看一眼。"
+  },
+  {
+    "id": "hct_slay_4",
+    "category": "slay",
+    "realm": 5,
+    "text": "一指点出，断其气海生机；敌手满目骇然，手中兵刃「当啷」一声坠落尘埃。"
+  },
+  {
+    "id": "hct_slay_5",
+    "category": "slay",
+    "realm": 6,
+    "text": "清光过处，邪祟神魂如雪遇骄阳，连一声惨叫也未及发出，便已化作青烟散尽。"
+  },
+  {
+    "id": "hct_slay_6",
+    "category": "slay",
+    "realm": 6,
+    "text": "尘埃落定，山风吹散最后一缕硝烟；汝拂去衣襟微尘，仿佛方才只是随手折了一枝枯木。"
+  }
+]

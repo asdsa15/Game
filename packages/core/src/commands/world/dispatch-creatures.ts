@@ -2,7 +2,11 @@
 import type { CmdCtx } from '../../engine/ctx.ts';
 import {
   cmdBeastClass,
+  cmdBeastEvol,
+  cmdBeastExplore,
   cmdBeastFeed,
+  cmdBeastFormation,
+  cmdBeastGroom,
   cmdBeastOfficer,
   cmdBeastTrain,
   cmdBeastWar,
@@ -61,6 +65,18 @@ export function dispatchCreatures(ctx: CmdCtx, name: string, values: unknown[]):
       return true;
     case 'do_beastofficer':
       cmdBeastOfficer(ctx);
+      return true;
+    case 'do_beastexplore':
+      cmdBeastExplore(ctx);
+      return true;
+    case 'do_beastgroom':
+      cmdBeastGroom(ctx);
+      return true;
+    case 'do_beastevo':
+      cmdBeastEvol(ctx);
+      return true;
+    case 'do_beastformation':
+      cmdBeastFormation(ctx, { id: arg(values) });
       return true;
   }
   return false;

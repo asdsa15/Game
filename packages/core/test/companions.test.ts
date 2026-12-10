@@ -41,7 +41,7 @@ describe('P3b 本命与灵兽域', () => {
   });
 
   it('祭炼、进阶与修器共享本命状态', () => {
-    const benming = { form: 'sword', el: 'metal', name: '照影剑', tier: 1, xp: 100, dmg: 20 };
+    const benming = { form: 'sword', el: 'metal', name: '照影剑', tier: 1, xp: 100, dmg: 20, temper: 20 };
     const advanced = run(fresh({ benming, stones: 100 }), 'do_bmadv');
     expect(toLegacyView(advanced.state).benming).toMatchObject({ tier: 2, xp: 0 });
     const repaired = run(fresh({ benming: { ...benming, tier: 3 }, stones: 100 }), 'do_bmrepair');

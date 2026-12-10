@@ -25,9 +25,10 @@ import {
 } from './plan-b-art';
 
 describe('方案 B 图片注册表', () => {
-  it('60 只灵虫的内容 art 键全部可解析，交付图完整', async () => {
+  it('66 只灵兽的内容 art 键全部可解析，交付图完整', async () => {
     const spirits = CONTENT.SPIRITS as Array<{ id: string; art: string }>;
-    expect(spirits).toHaveLength(60);
+    // W6-2 灵虫并入灵兽：60 旧种 + 6 新种（图已由 P0 批次三落 plan-b，多源管线）。
+    expect(spirits).toHaveLength(66);
     for (const spirit of spirits) expect(spiritArtKey(spirit.id)).toBe(spirit.art);
     expect(spirits.every((spirit) => hasPlanBArt(spirit.art))).toBe(true);
     await expect(resolvePlanBArt(spirits[0]!.art)).resolves.toBeTypeOf('string');

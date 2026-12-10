@@ -1,0 +1,358 @@
+[
+  {
+    "kind": "path",
+    "id": "sword_blade",
+    "form": "sword",
+    "path": "blade",
+    "name": "锋",
+    "passive": "目标带破绽时，剑魄斩伤害 +15%",
+    "skill": "剑魄斩·裂",
+    "skillNote": "单体爆发；破绽追加",
+    "temperNeed": 20,
+    "itemId": "tieMu",
+    "count": 2,
+    "art": "natal_sword"
+  },
+  {
+    "kind": "path",
+    "id": "sword_swift",
+    "form": "sword",
+    "path": "swift",
+    "name": "疾",
+    "passive": "剑魄斩伤害 +10%，但器损 +4",
+    "skill": "剑魄斩·追",
+    "skillNote": "连击追击，自伤器身",
+    "temperNeed": 20,
+    "itemId": "jinLing",
+    "count": 2,
+    "art": "natal_sword"
+  },
+  {
+    "kind": "path",
+    "id": "sword_ward",
+    "form": "sword",
+    "path": "ward",
+    "name": "守",
+    "passive": "出剑同时结成剑幕，减伤 20%",
+    "skill": "剑幕",
+    "skillNote": "格挡后反击",
+    "temperNeed": 20,
+    "itemId": "hanYuanYu",
+    "count": 2,
+    "art": "natal_sword"
+  },
+  {
+    "kind": "path",
+    "id": "seal_zhen",
+    "form": "seal",
+    "path": "zhen",
+    "name": "镇",
+    "passive": "镇岳印打断蓄力，未打断则压制 2 回合",
+    "skill": "镇岳印·断",
+    "skillNote": "控制与打断",
+    "temperNeed": 20,
+    "itemId": "chiYangSha",
+    "count": 2,
+    "art": "natal_seal"
+  },
+  {
+    "kind": "path",
+    "id": "seal_guard",
+    "form": "seal",
+    "path": "guard",
+    "name": "护",
+    "passive": "镇岳印附带护罩，下次受击减伤 25%",
+    "skill": "镇岳印·护",
+    "skillNote": "护盾减伤",
+    "temperNeed": 20,
+    "itemId": "longYan",
+    "count": 2,
+    "art": "natal_seal"
+  },
+  {
+    "kind": "path",
+    "id": "seal_forbid",
+    "form": "seal",
+    "path": "forbid",
+    "name": "禁",
+    "passive": "镇岳印封锁敌方蓄力与技能 3 回合",
+    "skill": "镇岳印·禁",
+    "skillNote": "封锁资源与技能",
+    "temperNeed": 20,
+    "itemId": "tianQueJin",
+    "count": 2,
+    "art": "natal_seal"
+  },
+  {
+    "kind": "path",
+    "id": "mirror_reflect",
+    "form": "mirror",
+    "path": "reflect",
+    "name": "照",
+    "passive": "照影标记敌方破绽 2 回合",
+    "skill": "照影·明",
+    "skillNote": "看破与标记",
+    "temperNeed": 20,
+    "itemId": "liuShaJing",
+    "count": 2,
+    "art": "natal_mirror"
+  },
+  {
+    "kind": "path",
+    "id": "mirror_rebound",
+    "form": "mirror",
+    "path": "rebound",
+    "name": "反",
+    "passive": "照影伤害 +20%",
+    "skill": "照影·反",
+    "skillNote": "借力反弹",
+    "temperNeed": 20,
+    "itemId": "wuxingling",
+    "count": 2,
+    "art": "natal_mirror"
+  },
+  {
+    "kind": "path",
+    "id": "mirror_hide",
+    "form": "mirror",
+    "path": "hide",
+    "name": "藏",
+    "passive": "照影后留下替身，下次受击减伤 30%",
+    "skill": "照影·藏",
+    "skillNote": "隐匿与替身",
+    "temperNeed": 20,
+    "itemId": "starSand",
+    "count": 2,
+    "art": "natal_mirror"
+  },
+  {
+    "kind": "path",
+    "id": "bell_toll",
+    "form": "bell",
+    "path": "toll",
+    "name": "鸣",
+    "passive": "钟鸣护体，护罩减伤 30%",
+    "skill": "钟鸣",
+    "skillNote": "群体护盾",
+    "temperNeed": 20,
+    "itemId": "yueYunZhi",
+    "count": 2,
+    "art": "natal_bell"
+  },
+  {
+    "kind": "path",
+    "id": "bell_firm",
+    "form": "bell",
+    "path": "firm",
+    "name": "固",
+    "passive": "钟鸣同时常驻减伤，罩体更厚 25%",
+    "skill": "钟鸣·固",
+    "skillNote": "常驻减伤",
+    "temperNeed": 20,
+    "itemId": "tianying",
+    "count": 2,
+    "art": "natal_bell"
+  },
+  {
+    "kind": "path",
+    "id": "bell_awake",
+    "form": "bell",
+    "path": "awake",
+    "name": "醒",
+    "passive": "钟鸣驱散自身负面，并护罩 20%",
+    "skill": "钟鸣·醒",
+    "skillNote": "净化与驱散",
+    "temperNeed": 20,
+    "itemId": "fuZhi",
+    "count": 2,
+    "art": "natal_bell"
+  },
+  {
+    "kind": "path",
+    "id": "banner_devour",
+    "form": "banner",
+    "path": "devour",
+    "name": "噬",
+    "passive": "摄魂幡灼烧延长至 3 回合",
+    "skill": "摄魂·噬",
+    "skillNote": "持续伤害",
+    "temperNeed": 20,
+    "itemId": "zhuSha",
+    "count": 2,
+    "art": "natal_banner"
+  },
+  {
+    "kind": "path",
+    "id": "banner_puppet",
+    "form": "banner",
+    "path": "puppet",
+    "name": "役",
+    "passive": "摄魂幡压制敌方 2 回合",
+    "skill": "摄魂·役",
+    "skillNote": "召唤与傀儡",
+    "temperNeed": 20,
+    "itemId": "gulingHua",
+    "count": 2,
+    "art": "natal_banner"
+  },
+  {
+    "kind": "path",
+    "id": "banner_deliver",
+    "form": "banner",
+    "path": "deliver",
+    "name": "渡",
+    "passive": "摄魂幡夺取敌气，回复自身气血 4%",
+    "skill": "摄魂·渡",
+    "skillNote": "吸血与超度",
+    "temperNeed": 20,
+    "itemId": "heshenHua",
+    "count": 2,
+    "art": "natal_banner"
+  },
+  {
+    "kind": "temper",
+    "id": "sword_temper",
+    "form": "sword",
+    "name": "淬炼飞剑",
+    "itemId": "tieMu",
+    "count": 2,
+    "gain": 12,
+    "art": "natal_sword"
+  },
+  {
+    "kind": "temper",
+    "id": "seal_temper",
+    "form": "seal",
+    "name": "淬炼法印",
+    "itemId": "zhenQi",
+    "count": 2,
+    "gain": 12,
+    "art": "natal_seal"
+  },
+  {
+    "kind": "temper",
+    "id": "mirror_temper",
+    "form": "mirror",
+    "name": "淬炼宝镜",
+    "itemId": "liuShaJing",
+    "count": 2,
+    "gain": 12,
+    "art": "natal_mirror"
+  },
+  {
+    "kind": "temper",
+    "id": "bell_temper",
+    "form": "bell",
+    "name": "淬炼神钟",
+    "itemId": "tianying",
+    "count": 2,
+    "gain": 12,
+    "art": "natal_bell"
+  },
+  {
+    "kind": "temper",
+    "id": "banner_temper",
+    "form": "banner",
+    "name": "淬炼魂幡",
+    "itemId": "zhuSha",
+    "count": 2,
+    "gain": 12,
+    "art": "natal_banner"
+  },
+  {
+    "kind": "domain",
+    "id": "domain_1",
+    "level": 1,
+    "name": "器域·一层",
+    "passive": "域内出剑伤害 +10%",
+    "skill": "器域·锋芒",
+    "itemId": "tianQueJin",
+    "count": 2,
+    "base": 0.55,
+    "art": "front_event_natal_domain_1",
+    "texts": {
+      "warm": [
+        "神识沉入器域，方圆十丈清光氤氲，本命悬于正中，吞吐灵气如呼吸绵长。",
+        "以心血温养器壁，域内草木渐生灵性，法宝与心意愈相通，举念即至。"
+      ]
+    }
+  },
+  {
+    "kind": "domain",
+    "id": "domain_2",
+    "level": 2,
+    "name": "器域·二层",
+    "passive": "域内受击减伤 10%",
+    "skill": "器域·藏锋",
+    "itemId": "longYan",
+    "count": 2,
+    "base": 0.5,
+    "art": "front_event_natal_domain_2",
+    "texts": {
+      "warm": [
+        "器域已生山川雏形，灵泉潺潺，法宝每一次轻鸣皆引动域内风云。",
+        "静坐器域中枢悟道，法宝自垂道韵流苏，替主人涤去神魂积尘。"
+      ]
+    }
+  },
+  {
+    "kind": "domain",
+    "id": "domain_3",
+    "level": 3,
+    "name": "器域·三层",
+    "passive": "域内每击回复气血 2%",
+    "skill": "器域·归一",
+    "itemId": "liuShaJing",
+    "count": 3,
+    "base": 0.45,
+    "art": "front_event_natal_domain_3",
+    "texts": {
+      "warm": [
+        "器域广阔如一方小天地，日月虚影轮转，法宝为主宰，威能已与道胎相合。",
+        "举手投足皆可借器域之力，器灵端坐云端，低眉垂目，与主人形神合一。"
+      ]
+    }
+  },
+  {
+    "kind": "trial",
+    "id": "trial_1",
+    "level": 1,
+    "name": "器劫·预兆",
+    "base": 0.55,
+    "art": "front_event_natal_trib_1",
+    "texts": {
+      "warn": "本命灵性已满，引动天地妒忌。器域上空乌云汇聚，雷光隐现，不日将降器劫。",
+      "prompt": "劫雷劈入器域，器壁震颤。须以道心与本命精元护持器灵，切忌半途抽身。",
+      "success": "劫火淬去凡铁杂质，法宝通体生出大道暗纹；器灵浴雷重生，清啸一声，品阶更上一层。",
+      "fail": "劫雷劈碎半角器域，法宝灵光黯淡，器灵陷入沉睡；须寻天材地宝温养数载，方得重聚灵性。"
+    }
+  },
+  {
+    "kind": "trial",
+    "id": "trial_2",
+    "level": 2,
+    "name": "器劫·雷音",
+    "base": 0.5,
+    "art": "front_event_natal_trib_2",
+    "texts": {
+      "warn": "本命灵性已满，引动天地妒忌。器域上空乌云汇聚，雷光隐现，不日将降器劫。",
+      "prompt": "劫雷劈入器域，器壁震颤。须以道心与本命精元护持器灵，切忌半途抽身。",
+      "success": "劫火淬去凡铁杂质，法宝通体生出大道暗纹；器灵浴雷重生，清啸一声，品阶更上一层。",
+      "fail": "劫雷劈碎半角器域，法宝灵光黯淡，器灵陷入沉睡；须寻天材地宝温养数载，方得重聚灵性。"
+    }
+  },
+  {
+    "kind": "trial",
+    "id": "trial_3",
+    "level": 3,
+    "name": "器劫·归器",
+    "base": 0.45,
+    "art": "front_event_natal_trib_3",
+    "texts": {
+      "warn": "本命灵性已满，引动天地妒忌。器域上空乌云汇聚，雷光隐现，不日将降器劫。",
+      "prompt": "劫雷劈入器域，器壁震颤。须以道心与本命精元护持器灵，切忌半途抽身。",
+      "success": "劫火淬去凡铁杂质，法宝通体生出大道暗纹；器灵浴雷重生，清啸一声，品阶更上一层。",
+      "fail": "劫雷劈碎半角器域，法宝灵光黯淡，器灵陷入沉睡；须寻天材地宝温养数载，方得重聚灵性。"
+    }
+  }
+]

@@ -15,13 +15,21 @@ import dungeonsOverlay from '../plan-b/overlay/dungeons.json' with { type: 'json
 const NEW_TABLES = [
   'DAOTRACE_CAP',
   'CREATION_WEIGHTS',
+'NATAL_GROWTH',
+  'SECT_GROWTH',
+  'SHEN_ORDER',
+  'TIANJIANG_OFFICES',
   'CLAN_GROWTH',
-  'BEAST_GROWTH',
+'BEAST_GROWTH',
+  'BEAST_SPECIES',
+  'BEAST_FORMATION',
   'BREAK_GATES',
   'BREAK_DESTINY',
   'SHEN_LOCATIONS',
   'SHENXING_TIERS',
   'VOWS',
+  'HIGH_COMBAT_TEXT',
+  'TIANJIANG_ROSTER',
   'DISASTER',
   'DUNGEONS',
   'DUNGEON_REWARDS',
@@ -128,7 +136,7 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
         assert.deepEqual(actual.slice(expectedRows.length), metaOverlay.ENDINGS);
         assert.deepEqual(
           actual.slice(expectedRows.length).map((row) => row.id),
-          ['zhengjue', 'mojue'],
+          ['zhengjue', 'mojue', 'xieju', 'shenjun'],
         );
       } else {
         assert.deepEqual(CONTENT[name], expected, `表 ${name} 与旧版不一致`);

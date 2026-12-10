@@ -39,7 +39,7 @@ describe.skipIf(!hasManifest)('art/ui 产物与前端注册表', () => {
     expect(manifest!.assets).toHaveLength(manifest!.count);
   });
 
-  it('横幅 7 键：前端声明与产物一一对应', () => {
+  it('横幅 8 键：前端声明与产物一一对应', () => {
     const files = manifest!.assets.filter((asset) => asset.file.startsWith('banner/'));
     expect(files.map((asset) => asset.key).sort()).toEqual([...UI_BANNER_KEYS].sort());
     for (const asset of files) {

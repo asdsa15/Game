@@ -566,8 +566,7 @@ onBeforeUnmount(() => window.clearTimeout(highlightTimer));
     class="play"
     :data-phase="game.phase"
     :class="[
-      /* R2：previewCreation 会先建 state（phase=create 未 started）算候选池，
-         此时 hasGame 已翻真但创角未完成——创建段显示条件用 phase 而不是 hasGame。 */
+      /* R2：previewCreation 先建 state 算候选池，hasGame 已翻真但创角未完——用 phase 判显示。 */
       { 'is-create': !game.hasGame || game.phase === 'create' },
       /* P4（方案 A §4.3）：karma 强调色偏移——魔道暗朱、正道偏青。 */
       alignmentAxisValue <= -100

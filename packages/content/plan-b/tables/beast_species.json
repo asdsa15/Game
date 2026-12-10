@@ -1,0 +1,662 @@
+[
+  {
+    "id": "sp_01_green_wood",
+    "legacyId": "sp_01_green_wood",
+    "name": "灵虫·青木雀",
+    "turn": 1,
+    "role": "combat",
+    "rarity": "common",
+    "daotong": 120,
+    "art": "spirit_sp_01_green_wood"
+  },
+  {
+    "id": "sp_02_white_crane",
+    "legacyId": "sp_02_white_crane",
+    "name": "灵虫·白灵鹤",
+    "turn": 2,
+    "role": "gather",
+    "rarity": "common",
+    "daotong": 240,
+    "art": "spirit_sp_02_white_crane"
+  },
+  {
+    "id": "sp_03_blue_frog",
+    "legacyId": "sp_03_blue_frog",
+    "name": "灵虫·碧青蛙",
+    "turn": 3,
+    "role": "support",
+    "rarity": "common",
+    "daotong": 360,
+    "art": "spirit_sp_03_blue_frog"
+  },
+  {
+    "id": "sp_04_golden_beetle",
+    "legacyId": "sp_04_golden_beetle",
+    "name": "灵虫·金金甲",
+    "turn": 4,
+    "role": "alchemy",
+    "rarity": "common",
+    "daotong": 480,
+    "art": "spirit_sp_04_golden_beetle"
+  },
+  {
+    "id": "sp_05_silver_fox",
+    "legacyId": "sp_05_silver_fox",
+    "name": "灵虫·银银狐",
+    "turn": 5,
+    "role": "scout",
+    "rarity": "common",
+    "daotong": 600,
+    "art": "spirit_sp_05_silver_fox"
+  },
+  {
+    "id": "sp_06_red_firefly",
+    "legacyId": "sp_06_red_firefly",
+    "name": "灵虫·绯萤火",
+    "turn": 6,
+    "role": "combat",
+    "rarity": "common",
+    "daotong": 720,
+    "art": "spirit_sp_06_red_firefly"
+  },
+  {
+    "id": "sp_07_jade_snake",
+    "legacyId": "sp_07_jade_snake",
+    "name": "灵虫·雪玉蛇",
+    "turn": 1,
+    "role": "gather",
+    "rarity": "common",
+    "daotong": 120,
+    "art": "spirit_sp_07_jade_snake"
+  },
+  {
+    "id": "sp_08_black_turtle",
+    "legacyId": "sp_08_black_turtle",
+    "name": "灵虫·紫玄龟",
+    "turn": 2,
+    "role": "support",
+    "rarity": "common",
+    "daotong": 240,
+    "art": "spirit_sp_08_black_turtle"
+  },
+  {
+    "id": "sp_09_violet_bat",
+    "legacyId": "sp_09_violet_bat",
+    "name": "灵虫·墨紫蝠",
+    "turn": 3,
+    "role": "alchemy",
+    "rarity": "common",
+    "daotong": 360,
+    "art": "spirit_sp_09_violet_bat"
+  },
+  {
+    "id": "sp_10_snow_rabbit",
+    "legacyId": "sp_10_snow_rabbit",
+    "name": "灵虫·星雪兔",
+    "turn": 4,
+    "role": "scout",
+    "rarity": "common",
+    "daotong": 480,
+    "art": "spirit_sp_10_snow_rabbit"
+  },
+  {
+    "id": "sp_11_red_maple",
+    "legacyId": "sp_11_red_maple",
+    "name": "灵虫·青枫蝶",
+    "turn": 5,
+    "role": "combat",
+    "rarity": "common",
+    "daotong": 600,
+    "art": "spirit_sp_11_red_maple"
+  },
+  {
+    "id": "sp_12_mist_toad",
+    "legacyId": "sp_12_mist_toad",
+    "name": "灵虫·白雾蟾",
+    "turn": 6,
+    "role": "gather",
+    "rarity": "common",
+    "daotong": 720,
+    "art": "spirit_sp_12_mist_toad"
+  },
+  {
+    "id": "sp_13_copper_cicada",
+    "legacyId": "sp_13_copper_cicada",
+    "name": "灵虫·碧铜蝉",
+    "turn": 1,
+    "role": "support",
+    "rarity": "common",
+    "daotong": 120,
+    "art": "spirit_sp_13_copper_cicada"
+  },
+  {
+    "id": "sp_14_iron_hedgehog",
+    "legacyId": "sp_14_iron_hedgehog",
+    "name": "灵虫·金铁猬",
+    "turn": 2,
+    "role": "alchemy",
+    "rarity": "common",
+    "daotong": 240,
+    "art": "spirit_sp_14_iron_hedgehog"
+  },
+  {
+    "id": "sp_15_green_parrot",
+    "legacyId": "sp_15_green_parrot",
+    "name": "灵虫·银翠鹦鹉",
+    "turn": 3,
+    "role": "scout",
+    "rarity": "common",
+    "daotong": 360,
+    "art": "spirit_sp_15_green_parrot"
+  },
+  {
+    "id": "sp_16_blue_otter",
+    "legacyId": "sp_16_blue_otter",
+    "name": "灵虫·绯蓝獭",
+    "turn": 4,
+    "role": "combat",
+    "rarity": "rare",
+    "daotong": 480,
+    "art": "spirit_sp_16_blue_otter"
+  },
+  {
+    "id": "sp_17_golden_mantis",
+    "legacyId": "sp_17_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "turn": 5,
+    "role": "gather",
+    "rarity": "rare",
+    "daotong": 600,
+    "art": "spirit_sp_17_golden_mantis"
+  },
+  {
+    "id": "sp_18_white_deer",
+    "legacyId": "sp_18_white_deer",
+    "name": "灵虫·紫白鹿",
+    "turn": 6,
+    "role": "support",
+    "rarity": "rare",
+    "daotong": 720,
+    "art": "spirit_sp_18_white_deer"
+  },
+  {
+    "id": "sp_19_red_lizard",
+    "legacyId": "sp_19_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "turn": 1,
+    "role": "alchemy",
+    "rarity": "rare",
+    "daotong": 120,
+    "art": "spirit_sp_19_red_lizard"
+  },
+  {
+    "id": "sp_20_star_moth",
+    "legacyId": "sp_20_star_moth",
+    "name": "灵虫·星星蛾",
+    "turn": 2,
+    "role": "scout",
+    "rarity": "rare",
+    "daotong": 240,
+    "art": "spirit_sp_20_star_moth"
+  },
+  {
+    "id": "sp_21_jade_spider",
+    "legacyId": "sp_21_jade_spider",
+    "name": "灵虫·青玉蛛",
+    "turn": 3,
+    "role": "combat",
+    "rarity": "rare",
+    "daotong": 360,
+    "art": "spirit_sp_21_jade_spider"
+  },
+  {
+    "id": "sp_22_black_wolf",
+    "legacyId": "sp_22_black_wolf",
+    "name": "灵虫·白黑狼",
+    "turn": 4,
+    "role": "gather",
+    "rarity": "rare",
+    "daotong": 480,
+    "art": "spirit_sp_22_black_wolf"
+  },
+  {
+    "id": "sp_23_violet_martin",
+    "legacyId": "sp_23_violet_martin",
+    "name": "灵虫·碧紫燕",
+    "turn": 5,
+    "role": "support",
+    "rarity": "rare",
+    "daotong": 600,
+    "art": "spirit_sp_23_violet_martin"
+  },
+  {
+    "id": "sp_24_snow_owl",
+    "legacyId": "sp_24_snow_owl",
+    "name": "灵虫·金雪鸮",
+    "turn": 6,
+    "role": "alchemy",
+    "rarity": "rare",
+    "daotong": 720,
+    "art": "spirit_sp_24_snow_owl"
+  },
+  {
+    "id": "sp_25_red_carp",
+    "legacyId": "sp_25_red_carp",
+    "name": "灵虫·银红鲤",
+    "turn": 1,
+    "role": "scout",
+    "rarity": "rare",
+    "daotong": 120,
+    "art": "spirit_sp_25_red_carp"
+  },
+  {
+    "id": "sp_26_mist_crab",
+    "legacyId": "sp_26_mist_crab",
+    "name": "灵虫·绯雾蟹",
+    "turn": 2,
+    "role": "combat",
+    "rarity": "rare",
+    "daotong": 240,
+    "art": "spirit_sp_26_mist_crab"
+  },
+  {
+    "id": "sp_27_copper_goat",
+    "legacyId": "sp_27_copper_goat",
+    "name": "灵虫·雪铜羊",
+    "turn": 3,
+    "role": "gather",
+    "rarity": "rare",
+    "daotong": 360,
+    "art": "spirit_sp_27_copper_goat"
+  },
+  {
+    "id": "sp_28_iron_bear",
+    "legacyId": "sp_28_iron_bear",
+    "name": "灵虫·紫铁熊",
+    "turn": 4,
+    "role": "support",
+    "rarity": "rare",
+    "daotong": 480,
+    "art": "spirit_sp_28_iron_bear"
+  },
+  {
+    "id": "sp_29_green_lizard",
+    "legacyId": "sp_29_green_lizard",
+    "name": "灵虫·墨青蜥",
+    "turn": 5,
+    "role": "alchemy",
+    "rarity": "rare",
+    "daotong": 600,
+    "art": "spirit_sp_29_green_lizard"
+  },
+  {
+    "id": "sp_30_blue_butterfly",
+    "legacyId": "sp_30_blue_butterfly",
+    "name": "灵虫·星蓝蝶",
+    "turn": 6,
+    "role": "scout",
+    "rarity": "rare",
+    "daotong": 720,
+    "art": "spirit_sp_30_blue_butterfly"
+  },
+  {
+    "id": "sp_31_golden_rooster",
+    "legacyId": "sp_31_golden_rooster",
+    "name": "灵虫·青金鸡",
+    "turn": 1,
+    "role": "combat",
+    "rarity": "epic",
+    "daotong": 120,
+    "art": "spirit_sp_31_golden_rooster"
+  },
+  {
+    "id": "sp_32_white_weasel",
+    "legacyId": "sp_32_white_weasel",
+    "name": "灵虫·白白鼬",
+    "turn": 2,
+    "role": "gather",
+    "rarity": "epic",
+    "daotong": 240,
+    "art": "spirit_sp_32_white_weasel"
+  },
+  {
+    "id": "sp_33_red_ant",
+    "legacyId": "sp_33_red_ant",
+    "name": "灵虫·碧赤蚁",
+    "turn": 3,
+    "role": "support",
+    "rarity": "epic",
+    "daotong": 360,
+    "art": "spirit_sp_33_red_ant"
+  },
+  {
+    "id": "sp_34_star_beetle",
+    "legacyId": "sp_34_star_beetle",
+    "name": "灵虫·金星甲",
+    "turn": 4,
+    "role": "alchemy",
+    "rarity": "epic",
+    "daotong": 480,
+    "art": "spirit_sp_34_star_beetle"
+  },
+  {
+    "id": "sp_35_jade_monkey",
+    "legacyId": "sp_35_jade_monkey",
+    "name": "灵虫·银玉猴",
+    "turn": 5,
+    "role": "scout",
+    "rarity": "epic",
+    "daotong": 600,
+    "art": "spirit_sp_35_jade_monkey"
+  },
+  {
+    "id": "sp_36_black_crow",
+    "legacyId": "sp_36_black_crow",
+    "name": "灵虫·绯墨鸦",
+    "turn": 6,
+    "role": "combat",
+    "rarity": "epic",
+    "daotong": 720,
+    "art": "spirit_sp_36_black_crow"
+  },
+  {
+    "id": "sp_37_violet_gecko",
+    "legacyId": "sp_37_violet_gecko",
+    "name": "灵虫·雪紫壁虎",
+    "turn": 1,
+    "role": "gather",
+    "rarity": "epic",
+    "daotong": 120,
+    "art": "spirit_sp_37_violet_gecko"
+  },
+  {
+    "id": "sp_38_snow_cat",
+    "legacyId": "sp_38_snow_cat",
+    "name": "灵虫·紫雪猫",
+    "turn": 2,
+    "role": "support",
+    "rarity": "epic",
+    "daotong": 240,
+    "art": "spirit_sp_38_snow_cat"
+  },
+  {
+    "id": "sp_39_red_pheasant",
+    "legacyId": "sp_39_red_pheasant",
+    "name": "灵虫·墨绯雉",
+    "turn": 3,
+    "role": "alchemy",
+    "rarity": "epic",
+    "daotong": 360,
+    "art": "spirit_sp_39_red_pheasant"
+  },
+  {
+    "id": "sp_40_mist_turtle",
+    "legacyId": "sp_40_mist_turtle",
+    "name": "灵虫·星雾龟",
+    "turn": 4,
+    "role": "scout",
+    "rarity": "epic",
+    "daotong": 480,
+    "art": "spirit_sp_40_mist_turtle"
+  },
+  {
+    "id": "sp_41_copper_horse",
+    "legacyId": "sp_41_copper_horse",
+    "name": "灵虫·青铜马",
+    "turn": 5,
+    "role": "combat",
+    "rarity": "epic",
+    "daotong": 600,
+    "art": "spirit_sp_41_copper_horse"
+  },
+  {
+    "id": "sp_42_iron_eagle",
+    "legacyId": "sp_42_iron_eagle",
+    "name": "灵虫·白铁鹰",
+    "turn": 6,
+    "role": "gather",
+    "rarity": "epic",
+    "daotong": 720,
+    "art": "spirit_sp_42_iron_eagle"
+  },
+  {
+    "id": "sp_43_green_finch",
+    "legacyId": "sp_43_green_finch",
+    "name": "灵虫·碧青雀",
+    "turn": 1,
+    "role": "support",
+    "rarity": "epic",
+    "daotong": 120,
+    "art": "spirit_sp_43_green_finch"
+  },
+  {
+    "id": "sp_44_blue_dragonfly",
+    "legacyId": "sp_44_blue_dragonfly",
+    "name": "灵虫·金蓝蜻",
+    "turn": 2,
+    "role": "alchemy",
+    "rarity": "epic",
+    "daotong": 240,
+    "art": "spirit_sp_44_blue_dragonfly"
+  },
+  {
+    "id": "sp_45_golden_toad",
+    "legacyId": "sp_45_golden_toad",
+    "name": "灵虫·银金蟾",
+    "turn": 3,
+    "role": "scout",
+    "rarity": "epic",
+    "daotong": 360,
+    "art": "spirit_sp_45_golden_toad"
+  },
+  {
+    "id": "sp_46_white_monkey",
+    "legacyId": "sp_46_white_monkey",
+    "name": "灵虫·绯白猴",
+    "turn": 4,
+    "role": "combat",
+    "rarity": "legendary",
+    "daotong": 480,
+    "art": "spirit_sp_46_white_monkey"
+  },
+  {
+    "id": "sp_47_red_scorpion",
+    "legacyId": "sp_47_red_scorpion",
+    "name": "灵虫·雪赤蝎",
+    "turn": 5,
+    "role": "gather",
+    "rarity": "legendary",
+    "daotong": 600,
+    "art": "spirit_sp_47_red_scorpion"
+  },
+  {
+    "id": "sp_48_star_cricket",
+    "legacyId": "sp_48_star_cricket",
+    "name": "灵虫·紫星蟋",
+    "turn": 6,
+    "role": "support",
+    "rarity": "legendary",
+    "daotong": 720,
+    "art": "spirit_sp_48_star_cricket"
+  },
+  {
+    "id": "sp_49_jade_badger",
+    "legacyId": "sp_49_jade_badger",
+    "name": "灵虫·墨玉獾",
+    "turn": 1,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "daotong": 120,
+    "art": "spirit_sp_49_jade_badger"
+  },
+  {
+    "id": "sp_50_black_panther",
+    "legacyId": "sp_50_black_panther",
+    "name": "灵虫·星黑豹",
+    "turn": 2,
+    "role": "scout",
+    "rarity": "legendary",
+    "daotong": 240,
+    "art": "spirit_sp_50_black_panther"
+  },
+  {
+    "id": "sp_51_violet_salamander",
+    "legacyId": "sp_51_violet_salamander",
+    "name": "灵虫·青紫螈",
+    "turn": 3,
+    "role": "combat",
+    "rarity": "legendary",
+    "daotong": 360,
+    "art": "spirit_sp_51_violet_salamander"
+  },
+  {
+    "id": "sp_52_snow_leopard",
+    "legacyId": "sp_52_snow_leopard",
+    "name": "灵虫·白雪豹",
+    "turn": 4,
+    "role": "gather",
+    "rarity": "legendary",
+    "daotong": 480,
+    "art": "spirit_sp_52_snow_leopard"
+  },
+  {
+    "id": "sp_53_red_turtle",
+    "legacyId": "sp_53_red_turtle",
+    "name": "灵虫·碧赤龟",
+    "turn": 5,
+    "role": "support",
+    "rarity": "legendary",
+    "daotong": 600,
+    "art": "spirit_sp_53_red_turtle"
+  },
+  {
+    "id": "sp_54_mist_bird",
+    "legacyId": "sp_54_mist_bird",
+    "name": "灵虫·金雾鸟",
+    "turn": 6,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "daotong": 720,
+    "art": "spirit_sp_54_mist_bird"
+  },
+  {
+    "id": "sp_55_copper_dog",
+    "legacyId": "sp_55_copper_dog",
+    "name": "灵虫·银铜犬",
+    "turn": 1,
+    "role": "scout",
+    "rarity": "legendary",
+    "daotong": 120,
+    "art": "spirit_sp_55_copper_dog"
+  },
+  {
+    "id": "sp_56_iron_owl",
+    "legacyId": "sp_56_iron_owl",
+    "name": "灵虫·绯铁鸮",
+    "turn": 2,
+    "role": "combat",
+    "rarity": "legendary",
+    "daotong": 240,
+    "art": "spirit_sp_56_iron_owl"
+  },
+  {
+    "id": "sp_57_green_moth",
+    "legacyId": "sp_57_green_moth",
+    "name": "灵虫·雪青蛾",
+    "turn": 3,
+    "role": "gather",
+    "rarity": "legendary",
+    "daotong": 360,
+    "art": "spirit_sp_57_green_moth"
+  },
+  {
+    "id": "sp_58_blue_snake",
+    "legacyId": "sp_58_blue_snake",
+    "name": "灵虫·紫蓝蛇",
+    "turn": 4,
+    "role": "support",
+    "rarity": "legendary",
+    "daotong": 480,
+    "art": "spirit_sp_58_blue_snake"
+  },
+  {
+    "id": "sp_59_void_moth",
+    "legacyId": "sp_59_void_moth",
+    "name": "灵虫·虚夜蛾",
+    "turn": 6,
+    "role": "support",
+    "rarity": "legendary",
+    "daotong": 720,
+    "art": "spirit_sp_59_void_moth"
+  },
+  {
+    "id": "sp_60_yin_yang_fish",
+    "legacyId": "sp_60_yin_yang_fish",
+    "name": "灵虫·阴阳鱼",
+    "turn": 6,
+    "role": "alchemy",
+    "rarity": "legendary",
+    "daotong": 720,
+    "art": "spirit_sp_60_yin_yang_fish"
+  },
+  {
+    "id": "sp_crimson_blue_otter",
+    "legacyId": "sp_crimson_blue_otter",
+    "name": "灵虫·赤青獭",
+    "turn": 6,
+    "role": "combat",
+    "rarity": "epic",
+    "daotong": 820,
+    "art": "spirit_sp_crimson_blue_otter"
+  },
+  {
+    "id": "sp_ink_red_lizard",
+    "legacyId": "sp_ink_red_lizard",
+    "name": "灵虫·墨赤蜥",
+    "turn": 6,
+    "role": "scout",
+    "rarity": "epic",
+    "daotong": 800,
+    "art": "spirit_sp_ink_red_lizard"
+  },
+  {
+    "id": "sp_snow_golden_mantis",
+    "legacyId": "sp_snow_golden_mantis",
+    "name": "灵虫·雪金螳",
+    "turn": 6,
+    "role": "combat",
+    "rarity": "legendary",
+    "daotong": 900,
+    "art": "spirit_sp_snow_golden_mantis"
+  },
+  {
+    "id": "sp_star_moth",
+    "legacyId": "sp_star_moth",
+    "name": "灵虫·星蛾",
+    "turn": 6,
+    "role": "gather",
+    "rarity": "epic",
+    "daotong": 780,
+    "art": "spirit_sp_star_moth"
+  },
+  {
+    "id": "sp_violet_white_deer",
+    "legacyId": "sp_violet_white_deer",
+    "name": "灵虫·紫白鹿",
+    "turn": 6,
+    "role": "support",
+    "rarity": "legendary",
+    "daotong": 880,
+    "art": "spirit_sp_violet_white_deer"
+  },
+  {
+    "id": "sp_yinyang_fish",
+    "legacyId": "sp_yinyang_fish",
+    "name": "灵虫·赤阴鱼",
+    "turn": 6,
+    "role": "alchemy",
+    "rarity": "epic",
+    "daotong": 760,
+    "art": "spirit_sp_yinyang_fish"
+  }
+]

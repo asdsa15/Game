@@ -320,7 +320,8 @@ export function buildFamilyModel(
   });
 
   const projectState = record(clan.projects);
-  const projectCards = rows(content, 'CLAN_GROWTH').map((project) => {
+  const clanGrowthRows = rows(content, 'CLAN_GROWTH');
+  const buildClanCard = (project: Record<string, unknown>): AdvancedCard => {
     const id = text(project.id);
     const state = record(projectState[id]);
     const done = !!state.done;
@@ -359,7 +360,14 @@ export function buildFamilyModel(
             ),
           ].filter((action): action is AdvancedAction => !!action),
     } satisfies AdvancedCard;
-  });
+  };
+  // 项目与设施共用一张表与一套动工流程，按 kind 分栏：project 落成一次结算，facility 落成后按月产出。
+  const projectCards = clanGrowthRows
+    .filter((row) => text(row.kind) !== 'facility')
+    .map(buildClanCard);
+  const facilityCards = clanGrowthRows
+    .filter((row) => text(row.kind) === 'facility')
+    .map(buildClanCard);
 
   const memberCards = disciples.length
     ? disciples.map((disciple, index) => ({
@@ -410,6 +418,12 @@ export function buildFamilyModel(
         title: '族中项目',
         note: '动工后按月推进；落成时结算一次家族收益。',
         cards: projectCards,
+      },
+      {
+        id: 'facilities',
+        title: '家族设施',
+        note: '设施与项目同走动工流程；落成后每月持续产出，不占族人。',
+        cards: facilityCards,
       },
       {
         id: 'members',
@@ -538,6 +552,80 @@ export function buildShintoModel(
     } satisfies AdvancedCard;
   });
 
+  // W5-4 神廷位阶：位阶/司职存 miaoUp.order（core 侧 shenOrderOf），此处只按存档渲染。
+  const orderState = record(record(legacy.miaoUp).order);
+  const orderRank = Math.max(0, integer(orderState.rank));
+  const orderOffice = text(orderState.office);
+  const orderRows = rows(content, 'SHEN_ORDER');
+  const orderRanks = orderRows.filter((row) => text(row.kind) === 'rank');
+  const nextRank = orderRanks.find((row) => integer(row.rank) === orderRank + 1);
+  const orderCards: AdvancedCard[] = [];
+  if (orderRank === 0) {
+    orderCards.push({
+      id: 'shenorder-join',
+      title: '神廷录名',
+      description: '入祠祝之位，此后月领香火、按阶升迁。',
+      facts: [fact('起阶', text(orderRanks[0]?.name, '祠祝'))],
+      action: playAction(
+        phase,
+        'do_shenord',
+        ['join'],
+        '入廷',
+        '需神道之身 · 功德 50 · 香火 200',
+        hasShen ? undefined : '需神道之身',
+      ),
+    } satisfies AdvancedCard);
+  }
+  if (orderRank > 0 && nextRank) {
+    orderCards.push({
+      id: 'shenorder-up',
+      title: `升迁 · ${text(nextRank.name, '下一阶')}`,
+      description: '功德与香火俱足可晋一阶，缺项会逐条报出。',
+      facts: [
+        fact('当前位阶', `${format(orderRank)} 阶`),
+        fact('门槛功德', format(num(nextRank.merit))),
+        fact('门槛香火', format(num(nextRank.incense))),
+      ],
+      action: playAction(phase, 'do_shenord', ['up'], '晋升', '晋一阶后月俸随之而涨'),
+    } satisfies AdvancedCard);
+  }
+  if (orderRank > 0) {
+    orderCards.push({
+      id: 'shenorder-duty',
+      title: '月领职守',
+      description: '每月赴廷一次，得功德 8 与香火 40；漏领记欠。',
+      facts: [fact('位阶', `${format(orderRank)} 阶`)],
+      action: playAction(phase, 'do_shenord', ['duty'], '赴廷', '每月一次'),
+    } satisfies AdvancedCard);
+  }
+  if (orderRank >= 2 && !orderOffice) {
+    for (const row of orderRows.filter((item) => text(item.kind) === 'office')) {
+      const id = text(row.id);
+      orderCards.push({
+        id: `shenorder-office-${id}`,
+        title: `择司 · ${text(row.name, id)}`,
+        description: text(row.desc, text(row.name, id)),
+        tags: ['四司 · 择定不改'],
+        action: playAction(phase, 'do_shenord', ['office', id], '受职', '择定后终身不改'),
+      } satisfies AdvancedCard);
+    }
+  }
+  if (orderRank > 0) {
+    for (const row of orderRows.filter((item) => text(item.kind) === 'task')) {
+      const id = text(row.id);
+      orderCards.push({
+        id: `shenorder-task-${id}`,
+        title: `差事 · ${text(row.name, id)}`,
+        description: text(row.desc, text(row.name, id)),
+        facts: [
+          fact('贡献', format(num(row.contrib))),
+          fact('香火', format(num(row.contrib) * 2)),
+        ],
+        action: playAction(phase, 'do_shenord', ['task', id], '领差', '有风险，可能伤及自身'),
+      } satisfies AdvancedCard);
+    }
+  }
+
   const shenLocationCards = rows(content, 'SHEN_LOCATIONS').map((location) => ({
     id: text(location.id),
     title: text(location.name, text(location.id)),
@@ -656,6 +744,12 @@ export function buildShintoModel(
             unavailableReason: promotionReason,
           },
         ],
+      },
+      {
+        id: 'shenorder',
+        title: '神廷位阶',
+        note: 'core 已登记 do_shenord：入廷、升迁、择司、职守与差事。',
+        cards: orderCards,
       },
       {
         id: 'incense',

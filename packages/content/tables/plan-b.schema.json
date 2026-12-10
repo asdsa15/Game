@@ -609,12 +609,366 @@
       }
     }
   },
+  "NATAL_GROWTH": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "kind": {
+          "t": "string"
+        },
+        "id": {
+          "t": "string"
+        },
+        "form": {
+          "t": "string"
+        },
+        "path": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "passive": {
+          "t": "string"
+        },
+        "skill": {
+          "t": "string"
+        },
+        "skillNote": {
+          "t": "string"
+        },
+        "temperNeed": {
+          "t": "integer"
+        },
+        "itemId": {
+          "t": "string"
+        },
+        "count": {
+          "t": "integer"
+        },
+        "art": {
+          "t": "string"
+        },
+        "gain": {
+          "t": "integer"
+        },
+        "level": {
+          "t": "integer"
+        },
+        "base": {
+          "t": "number"
+        },
+        "texts": {
+          "t": "object",
+          "fields": {
+            "warm": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "warn": {
+              "t": "string"
+            },
+            "prompt": {
+              "t": "string"
+            },
+            "success": {
+              "t": "string"
+            },
+            "fail": {
+              "t": "string"
+            }
+          },
+          "optional": [
+            "warm",
+            "warn",
+            "prompt",
+            "success",
+            "fail"
+          ]
+        }
+      },
+      "optional": [
+        "form",
+        "path",
+        "passive",
+        "skill",
+        "skillNote",
+        "temperNeed",
+        "itemId",
+        "count",
+        "gain",
+        "level",
+        "base",
+        "texts"
+      ]
+    }
+  },
+  "SECT_GROWTH": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "kind": {
+          "t": "string"
+        },
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "stance": {
+          "t": "string"
+        },
+        "taskBonus": {
+          "t": "number"
+        },
+        "promotionNeed": {
+          "t": "number"
+        },
+        "monthlyEvent": {
+          "t": "string"
+        },
+        "prestige": {
+          "t": "integer"
+        },
+        "contrib": {
+          "t": "integer"
+        },
+        "pay": {
+          "t": "integer"
+        },
+        "perk": {
+          "t": "string"
+        },
+        "temperDiscount": {
+          "t": "number"
+        },
+        "feedDiscount": {
+          "t": "number"
+        },
+        "pillMonth": {
+          "t": "integer"
+        },
+        "favorBonus": {
+          "t": "integer"
+        },
+        "art": {
+          "t": "string"
+        },
+        "levels": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "level": {
+                "t": "integer"
+              },
+              "cost": {
+                "t": "integer"
+              },
+              "effect": {
+                "t": "string"
+              },
+              "unlock": {
+                "t": "string"
+              }
+            }
+          }
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "tasks": {
+          "t": "integer"
+        },
+        "duty": {
+          "t": "integer"
+        },
+        "tournament": {
+          "t": "integer"
+        },
+        "faction": {
+          "t": "boolean"
+        },
+        "building": {
+          "t": "integer"
+        },
+        "round": {
+          "t": "integer"
+        },
+        "foeRealm": {
+          "t": "integer"
+        },
+        "reward": {
+          "t": "integer"
+        }
+      },
+      "optional": [
+        "name",
+        "stance",
+        "taskBonus",
+        "promotionNeed",
+        "monthlyEvent",
+        "prestige",
+        "contrib",
+        "pay",
+        "perk",
+        "temperDiscount",
+        "feedDiscount",
+        "pillMonth",
+        "favorBonus",
+        "art",
+        "levels",
+        "rank",
+        "tasks",
+        "duty",
+        "tournament",
+        "faction",
+        "building",
+        "round",
+        "foeRealm",
+        "reward"
+      ]
+    }
+  },
+  "SHEN_ORDER": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "kind": {
+          "t": "string"
+        },
+        "rank": {
+          "t": "integer"
+        },
+        "name": {
+          "t": "string"
+        },
+        "merit": {
+          "t": "integer"
+        },
+        "incense": {
+          "t": "integer"
+        },
+        "pay": {
+          "t": "integer"
+        },
+        "due": {
+          "t": "integer"
+        },
+        "id": {
+          "t": "string"
+        },
+        "perk": {
+          "t": "string"
+        },
+        "temperDiscount": {
+          "t": "number"
+        },
+        "incenseMul": {
+          "t": "number"
+        },
+        "tianjiangDiscount": {
+          "t": "number"
+        },
+        "vowGrace": {
+          "t": "integer"
+        },
+        "contrib": {
+          "t": "integer"
+        },
+        "risk": {
+          "t": "number"
+        },
+        "desc": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "rank",
+        "merit",
+        "incense",
+        "pay",
+        "due",
+        "id",
+        "perk",
+        "temperDiscount",
+        "incenseMul",
+        "tianjiangDiscount",
+        "vowGrace",
+        "contrib",
+        "risk",
+        "desc"
+      ]
+    }
+  },
+  "TIANJIANG_OFFICES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "dept": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "cost": {
+          "t": "object",
+          "fields": {
+            "xianghuo": {
+              "t": "integer"
+            },
+            "merit": {
+              "t": "integer"
+            }
+          }
+        },
+        "upkeep": {
+          "t": "object",
+          "fields": {
+            "xianghuo": {
+              "t": "integer"
+            }
+          }
+        },
+        "grant": {
+          "t": "object",
+          "fields": {
+            "power": {
+              "t": "number"
+            }
+          }
+        },
+        "effect": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
   "CLAN_GROWTH": {
     "t": "array",
     "of": {
       "t": "object",
       "fields": {
         "id": {
+          "t": "string"
+        },
+        "kind": {
           "t": "string"
         },
         "name": {
@@ -669,8 +1023,45 @@
             "lingqi",
             "piety"
           ]
+        },
+        "texts": {
+          "t": "object",
+          "fields": {
+            "start": {
+              "t": "string"
+            },
+            "progress": {
+              "t": "string"
+            },
+            "done": {
+              "t": "string"
+            }
+          }
+        },
+        "monthly": {
+          "t": "object",
+          "fields": {
+            "insightXp": {
+              "t": "integer"
+            },
+            "stones": {
+              "t": "integer"
+            },
+            "fame": {
+              "t": "integer"
+            }
+          },
+          "optional": [
+            "insightXp",
+            "stones",
+            "fame"
+          ]
         }
-      }
+      },
+      "optional": [
+        "texts",
+        "monthly"
+      ]
     }
   },
   "BEAST_GROWTH": {
@@ -679,6 +1070,9 @@
       "t": "object",
       "fields": {
         "id": {
+          "t": "string"
+        },
+        "kind": {
           "t": "string"
         },
         "name": {
@@ -694,6 +1088,132 @@
           "t": "string"
         },
         "effect": {
+          "t": "string"
+        },
+        "beastId": {
+          "t": "string"
+        },
+        "stage": {
+          "t": "integer"
+        },
+        "bond": {
+          "t": "integer"
+        },
+        "stones": {
+          "t": "integer"
+        },
+        "months": {
+          "t": "integer"
+        },
+        "passive": {
+          "t": "string"
+        },
+        "mods": {
+          "t": "object",
+          "fields": {
+            "atk": {
+              "t": "number"
+            },
+            "def": {
+              "t": "number"
+            }
+          },
+          "optional": [
+            "atk",
+            "def"
+          ]
+        },
+        "epithet": {
+          "t": "string"
+        },
+        "texts": {
+          "t": "object",
+          "fields": {
+            "evol": {
+              "t": "string"
+            },
+            "note": {
+              "t": "string"
+            }
+          }
+        }
+      },
+      "optional": [
+        "stat",
+        "effect",
+        "beastId",
+        "stage",
+        "bond",
+        "stones",
+        "months",
+        "passive",
+        "mods",
+        "epithet",
+        "texts"
+      ]
+    }
+  },
+  "BEAST_SPECIES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "legacyId": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "turn": {
+          "t": "integer"
+        },
+        "role": {
+          "t": "string"
+        },
+        "rarity": {
+          "t": "string"
+        },
+        "daotong": {
+          "t": "integer"
+        },
+        "art": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "BEAST_FORMATION": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "stat": {
+          "t": "string"
+        },
+        "turn": {
+          "t": "integer"
+        },
+        "slots": {
+          "t": "integer"
+        },
+        "bonus": {
+          "t": "object",
+          "fields": {
+            "power": {
+              "t": "number"
+            }
+          }
+        },
+        "desc": {
           "t": "string"
         }
       }
@@ -863,6 +1383,52 @@
               }
             }
           }
+        }
+      }
+    }
+  },
+  "HIGH_COMBAT_TEXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "category": {
+          "t": "string"
+        },
+        "realm": {
+          "t": "integer"
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "TIANJIANG_ROSTER": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "office": {
+          "t": "string"
+        },
+        "edict": {
+          "t": "string"
+        },
+        "bio": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
         }
       }
     }

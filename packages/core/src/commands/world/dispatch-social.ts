@@ -27,6 +27,18 @@ export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): bo
     case 'do_sectup':
       doSect(ctx, values, 'up');
       return true;
+    case 'do_sectfaction':
+      doSect(ctx, values, 'faction');
+      return true;
+    case 'do_sectduty':
+      doSect(ctx, values, 'duty');
+      return true;
+    case 'do_sectbuild':
+      doSect(ctx, values, 'build');
+      return true;
+    case 'do_secttournament':
+      doSect(ctx, values, 'tournament');
+      return true;
     case 'do_sectquit':
       doSect(ctx, values, 'quit');
       return true;

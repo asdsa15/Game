@@ -1,62 +1,177 @@
 [
   {
     "id": "marriage",
+    "kind": "project",
     "name": "联姻",
     "desc": "与一方势力结亲，换三十年互通有无。",
     "art": "front_clan_project_marriage",
     "cost": 800,
     "months": 6,
     "effect": "族望 +8，姻亲每月供 2 灵石",
-    "bonus": { "fame": 8, "followers": 20 }
+    "bonus": {
+      "fame": 8,
+      "followers": 20
+    }
   },
   {
     "id": "school",
+    "kind": "project",
     "name": "族学",
     "desc": "延请西席，族中子弟自小识文断字。",
     "art": "front_clan_project_school",
     "cost": 600,
     "months": 4,
     "effect": "族中弟子悟性 +1",
-    "bonus": { "insightXp": 20 }
+    "bonus": {
+      "insightXp": 20
+    },
+    "texts": {
+      "start": "择祠东静院立蒙学，延宿儒开讲，购置道经百卷，以启后辈灵智。",
+      "progress": "晨钟初响，琅琅书声透窗而出；数名幼子已能静坐吐纳，初窥门径。",
+      "done": "族学既成，文脉有所托。此后十年，族中子弟灵根启蒙皆胜往昔。"
+    }
   },
   {
     "id": "store",
+    "kind": "project",
     "name": "族铺",
     "desc": "在坊市盘下一间铺面，收售山货与丹药。",
     "art": "front_clan_project_store",
     "cost": 700,
     "months": 3,
     "effect": "每月 +6 灵石",
-    "bonus": { "stones": 120 }
+    "bonus": {
+      "stones": 120
+    }
   },
   {
     "id": "armory",
+    "kind": "project",
     "name": "族武库",
     "desc": "置办兵甲符箓，供族中护卫取用。",
     "art": "front_clan_project_armory",
     "cost": 900,
     "months": 5,
     "effect": "族兵战力 +10%",
-    "bonus": { "beastPower": 0.1 }
+    "bonus": {
+      "beastPower": 0.1
+    }
   },
   {
     "id": "leyline",
+    "kind": "project",
     "name": "引灵脉",
     "desc": "请阵师引一缕地脉入族地，灵气渐浓。",
     "art": "front_clan_project_leyline",
     "cost": 1500,
     "months": 8,
     "effect": "族地灵气 +1 档",
-    "bonus": { "lingqi": 0.1 }
+    "bonus": {
+      "lingqi": 0.1
+    },
+    "texts": {
+      "start": "延地师踏勘祖山，埋下九枚定灵玉桩，引山间散逸灵气入谷。",
+      "progress": "谷中晨雾渐浓，药圃草木抽芽较往年早了半旬，泉水微带甘甜。",
+      "done": "地脉贯通，灵气如潮汐日夜滋养祖宅，阖族闭关事半功倍。"
+    }
   },
   {
     "id": "shrine",
+    "kind": "project",
     "name": "家祠",
     "desc": "修一座家祠，四时祭祀，香火不绝。",
     "art": "front_clan_project_shrine",
     "cost": 500,
     "months": 3,
     "effect": "族望 +5，神道香火 +2/月",
-    "bonus": { "followers": 50, "piety": 0.05 }
+    "bonus": {
+      "followers": 50,
+      "piety": 0.05
+    },
+    "texts": {
+      "start": "择吉日净手焚香，换朽木、补金漆、重刻历代先祖名讳，以正宗法。",
+      "progress": "梁柱焕然，香火鼎盛；族人每逢朔望齐聚堂前，往日嫌隙渐消。",
+      "done": "宗祠肃穆，香火绵延。族心凝聚如一，家风清正，外侮不敢轻犯。"
+    }
+  },
+  {
+    "id": "cangjing",
+    "kind": "facility",
+    "name": "藏经阁",
+    "desc": "三层楼阁收尽族中抄本，子弟借阅不再受限于西席一人。",
+    "art": "front_clan_facility_cangjing",
+    "cost": 1200,
+    "months": 8,
+    "effect": "典籍感悟 +40，建成后每月 +2 感悟",
+    "bonus": {
+      "insightXp": 40
+    },
+    "monthly": {
+      "insightXp": 2
+    }
+  },
+  {
+    "id": "danfang",
+    "kind": "facility",
+    "name": "丹房",
+    "desc": "砌起丹炉与药柜，族中余丹有了去处，不必贱卖给坊市。",
+    "art": "front_clan_facility_danfang",
+    "cost": 900,
+    "months": 6,
+    "effect": "建成即得 150 灵石，此后每月 +8 灵石",
+    "bonus": {
+      "stones": 150
+    },
+    "monthly": {
+      "stones": 8
+    }
+  },
+  {
+    "id": "lianqi",
+    "kind": "facility",
+    "name": "炼器坊",
+    "desc": "炉火终年不熄，族中器胚自给，不再外求他姓匠人。",
+    "art": "front_clan_facility_lianqi",
+    "cost": 1000,
+    "months": 6,
+    "effect": "建成即得 120 灵石，此后每月 +6 灵石",
+    "bonus": {
+      "stones": 120
+    },
+    "monthly": {
+      "stones": 6
+    }
+  },
+  {
+    "id": "lingtian",
+    "kind": "facility",
+    "name": "灵田",
+    "desc": "引水开垄，种灵谷与药苗，族人不必下山籴粮。",
+    "art": "front_clan_facility_lingtian",
+    "cost": 600,
+    "months": 4,
+    "effect": "族地灵气 +0.1，建成后每月 +5 灵石",
+    "bonus": {
+      "lingqi": 0.1
+    },
+    "monthly": {
+      "stones": 5
+    }
+  },
+  {
+    "id": "yanwu",
+    "kind": "facility",
+    "name": "演武场",
+    "desc": "夯土为场，立木为靶，族中护卫四时有处操演。",
+    "art": "front_clan_facility_yanwu",
+    "cost": 800,
+    "months": 5,
+    "effect": "族兵战力 +0.1，建成后每月族望 +1",
+    "bonus": {
+      "beastPower": 0.1
+    },
+    "monthly": {
+      "fame": 1
+    }
   }
 ]

@@ -1,0 +1,151 @@
+{
+  "format": "wendao-p0-batch4-spec",
+  "version": 1,
+  "batch": "p0_batch4_20261210",
+  "sourceDir": "p0_batch4_20261210",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch4.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "portrait": {
+      "width": 512,
+      "height": 768
+    }
+  },
+  "assets": {
+    "front_tianjiang_officer_xuan_tan": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "巡天司",
+      "role": "巡夜使"
+    },
+    "front_tianjiang_officer_qing_feng": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "巡天司",
+      "role": "荡魔将"
+    },
+    "front_tianjiang_officer_chi_yu": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "巡天司",
+      "role": "传令官"
+    },
+    "front_tianjiang_officer_bai_ze": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "巡天司",
+      "role": "察微将"
+    },
+    "front_tianjiang_officer_zhui_feng": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "巡天司",
+      "role": "擒拿使"
+    },
+    "front_tianjiang_officer_zhen_yue": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "搬山将"
+    },
+    "front_tianjiang_officer_fen_shui": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "定澜将"
+    },
+    "front_tianjiang_officer_si_yu": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "行云使"
+    },
+    "front_tianjiang_officer_hou_tu": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "护疆将"
+    },
+    "front_tianjiang_officer_xi_yan": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "镇火将"
+    },
+    "front_tianjiang_officer_jing_hai": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "镇岳司",
+      "role": "平波将"
+    },
+    "front_tianjiang_officer_si_ming": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "注生使"
+    },
+    "front_tianjiang_officer_yan_shou": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "增福官"
+    },
+    "front_tianjiang_officer_du_e": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "解难使"
+    },
+    "front_tianjiang_officer_yin_hun": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "渡津使"
+    },
+    "front_tianjiang_officer_si_nong": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "百谷神"
+    },
+    "front_tianjiang_officer_shou_cang": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "司命司",
+      "role": "典籍官"
+    },
+    "front_tianjiang_officer_hei_mian": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "纠察司",
+      "role": "无私判"
+    },
+    "front_tianjiang_officer_zhi_bian": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "纠察司",
+      "role": "监祀使"
+    },
+    "front_tianjiang_officer_suan_ye": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "纠察司",
+      "role": "司簿官"
+    },
+    "front_tianjiang_officer_zheng_qi": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "纠察司",
+      "role": "除邪将"
+    },
+    "front_tianjiang_officer_tian_gu": {
+      "shape": "portrait",
+      "category": "tianjiang_officer",
+      "office": "纠察司",
+      "role": "警世使"
+    }
+  },
+  "_notes": "P0 批次四（2026-12-10 生图线直接落源仓，22 PNG）：神廷二十二员天将僚属立绘（巡天司 5 / 镇岳司 6 / 司命司 6 / 纠察司 5，司色 巡天青/镇岳黄/司命白/纠察黑）。键名 front_tianjiang_officer_<id> 与 tianjiangSceneKey 的 front_tianjiang_${value} 前缀兼容，CelestialGallery.vue 已消费该函数——键注册后经 helper+prefix 途径自动可达，无需白名单；内容表 TIANJIANG_ROSTER（22 行 id/name/office/edict/bio/art）落地后入表生效。源 1024×1598 裁条 62 后 1024×1536 与 512×768 精确同比例（2:3），cover 零裁切损失。批次五 front_ending_shenjun 尚未生图（需求补充 §八）。文案与名录来源 docs/04_叙事与文本/文本补全/增量文本补齐第一批_家族长期项目与神廷天将.md §二。"
+}

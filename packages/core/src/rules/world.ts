@@ -11,6 +11,10 @@ import { acquireSpirit } from './spirits.ts';
 import { drawEvent } from './event-draw.ts';
 import { drawHook } from './hook-draw.ts';
 import { deriveShenxing } from './shenxing.ts';
+import { settleSectMonth } from './sect.ts';
+import { shenOrderPerks, settleShenOrderMonth } from './shenorder.ts';
+import { settleTianjiangMonth } from './tianjiang.ts';
+import { settleShenDomainMonth } from './shendomain.ts';
 
 export { arr, log, n, notice, rec, set, v, vn } from './base.ts';
 export function pick<T>(rows: T[], rng: () => number): T {
@@ -325,12 +329,26 @@ export function encOp(ctx: CmdCtx, op: unknown[]): void {
   if (key === 'piety') set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + value, 0.5, 2));
 }
 
-function settleVowMonth(ctx: CmdCtx): void {
+/**
+ * 愿债月结（W5-3）：未还则怨念上涨、虔诚下滑、欠缴入账；
+ * 每满三月愿债生息一分。神廷司录在职者每逢双月按住一月（vowGrace），整月免罚免息。
+ */
+export function settleVowMonth(ctx: CmdCtx): void {
   const debt = Math.max(0, n(v(ctx).vowDebt));
   if (debt <= 0) return;
+  const graced = shenOrderPerks(ctx).vowGrace > 0 && ctx.s.meta.month % 2 === 0;
+  if (graced) {
+    log(ctx, '司录在阴籍上按住这一月的怨气，愿债暂不计息。', 'good', 'npc');
+    return;
+  }
   set(ctx, 'resentment', Math.max(0, n(v(ctx).resentment)) + Math.ceil(debt / 2));
   set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) - 0.01 * debt, 0.5, 2));
-  if (ctx.s.meta.month % 3 === 0) log(ctx, '愿债未还，怨念又深一分。', 'danger', 'npc');
+  set(ctx, 'arrears', vn(ctx, 'arrears') + 1);
+  log(ctx, `愿债未还，欠缴一笔（共 ${String(vn(ctx, 'arrears'))} 笔）。`, 'danger', 'npc');
+  if (ctx.s.meta.month % 3 === 0) {
+    set(ctx, 'vowDebt', debt + 1);
+    log(ctx, '愿债拖过一季，生息一分。', 'danger', 'npc');
+  }
 }
 
 function settleClanProjectsMonth(ctx: CmdCtx): void {
@@ -346,7 +364,12 @@ function settleClanProjectsMonth(ctx: CmdCtx): void {
     const left = Math.max(0, n(project.left) - 1);
     project.left = left;
     changed = true;
-    if (left > 0) {
+if (left > 0) {
+      // 阶段进度文案（增量文本第一批）：营建过半出一次，避免逐月刷屏。
+      const halfRow = rows.find((item) => item.id === id);
+      const half = Math.max(1, Math.ceil(n(halfRow?.months, 1) / 2));
+      const progressText = String(rec(halfRow?.texts).progress ?? '');
+      if (progressText && left === half) log(ctx, progressText, '', 'npc');
       projects[id] = project;
       continue;
     }
@@ -360,10 +383,29 @@ function settleClanProjectsMonth(ctx: CmdCtx): void {
     if (n(bonus.insightXp)) set(ctx, 'insightXp', vn(ctx, 'insightXp') + n(bonus.insightXp));
     if (n(bonus.piety)) set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + n(bonus.piety), 0.5, 2));
     if (n(bonus.lingqi)) set(ctx, 'lingqi', clamp(vn(ctx, 'lingqi', 1) + n(bonus.lingqi), 1, 3));
-    if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bonus.beastPower));
-    log(ctx, `族中项目落成：${String(row?.name ?? id)}。`, 'good', 'npc');
+if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bonus.beastPower));
+    log(
+      ctx,
+      String(rec(row?.texts).done ?? '') || `族中项目落成：${String(row?.name ?? id)}。`,
+      'good',
+      'npc',
+    );
   }
-  if (changed) set(ctx, 'clan', { ...clan, projects });
+if (changed) set(ctx, 'clan', { ...clan, projects });
+  // 家族设施（kind=facility）建成后按月产出：落成奖励已一次性发过，这里只发 monthly。
+  for (const row of rows) {
+    if (row.kind !== 'facility') continue;
+    const id = String(row.id ?? '');
+    if (!rec(projects[id]).done) continue;
+    const gain = rec(row.monthly);
+    if (n(gain.stones)) set(ctx, 'stones', vn(ctx, 'stones') + n(gain.stones));
+    if (n(gain.fame)) set(ctx, 'fame', vn(ctx, 'fame') + n(gain.fame));
+    if (n(gain.followers)) set(ctx, 'followers', vn(ctx, 'followers') + n(gain.followers));
+    if (n(gain.insightXp)) set(ctx, 'insightXp', vn(ctx, 'insightXp') + n(gain.insightXp));
+    if (n(gain.piety)) set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + n(gain.piety), 0.5, 2));
+    if (n(gain.lingqi)) set(ctx, 'lingqi', clamp(vn(ctx, 'lingqi', 1) + n(gain.lingqi), 1, 3));
+    if (n(gain.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(gain.beastPower));
+  }
 }
 
 export function settleWorldMonth(ctx: CmdCtx): void {
@@ -387,8 +429,11 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleTimedMonth(ctx);
     settleRelationsMonth(ctx);
     settleCompanionsMonth(ctx);
-    settleClanProjectsMonth(ctx);
+settleClanProjectsMonth(ctx);
     settleVowMonth(ctx);
+    settleSectMonth(ctx);
+    settleShenOrderMonth(ctx);
+    settleShenDomainMonth(ctx);
     // 黄金对照走 contentDraw:false；神性档位属于新行为，不在旧基线路径写状态。
     if (ctx.contentDraw !== false) deriveShenxing(ctx);
     // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。

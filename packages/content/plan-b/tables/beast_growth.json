@@ -1,6 +1,7 @@
 [
   {
     "id": "combat",
+    "kind": "class",
     "name": "斗兽",
     "desc": "以战养战，灵兽主攻伐。",
     "art": "front_beast_class_combat",
@@ -9,6 +10,7 @@
   },
   {
     "id": "mount",
+    "kind": "class",
     "name": "坐骑",
     "desc": "养其筋骨，供人乘骑远行。",
     "art": "front_beast_class_mount",
@@ -17,6 +19,7 @@
   },
   {
     "id": "pet",
+    "kind": "class",
     "name": "伴灵",
     "desc": "养在身边，通人性，解人意。",
     "art": "front_beast_class_pet",
@@ -25,6 +28,7 @@
   },
   {
     "id": "guard",
+    "kind": "class",
     "name": "护山",
     "desc": "伏于山门，遇敌先出。",
     "art": "front_beast_class_guard",
@@ -33,6 +37,7 @@
   },
   {
     "id": "gather",
+    "kind": "class",
     "name": "采灵",
     "desc": "嗅觉极灵，能寻灵草矿苗。",
     "art": "front_beast_class_gather",
@@ -41,10 +46,243 @@
   },
   {
     "id": "formation",
+    "kind": "class",
     "name": "阵眼",
     "desc": "与主人合阵，坐镇中宫。",
     "art": "front_beast_class_formation",
     "stat": "formation",
     "effect": "兽阵威力 +10%"
+  },
+  {
+    "id": "evol_huyao_2",
+    "kind": "evol",
+    "beastId": "huyao",
+    "stage": 2,
+    "name": "狐妖·二阶",
+    "desc": "尾分双影，行止间已有媚意，贴近主人时毛尖微亮。",
+    "art": "front_beast_evol_huyao_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "狐媚：战起首回合闪避 +8%",
+    "mods": {
+      "atk": 0.04
+    },
+    "epithet": "霜刃雪狐",
+    "texts": {
+      "evol": "月落寒潭，狐鸣三声；九尾褪尽凡毛，脊背生出一道霜白剑脊。",
+      "note": "吐息含锋，步踏霜雪；主人出剑之时，尾影相随，可助破敌护体气罩。"
+    }
+  },
+  {
+    "id": "evol_huyao_3",
+    "kind": "evol",
+    "beastId": "huyao",
+    "stage": 3,
+    "name": "狐妖·三阶",
+    "desc": "六尾齐张，眼中浮起一线狐火，已不受寻常符箓拘束。",
+    "art": "front_beast_evol_huyao_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "狐火：显化后普攻附带灼烧",
+    "mods": {
+      "atk": 0.08
+    },
+    "epithet": "太白剑仙狐",
+    "texts": {
+      "evol": "拜月百年，衔剑化形；眉心一点太白金星，眸光所至，草木皆成剑意。",
+      "note": "通灵知心，与主同寿；危难之际可化作无形剑魄附于本命法宝之上，剑威倍增。"
+    }
+  },
+  {
+    "id": "evol_jiaolong_2",
+    "kind": "evol",
+    "beastId": "jiaolong",
+    "stage": 2,
+    "name": "蛟龙·二阶",
+    "desc": "头生独角，鳞色转深，游走时带起一线水汽。",
+    "art": "front_beast_evol_jiaolong_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "蛟鳞：受伤减免 +6%",
+    "mods": {
+      "def": 0.06
+    }
+  },
+  {
+    "id": "evol_jiaolong_3",
+    "kind": "evol",
+    "beastId": "jiaolong",
+    "stage": 3,
+    "name": "蛟龙·三阶",
+    "desc": "四爪成形，腾挪间云气自聚，长吟一声山谷回响。",
+    "art": "front_beast_evol_jiaolong_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "兴浪：显化首击伤害 +20%",
+    "mods": {
+      "atk": 0.1
+    }
+  },
+  {
+    "id": "evol_shixiong_2",
+    "kind": "evol",
+    "beastId": "shixiong",
+    "stage": 2,
+    "name": "石熊·二阶",
+    "desc": "肩背覆上石壳，伏地时与山岩几不可辨。",
+    "art": "front_beast_evol_shixiong_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "厚甲：生命 +10%",
+    "mods": {
+      "def": 0.06
+    }
+  },
+  {
+    "id": "evol_shixiong_3",
+    "kind": "evol",
+    "beastId": "shixiong",
+    "stage": 3,
+    "name": "石熊·三阶",
+    "desc": "石壳生纹，一掌拍落可裂开半面山壁。",
+    "art": "front_beast_evol_shixiong_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "崩山：显化时破防一击",
+    "mods": {
+      "atk": 0.09
+    }
+  },
+  {
+    "id": "evol_yanque_2",
+    "kind": "evol",
+    "beastId": "yanque",
+    "stage": 2,
+    "name": "岩雀·二阶",
+    "desc": "翼展宽阔，羽毛如碎石片片，扑翅声沉。",
+    "art": "front_beast_evol_yanque_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "疾羽：遁速 +1 档",
+    "mods": {
+      "atk": 0.03
+    },
+    "epithet": "焚风金羽雕",
+    "texts": {
+      "evol": "栖于火梧，浴焰重生；双翼展开丈余，羽梢火星明灭，长唳一声震散流云。",
+      "note": "疾若流火，爪裂金石；随主游历山野时，百里之内邪祟与毒虫皆闻风远遁。"
+    }
+  },
+  {
+    "id": "evol_yanque_3",
+    "kind": "evol",
+    "beastId": "yanque",
+    "stage": 3,
+    "name": "岩雀·三阶",
+    "desc": "喙如凿岩，振翅间碎石成旋，绕身不散。",
+    "art": "front_beast_evol_yanque_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "岩喙：啄击穿透护甲",
+    "mods": {
+      "atk": 0.08
+    },
+    "epithet": "扶摇离火鹏",
+    "texts": {
+      "evol": "垂翼如云，直上九霄；浑身真火内敛如金漆，振翅便起万里焚风。",
+      "note": "搏风九万里，一击焚邪妄；与主神魂相通，可载主御空跨州，日行数千里。"
+    }
+  },
+  {
+    "id": "evol_xuangui_2",
+    "kind": "evol",
+    "beastId": "xuangui",
+    "stage": 2,
+    "name": "玄龟·二阶",
+    "desc": "背甲纹路转玄，四时不动而气息渐沉。",
+    "art": "front_beast_evol_xuangui_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "玄甲：护主减伤 +8%",
+    "mods": {
+      "def": 0.08
+    },
+    "epithet": "镇水玄甲龟",
+    "texts": {
+      "evol": "沉潜深渊，吞吐水脉；旧壳剥落，新甲生出八卦河洛暗纹，重若千钧。",
+      "note": "伏地如岳，水火不侵；主人在洞府或水泽闭关时，可引地脉水气护持心神。"
+    }
+  },
+  {
+    "id": "evol_xuangui_3",
+    "kind": "evol",
+    "beastId": "xuangui",
+    "stage": 3,
+    "name": "玄龟·三阶",
+    "desc": "甲上浮出碑文般的篆痕，伏地即成一方小阵。",
+    "art": "front_beast_evol_xuangui_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "负碑：显化时替主承伤",
+    "mods": {
+      "def": 0.1
+    },
+    "epithet": "负岳沧溟鼋",
+    "texts": {
+      "evol": "北海潮生，背负云雾；四足踏浪而不沉，呼吸之间，方圆十里水气尽归掌中。",
+      "note": "寿比南山，稳固气运；临阵时喷吐弱水重澜，任凭千般神通难近主人身前三尺。"
+    }
+  },
+  {
+    "id": "evol_leiying_2",
+    "kind": "evol",
+    "beastId": "leiying",
+    "stage": 2,
+    "name": "雷鹰·二阶",
+    "desc": "羽间隐有电芒，落枝时木皮焦枯。",
+    "art": "front_beast_evol_leiying_2",
+    "bond": 60,
+    "stones": 300,
+    "months": 2,
+    "passive": "雷羽：先手 +1",
+    "mods": {
+      "atk": 0.05
+    },
+    "epithet": "奔雷紫电豹",
+    "texts": {
+      "evol": "雷雨之夜，仰天吞电；皮毛生出紫色雷纹，四爪踏地，隐有闷雷滚动。",
+      "note": "动若雷霆，迅捷无伦；临敌先发制人，扑击之间自带紫电麻痹敌手经脉。"
+    }
+  },
+  {
+    "id": "evol_leiying_3",
+    "kind": "evol",
+    "beastId": "leiying",
+    "stage": 3,
+    "name": "雷鹰·三阶",
+    "desc": "展翼即引云雷，一声尖啸可震散低阶符法。",
+    "art": "front_beast_evol_leiying_3",
+    "bond": 85,
+    "stones": 600,
+    "months": 3,
+    "passive": "引雷：显化时落下一道范围雷击",
+    "mods": {
+      "atk": 0.12
+    },
+    "epithet": "巡天九霄虎",
+    "texts": {
+      "evol": "劫雷淬骨，化豹为虎；额间王字金纹生辉，低吼一声，百兽伏地不敢动弹。",
+      "note": "威震山林，专克邪祟；天劫临头之际，可替主人分担三成雷火煞气。"
+    }
   }
 ]

@@ -110,6 +110,24 @@ export interface SectSkillModel {
   action: PanelAction | null;
 }
 
+export interface SectFactionModel {
+  id: string;
+  name: string;
+  stance: string;
+  chosen: boolean;
+  action: PanelAction | null;
+}
+
+export interface SectBuildingModel {
+  id: string;
+  name: string;
+  level: number;
+  nextCost: number | null;
+  effect: string;
+  art: string;
+  action: PanelAction | null;
+}
+
 export interface SectModel {
   joined: boolean;
   name: string;
@@ -119,9 +137,15 @@ export interface SectModel {
   hallName: string;
   peakName: string;
   contribution: number;
+  prestige: number;
+  factionName: string;
   nextRankName: string;
   nextRankNeed: number | null;
   promotion: PanelAction | null;
+  duty: PanelAction | null;
+  factions: SectFactionModel[];
+  buildings: SectBuildingModel[];
+  tournament: PanelAction | null;
   tasks: SectTaskModel[];
   skills: SectSkillModel[];
 }
@@ -435,6 +459,99 @@ export function buildSectModel(legacy: LegacyView, content: ContentSource = CONT
       })
     : [];
 
+  const growth = rows(content, 'SECT_GROWTH');
+  const prestige = Math.max(0, num(sect.prestige));
+  const factionId = text(sect.faction);
+  const factionRow = growth.find((row) => row.kind === 'faction' && text(row.id) === factionId);
+  const month = Math.max(1, Math.trunc(num(legacy.month, 1)));
+  const dutyTurn = Math.trunc(num(record(sect.duty).turn));
+  const duty = joined
+    ? makeWorldAction(
+        'do_sectduty',
+        [],
+        '领一桩差事',
+        '本月一次，贡献与声望入账',
+        dutyTurn === month ? '本月差事已领' : undefined,
+      )
+    : null;
+  const factions = joined
+    ? growth
+        .filter((row) => row.kind === 'faction')
+        .map((row): SectFactionModel => {
+          const id = text(row.id);
+          const chosen = id === factionId;
+          const disabledReason = chosen
+            ? '已入此脉'
+            : factionId
+              ? '派系已定'
+              : rankIndex < 1
+                ? '内门以下不议派系'
+                : undefined;
+          return {
+            id,
+            name: text(row.name, id),
+            stance: text(row.stance),
+            chosen,
+            action: makeWorldAction(
+              'do_sectfaction',
+              [id],
+              `入${text(row.name, id)}一脉`,
+              text(row.monthlyEvent),
+              disabledReason,
+            ),
+          };
+        })
+    : [];
+  const buildingsRaw = record(sect.buildings);
+  const buildings = joined
+    ? growth
+        .filter((row) => row.kind === 'building')
+        .map((row): SectBuildingModel => {
+          const id = text(row.id);
+          const levels = Array.isArray(row.levels) ? row.levels.map(record) : [];
+          const level = Math.min(levels.length, Math.max(0, Math.trunc(num(buildingsRaw[id]))));
+          const next = levels[level];
+          const cost = next ? Math.max(0, num(next.cost)) : null;
+          const disabledReason =
+            cost == null
+              ? '已至顶层'
+              : contribution < cost
+                ? `尚缺 ${cost - contribution} 贡献`
+                : undefined;
+          return {
+            id,
+            name: text(row.name, id),
+            level,
+            nextCost: cost,
+            effect: text(next?.effect) || text(levels[level - 1]?.effect),
+            art: text(row.art),
+            action: makeWorldAction(
+              'do_sectbuild',
+              [id],
+              `重修${text(row.name, id)}`,
+              '以贡献升级',
+              disabledReason,
+            ),
+          };
+        })
+    : [];
+  const year = Math.floor((month - 1) / 12) + 1;
+  const tournaments = Array.isArray(sect.tournaments) ? sect.tournaments.map(record) : [];
+  const entered = tournaments.some((item) => Math.trunc(num(item.year)) === year);
+  const bestRank = tournaments.reduce(
+    (min, item) => Math.min(min, Math.trunc(num(item.rank)) || 999),
+    999,
+  );
+  const tournament = joined
+    ? makeWorldAction(
+        'do_secttournament',
+        [],
+        '赴宗门大比',
+        bestRank < 999 ? `上届第 ${bestRank} 名` : '每年一次',
+        entered ? '今年大比已过' : undefined,
+      )
+    : null;
+
   return {
     joined,
     name: text(data.name, '青云宗'),
@@ -444,6 +561,8 @@ export function buildSectModel(legacy: LegacyView, content: ContentSource = CONT
     hallName: halls[Math.max(0, Math.trunc(num(sect.hall)))] ?? '—',
     peakName: typeof peak === 'number' ? (peaks[peak] ?? '—') : '—',
     contribution,
+    prestige,
+    factionName: text(factionRow?.name, factionId ? factionId : '未择'),
     nextRankName: text(nextRank?.name),
     nextRankNeed,
     promotion: joined
@@ -455,6 +574,10 @@ export function buildSectModel(legacy: LegacyView, content: ContentSource = CONT
           promotionReason,
         )
       : null,
+    duty,
+    factions,
+    buildings,
+    tournament,
     tasks,
     skills,
   };

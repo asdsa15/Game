@@ -14,16 +14,16 @@ import {
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-  it('146 张表，与清单一致', () => {
+it("154 张表，与清单一致", () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-    expect(CONTENT_TABLE_NAMES.length).toBe(146);
-    expect(Object.keys(CONTENT).length).toBe(146);
+expect(CONTENT_TABLE_NAMES.length).toBe(154);
+    expect(Object.keys(CONTENT).length).toBe(154);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-    expect(CONTENT_MANIFEST.tables).toBe(146);
-    expect(CONTENT_MANIFEST.records).toBe(1713);
+    expect(CONTENT_MANIFEST.tables).toBe(154);
+    expect(CONTENT_MANIFEST.records).toBe(1945);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
-    expect(CONTENT_MANIFEST.domains.plan_b).toBe(16);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(24);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）/ NPC_EXT（F8）。
     expect(CONTENT_MANIFEST.domains.world_ext).toBe(7);
   });
@@ -48,11 +48,11 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 146 表内容，并保留旧版独立指纹', () => {
+it('汇总指纹是实际 154 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('2eefdc351185eb7e');
+    expect(CONTENT_DIGEST).toBe('c55d610a5c82c212');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('f0d80a8ceacb754b');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('87e796ccdd8228c1');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -244,11 +244,31 @@ describe('方案 B 内容契约', () => {
       expect(String(disaster.test).trim()).not.toBe('');
       expect(String(disaster.line).trim()).not.toBe('');
     }
-    expect(
+expect(
       asArray(CONTENT.ENDINGS)
-        .slice(-2)
+        .slice(-4)
         .map((row) => row.id),
-    ).toEqual(['zhengjue', 'mojue']);
+    ).toEqual(['zhengjue', 'mojue', 'xieju', 'shenjun']);
+  });
+
+  it('神廷四司名录 22 员：司部 5/6/6/5，诏词与短传齐备、立绘键对齐', () => {
+    const rows = asArray(CONTENT.TIANJIANG_ROSTER);
+    expect(rows).toHaveLength(22);
+    const byOffice = new Map<string, number>();
+    for (const row of rows) {
+      const office = String(row.office ?? '');
+      byOffice.set(office, (byOffice.get(office) ?? 0) + 1);
+      expect(String(row.edict ?? '').length).toBeGreaterThan(10);
+      expect(String(row.bio ?? '').length).toBeGreaterThan(10);
+      expect(String(row.art ?? '')).toBe(`front_tianjiang_officer_${String(row.id)}`);
+    }
+    expect(Object.fromEntries(byOffice)).toEqual({
+      巡天司: 5,
+      镇岳司: 6,
+      司命司: 6,
+      纠察司: 5,
+    });
+    expect(new Set(rows.map((row) => String(row.id))).size).toBe(22);
   });
 
   it('60 只灵虫含 40 个配方，四源权重逐只归一', () => {
@@ -259,11 +279,11 @@ describe('方案 B 内容契约', () => {
         asArray(CONTENT[table]).map((row) => row.id),
       ),
     );
-    expect(spirits).toHaveLength(60);
-    expect(new Set(spirits.map((row) => row.id)).size).toBe(60);
+expect(spirits).toHaveLength(66);
+    expect(new Set(spirits.map((row) => row.id)).size).toBe(66);
     expect(spirits.every((row) => String(row.id).startsWith('sp_'))).toBe(true);
     expect(new Set(spirits.map((row) => row.turn))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
-    expect(spirits.filter((row) => row.recipe !== undefined)).toHaveLength(40);
+    expect(spirits.filter((row) => row.recipe !== undefined)).toHaveLength(46);
     for (const spirit of spirits) {
       expect(Number(spirit.hungerLimit)).toBeGreaterThanOrEqual(6);
       expect(materials.has(String(spirit.feed))).toBe(true);
@@ -306,7 +326,7 @@ describe('方案 B 内容契约', () => {
     const spirits = asArray(CONTENT.SPIRITS);
     const spiritById = new Map(spirits.map((row) => [row.id, row]));
     const texts = asArray(CONTENT.SPIRITS_TEXTS);
-    expect(texts).toHaveLength(60);
+    expect(texts).toHaveLength(66);
     expect(texts.map((row) => row.id)).toEqual(spirits.map((row) => row.id));
     for (const [index, text] of texts.entries()) {
       expect(text.name).toBe(spirits[index]!.name);
@@ -662,8 +682,8 @@ describe('P0 批次一内容骨架（20261207）', () => {
       ['SHEN_LOCATIONS', 5, /^front_(place_shen|kind_shenrealm)_?[a-z0-9_]*$/],
       ['BREAK_GATES', 3, /^front_moment_break_[a-z0-9_]+$/],
       ['BREAK_DESTINY', 3, /^front_destiny_[a-z0-9_]+$/],
-      ['CLAN_GROWTH', 6, /^front_clan_project_[a-z0-9_]+$/],
-      ['BEAST_GROWTH', 6, /^front_beast_class_[a-z0-9_]+$/],
+      ['CLAN_GROWTH', 11, /^front_clan_(project|facility)_[a-z0-9_]+$/],
+      ['BEAST_GROWTH', 18, /^front_beast_(class|evol)_[a-z0-9_]+$/],
     ];
     for (const [table, count, pattern] of expected) {
       const rows = asArray(CONTENT[table]);

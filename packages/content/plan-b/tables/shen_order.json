@@ -1,0 +1,127 @@
+[
+  {
+    "kind": "rank",
+    "rank": 1,
+    "name": "祠祝",
+    "merit": 50,
+    "incense": 200,
+    "pay": 10,
+    "due": 0
+  },
+  {
+    "kind": "rank",
+    "rank": 2,
+    "name": "庙祝",
+    "merit": 150,
+    "incense": 800,
+    "pay": 25,
+    "due": 1
+  },
+  {
+    "kind": "rank",
+    "rank": 3,
+    "name": "香主",
+    "merit": 400,
+    "incense": 2500,
+    "pay": 60,
+    "due": 1
+  },
+  {
+    "kind": "rank",
+    "rank": 4,
+    "name": "祀正",
+    "merit": 1000,
+    "incense": 8000,
+    "pay": 150,
+    "due": 2
+  },
+  {
+    "kind": "rank",
+    "rank": 5,
+    "name": "神使",
+    "merit": 2500,
+    "incense": 25000,
+    "pay": 400,
+    "due": 3
+  },
+  {
+    "kind": "office",
+    "id": "xiang",
+    "name": "司香",
+    "perk": "庙制与淬炼材料 −20%",
+    "temperDiscount": 0.2,
+    "incenseMul": 0,
+    "tianjiangDiscount": 0,
+    "vowGrace": 0
+  },
+  {
+    "kind": "office",
+    "id": "dao",
+    "name": "司祷",
+    "perk": "月度香火 +10%",
+    "temperDiscount": 0,
+    "incenseMul": 0.1,
+    "tianjiangDiscount": 0,
+    "vowGrace": 0
+  },
+  {
+    "kind": "office",
+    "id": "xing",
+    "name": "司刑",
+    "perk": "天将供养 −20%",
+    "temperDiscount": 0,
+    "incenseMul": 0,
+    "tianjiangDiscount": 0.2,
+    "vowGrace": 0
+  },
+  {
+    "kind": "office",
+    "id": "lu",
+    "name": "司录",
+    "perk": "愿债宽限 +1 月",
+    "temperDiscount": 0,
+    "incenseMul": 0,
+    "tianjiangDiscount": 0,
+    "vowGrace": 1
+  },
+  {
+    "kind": "task",
+    "id": "qiyu",
+    "name": "祈雨",
+    "contrib": 40,
+    "risk": 0.05,
+    "desc": "应一县祈愿，天旱之年愈险愈显"
+  },
+  {
+    "kind": "task",
+    "id": "quchong",
+    "name": "驱祟",
+    "contrib": 80,
+    "risk": 0.12,
+    "desc": "逐宅中之祟，祟有强弱"
+  },
+  {
+    "kind": "task",
+    "id": "anzai",
+    "name": "安宅",
+    "contrib": 60,
+    "risk": 0.08,
+    "desc": "正宅风水，主家奉香"
+  },
+  {
+    "kind": "task",
+    "id": "miaohui",
+    "name": "庙会护法",
+    "contrib": 120,
+    "risk": 0.2,
+    "desc": "庙会人多，邪祟亦多"
+  },
+  {
+    "kind": "task",
+    "id": "zhenfa",
+    "name": "讨伐淫祀",
+    "contrib": 300,
+    "risk": 0.35,
+    "desc": "奉司刑之命，讨同行为恶者"
+  }
+]

@@ -15,6 +15,8 @@ export const UI_BANNER_KEYS = [
   'ui_banner_xingnang',
   'ui_banner_daozang',
   'ui_banner_renshi',
+  /* P0 批次二：敕封面板横幅（天将敕封视图，W6-3 CelestialGallery 升级时接线消费）。 */
+  'ui_banner_shen',
 ] as const;
 export type UiBannerKey = (typeof UI_BANNER_KEYS)[number];
 

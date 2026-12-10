@@ -26,7 +26,13 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "art" / "plan-b"
 MANIFEST = OUTPUT / "manifest.json"
 BATCHES = {
-    "spirits": ("batch4_spirits", re.compile(r"^spirit_sp_\d+[a-z0-9_]*$"), (256, 256), 84),
+    "spirits": (
+        # P0 批次三起多源：旧 60 种在 batch4_spirits，W6-2 新 6 种在 p0_batch3_20261209。
+        ("batch4_spirits", "p0_batch3_20261209"),
+        re.compile(r"^spirit_sp_[a-z0-9_]+$"),
+        (256, 256),
+        84,
+    ),
     "npcs": ("batch2_npc", re.compile(r"^npc_[a-z0-9_]+$"), (256, 256), 84),
     "celestial": (
         "batch7_celestial",
@@ -96,12 +102,20 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def batch_directories(directory) -> tuple:
+    """BATCHES 源目录兼容单目录（str）与多目录（tuple）：同一类别的源可分散在多个批次仓。"""
+    return directory if isinstance(directory, tuple) else (directory,)
+
+
 def select_sources() -> dict[str, dict[str, Path]]:
     """同一键存在多版时取最大版本号；样张与 QA 拼图永不进入交付。"""
     selected: dict[str, dict[str, Path]] = {}
     for category, (directory, pattern, _size, _quality) in BATCHES.items():
         rows: dict[str, tuple[int, Path]] = {}
-        for relative, path in sorted(iter_source_files(directory).items()):
+        files: dict[str, Path] = {}
+        for single in batch_directories(directory):
+            files.update(iter_source_files(single))
+        for relative, path in sorted(files.items()):
             stem = Path(relative).stem
             if stem.startswith("qa_") or stem.endswith("_sample"):
                 continue
@@ -119,7 +133,7 @@ def select_sources() -> dict[str, dict[str, Path]]:
 
 def expected_counts() -> dict[str, int]:
     return {
-        "spirits": 60,
+        "spirits": 66,
         "npcs": 19,
         "celestial": 22,
         "skills": 14,

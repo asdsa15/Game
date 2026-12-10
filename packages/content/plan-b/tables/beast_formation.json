@@ -1,0 +1,266 @@
+[
+  {
+    "id": "formation_dou_1",
+    "name": "斗阵·一档",
+    "stat": "power",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "以主战兽为锋，余兽侧击"
+  },
+  {
+    "id": "formation_dou_2",
+    "name": "斗阵·二档",
+    "stat": "power",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "以主战兽为锋，余兽侧击"
+  },
+  {
+    "id": "formation_dou_4",
+    "name": "斗阵·三档",
+    "stat": "power",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "以主战兽为锋，余兽侧击"
+  },
+  {
+    "id": "formation_dou_6",
+    "name": "斗阵·四档",
+    "stat": "power",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "以主战兽为锋，余兽侧击"
+  },
+  {
+    "id": "formation_hu_1",
+    "name": "护阵·一档",
+    "stat": "life",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "三兽环身，替主分伤"
+  },
+  {
+    "id": "formation_hu_2",
+    "name": "护阵·二档",
+    "stat": "life",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "三兽环身，替主分伤"
+  },
+  {
+    "id": "formation_hu_4",
+    "name": "护阵·三档",
+    "stat": "life",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "三兽环身，替主分伤"
+  },
+  {
+    "id": "formation_hu_6",
+    "name": "护阵·四档",
+    "stat": "life",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "三兽环身，替主分伤"
+  },
+  {
+    "id": "formation_ju_1",
+    "name": "聚灵阵·一档",
+    "stat": "insight",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "伏地吞纳灵气，助主人吐纳"
+  },
+  {
+    "id": "formation_ju_2",
+    "name": "聚灵阵·二档",
+    "stat": "insight",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "伏地吞纳灵气，助主人吐纳"
+  },
+  {
+    "id": "formation_ju_4",
+    "name": "聚灵阵·三档",
+    "stat": "insight",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "伏地吞纳灵气，助主人吐纳"
+  },
+  {
+    "id": "formation_ju_6",
+    "name": "聚灵阵·四档",
+    "stat": "insight",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "伏地吞纳灵气，助主人吐纳"
+  },
+  {
+    "id": "formation_ji_1",
+    "name": "疾行阵·一档",
+    "stat": "speed",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "轻兽先行探路，行止皆快"
+  },
+  {
+    "id": "formation_ji_2",
+    "name": "疾行阵·二档",
+    "stat": "speed",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "轻兽先行探路，行止皆快"
+  },
+  {
+    "id": "formation_ji_4",
+    "name": "疾行阵·三档",
+    "stat": "speed",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "轻兽先行探路，行止皆快"
+  },
+  {
+    "id": "formation_ji_6",
+    "name": "疾行阵·四档",
+    "stat": "speed",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "轻兽先行探路，行止皆快"
+  },
+  {
+    "id": "formation_cang_1",
+    "name": "藏形阵·一档",
+    "stat": "scout",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "敛息藏影，遇强敌可退"
+  },
+  {
+    "id": "formation_cang_2",
+    "name": "藏形阵·二档",
+    "stat": "scout",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "敛息藏影，遇强敌可退"
+  },
+  {
+    "id": "formation_cang_4",
+    "name": "藏形阵·三档",
+    "stat": "scout",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "敛息藏影，遇强敌可退"
+  },
+  {
+    "id": "formation_cang_6",
+    "name": "藏形阵·四档",
+    "stat": "scout",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "敛息藏影，遇强敌可退"
+  },
+  {
+    "id": "formation_hun_1",
+    "name": "混元阵·一档",
+    "stat": "all",
+    "turn": 1,
+    "slots": 3,
+    "bonus": {
+      "power": 0.04
+    },
+    "desc": "六类同列，各展所长"
+  },
+  {
+    "id": "formation_hun_2",
+    "name": "混元阵·二档",
+    "stat": "all",
+    "turn": 2,
+    "slots": 3,
+    "bonus": {
+      "power": 0.06
+    },
+    "desc": "六类同列，各展所长"
+  },
+  {
+    "id": "formation_hun_4",
+    "name": "混元阵·三档",
+    "stat": "all",
+    "turn": 4,
+    "slots": 3,
+    "bonus": {
+      "power": 0.09
+    },
+    "desc": "六类同列，各展所长"
+  },
+  {
+    "id": "formation_hun_6",
+    "name": "混元阵·四档",
+    "stat": "all",
+    "turn": 6,
+    "slots": 3,
+    "bonus": {
+      "power": 0.12
+    },
+    "desc": "六类同列，各展所长"
+  }
+]

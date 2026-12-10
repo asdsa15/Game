@@ -2,7 +2,7 @@
 
 <!-- memory-state
 last-compact: 2026-12-07
-last-review: 2026-12-07T22:53:50+08:00
+last-review: 2026-12-09T23:02:53+08:00
 -->
 
 > 生成物：`npm run memory:index` 重生成，不要手改下方表格。

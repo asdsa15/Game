@@ -1,0 +1,38 @@
+{
+  "format": "wendao-p0-batch3-spec",
+  "version": 1,
+  "batch": "p0_batch3_20261209",
+  "sourceDir": "p0_batch3_20261209",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch3.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "portrait": { "width": 512, "height": 768 }
+  },
+  "assets": {
+    "front_beast_evol_huyao_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_huyao_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_jiaolong_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_jiaolong_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_shixiong_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_shixiong_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_yanque_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_yanque_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_xuangui_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_xuangui_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_leiying_2": { "shape": "portrait", "category": "beast_evol" },
+    "front_beast_evol_leiying_3": { "shape": "portrait", "category": "beast_evol" },
+    "front_tianjiang_cai": { "shape": "portrait", "category": "tianjiang" },
+    "front_tianjiang_dou": { "shape": "portrait", "category": "tianjiang" },
+    "front_tianjiang_huo": { "shape": "portrait", "category": "tianjiang" },
+    "front_tianjiang_lei": { "shape": "portrait", "category": "tianjiang" },
+    "front_tianjiang_shui": { "shape": "portrait", "category": "tianjiang" },
+    "front_tianjiang_wen": { "shape": "portrait", "category": "tianjiang" },
+    "front_ending_zhengjue": { "shape": "banner", "category": "ending" },
+    "front_ending_mojue": { "shape": "banner", "category": "ending" },
+    "front_ending_xieju": { "shape": "banner", "category": "ending" }
+  },
+  "_notes": "P0 批次三（2026-12-09 生图线直接落源仓，27 PNG 中 21 张入 spec）：W4-4 灵兽进化 12（BEAST_STOCK 六兽 × 2/3 阶）、W6-3 天将敕封 6（财斗火雷水瘟六部）、W7 结局横幅 3（正觉/魔劫/邪祀）。另 6 张 spirit_sp_* 新兽种走 plan-b 管线（prepare_plan_b_art.py spirits 多源目录）不入本 spec。源 1024×1150 竖图裁条 62 后 cover 512×768（左右各裁约 14.6%，主体居中无损）；banner 1360×831 裁条 47。evol/tianjiang 解析函数已备（beastEvolSceneKey/tianjiangSceneKey），内容批 BEAST_GROWTH evol 行与 TIANJIANG 对象化回填后生效；ending 三键经 endingScenes 映射即刻可达（xieju 待 W7 结局登记）。prompt 台账见 docs/07_落地执行/生图需求补充_20261209.md。"
+}

@@ -1,0 +1,178 @@
+[
+  {
+    "id": "xuan_tan",
+    "name": "玄坛巡夜使",
+    "office": "巡天司",
+    "edict": "提灯巡夜，百鬼避道；千里尘埃，一步即到。",
+    "bio": "司掌四野夜巡，专察游魂野鬼作祟，护一方百姓安眠。",
+    "art": "front_tianjiang_officer_xuan_tan"
+  },
+  {
+    "id": "qing_feng",
+    "name": "青锋荡魔将",
+    "office": "巡天司",
+    "edict": "剑气如霜，专斩邪妄；风雷所至，妖氛尽荡。",
+    "bio": "领巡天锐卒，凡山精水怪聚众为祸者，闻风即出剑荡平。",
+    "art": "front_tianjiang_officer_qing_feng"
+  },
+  {
+    "id": "chi_yu",
+    "name": "赤羽传令官",
+    "office": "巡天司",
+    "edict": "衔敕御风，日行万里；神廷号令，瞬息而至。",
+    "bio": "往来八方神祠传递法旨，凡各地香火异动，皆由其先行禀报。",
+    "art": "front_tianjiang_officer_chi_yu"
+  },
+  {
+    "id": "bai_ze",
+    "name": "白泽察微将",
+    "office": "巡天司",
+    "edict": "明眸照影，善辨真伪；人心幽微，无所遁形。",
+    "bio": "善识精怪变化之术，专司排查混入庙宇祠堂的邪祟伪神。",
+    "art": "front_tianjiang_officer_bai_ze"
+  },
+  {
+    "id": "zhui_feng",
+    "name": "追风擒拿使",
+    "office": "巡天司",
+    "edict": "锁链声寒，天罗地网；纵遁九幽，亦难逃亡。",
+    "bio": "持缚妖索游走九州，专缉违背神律、私吞香火的逃逸散修。",
+    "art": "front_tianjiang_officer_zhui_feng"
+  },
+  {
+    "id": "zhen_yue",
+    "name": "镇岳搬山将",
+    "office": "镇岳司",
+    "edict": "力能扛鼎，稳如泰山；地龙翻身，一手按安。",
+    "bio": "坐镇一方名山大川，司掌地脉平稳，遇山崩地裂则以神躯镇之。",
+    "art": "front_tianjiang_officer_zhen_yue"
+  },
+  {
+    "id": "fen_shui",
+    "name": "分水定澜将",
+    "office": "镇岳司",
+    "edict": "持戟镇河，波平浪静；百川归海，不敢横行。",
+    "bio": "统御江河湖泽水脉，汛期疏导洪峰，保两岸良田与舟楫平安。",
+    "art": "front_tianjiang_officer_fen_shui"
+  },
+  {
+    "id": "si_yu",
+    "name": "司雨行云使",
+    "office": "镇岳司",
+    "edict": "甘霖应时，泽被苍生；不偏不倚，五谷丰登。",
+    "bio": "依四时节气布云施雨，凡大旱之年，凭诚心祈雨表文行云布泽。",
+    "art": "front_tianjiang_officer_si_yu"
+  },
+  {
+    "id": "hou_tu",
+    "name": "厚土护疆将",
+    "office": "镇岳司",
+    "edict": "界碑巍然，寸土不让；守护生民，百邪莫入。",
+    "bio": "守卫州府疆界与社稷神坛，禁绝外域邪神擅自跨界掠夺香火。",
+    "art": "front_tianjiang_officer_hou_tu"
+  },
+  {
+    "id": "xi_yan",
+    "name": "熄焰镇火将",
+    "office": "镇岳司",
+    "edict": "水火既济，消弭灾殃；焚林之火，抬手即灭。",
+    "bio": "司掌人间火德，遇山林大火或城郭祝融之灾，降甘露以息烈焰。",
+    "art": "front_tianjiang_officer_xi_yan"
+  },
+  {
+    "id": "si_ming",
+    "name": "司命注生使",
+    "office": "司命司",
+    "edict": "执笔注籍，护佑童蒙；春风化雨，生机长存。",
+    "bio": "掌人间户籍与孩童平安符箓，护持善信之家香火绵延、人丁兴旺。",
+    "art": "front_tianjiang_officer_si_ming"
+  },
+  {
+    "id": "yan_shou",
+    "name": "延寿增福官",
+    "office": "司命司",
+    "edict": "积善之家，必有余庆；添筹增算，安享天年。",
+    "bio": "察验凡人平生善恶功过，为行善积德之辈禀明神廷，酌情增延寿算。",
+    "art": "front_tianjiang_officer_yan_shou"
+  },
+  {
+    "id": "du_e",
+    "name": "度厄解难使",
+    "office": "司命司",
+    "edict": "闻声救苦，拨云见日；绝处逢生，自有天助。",
+    "bio": "专应穷途末路之人的诚心祈愿，于危难之际暗中引路，化险为夷。",
+    "art": "front_tianjiang_officer_du_e"
+  },
+  {
+    "id": "yin_hun",
+    "name": "引魂渡津使",
+    "office": "司命司",
+    "edict": "提灯照途，接引迷津；尘缘既了，各归其所。",
+    "bio": "司掌亡魂归途，超度横死与孤苦无依之魂，免其滞留阳间化作厉鬼。",
+    "art": "front_tianjiang_officer_yin_hun"
+  },
+  {
+    "id": "si_nong",
+    "name": "司农百谷神",
+    "office": "司命司",
+    "edict": "劝课农桑，驱蝗除害；仓廪实足，天下太平。",
+    "bio": "护佑田亩庄稼，驱散蝗灾虫害，保一方百姓岁岁有余粮可食。",
+    "art": "front_tianjiang_officer_si_nong"
+  },
+  {
+    "id": "hei_mian",
+    "name": "黑面无私判",
+    "office": "纠察司",
+    "edict": "铁面无私，明镜高悬；神官犯律，一视同仁。",
+    "bio": "专司纠察各地城隍、土地与受敕神祇，凡贪墨香火者皆铁面弹劾。",
+    "art": "front_tianjiang_officer_hei_mian"
+  },
+  {
+    "id": "zhi_bian",
+    "name": "执鞭监祀使",
+    "office": "纠察司",
+    "edict": "祭祀有度，礼不可废；淫祀邪祭，立斩不赦。",
+    "bio": "巡视天下庙宇祭典，禁绝活人血祭与邪教淫祀，正一方祭祀礼法。",
+    "art": "front_tianjiang_officer_zhi_bian"
+  },
+  {
+    "id": "suan_ye",
+    "name": "算业司簿官",
+    "office": "纠察司",
+    "edict": "因果昭彰，分毫不差；善恶到头，终有报应。",
+    "bio": "掌管神廷功过簿册，细算诸神功德与愿债，到期即按册催缴清算。",
+    "art": "front_tianjiang_officer_suan_ye"
+  },
+  {
+    "id": "zheng_qi",
+    "name": "正气除邪将",
+    "office": "纠察司",
+    "edict": "浩然正气，邪祟辟易；心念不正，难逃神目。",
+    "bio": "专破蛊惑人心的幻术与邪教妖言，护持信众神智清明、不受蒙蔽。",
+    "art": "front_tianjiang_officer_zheng_qi"
+  },
+  {
+    "id": "tian_gu",
+    "name": "天鼓警世使",
+    "office": "纠察司",
+    "edict": "晨钟暮鼓，震聋发聩；天威浩荡，戒慎恐惧。",
+    "bio": "每逢大劫将至或神廷颁布新律，击天鼓三通以警醒四方神祇与修士。",
+    "art": "front_tianjiang_officer_tian_gu"
+  },
+  {
+    "id": "jing_hai",
+    "name": "靖海平波将",
+    "office": "镇岳司",
+    "edict": "镇守海疆，息风止浪；渔舟唱晚，四海安澜。",
+    "bio": "驻守东海与南海沿岸神祠，平息海啸飓风，护佑出海渔民与商船。",
+    "art": "front_tianjiang_officer_jing_hai"
+  },
+  {
+    "id": "shou_cang",
+    "name": "守藏典籍官",
+    "office": "司命司",
+    "edict": "编修神史，典藏道书；千秋功过，留待后人。",
+    "bio": "掌管神廷藏书阁与历代受敕真君传记，记录天地异象与山川地理变迁。",
+    "art": "front_tianjiang_officer_shou_cang"
+  }
+]
