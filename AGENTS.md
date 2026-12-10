@@ -43,11 +43,20 @@
 |---|---|---|
 | 一条玩法规则 | `packages/core/src/commands/` 对应域 + `rules/` | 视图层 |
 | 前端界面/布局 | `apps/web/src/views/` + `styles.css` + `docs/06_界面视觉/` | core 内部实现 |
+| 战斗界面（斗法） | `apps/web/src/views/combat/`：`useCombatModel.ts`（状态与动效，单例）+ `CombatStage` / `CombatStatusPanel` / `CombatLogDrawer` / `CombatCommandRail` + `combat-view.css` | `CombatView.vue`（只剩装配，38 行） |
+| 主循环页签 | `apps/web/src/views/play/TabHost.vue`（唯一页签→组件映射点）+ `play-tabs.ts` + `play/usePlayModel.ts` | PlayView 模板里的页签分支（已不存在） |
 | 内容/数值 | `packages/content/` 真源 + 生成器约定 | `tables*.generated.ts`（禁止手改） |
 | 云存档/榜单 | `apps/api/src/repo/` + `contracts/save.ts` | 视图层 |
 | 契约字段 | `packages/contracts/src/` | 各 app 的本地副本 |
 | 判断当前状态 | `README.md` + `docs/00_项目地图.md` + `架构分析文档.md` | 十几份落地记录 |
 | 历史为什么这么改 | `docs/00_AI记忆/INDEX.md`（结论）→ `docs/99_归档/`（证据） | 现行状态文档 |
+
+---
+
+### 3.1 两条拆分约定（Arch-1 起）
+
+- **斗法样式是「根类命名空间 + 全局」，不是 scoped**：`views/combat/combat-view.css` 里每条规则都必须带 `.combat-shell` 前缀。scoped 样式只作用于本组件模板，拆成子组件后拿不到；而 1080/720/420 三档媒体查询要同时命中战场、立牌、行动栏、日志，分四份会立刻漂移。新增战斗样式漏写前缀 = 变成全站规则。
+- **页签只在一个地方落地**：加页签改 `play-tabs.ts`（数据真源）+ `TabHost.vue`（渲染分支），不要再往 PlayView 里写 `v-else-if`；`PanelPages` 覆盖的纯面板页签只需改 `panel-pages.ts`。
 
 ---
 
@@ -60,10 +69,10 @@
 | L0 编辑 | 改代码时 | `npm run dev` | Vite HMR + vitest watch 相关文件 |
 | L1 批次 | 提交前 | `npm run verify:quick` | 受影响 workspace 的增量 typecheck + 单测 + e2e `@smoke`；**不跑 build** |
 | L2 全量 | push/PR | CI（云端） | 现有 ci.yml 全套 |
-| L3 发布 | 出包前 | `npm run verify` + `build` + `check:dist` | 全量 + 四端指纹 |
+| L3 发布 | 出包前 | `npm run verify` + `build:release` + `check:dist` | 全量 + 四端指纹（`build:release` 才含便携单文件；日常 `build` 不含） |
 
 **L1 上岗前置（已机制化，见 `scripts/verify-quick.mjs`）**：
-- `@smoke` 标签必须打全，当前 **21 条**（2026-12-06 `--list` 实测）；返回数 < `smokeMin`（`scripts/verify-quick.config.json`，当前 21，只升不降棘轮）时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
+- `@smoke` 标签必须打全，PR 轨当前 **19 条**（2026-12-10 实测：全仓 21 条，其中 portable 单文件的 2 条随 Arch-1 移入 `test:e2e:portable` 发布轨）；返回数 < `smokeMin`（`scripts/verify-quick.config.json`，当前 19，只升不降棘轮）时 `verify:quick` **拒绝启动**（退出码 2），不会静默空跑。
 - api 的 replay 用例标 `@slow`，L1 走 `test:quick`（排除 replay）；CI 仍跑全量 `test`，避免静默丢覆盖。
 - `verify:quick` 按 `git diff HEAD` + 未跟踪文件映射受影响包：core 改动连坐 sim+web+api；content 连坐 core+sim+web+api；contracts 连坐全部；根级脚本/配置连坐全部；docs/mobile/desktop 跳过代码门禁。
 - 不跑 build：类型检查由各包 typecheck 负责，`apps/web` 的 `build` 已不再内嵌 `vue-tsc`，**类型门禁以 typecheck / CI 为准**。

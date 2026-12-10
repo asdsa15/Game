@@ -22,9 +22,9 @@
 
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
-- 核心状态版本：**v4**
-- 内容包：**138 表 / 1666 条**（指纹 `b439d0d6abe5ada5`，`world-ext` 层：LOCATIONS 44 + ROUTES 28 + TRIALS 15 + EVENT_THEMES 135 + QUESTS 16 + TRIB_LAYERS 10 + **NPC_EXT 26**）
-- 验证基线：**1001 项单元测试；Playwright 67 条 E2E（含 21 条 @smoke）——2026-12-06 `npm test` / `playwright test --list` 实测**
+- 核心状态版本：**v5**（16 个状态域；云存档信封 v2）
+- 内容包：**155 表 / 1,949 条**（指纹 `885ff9f042804791`；plan-b 148 表 / 1,670 条）
+- 验证基线：**~1,114 项单元测试（core 652 / content 43 / web 250 / api 129 / sim 35 / contracts 5）；Playwright 112 条 E2E（全项目；PR 轨 19 条 @smoke，便携轨 2 条）——2026-12-10 实测**
 
 ## 快速开始
 
@@ -146,6 +146,7 @@ npm run build:portable
 | 现行审查材料与状态（待评审/已落地） | [审查与诊断总入口](docs/01_审查与诊断/README.md)                                                        |
 | 门禁/兜底机制清理审查               | [防御性编程清理审查](docs/01_审查与诊断/防御性编程与约束机制清理审查_20261206.md)                        |
 | 美术/前端分批实施与验收          | [美术与前端顺序实施方案](docs/07_落地执行/美术与前端顺序实施方案_20261206.md)                             |
+| **待实施五版优化方案（架构/功能/前端/生图/文本）** | [待实施优化方案总索引](docs/07_落地执行/待实施/README.md) |
 | 历史审查结论与演进摘要       | [审查与演进记录（归档）](docs/99_归档/202612_近期项目与过程记录/01_审查与诊断/项目整体审查报告_20261126.md) |
 | Web/PWA/Android/桌面部署     | [部署与打包总纲](docs/02_平台部署/部署总纲_移动与桌面_20261126.md) |
 | 架构边界、状态与迁移         | [全栈重构总纲](docs/05_架构方案/全栈重构方案_20261126.md)          |
@@ -187,9 +188,10 @@ npm run check:art:scenes:keys
 npm run check:art:scenes:pipeline
 
 # 构建与发布
-npm run build
-npm run build:web
-npm run build:portable
+npm run build            # packages + 标准目录 dist/（不含便携单文件）
+npm run build:web        # 只构建 apps/web/dist
+npm run build:portable   # 便携单文件 dist-portable/（显式按需，已不在 build 内）
+npm run build:release    # build + build:portable（发版/出包用）
 npm run analyze:dist
 npm run check:bundle
 npm run package:mobile
@@ -231,7 +233,8 @@ node art/pipeline/check_icons.js
 ## 验证与已知限制
 
 - 单元测试：contracts 5、content 40、core 547、sim 35、api 129、web 245，共 **1001 项**（2026-12-06 `npm test` 实测全绿）。
-- Playwright：**67 条**（2026-12-06 `--list` 实测，21 条 `@smoke`），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
+- Playwright：**112 条 / 15 文件**（2026-12-10 `--list` 实测；全仓 21 条 `@smoke`，PR 轨跑其中 19 条），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
+  - `npm -w @wendao/web run test:e2e` 只跑 chromium + mobile-chromium（不依赖便携产物）；便携单文件与 PWA 直开走 `test:e2e:portable`（需先 `npm run build:portable`），全量用 `test:e2e:all`。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
 - 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **45,686,000 B（约 43.56 MiB，2026-12-06 产物）**。
 - 原图主仓在 `D:\wendao-art-source\generated`；生产衍生图全部保留在仓库内。
@@ -246,7 +249,7 @@ node art/pipeline/check_icons.js
 最低门禁：
 
 1. 提交前 `npm run verify:quick`：只跑受影响 workspace 的增量 typecheck + 单测 + `@smoke`，不跑 build。
-2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build` + `npm run check:dist`。
+2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build:release` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-06（NPC_EXT 138/1666、Playwright 67、便携包 43.56 MiB）_
+_最后更新：2026-12-10（Arch-1 落地：Playwright 112 条、PR 轨 19 条 @smoke、build 已剥离便携构建）_

@@ -3,6 +3,7 @@ import {
   prepareGuest,
   createCharacter,
   cultivate,
+  expectForcedDialogLocked,
   gameNav,
   numericValue,
   openArtsPanel,
@@ -287,15 +288,9 @@ test('破境结果不可随意关闭，Esc 和遮罩不会跳过强制流程', a
   await expect(result.getByRole('button', { name: '关闭弹窗', exact: true })).toHaveCount(0);
   const continueButton = result.getByTestId('prompt-continue');
   await expect(continueButton).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(result).toBeVisible();
-  const backdrop = page.locator('.game-modal-backdrop').filter({ has: result });
-  await expect(backdrop).toHaveCount(1);
-  await backdrop.click({ position: { x: 5, y: 5 } });
-  await expect(result).toBeVisible();
+  await expectForcedDialogLocked(page, result);
   await page.keyboard.press('Tab');
   await expect(continueButton).toBeFocused();
-  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
   await continueButton.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');

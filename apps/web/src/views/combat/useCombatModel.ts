@@ -1,0 +1,644 @@
+/**
+ * 斗法界面的状态与动作（Arch-1 · A3-1：从 CombatView.vue 抽出的模型层）。
+ *
+ * 只做「读内核状态 → 派生视图数据 → 发命令」，不含任何 DOM 与样式假设：
+ * 视图被拆成 CombatStage / CombatStatusPanel / CombatLogDrawer / CombatCommandRail 四块，
+ * 它们通过 `provide/inject` 共享**同一份**模型（见 combat-context.ts），
+ * 因此动画 watcher、键盘监听、vital cue 计时器都只注册一次，不会因子组件各建一份而重复触发。
+ */
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { toLegacyView, type CombatState, type FoeState, type GameEvent } from '@wendao/core';
+import { useGame } from '../../stores/game';
+import type { InkIconName } from '../../components/InkIcon.vue';
+import { battleArtKey, combatIntentVisual, foePortraitKey } from '../../combat-art';
+import { shentongArtKey, skillArtKey } from '../../plan-b-art';
+import type { UiFxEvent } from '../../ui-art';
+
+export interface ContentRow {
+  id: string;
+  name?: unknown;
+  type?: unknown;
+  cost?: unknown;
+  desc?: unknown;
+  eff?: unknown;
+  use?: unknown;
+  [key: string]: unknown;
+}
+
+export interface CombatActionInstance {
+  id: string;
+  source: string;
+  label: string;
+  sub: string;
+  arg?: unknown;
+  ready: boolean;
+  reason?: string | null;
+  hint?: string;
+  cost?: { ticks?: number; mp?: number } | null;
+  recovery?: number;
+  cooldown?: number;
+  range?: string;
+  requiredRange?: string;
+  rangeOk?: boolean;
+  currentRange?: string;
+  targetPosition?: string;
+  tags?: string[];
+  artKey?: string | null;
+}
+
+export interface IntentBeat {
+  id: string;
+  srcId: string;
+  at: number;
+  type: string;
+  name: string;
+  tell: string;
+  icon: InkIconName;
+  interruptible: boolean;
+}
+
+export interface CombatEffect {
+  id: string;
+  type: string;
+  label?: string;
+  startAt?: number;
+  tickAt?: number;
+  endAt?: number;
+  ticksLeft?: number;
+  turns?: number;
+  stacks?: number;
+  permanent?: boolean;
+  value?: number;
+  pct?: number;
+  mul?: number;
+  dispel?: boolean;
+  interrupt?: boolean;
+}
+
+export interface VitalCue {
+  id: number;
+  side: 'me' | 'foe';
+  resource: 'hp' | 'mp';
+  delta: number;
+}
+
+export type ActionGroupId = 'attack' | 'arts' | 'guard' | 'item' | 'utility';
+
+export interface StatusChip {
+  id: string;
+  label: string;
+  tone: string;
+  debug?: string;
+}
+
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const num = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? value : 0;
+const round = (value: unknown): string => Math.round(num(value)).toLocaleString('zh-CN');
+const rows = <T>(key: string): T[] => (Array.isArray(CONTENT[key]) ? (CONTENT[key] as T[]) : []);
+
+export function useCombatModel() {
+  const game = useGame();
+
+  const combat = computed<CombatState | null>(() => {
+    const domain = game.state?.domains.combat;
+    if (!domain || typeof domain !== 'object' || Array.isArray(domain)) return null;
+    const value = record(domain).combat;
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as CombatState)
+      : null;
+  });
+  const foe = computed<FoeState | null>(() => {
+    const value = combat.value?.foe;
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as FoeState) : null;
+  });
+  const intentQueue = computed<IntentBeat[]>(() => {
+    const value = combat.value?.intentQueue;
+    if (Array.isArray(value) && value.length > 0) {
+      return value
+        .map((item) => {
+          const row = record(item);
+          const visual = combatIntentVisual(row);
+          return {
+            id: String(row.id ?? ''),
+            srcId: String(row.srcId ?? ''),
+            at: num(row.at),
+            type: String(row.type ?? 'attack'),
+            name: visual.name,
+            tell: visual.gloss,
+            icon: visual.icon,
+            interruptible: row.interruptible === true,
+          };
+        })
+        .sort((a, b) => a.at - b.at);
+    }
+    const legacyIntent = combat.value?.foeIntent;
+    if (!legacyIntent || typeof legacyIntent !== 'object' || Array.isArray(legacyIntent)) return [];
+    const row = record(legacyIntent);
+    const visual = combatIntentVisual(row);
+    return [
+      {
+        id: String(row.id ?? ''),
+        srcId: String(row.srcId ?? ''),
+        at: num(combat.value?.foeNextAt),
+        type: String(row.type ?? 'attack'),
+        name: visual.name,
+        tell: visual.gloss,
+        icon: visual.icon,
+        interruptible: row.interruptible === true || row.type === 'charge',
+      },
+    ];
+  });
+  const clock = computed(() => num(combat.value?.clock));
+  const phase = computed(() => String(combat.value?.phase ?? 'player'));
+  const phaseLabels: Record<string, string> = {
+    player: '玩家可行动',
+    cast: '调息恢复',
+    enemy: '敌方意图将至',
+    settle: '战斗结算',
+  };
+  const phaseLabel = computed(() => phaseLabels[phase.value] ?? '玩家可行动');
+  const actionStateLabels: Record<string, string> = {
+    player: '此刻可用',
+    cast: '调息恢复',
+    enemy: '敌将出手',
+    settle: '结算中',
+  };
+  const actionStateLabel = computed(() => actionStateLabels[phase.value] ?? '此刻可用');
+  const position = computed(() => {
+    const value = record(combat.value?.position);
+    return {
+      me: String(value.me ?? 'mid'),
+      foe: String(value.foe ?? 'mid'),
+    };
+  });
+  const distanceSteps = ['near', 'mid', 'far'] as const;
+  const distanceNames: Record<string, string> = { near: '近', mid: '中', far: '远' };
+  const canAct = computed(
+    () => phase.value === 'player' && clock.value >= num(combat.value?.playerNextAt),
+  );
+  const actionStateText = computed(() => (canAct.value ? '此刻可用' : actionStateLabel.value));
+  const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
+  const playerName = computed(() => String(legacy.value.name || '无名散修'));
+  const playerRankLabel = computed(() => {
+    const cultivation = record(game.state?.domains.cultivate);
+    if (cultivation.cultivation !== 'xian') {
+      const pillar = rows<ContentRow>('PILLARS')[num(cultivation.pillar)];
+      return String(pillar?.name ?? '魔道修士');
+    }
+    const realm = rows<ContentRow>('XIAN_REALMS')[num(cultivation.xRealm)];
+    const stages = Array.isArray(realm?.stages) ? realm.stages.map(String) : [];
+    return [String(realm?.name ?? '凡人'), stages[num(cultivation.xStage)]]
+      .filter(Boolean)
+      .join(' · ');
+  });
+  const meHpPercent = computed(() =>
+    Math.min(100, Math.max(0, (num(legacy.value.hp) / Math.max(1, num(legacy.value.hpMax))) * 100)),
+  );
+  const meMpPercent = computed(() =>
+    Math.min(100, Math.max(0, (num(legacy.value.mp) / Math.max(1, num(legacy.value.mpMax))) * 100)),
+  );
+  const foeHpPercent = computed(() =>
+    Math.min(100, Math.max(0, (num(foe.value?.hp) / Math.max(1, num(foe.value?.hpMax))) * 100)),
+  );
+  function barValue(percent: number): string {
+    return (Math.min(100, Math.max(0, percent)) / 100).toFixed(3);
+  }
+  const allLogs = computed(() => {
+    const log = record(game.state?.domains.meta).log;
+    return Array.isArray(log) ? (log as Record<string, unknown>[]) : [];
+  });
+  const combatLogs = computed(() => {
+    const from = num(combat.value?.logFrom);
+    return allLogs.value
+      .filter((item) => {
+        const seq = Number(item.seq);
+        return !Number.isFinite(seq) || seq >= from;
+      })
+      .slice(-60)
+      .reverse();
+  });
+  const vitalCues = ref<VitalCue[]>([]);
+  const cueTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  let cueSequence = 0;
+  const foeArt = computed(() => foePortraitKey(foe.value));
+  const battleArt = computed(() => battleArtKey(foe.value, combat.value));
+
+  /* ui-art 战斗 FX（契约 §3.4）：气血/灵力变化与关键行动映射到八事件帧序列；
+     连携后的下一次敌方掉血按暴击播；组件按 key 重放、播完自熄，缺帧不渲染。 */
+  interface CombatFx {
+    key: number;
+    event: UiFxEvent;
+  }
+  const combatFx = ref<{ me: CombatFx | null; foe: CombatFx | null }>({ me: null, foe: null });
+  let fxSequence = 0;
+  let pendingCrit = false;
+  /** 与 useGameMotion 同款批量扫描基线：同 tick 多事件不漏检中间 combo。 */
+  let seenEvent: GameEvent | null = game.events[0] ?? null;
+
+  function triggerFx(side: 'me' | 'foe', event: UiFxEvent): void {
+    combatFx.value = { ...combatFx.value, [side]: { key: ++fxSequence, event } };
+  }
+
+  watch(
+    () => game.events[0] ?? null,
+    (latest) => {
+      if (!latest) {
+        seenEvent = null;
+        return;
+      }
+      if (latest === seenEvent) return;
+      const batch: GameEvent[] = [];
+      for (const event of game.events) {
+        if (event === seenEvent) break;
+        batch.push(event);
+      }
+      seenEvent = latest;
+      for (const event of batch) {
+        if (event.type === 'log' && event.cat === 'combat' && event.cls === 'combo') {
+          pendingCrit = true;
+        }
+      }
+    },
+  );
+
+  // 收束复位：战斗结束（phase 离开 combat）后挂起的暴击标记不得带入下一战。
+  watch(
+    () => game.phase,
+    (current) => {
+      if (current !== 'combat') pendingCrit = false;
+    },
+  );
+  const hitCue = computed(() => {
+    for (let index = vitalCues.value.length - 1; index >= 0; index -= 1) {
+      const cue = vitalCues.value[index];
+      if (cue?.resource === 'hp' && cue.delta < 0) return cue;
+    }
+    return undefined;
+  });
+
+  function latestVitalCue(
+    side: VitalCue['side'],
+    resource: VitalCue['resource'],
+  ): VitalCue | undefined {
+    for (let index = vitalCues.value.length - 1; index >= 0; index -= 1) {
+      const cue = vitalCues.value[index];
+      if (cue?.side === side && cue.resource === resource) return cue;
+    }
+    return undefined;
+  }
+
+  function deltaText(cue: VitalCue | undefined): string {
+    if (!cue) return '';
+    return `${cue.delta > 0 ? '+' : ''}${Math.round(cue.delta).toLocaleString('zh-CN')}`;
+  }
+
+  watch(
+    () => [num(legacy.value.hp), num(legacy.value.mp), num(foe.value?.hp)] as const,
+    (current, previous) => {
+      if (!previous || !combat.value) return;
+      const changes = [
+        { side: 'me', resource: 'hp', delta: current[0] - previous[0] },
+        { side: 'me', resource: 'mp', delta: current[1] - previous[1] },
+        { side: 'foe', resource: 'hp', delta: current[2] - previous[2] },
+      ] as const;
+      for (const change of changes) {
+        if (!Number.isFinite(change.delta) || change.delta === 0) continue;
+        const cue: VitalCue = { id: ++cueSequence, ...change };
+        vitalCues.value = [...vitalCues.value, cue].slice(-8);
+        const timer = setTimeout(() => {
+          vitalCues.value = vitalCues.value.filter((item) => item.id !== cue.id);
+          cueTimers.delete(cue.id);
+        }, 1050);
+        cueTimers.set(cue.id, timer);
+        if (change.resource === 'hp') {
+          if (change.delta < 0) {
+            if (change.side === 'me') triggerFx('me', 'fx_hit');
+            else {
+              triggerFx('foe', pendingCrit ? 'fx_crit' : 'fx_hit');
+              pendingCrit = false;
+            }
+          } else if (change.side === 'me') {
+            triggerFx('me', 'fx_heal');
+          }
+        } else if (change.side === 'me' && change.delta < 0) {
+          triggerFx('me', 'fx_spirit_activate');
+        }
+      }
+    },
+  );
+
+  const styleName = computed(() => {
+    const id = String(foe.value?.style ?? '');
+    return rows<ContentRow>('FOE_STYLES').find((row) => row.id === id)?.name ?? '无名散修';
+  });
+  const elementName = computed(() => {
+    const id = String(foe.value?.el ?? '');
+    if (!id) return '无属性';
+    const elements = { ...record(CONTENT.ELEMENTS), ...record(CONTENT.MUT_ELEMENTS) };
+    return String(record(elements[id]).name ?? id);
+  });
+  const traitNames: Record<string, string> = {
+    brute: '凶悍',
+    veteran: '老辣',
+    slippery: '滑溜',
+    normal: '寻常',
+  };
+  const shiLayers = computed(() => num(combat.value?.shiLayers));
+  const actionKeys: Record<string, string> = {
+    '1': 'attack',
+    '2': 'defend',
+    '3': 'rest',
+    '4': 'observe',
+    '5': 'talk',
+    '6': 'flee',
+  };
+  const dynamicActions = computed<CombatActionInstance[]>(() => {
+    const value = combat.value?.actions;
+    if (!Array.isArray(value)) return [];
+    return value.map((item) => {
+      const row = record(item);
+      const cost = record(row.cost);
+      const source = String(row.source ?? row.sub ?? '');
+      const skillName = String(row.arg ?? row.label ?? row.name ?? '');
+      const skill =
+        source === 'skill'
+          ? rows<ContentRow>('SKILLS').find((item) => item.name === skillName)
+          : null;
+      return {
+        id: String(row.id ?? row.sub ?? ''),
+        source,
+        label: String(row.label ?? row.name ?? row.sub ?? '行动'),
+        sub: String(row.sub ?? ''),
+        arg: row.arg ?? undefined,
+        ready: row.ready !== false,
+        reason: typeof row.reason === 'string' ? row.reason : null,
+        hint: typeof row.hint === 'string' ? row.hint : undefined,
+        cost: {
+          ticks: num(cost.ticks),
+          mp: num(cost.mp),
+        },
+        recovery: num(row.recovery),
+        cooldown: num(row.cooldown),
+        range: typeof row.range === 'string' ? row.range : undefined,
+        requiredRange:
+          typeof row.requiredRange === 'string'
+            ? row.requiredRange
+            : typeof row.required === 'string'
+              ? row.required
+              : undefined,
+        rangeOk: typeof row.rangeOk === 'boolean' ? row.rangeOk : undefined,
+        currentRange:
+          typeof row.currentRange === 'string'
+            ? row.currentRange
+            : typeof row.position === 'string'
+              ? row.position
+              : undefined,
+        targetPosition: typeof row.targetPosition === 'string' ? row.targetPosition : undefined,
+        tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+        artKey:
+          (source === 'skill' && skill?.id ? skillArtKey(String(skill.id)) : null) ??
+          (source === 'shentong' ? shentongArtKey(skillName) : null),
+      };
+    });
+  });
+
+  /* §6.7 行动分组：普攻 / 术法 / 防御 / 道具，周旋承载移距、观察、交涉、遁走与求助。 */
+  function actionGroupOf(action: CombatActionInstance): ActionGroupId {
+    if (action.source === 'talisman' || action.source === 'pill') return 'item';
+    if (
+      action.source === 'skill' ||
+      action.source === 'shentong' ||
+      action.source === 'dao' ||
+      action.source === 'authority'
+    ) {
+      return 'arts';
+    }
+    if (action.sub === 'defend' || action.source === 'shi') return 'guard';
+    if (action.source === 'natal') return action.arg === 'bm_pre' ? 'guard' : 'arts';
+    if (action.source === 'beast') {
+      if (action.arg === 'beast_guard') return 'guard';
+      if (action.arg === 'beast_atk') return 'attack';
+      return 'arts';
+    }
+    if (action.sub === 'attack') return 'attack';
+    return 'utility';
+  }
+  const ACTION_GROUPS: { id: ActionGroupId; label: string }[] = [
+    { id: 'attack', label: '普攻' },
+    { id: 'arts', label: '术法' },
+    { id: 'guard', label: '防御' },
+    { id: 'item', label: '道具' },
+    { id: 'utility', label: '周旋' },
+  ];
+  const actionGroups = computed(() =>
+    ACTION_GROUPS.map((meta) => ({
+      ...meta,
+      items: dynamicActions.value
+        .filter((action) => actionGroupOf(action) === meta.id)
+        .sort((a, b) => Number(b.ready) - Number(a.ready)),
+    })).filter((group) => group.items.length > 0),
+  );
+
+  const effectNames: Record<string, string> = {
+    burn: '灼烧',
+    poison: '中毒',
+    weaken: '压制',
+    shred: '破甲',
+    slow: '迟滞',
+    lock: '锁灵',
+    guard: '守势',
+    defending: '守势',
+    moveUsed: '已移动',
+    talBuff: '符增',
+    observed: '破绽',
+    shield: '符盾',
+    dodge: '神行',
+    mpSave: '聚灵',
+    burst: '搏命',
+    meGuard: '护脉',
+    regen: '生息',
+    frail: '破绽',
+    stun: '镇压',
+    calm: '定神',
+    counter: '反击',
+    mark: '标记',
+  };
+  const eventEffects = new Set(['defending', 'stun', 'moveUsed']);
+
+  function effectCopy(effect: CombatEffect): { label: string; debug?: string } {
+    const name = effectNames[effect.type];
+    if (!name) return { label: '异状', debug: effect.type };
+    const stacks = num(effect.stacks ?? (effect.type === 'mark' ? effect.value : 0));
+    const ticksLeft = num(effect.ticksLeft);
+    const endTurns =
+      num(effect.endAt) > clock.value ? Math.ceil((num(effect.endAt) - clock.value) / 10) : 0;
+    const turns = ticksLeft > 0 ? ticksLeft : endTurns > 0 ? endTurns : num(effect.turns);
+    let suffix = '';
+    if (stacks > 0) suffix = ` · ${Math.round(stacks)} 层`;
+    else if (effect.permanent === true) suffix = ' · 持续';
+    else if (turns > 0 && !eventEffects.has(effect.type))
+      suffix = ` · ${Math.max(1, Math.round(turns))} 回合`;
+    return { label: `${name}${suffix}` };
+  }
+
+  function effectItems(side: 'me' | 'foe'): StatusChip[] {
+    const value = record(combat.value?.effects)[side];
+    if (Array.isArray(value) && value.length > 0) {
+      return value.map((item, index) => {
+        const effect = record(item) as unknown as CombatEffect;
+        const copy = effectCopy(effect);
+        const tone = ['burn', 'poison', 'frail', 'stun'].includes(effect.type)
+          ? 'danger'
+          : ['guard', 'shield', 'dodge', 'meGuard', 'regen', 'mpSave'].includes(effect.type)
+            ? 'good'
+            : 'neutral';
+        return {
+          id: effect.id || `${effect.type}-${index}`,
+          label: copy.label,
+          debug: copy.debug,
+          tone,
+        };
+      });
+    }
+    const c = combat.value;
+    if (!c) return [];
+    const status: StatusChip[] = [];
+    const add = (id: string, label: string, tone = 'neutral') => status.push({ id, label, tone });
+    if (side === 'me') {
+      if (num(c.mePoison) > 0) add('mePoison', `中毒 · ${num(c.mePoison)} 回合`, 'danger');
+      if (num(c.meBurn) > 0) add('meBurn', `灼烧 · ${num(c.meBurn)} 回合`, 'danger');
+      if (num(c.meSlow) > 0) add('meSlow', `迟滞 · ${num(c.meSlow)} 回合`);
+      if (num(c.meLock) > 0) add('meLock', `锁灵 · ${num(c.meLock)} 回合`);
+      if (num(c.meGuard) > 0) add('meGuard', '护脉', 'good');
+      if (num(c.talShield) > 0) add('talShield', '符盾', 'good');
+      if (c.meDodge) add('meDodge', '神行', 'good');
+      if (c.meBurst) add('meBurst', '搏命');
+      if (num(c.meRegen) > 0) add('meRegen', `生息 · ${num(c.meRegen)} 回合`, 'good');
+      if (c.defending) add('defending', '守势', 'good');
+    } else {
+      if (num(c.foePoison) > 0) add('foePoison', `中毒 · ${num(c.foePoison)} 回合`, 'danger');
+      if (num(c.foeBurn) > 0) add('foeBurn', `灼烧 · ${num(c.foeBurn)} 回合`, 'danger');
+      if (num(c.foeWeaken) > 0) add('foeWeaken', `压制 · ${num(c.foeWeaken)} 回合`);
+      if (num(c.foeShred) > 0) add('foeShred', `破甲 · ${num(c.foeShred)} 回合`);
+      if (num(c.foeSlow) > 0) add('foeSlow', `迟滞 · ${num(c.foeSlow)} 回合`);
+      if (num(c.foeGuard) > 0) add('foeGuard', '守势', 'good');
+      if (num(c.foeStun) > 0) add('foeStun', `镇压`, 'danger');
+      if (num(c.foeCalm) > 0) add('foeCalm', `定神 · ${num(c.foeCalm)} 回合`);
+    }
+    return status;
+  }
+  const meStatus = computed(() => effectItems('me'));
+  const foeStatus = computed(() => effectItems('foe'));
+  const interruptNotice = computed(() => {
+    const item = combatLogs.value.find((entry) => String(entry.txt ?? '').includes('打断'));
+    if (!item) return null;
+    const text = String(item.txt ?? '');
+    return { text, key: `${Number(item.seq ?? 0)}:${text}` };
+  });
+  const keyLogTones = new Set(['good', 'danger', 'combo']);
+
+  function actionKey(sub: string): string {
+    return Object.entries(actionKeys).find(([, value]) => value === sub)?.[0] ?? '';
+  }
+  function actionHint(action: CombatActionInstance): string {
+    if (action.reason) return action.reason.replaceAll('拍', '回合');
+    if (action.hint) return action.hint.replaceAll('拍', '回合');
+    const parts: string[] = [];
+    if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 回合`);
+    if (num(action.cost?.mp) > 0) parts.push(`耗灵 ${num(action.cost?.mp)}`);
+    if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 回合`);
+    if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 回合`);
+    if (action.requiredRange && action.requiredRange !== 'any')
+      parts.push(`需${distanceNames[action.requiredRange] ?? action.requiredRange}距离`);
+    if (action.rangeOk === false) parts.push('距离不符');
+    if (action.targetPosition)
+      parts.push(`移至${distanceNames[action.targetPosition] ?? action.targetPosition}`);
+    return parts.join(' · ') || '可控行动';
+  }
+  function act(action: CombatActionInstance): void {
+    if (game.phase !== 'combat' || !canAct.value || !action.ready) return;
+    if (action.sub === 'defend') triggerFx('me', 'fx_guard');
+    game.dispatch(
+      'combat-action',
+      action.arg === undefined ? { sub: action.sub } : { sub: action.sub, arg: action.arg },
+    );
+  }
+  function wait(): void {
+    if (game.phase !== 'combat') return;
+    game.dispatch('combat-wait');
+  }
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, select, textarea, [role="dialog"]')) return;
+    if (event.code === 'Space') {
+      event.preventDefault();
+      wait();
+      return;
+    }
+    const sub = actionKeys[event.key];
+    const action = dynamicActions.value.find((item) => item.sub === sub);
+    if (!action) return;
+    event.preventDefault();
+    act(action);
+  }
+  onMounted(() => window.addEventListener('keydown', onKeydown));
+  onUnmounted(() => {
+    window.removeEventListener('keydown', onKeydown);
+    for (const timer of cueTimers.values()) clearTimeout(timer);
+    cueTimers.clear();
+    vitalCues.value = [];
+  });
+
+  return {
+    game,
+    combat,
+    foe,
+    intentQueue,
+    clock,
+    phase,
+    phaseLabel,
+    position,
+    distanceSteps,
+    distanceNames,
+    canAct,
+    actionStateText,
+    legacy,
+    playerName,
+    playerRankLabel,
+    meHpPercent,
+    meMpPercent,
+    foeHpPercent,
+    barValue,
+    combatLogs,
+    foeArt,
+    battleArt,
+    combatFx,
+    hitCue,
+    latestVitalCue,
+    deltaText,
+    styleName,
+    elementName,
+    traitNames,
+    shiLayers,
+    dynamicActions,
+    actionGroups,
+    meStatus,
+    foeStatus,
+    interruptNotice,
+    keyLogTones,
+    actionKey,
+    actionHint,
+    act,
+    wait,
+    round,
+    num,
+  };
+}
+
+export type CombatModel = ReturnType<typeof useCombatModel>;

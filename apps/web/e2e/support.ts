@@ -256,3 +256,19 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     )
     .toBe(true);
 }
+
+/**
+ * 强制流程弹窗（破境未成等）的锁定断言：Esc 与遮罩都不得关闭，且页面保持锁滚。
+ *
+ * 两个用例（普通提示可关 / 强制提示不可关）共用这段；抽出来是为了让「不可关闭」
+ * 的判定只有一处定义——散在用例里时，改一个行为要记得改两处断言。
+ */
+export async function expectForcedDialogLocked(page: Page, dialog: Locator): Promise<void> {
+  const backdrop = page.locator('.game-modal-backdrop').filter({ has: dialog });
+  await expect(backdrop).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await backdrop.click({ position: { x: 5, y: 5 } });
+  await expect(dialog).toBeVisible();
+}

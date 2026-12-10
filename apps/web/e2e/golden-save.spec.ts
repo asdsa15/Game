@@ -129,7 +129,18 @@ test('@smoke 重开先确认，取消保留本地档，确认后才删除并回�
   });
   await savePanelAgain.getByTestId('save-restart').click();
   await expect(page.getByRole('heading', { name: '立道籍', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBeNull();
+  // R2 起创角页会预建「投胎预览」并落盘（phase=create / started=false），所以重开后本地
+  // 不再是 null，而是**新一世未开局的草稿**。断言改判语义而不是判空：旧档必须消失、
+  // 草稿必须是创角态，否则等于「重开没生效」或「重开直接开局了」。
+  const draft = await page.evaluate(() => {
+    const raw = localStorage.getItem('wendao.play.v1');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { state?: { meta?: Record<string, unknown> } };
+    return { phase: parsed.state?.meta?.phase, started: parsed.state?.meta?.started };
+  });
+  expect(draft).not.toBeNull();
+  expect(draft?.phase).toBe('create');
+  expect(draft?.started).toBe(false);
 });
 
 test('结局成功标记按用户和种子持久化，去主页再进入不会重复上报', async ({ page }) => {

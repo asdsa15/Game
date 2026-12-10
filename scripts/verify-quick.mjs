@@ -11,17 +11,24 @@
  * 3. 不跑 build：产物只在 L2/L3 验证，L1 越短越好。
  * 4. 前置校验：`@smoke` 标签不足 smokeMin 条时拒绝启动——grep 空匹配会静默通过，等于没验。
  *    门槛配置化且只升不降（scripts/verify-quick.config.json，清理审查 C2）。
+ * 5. 并发（Arch-1 · A4-2）：各 workspace 的 typecheck 与单测互不依赖，全部并发跑；
+ *    `@smoke` 计数按 e2e 目录 + playwright 配置的指纹缓存，只有真的动过 e2e 才重新 `--list`
+ *    （Playwright 冷启动 5s 起步，每次改组件都付这笔钱没有意义）。
  *
  * 退出码：0 通过；1 有检查失败；2 前置条件不满足（未开跑）。
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runPool, runCaptured } from './lib/concurrent.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const DRY_RUN = process.argv.includes('--dry-run');
+const startedAt = Date.now();
 
 /** @smoke 下限：读配置并与 HEAD 比对做「只升不降」棘轮，魔数不再散落在脚本里。 */
 function loadSmokeMin() {
@@ -98,6 +105,8 @@ const ART_CHECKS = [
   [/^art\/brand\//, 'check:art:brand'],
   [/^art\/batch9\//, 'check:art:batch9'],
   [/^art\/pipeline\//, 'check:art:scenes:keys'],
+  // 直接改场景产物（换图/转格式）也要过注册键对账，否则新图可能没人接线。
+  [/^art\/scenes\//, 'check:art:scenes:keys'],
 ];
 
 function git(args) {
@@ -157,7 +166,62 @@ export function planFor(files) {
   return { workspaces, extras: [...new Set(extras)], skipped };
 }
 
+const SMOKE_CACHE_FILE = resolve(ROOT, 'node_modules', '.cache', 'wendao-smoke-count.json');
+
+function walkFiles(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+/**
+ * `@smoke` 条数的指纹：e2e 目录下每个文件的 路径+大小+mtime，外加 playwright 配置。
+ * 配置也算——project 的增删会改变 `--grep --list` 的结果，只盯用例文件会缓存出错的数。
+ */
+function smokeSignature() {
+  const files = [
+    ...walkFiles(resolve(ROOT, 'apps', 'web', 'e2e')),
+    resolve(ROOT, 'apps', 'web', 'playwright.config.ts'),
+  ];
+  const hash = createHash('sha256');
+  for (const file of files.sort()) {
+    const stat = statSync(file);
+    hash.update(`${file}:${stat.size}:${stat.mtimeMs}\n`);
+  }
+  return hash.digest('hex').slice(0, 16);
+}
+
+function readSmokeCache(signature) {
+  try {
+    const cached = JSON.parse(readFileSync(SMOKE_CACHE_FILE, 'utf8'));
+    if (cached.signature === signature && Number.isInteger(cached.count) && cached.count > 0) {
+      return cached.count;
+    }
+  } catch {
+    // 没缓存 / 缓存损坏：走真实统计，失败也不影响正确性。
+  }
+  return null;
+}
+
+function writeSmokeCache(signature, count) {
+  try {
+    mkdirSync(dirname(SMOKE_CACHE_FILE), { recursive: true });
+    writeFileSync(SMOKE_CACHE_FILE, `${JSON.stringify({ signature, count }, null, 2)}\n`);
+  } catch {
+    // 缓存写不进去只是慢一点，不该让门禁失败。
+  }
+}
+
 function smokeCount() {
+  const signature = smokeSignature();
+  const cached = readSmokeCache(signature);
+  if (cached !== null) {
+    console.log(`[verify:quick] @smoke 用例 ${cached} 条（缓存命中，e2e 未改动）`);
+    return cached;
+  }
   const result = spawnSync(
     NPM,
     ['-w', '@wendao/web', 'run', 'test:e2e', '--', '--grep', '@smoke', '--list'],
@@ -167,7 +231,9 @@ function smokeCount() {
     throw new Error(`无法统计 @smoke 用例：\n${result.stdout ?? ''}${result.stderr ?? ''}`);
   }
   const match = /Total:\s*(\d+)\s+tests?/i.exec(result.stdout ?? '');
-  return match ? Number(match[1]) : 0;
+  const count = match ? Number(match[1]) : 0;
+  if (count > 0) writeSmokeCache(signature, count);
+  return count;
 }
 
 function run(label, command, args) {
@@ -229,40 +295,90 @@ function execute(plan) {
   const failures = [];
   const timings = [];
 
-  for (const name of workspaces) {
+  /**
+   * 两条泳道并行：
+   * - 类型检查：tsc/vue-tsc 都是单线程，彼此无依赖，可以一次全开（本机 6 包 18s 封顶）；
+   * - 单测：vitest 自己就会按核数开 worker，多个 vitest 再叠乘会互相抢 CPU。
+   *   实测 20 核机器上把 6 个 vitest 一起放，sim 的黄金用例会撞 20s 超时（假红）。
+   *   所以单测泳道并发度收到 2，只让最长的 api 与另一个包并行。
+   */
+  const typecheckTasks = workspaces.map((name) => {
     const pkg = WORKSPACES[name];
-    const typecheck = run(`${pkg} · typecheck`, NPM, ['-w', pkg, 'run', 'typecheck']);
-    timings.push(typecheck);
-    if (!typecheck.ok) failures.push(`${pkg} typecheck`);
+    return {
+      label: `${pkg} · typecheck`,
+      fail: `${pkg} typecheck`,
+      args: ['-w', pkg, 'run', 'typecheck'],
+    };
+  });
+  const testTasks = workspaces.map((name) => {
+    const pkg = WORKSPACES[name];
+    const script = pkg === '@wendao/api' ? 'test:quick' : 'test';
+    return { label: `${pkg} · ${script}`, fail: `${pkg} test`, args: ['-w', pkg, 'run', script] };
+  });
+  // api 最慢（~90s），先起跑，避免它排在最后把总时长拉满。
+  testTasks.sort((a, b) => Number(b.fail.includes('api')) - Number(a.fail.includes('api')));
 
-    const testScript = pkg === '@wendao/api' ? 'test:quick' : 'test';
-    const test = run(`${pkg} · ${testScript}`, NPM, ['-w', pkg, 'run', testScript]);
-    timings.push(test);
-    if (!test.ok) failures.push(`${pkg} test`);
+  if (DRY_RUN) {
+    for (const task of [...typecheckTasks, ...testTasks])
+      console.log(`▶ ${task.label}\n  ${NPM} ${task.args.join(' ')}`);
+    for (const script of plan.extras) console.log(`▶ root · ${script}\n  ${NPM} run ${script}`);
+    if (needsWeb)
+      console.log(`▶ web · e2e @smoke\n  ${NPM} -w @wendao/web run test:e2e -- --grep @smoke`);
+    return 0;
   }
 
-  for (const script of plan.extras) {
-    const check = run(`root · ${script}`, NPM, ['run', script]);
-    timings.push(check);
-    if (!check.ok) failures.push(script);
-  }
+  return (async () => {
+    /** 跑一个任务并即时打印一行结果；失败时补完整输出，成功只留一行。 */
+    const execute1 = async (task) => {
+      const result = await runCaptured(NPM, task.args, { cwd: ROOT });
+      timings.push(result);
+      if (!result.ok) {
+        failures.push(task.fail);
+        console.log(`  ✗ ${task.label} · ${(result.ms / 1000).toFixed(1)}s`);
+        const text = result.output.trim();
+        if (text) console.log(text.replace(/^/gm, '    '));
+      } else {
+        console.log(`  ✓ ${task.label} · ${(result.ms / 1000).toFixed(1)}s`);
+      }
+      return result;
+    };
 
-  if (needsWeb && !failures.length) {
-    const smoke = run('web · e2e @smoke', NPM, [
-      '-w',
-      '@wendao/web',
-      'run',
-      'test:e2e',
-      '--',
-      '--grep',
-      '@smoke',
+    console.log(
+      `[verify:quick] 类型检查 ${typecheckTasks.length} 项并发 + 单测 ${testTasks.length} 项（并发度 2）…`,
+    );
+    await Promise.all([
+      runPool(
+        typecheckTasks.map((task) => () => execute1(task)),
+        { limit: Math.max(1, Math.min(typecheckTasks.length, cpus().length)) },
+      ),
+      runPool(
+        testTasks.map((task) => () => execute1(task)),
+        { limit: Math.max(1, Math.min(testTasks.length, 2)) },
+      ),
     ]);
-    timings.push(smoke);
-    if (!smoke.ok) failures.push('web e2e @smoke');
-  }
 
-  // 记忆层提醒：与 check-doc-sync 同款非阻塞语义——只负责"别忘了看"，不进 failures。
-  if (!DRY_RUN) {
+    // 根级附加检查是 Python 管线，本身会拉满单核；串行反而更稳，也只在 content/art 改动时出现。
+    for (const script of plan.extras) {
+      const check = run(`root · ${script}`, NPM, ['run', script]);
+      timings.push(check);
+      if (!check.ok) failures.push(script);
+    }
+
+    if (needsWeb && !failures.length) {
+      const smoke = run('web · e2e @smoke', NPM, [
+        '-w',
+        '@wendao/web',
+        'run',
+        'test:e2e',
+        '--',
+        '--grep',
+        '@smoke',
+      ]);
+      timings.push(smoke);
+      if (!smoke.ok) failures.push('web e2e @smoke');
+    }
+
+    // 记忆层提醒：与 check-doc-sync 同款非阻塞语义——只负责"别忘了看"，不进 failures。
     const memory = spawnSync(process.execPath, [resolve(ROOT, 'scripts/check-ai-memory.cjs')], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -270,20 +386,22 @@ function execute(plan) {
     });
     if (memory.stdout?.trim()) process.stdout.write(`${memory.stdout.trimEnd()}\n`);
     if (memory.stderr?.trim()) process.stderr.write(`${memory.stderr.trimEnd()}\n`);
-  }
 
-  const total = timings.reduce((sum, item) => sum + item.ms, 0);
-  console.log(
-    `\n[verify:quick] ${failures.length ? '失败' : '通过'} · 合计 ${(total / 1000).toFixed(1)}s`,
-  );
-  if (failures.length) {
-    console.log(`  未通过：${failures.join('、')}`);
-    return 1;
-  }
-  if (!DRY_RUN) console.log('  提交前只需这一层；全量（build + 52 条 e2e）交给 CI / 发布门禁。');
-  return 0;
+    // 并发后「墙钟」不再等于各段相加：取最慢一项作为下界，并同时给出实测总耗时。
+    const slowest = timings.reduce((max, item) => Math.max(max, item.ms), 0);
+    console.log(
+      `\n[verify:quick] ${failures.length ? '失败' : '通过'} · 墙钟 ${((Date.now() - startedAt) / 1000).toFixed(1)}s` +
+        `（最慢单项 ${(slowest / 1000).toFixed(1)}s）`,
+    );
+    if (failures.length) {
+      console.log(`  未通过：${failures.join('、')}`);
+      return 1;
+    }
+    console.log('  提交前只需这一层；全量（build + e2e 全量）交给 CI / 发布门禁。');
+    return 0;
+  })();
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exit(main());
+  process.exit(await main());
 }

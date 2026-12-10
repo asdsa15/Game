@@ -1,4 +1,4 @@
 {
-  "$comment": "verify:quick 前置门槛（清理审查 C2）。smokeMin：@smoke 用例数下限，只升不降——棘轮在 verify-quick.mjs 内与 HEAD 比对，下调须 WENDAO_ALLOW_SMOKE_DROP=1 并写明理由。新增 @smoke 后同步上调此值。基线：2026-12-06 实测 21 条。",
-  "smokeMin": 21
+  "$comment": "verify:quick 前置门槛（清理审查 C2）。smokeMin：@smoke 用例数下限，只升不降——棘轮在 verify-quick.mjs 内与 HEAD 比对，下调须 WENDAO_ALLOW_SMOKE_DROP=1 并写明理由。新增 @smoke 后同步上调此值。基线：2026-12-10 Arch-1 从 21 调为 19：portable 单文件的 2 条 @smoke 随「便携构建剥离日常门禁」移入 test:e2e:portable（发布轨），默认 e2e 只跑 chromium + mobile-chromium，故 PR 轨的冒烟集是 19 条，覆盖面未缩。",
+  "smokeMin": 19
 }
