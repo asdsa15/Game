@@ -25,6 +25,7 @@ const WEB_SRC = path.join(ROOT, 'apps/web/src');
 const E2E = path.join(ROOT, 'apps/web/e2e');
 const CONTENT = path.join(ROOT, 'packages/content');
 const REGISTRY = path.join(WEB_SRC, 'scene-assets.ts');
+const GENERATED_REGISTRY = path.join(WEB_SRC, 'scene-assets.generated.ts');
 const REGISTRY_TEST = path.join(WEB_SRC, 'scene-assets.test.ts');
 
 function walk(dir, out, pattern) {
@@ -40,10 +41,12 @@ function walk(dir, out, pattern) {
 }
 
 const source = fs.readFileSync(REGISTRY, 'utf8');
+const generatedSource = fs.readFileSync(GENERATED_REGISTRY, 'utf8');
 
-// 1) 注册键全集
-const keys = [...source.matchAll(/^\s{2}(front_[a-z0-9_]+):/gm)].map((m) => m[1]);
-if (!keys.length) throw new Error('未从 scene-assets.ts 解析到任何 front_* 注册键，解析规则已失效');
+// 1) 注册键全集（从生成文件读取）
+const keys = [...generatedSource.matchAll(/^\s{2}(front_[a-z0-9_]+):/gm)].map((m) => m[1]);
+if (!keys.length)
+  throw new Error('未从 scene-assets.generated.ts 解析到任何 front_* 注册键，解析规则已失效');
 
 // 2) 映射表
 const maps = new Map();
@@ -181,7 +184,7 @@ const unmounted = new Set(
 const external = new Map();
 const helperUsers = new Map();
 for (const file of [...walk(WEB_SRC, []), ...walk(E2E, [])]) {
-  if (file === REGISTRY || file === REGISTRY_TEST) continue;
+  if (file === REGISTRY || file === GENERATED_REGISTRY || file === REGISTRY_TEST) continue;
   const text = stripComments(fs.readFileSync(file, 'utf8'));
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   // 没被 main.ts 链到的文件（孤儿组件 / 死工具）不算接线依据。

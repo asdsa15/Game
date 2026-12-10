@@ -1,10 +1,11 @@
 {
-  "$comment": "关键单体行数上限（维护提速方案 T6）。只降不升：check-file-budget.cjs 会对比 HEAD 版本，调高任何一项即红。基础基线取 2026-12-03 实测值；e2e golden 上限 2026-12-06 收紧为当次实测×1.5（清理审查 §三.7）：create 81→120、combat 143→215、worldmap 43→65，basemap/goalbar/quest/triblayer（F 系列新增）首次入表。cultivate（300 贴线）、economy（285）、save（222）仍挂 300——贴线文件先拆分再收紧，不为贴线上调。styles.css 2510→2540（2026-12-06 前端审美方案三批）：S18 真衬线 font-body 栈、S5 卡片质感、S26 ink-wash、S4 选中态等多值 background/gradient 经 prettier 强制竖排展开后体量增长属设计系统实现成本，非臃肿；同批移除 S22② 全站卡片回纹角饰（违反一屏一焦点）反向精简。2026-12-10 Arch-1：PlayView 805→270、CombatView 2000→60（分别拆成 TabHost+usePlayModel、四个 combat/* 子组件 + 模型 + 外置样式），上限随实测下调，保持「只降不升」。",
+  "$comment": "关键单体行数上限（维护提速方案 T6）。只降不升：check-file-budget.cjs 会对比 HEAD 版本，调高任何一项即红。基础基线取 2026-12-03 实测值；e2e golden 上限 2026-12-06 收紧为当次实测×1.5（清理审查 §三.7）：create 81→120、combat 143→215、worldmap 43→65，basemap/goalbar/quest/triblayer（F 系列新增）首次入表。cultivate（300 贴线）、economy（285）、save（222）仍挂 300——贴线文件先拆分再收紧，不为贴线上调。styles.css 2510→2540（2026-12-06 前端审美方案三批）：S18 真衬线 font-body 栈、S5 卡片质感、S26 ink-wash、S4 选中态等多值 background/gradient 经 prettier 强制竖排展开后体量增长属设计系统实现成本，非臃肿；同批移除 S22② 全站卡片回纹角饰（违反一屏一焦点）反向精简。2026-12-10 Arch-1：PlayView 805→270、CombatView 2000→60（分别拆成 TabHost+usePlayModel、四个 combat/* 子组件 + 模型 + 外置样式），上限随实测下调，保持「只降不升」。2026-12-10 Arch-2：scene-assets.ts 生成化后从 2377 压至 ≤250 并首次纳入预算。",
   "files": {
     "apps/web/src/views/PlayView.vue": 270,
     "apps/web/src/views/CombatView.vue": 60,
     "apps/web/src/styles.css": 2540,
     "apps/web/src/stores/game.ts": 309,
+    "apps/web/src/scene-assets.ts": 250,
     "apps/web/e2e/golden-create.spec.ts": 120,
     "apps/web/e2e/golden-cultivate.spec.ts": 300,
     "apps/web/e2e/golden-combat.spec.ts": 215,

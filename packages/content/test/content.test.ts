@@ -8,24 +8,26 @@ import {
   CONTENT_TABLE_NAMES,
   CONTENT_VERSION,
   TABLE_SCHEMAS,
+  TABLES_CONTRACT,
+  TOTAL_TABLE_COUNT,
   validateContent,
 } from '../src/index.ts';
 
 const asArray = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v : []);
 
 describe('内容包结构', () => {
-it("155 张表，与清单一致", () => {
+  it(`${TOTAL_TABLE_COUNT} 张表，与清单一致`, () => {
     expect(CONTENT_VERSION).toBe('0.3.0');
-expect(CONTENT_TABLE_NAMES.length).toBe(155);
-    expect(Object.keys(CONTENT).length).toBe(155);
+    expect(CONTENT_TABLE_NAMES.length).toBe(TOTAL_TABLE_COUNT);
+    expect(Object.keys(CONTENT).length).toBe(TOTAL_TABLE_COUNT);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
-expect(CONTENT_MANIFEST.tables).toBe(155);
+    expect(CONTENT_MANIFEST.tables).toBe(TOTAL_TABLE_COUNT);
     expect(CONTENT_MANIFEST.records).toBe(1949);
-    expect(CONTENT_MANIFEST.domains.dungeons).toBe(3);
+    expect(CONTENT_MANIFEST.domains.dungeons).toBe(TABLES_CONTRACT.dungeonTables.length);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
-    expect(CONTENT_MANIFEST.domains.plan_b).toBe(25);
+    expect(CONTENT_MANIFEST.domains.plan_b).toBe(TABLES_CONTRACT.planB.tables.length);
     // world-ext 层：LOCATIONS / ROUTES / TRIALS / EVENT_THEMES（F14）/ NPC_EXT（F8）。
-    expect(CONTENT_MANIFEST.domains.world_ext).toBe(7);
+    expect(CONTENT_MANIFEST.domains.world_ext).toBe(TABLES_CONTRACT.worldExt.tables.length);
   });
 
   it('每张表都有 schema，且表名集合与 schema 集合一致', () => {
@@ -48,7 +50,7 @@ expect(CONTENT_MANIFEST.tables).toBe(155);
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-it('汇总指纹是实际 155 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 155 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
     expect(CONTENT_DIGEST).toBe('885ff9f042804791');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
@@ -166,7 +168,7 @@ describe('秘境 P0 内容契约', () => {
 describe('方案 B 内容契约', () => {
   it('16 个称号覆盖八类条件与生命、战力、炼制加成', () => {
     const titles = asArray(CONTENT.TITLES);
-    expect(titles).toHaveLength(16);
+    expect(titles).toHaveLength(TABLES_CONTRACT.rows.TITLES);
     expect(new Set(titles.map((row) => (row.condition as Record<string, unknown>).type))).toEqual(
       new Set(['achieve', 'fate', 'ending', 'realm', 'craft', 'fame', 'kill', 'age']),
     );
@@ -188,9 +190,9 @@ describe('方案 B 内容契约', () => {
       array: new Set(asArray(CONTENT.ARRAY_DISKS).map((row) => row.id)),
       spirit: spirits,
     };
-    expect(codex).toHaveLength(12);
+    expect(codex).toHaveLength(TABLES_CONTRACT.rows.CODEX);
     expect(new Set(codex.map((row) => row.kind))).toEqual(new Set(['turn', 'daotong']));
-    expect(new Set(codex.map((row) => row.groupId)).size).toBe(12);
+    expect(new Set(codex.map((row) => row.groupId)).size).toBe(TABLES_CONTRACT.rows.CODEX);
     for (const group of codex) {
       expect(Number(group.pointPer)).toBeGreaterThan(0);
       for (const member of asArray(group.members)) {
@@ -228,8 +230,8 @@ describe('方案 B 内容契约', () => {
       PLANTS: Record<string, unknown>[];
     };
     const materials = new Set(asArray(CONTENT.MATERIAL_EXT).map((row) => row.id));
-    expect(cave.FACILITIES).toHaveLength(5);
-    expect(cave.PLANTS).toHaveLength(4);
+    expect(cave.FACILITIES).toHaveLength(TABLES_CONTRACT.rows.CAVE_FACILITIES);
+    expect(cave.PLANTS).toHaveLength(TABLES_CONTRACT.rows.CAVE_PLANTS);
     for (const facility of cave.FACILITIES) {
       expect(Number(facility.output)).toBeGreaterThan(0);
       expect(Number(facility.monthlyOutput)).toBeGreaterThan(0);
@@ -244,16 +246,16 @@ describe('方案 B 内容契约', () => {
       expect(String(disaster.test).trim()).not.toBe('');
       expect(String(disaster.line).trim()).not.toBe('');
     }
-expect(
+    expect(
       asArray(CONTENT.ENDINGS)
-        .slice(-5)
+        .slice(-TABLES_CONTRACT.planB.endingOverlayIds.length)
         .map((row) => row.id),
-    ).toEqual(['zhengjue', 'mojue', 'xieju', 'shenjun', 'shenge']);
+    ).toEqual(TABLES_CONTRACT.planB.endingOverlayIds);
   });
 
   it('神廷四司名录 22 员：司部 5/6/6/5，诏词与短传齐备、立绘键对齐', () => {
     const rows = asArray(CONTENT.TIANJIANG_ROSTER);
-    expect(rows).toHaveLength(22);
+    expect(rows).toHaveLength(TABLES_CONTRACT.rows.TIANJIANG_ROSTER);
     const byOffice = new Map<string, number>();
     for (const row of rows) {
       const office = String(row.office ?? '');
@@ -279,11 +281,13 @@ expect(
         asArray(CONTENT[table]).map((row) => row.id),
       ),
     );
-expect(spirits).toHaveLength(66);
-    expect(new Set(spirits.map((row) => row.id)).size).toBe(66);
+    expect(spirits).toHaveLength(TABLES_CONTRACT.rows.SPIRITS);
+    expect(new Set(spirits.map((row) => row.id)).size).toBe(TABLES_CONTRACT.rows.SPIRITS);
     expect(spirits.every((row) => String(row.id).startsWith('sp_'))).toBe(true);
     expect(new Set(spirits.map((row) => row.turn))).toEqual(new Set([1, 2, 3, 4, 5, 6]));
-    expect(spirits.filter((row) => row.recipe !== undefined)).toHaveLength(46);
+    expect(spirits.filter((row) => row.recipe !== undefined)).toHaveLength(
+      TABLES_CONTRACT.rows.SPIRITS_RECIPES,
+    );
     for (const spirit of spirits) {
       expect(Number(spirit.hungerLimit)).toBeGreaterThanOrEqual(6);
       expect(materials.has(String(spirit.feed))).toBe(true);
@@ -301,12 +305,14 @@ expect(spirits).toHaveLength(66);
   it('洞府八阶段、四条唯一灾厄及 overlay 白名单字段完整', () => {
     const foundation = (CONTENT.CAVE as { FOUNDATION_OUT: Record<string, unknown>[] })
       .FOUNDATION_OUT;
-    expect(foundation).toHaveLength(8);
+    expect(foundation).toHaveLength(TABLES_CONTRACT.rows.CAVE_FOUNDATION_OUT);
     expect(foundation.map((row) => row.minFoundation)).toEqual([
       0, 500, 1500, 4000, 9000, 18000, 35000, 60000,
     ]);
-    expect(asArray(CONTENT.DISASTER)).toHaveLength(4);
-    expect(new Set(asArray(CONTENT.DISASTER).map((row) => row.id)).size).toBe(4);
+    expect(asArray(CONTENT.DISASTER)).toHaveLength(TABLES_CONTRACT.rows.DISASTER);
+    expect(new Set(asArray(CONTENT.DISASTER).map((row) => row.id)).size).toBe(
+      TABLES_CONTRACT.rows.DISASTER,
+    );
     expect(combatDomain).not.toHaveProperty('DISASTER');
     expect(CONTENT.CAVE).not.toHaveProperty('DISASTER');
     expect(CONTENT.DAOTRACE_CAP).toEqual({
@@ -326,7 +332,7 @@ expect(spirits).toHaveLength(66);
     const spirits = asArray(CONTENT.SPIRITS);
     const spiritById = new Map(spirits.map((row) => [row.id, row]));
     const texts = asArray(CONTENT.SPIRITS_TEXTS);
-    expect(texts).toHaveLength(66);
+    expect(texts).toHaveLength(TABLES_CONTRACT.rows.SPIRITS_TEXTS);
     expect(texts.map((row) => row.id)).toEqual(spirits.map((row) => row.id));
     for (const [index, text] of texts.entries()) {
       expect(text.name).toBe(spirits[index]!.name);
@@ -336,7 +342,7 @@ expect(spirits).toHaveLength(66);
     }
 
     const combos = asArray(CONTENT.SPIRIT_COMBOS);
-    expect(combos).toHaveLength(24);
+    expect(combos).toHaveLength(TABLES_CONTRACT.rows.SPIRIT_COMBOS);
     for (const combo of combos) {
       const members = Array.isArray(combo.members) ? combo.members.map(String) : [];
       const keep = Array.isArray(combo.keep) ? combo.keep.map(String) : [];
@@ -350,8 +356,10 @@ expect(spirits).toHaveLength(66);
 
     const skillIds = new Set(asArray(CONTENT.SKILLS).map((row) => row.id));
     const allowlist = asArray(CONTENT.SKILL_ALLOWLIST);
-    expect(allowlist).toHaveLength(60);
-    expect(new Set(allowlist.map((row) => `${row.skill}:${row.turn}`)).size).toBe(60);
+    expect(allowlist).toHaveLength(TABLES_CONTRACT.rows.SKILL_ALLOWLIST);
+    expect(new Set(allowlist.map((row) => `${row.skill}:${row.turn}`)).size).toBe(
+      TABLES_CONTRACT.rows.SKILL_ALLOWLIST,
+    );
     for (const row of allowlist) {
       expect(skillIds.has(String(row.skill))).toBe(true);
       expect(Number(row.turn)).toBeGreaterThanOrEqual(1);
@@ -490,8 +498,8 @@ describe('世界扩展层契约（地点 / 路线）', () => {
   const regionIds = new Set(asArray(CONTENT.REGIONS).map((row) => row.id));
 
   it('49 个地点落在 5 州，每州不少于 8 个', () => {
-    expect(locations()).toHaveLength(49);
-    expect(new Set(locations().map((row) => row.id)).size).toBe(49);
+    expect(locations()).toHaveLength(TABLES_CONTRACT.rows.LOCATIONS);
+    expect(new Set(locations().map((row) => row.id)).size).toBe(TABLES_CONTRACT.rows.LOCATIONS);
     for (const row of locations()) expect(regionIds.has(String(row.region))).toBe(true);
     const perRegion = new Map<string, number>();
     for (const row of locations())
@@ -530,7 +538,7 @@ describe('世界扩展层契约（地点 / 路线）', () => {
     };
     const regionOf = new Map(locations().map((row) => [String(row.id), String(row.region)]));
     const list = routes();
-    expect(list).toHaveLength(28);
+    expect(list).toHaveLength(TABLES_CONTRACT.rows.ROUTES);
     const pairs = new Set<string>();
     for (const row of list) {
       const from = String(row.from);
@@ -668,8 +676,8 @@ describe('P0 批次一内容骨架（20261207）', () => {
 
   it('显圣 14 条，每条三选且专图键齐备', () => {
     const vows = asArray(CONTENT.VOWS);
-    expect(vows).toHaveLength(14);
-    expect(new Set(vows.map((row) => row.id)).size).toBe(14);
+    expect(vows).toHaveLength(TABLES_CONTRACT.rows.VOWS);
+    expect(new Set(vows.map((row) => row.id)).size).toBe(TABLES_CONTRACT.rows.VOWS);
     for (const row of vows) {
       expect(artOf(row)).toMatch(/^front_event_vow_[a-z0-9_]+$/);
       expect(asArray(row.options)).toHaveLength(3);
@@ -679,11 +687,19 @@ describe('P0 批次一内容骨架（20261207）', () => {
 
   it('神域 / 三关 / 道果 / 家族 / 灵兽表规模与 art 前缀正确', () => {
     const expected: Array<[string, number, RegExp]> = [
-      ['SHEN_LOCATIONS', 5, /^front_(place_shen|kind_shenrealm)_?[a-z0-9_]*$/],
-      ['BREAK_GATES', 3, /^front_moment_break_[a-z0-9_]+$/],
-      ['BREAK_DESTINY', 3, /^front_destiny_[a-z0-9_]+$/],
-      ['CLAN_GROWTH', 11, /^front_clan_(project|facility)_[a-z0-9_]+$/],
-      ['BEAST_GROWTH', 18, /^front_beast_(class|evol)_[a-z0-9_]+$/],
+      [
+        'SHEN_LOCATIONS',
+        TABLES_CONTRACT.rows.SHEN_LOCATIONS,
+        /^front_(place_shen|kind_shenrealm)_?[a-z0-9_]*$/,
+      ],
+      ['BREAK_GATES', TABLES_CONTRACT.rows.BREAK_GATES, /^front_moment_break_[a-z0-9_]+$/],
+      ['BREAK_DESTINY', TABLES_CONTRACT.rows.BREAK_DESTINY, /^front_destiny_[a-z0-9_]+$/],
+      [
+        'CLAN_GROWTH',
+        TABLES_CONTRACT.rows.CLAN_GROWTH,
+        /^front_clan_(project|facility)_[a-z0-9_]+$/,
+      ],
+      ['BEAST_GROWTH', TABLES_CONTRACT.rows.BEAST_GROWTH, /^front_beast_(class|evol)_[a-z0-9_]+$/],
     ];
     for (const [table, count, pattern] of expected) {
       const rows = asArray(CONTENT[table]);

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CONTENT, CONTENT_MANIFEST } from '../src/index.ts';
+import { CONTENT, CONTENT_MANIFEST, NEW_TABLE_NAMES, TABLES_CONTRACT } from '../src/index.ts';
 import legacyManifest from '../tables/manifest.json' with { type: 'json' };
 import dungeonBase from '../tables/dungeons.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
@@ -12,47 +12,7 @@ import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
 import itemsOverlay from '../plan-b/overlay/items.json' with { type: 'json' };
 import dungeonsOverlay from '../plan-b/overlay/dungeons.json' with { type: 'json' };
 
-const NEW_TABLES = [
-  'DAOTRACE_CAP',
-  'CREATION_WEIGHTS',
-'NATAL_GROWTH',
-  'SECT_GROWTH',
-  'SHEN_ORDER',
-  'TIANJIANG_OFFICES',
-  'CLAN_GROWTH',
-'BEAST_GROWTH',
-  'BEAST_SPECIES',
-  'BEAST_FORMATION',
-  'BREAK_GATES',
-  'BREAK_DESTINY',
-  'SHEN_LOCATIONS',
-  'SHENXING_TIERS',
-  'VOWS',
-  'HIGH_COMBAT_TEXT',
-'TIANJIANG_ROSTER',
-  'CREATION_EXTRA',
-  'DISASTER',
-  'DUNGEONS',
-  'DUNGEON_REWARDS',
-  'DUNGEON_ROOMS',
-  'TITLES',
-  'CODEX',
-  'SPIRITS',
-  'SPIRITS_TEXTS',
-  'SPIRIT_COMBOS',
-  'SKILL_ALLOWLIST',
-  'CAVE',
-  'COMBAT_CAPS',
-  'FOE_BASE',
-  'SKILL_USES',
-  'LOCATIONS',
-  'NPC_EXT',
-  'ROUTES',
-  'TRIALS',
-  'EVENT_THEMES',
-  'QUESTS',
-  'TRIB_LAYERS',
-].sort();
+const NEW_TABLES = [...NEW_TABLE_NAMES];
 
 /**
  * 旧版对照：把 `wxcs3-data.js` 在 vm 里重新跑一遍，逐表深比对。
@@ -124,7 +84,7 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
           return oldFields;
         });
         assert.deepEqual(actual, expected, `表 ${name} 除 pref/art 外与旧版不一致`);
-      } else if (['SHOP', 'MATERIAL_EXT', 'PILL_EXT'].includes(name)) {
+      } else if (TABLES_CONTRACT.planB.itemPatchTables.includes(name)) {
         const added = ['unit', 'bundle', 'buyback'];
         const actual = (CONTENT[name] as Record<string, unknown>[]).map((row) =>
           Object.fromEntries(Object.entries(row).filter(([key]) => !added.includes(key))),
@@ -137,7 +97,7 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
         assert.deepEqual(actual.slice(expectedRows.length), metaOverlay.ENDINGS);
         assert.deepEqual(
           actual.slice(expectedRows.length).map((row) => row.id),
-          ['zhengjue', 'mojue', 'xieju', 'shenjun', 'shenge'],
+          TABLES_CONTRACT.planB.endingOverlayIds,
         );
       } else {
         assert.deepEqual(CONTENT[name], expected, `表 ${name} 与旧版不一致`);
@@ -166,11 +126,15 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
 
   it('秘境三表除 v1.1 overlay 字段外保持原产物逐字一致', () => {
     const added = ['cond', 'lock', 'steps', 'picks'];
-    for (const table of ['DUNGEONS', 'DUNGEON_ROOMS', 'DUNGEON_REWARDS'] as const) {
+    for (const table of TABLES_CONTRACT.planB.dungeonPatchTables) {
       const actual = (CONTENT[table] as Record<string, unknown>[]).map((row) =>
         Object.fromEntries(Object.entries(row).filter(([key]) => !added.includes(key))),
       );
-      assert.deepEqual(actual, dungeonBase[table], `秘境表 ${table} 旧字段被改写`);
+      assert.deepEqual(
+        actual,
+        dungeonBase[table as keyof typeof dungeonBase],
+        `秘境表 ${table} 旧字段被改写`,
+      );
     }
   });
 

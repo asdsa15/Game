@@ -1,4 +1,5 @@
 import { CONTENT } from './content.ts';
+import { TABLES_CONTRACT } from './contract.ts';
 import { TABLE_SCHEMAS } from './schema.ts';
 
 /**
@@ -717,7 +718,7 @@ const CODEX_BONUS_KINDS = new Set(['insight', 'life_max', 'power', 'craft_speed'
 const SPIRIT_ROLES = new Set(['combat', 'gather', 'support', 'alchemy', 'scout']);
 const SPIRIT_RARITIES = new Set(['common', 'rare', 'epic', 'legendary']);
 const SPIRIT_SOURCE_KEYS = ['cave', 'market', 'expedition', 'ritual'];
-const DAOTRACE_KEYS = ['lianqi', 'zhuji', 'zifu', 'jindan', 'daotai'];
+const DAOTRACE_KEYS = TABLES_CONTRACT.enums.daotraceKeys;
 const CAVE_KINDS = new Set(['生产', '防御', '仓储']);
 const DISASTER_KINDS = new Set(['荒兽', '劫气']);
 
@@ -773,7 +774,8 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   };
 
   const titles = asArray(content.TITLES);
-  if (titles.length !== 16) reject('TITLES', '(root)', '必须恰好包含 16 条称号');
+  if (titles.length !== TABLES_CONTRACT.rows.TITLES)
+    reject('TITLES', '(root)', `必须恰好包含 ${TABLES_CONTRACT.rows.TITLES} 条称号`);
   const titleKinds = new Set<string>();
   const caps = asDict(content.DAOTRACE_CAP);
   titles.forEach((row, i) => {
@@ -835,7 +837,8 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   });
 
   const codex = asArray(content.CODEX);
-  if (codex.length !== 12) reject('CODEX', '(root)', '必须恰好包含 12 组图鉴');
+  if (codex.length !== TABLES_CONTRACT.rows.CODEX)
+    reject('CODEX', '(root)', `必须恰好包含 ${TABLES_CONTRACT.rows.CODEX} 组图鉴`);
   const groupIds = new Set<string>();
   const codexKinds = new Set<string>();
   codex.forEach((group, i) => {
@@ -870,7 +873,8 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   for (const kind of ['turn', 'daotong'])
     if (!codexKinds.has(kind)) reject('CODEX', '[*].kind', `缺少 ${kind} 图鉴组`);
 
-  if (spirits.length !== 66) reject('SPIRITS', '(root)', '必须恰好包含 66 只灵虫');
+  if (spirits.length !== TABLES_CONTRACT.rows.SPIRITS)
+    reject('SPIRITS', '(root)', `必须恰好包含 ${TABLES_CONTRACT.rows.SPIRITS} 只灵虫`);
   let recipeCount = 0;
   spirits.forEach((spirit, i) => {
     const at = `[${i}]`;
@@ -925,9 +929,19 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
       }
     }
   });
-  if (recipeCount !== 46) reject('SPIRITS', '[*].recipe', '必须恰好包含 46 个内嵌配方');
+  if (recipeCount !== TABLES_CONTRACT.rows.SPIRITS_RECIPES)
+    reject(
+      'SPIRITS',
+      '[*].recipe',
+      `必须恰好包含 ${TABLES_CONTRACT.rows.SPIRITS_RECIPES} 个内嵌配方`,
+    );
 
-  if (spiritTexts.length !== 66) reject('SPIRITS_TEXTS', '(root)', '必须恰好包含 66 条灵虫文案');
+  if (spiritTexts.length !== TABLES_CONTRACT.rows.SPIRITS_TEXTS)
+    reject(
+      'SPIRITS_TEXTS',
+      '(root)',
+      `必须恰好包含 ${TABLES_CONTRACT.rows.SPIRITS_TEXTS} 条灵虫文案`,
+    );
   if (
     JSON.stringify(spiritTexts.map((row) => row.id)) !==
     JSON.stringify(spirits.map((row) => row.id))
@@ -946,7 +960,8 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
       reject('SPIRITS_TEXTS', at, '名称/美术键必须与 SPIRITS 一致');
   });
 
-  if (spiritCombos.length !== 24) reject('SPIRIT_COMBOS', '(root)', '必须恰好包含 24 组连招');
+  if (spiritCombos.length !== TABLES_CONTRACT.rows.SPIRIT_COMBOS)
+    reject('SPIRIT_COMBOS', '(root)', `必须恰好包含 ${TABLES_CONTRACT.rows.SPIRIT_COMBOS} 组连招`);
   spiritCombos.forEach((row, i) => {
     const at = `[${i}]`;
     checkId(row.id, 'SPIRIT_COMBOS', `${at}.id`);
@@ -980,8 +995,12 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
     if (row.dao !== dao) reject('SPIRIT_COMBOS', `${at}.dao`, '必须等于成员道途值之和');
   });
 
-  if (skillAllowlist.length !== 60)
-    reject('SKILL_ALLOWLIST', '(root)', '必须恰好包含 60 条按转白名单');
+  if (skillAllowlist.length !== TABLES_CONTRACT.rows.SKILL_ALLOWLIST)
+    reject(
+      'SKILL_ALLOWLIST',
+      '(root)',
+      `必须恰好包含 ${TABLES_CONTRACT.rows.SKILL_ALLOWLIST} 条按转白名单`,
+    );
   const skillGates = new Set<string>();
   skillAllowlist.forEach((row, i) => {
     const at = `[${i}]`;
@@ -1000,7 +1019,12 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   });
 
   const foundation = asArray(asDict(content.CAVE).FOUNDATION_OUT);
-  if (foundation.length !== 8) reject('CAVE', 'FOUNDATION_OUT', '必须恰好包含 8 条洞府阶段');
+  if (foundation.length !== TABLES_CONTRACT.rows.CAVE_FOUNDATION_OUT)
+    reject(
+      'CAVE',
+      'FOUNDATION_OUT',
+      `必须恰好包含 ${TABLES_CONTRACT.rows.CAVE_FOUNDATION_OUT} 条洞府阶段`,
+    );
   const foundationIds = new Set<string>();
   let lastFoundation = -1;
   foundation.forEach((row, i) => {
@@ -1025,8 +1049,15 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   });
 
   const facilities = asArray(asDict(content.CAVE).FACILITIES);
-  if (facilities.length < 4 || facilities.length > 6)
-    reject('CAVE', 'FACILITIES', '必须包含 4~6 条设施');
+  if (
+    facilities.length < TABLES_CONTRACT.rows.CAVE_FACILITIES_MIN ||
+    facilities.length > TABLES_CONTRACT.rows.CAVE_FACILITIES_MAX
+  )
+    reject(
+      'CAVE',
+      'FACILITIES',
+      `必须包含 ${TABLES_CONTRACT.rows.CAVE_FACILITIES_MIN}~${TABLES_CONTRACT.rows.CAVE_FACILITIES_MAX} 条设施`,
+    );
   const facilityIds = new Set<string>();
   facilities.forEach((row, i) => {
     const at = `FACILITIES[${i}]`;
@@ -1042,7 +1073,8 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   });
 
   const plants = asArray(asDict(content.CAVE).PLANTS);
-  if (plants.length !== 4) reject('CAVE', 'PLANTS', '必须恰好包含 4 条灵植');
+  if (plants.length !== TABLES_CONTRACT.rows.CAVE_PLANTS)
+    reject('CAVE', 'PLANTS', `必须恰好包含 ${TABLES_CONTRACT.rows.CAVE_PLANTS} 条灵植`);
   const plantIds = new Set<string>();
   plants.forEach((row, i) => {
     const at = `PLANTS[${i}]`;
@@ -1130,38 +1162,12 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
 }
 
 /* ---------- 6. 世界扩展层：地点 / 路线 ---------- */
-const LOCATION_KINDS = new Set([
-  'sect',
-  'market',
-  'village',
-  'cave',
-  'dungeon_gate',
-  'ruin',
-  'danger',
-  'spirit_land',
-  'temple',
-]);
+const LOCATION_KINDS = new Set(TABLES_CONTRACT.enums.locationKinds);
 /** 与 `packages/core` 的命令表对齐：地点动作只是入口聚合，不许自造动作。 */
-const LOCATION_ACTION_KINDS = new Set([
-  'explore',
-  'market',
-  'rest',
-  'meet',
-  'combat',
-  'ruinsearch',
-]);
+const LOCATION_ACTION_KINDS = new Set(TABLES_CONTRACT.enums.locationActionKinds);
 const LOCATION_ART = /^front_(?:place|kind)_[a-z0-9]+(?:_[a-z0-9]+)*$/;
 /** 事件主题八取值（对应 `front_event_<theme>_<n>` 的 21 张图）。 */
-const EVENT_THEME_KINDS = new Set([
-  'calamity',
-  'danger',
-  'enlighten',
-  'hermit',
-  'human',
-  'market',
-  'secret',
-  'spirit',
-]);
+const EVENT_THEME_KINDS = new Set(TABLES_CONTRACT.enums.eventThemes);
 
 function checkWorldExt(content: Dict, issues: Issue[]): void {
   const locations = asArray(content.LOCATIONS);

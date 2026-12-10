@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SCENES_DIR = path.join(ROOT, 'art', 'scenes');
-const REGISTRY = path.join(ROOT, 'apps', 'web', 'src', 'scene-assets.ts');
+const REGISTRY = path.join(ROOT, 'apps', 'web', 'src', 'scene-assets.generated.ts');
 
 const EXTENSIONS = ['.avif', '.webp', '.png', '.jpeg', '.jpg'];
 
@@ -21,8 +21,8 @@ const filenames = new Set();
 for (const match of registryText.matchAll(/filename:\s*'([a-zA-Z0-9_]+)'/g)) {
   filenames.add(match[1]);
 }
-// frontendDefinitions 采用 front('filename', ...) 形式，一并收集。
-for (const match of registryText.matchAll(/\bfront\(\s*'([a-zA-Z0-9_]+)'/g)) {
+// scene-assets.generated.ts 采用 def('filename', ...) 形式，一并收集。
+for (const match of registryText.matchAll(/\bdef\(\s*'([a-zA-Z0-9_]+)'/g)) {
   filenames.add(match[1]);
 }
 
@@ -47,6 +47,14 @@ if (missing) {
   process.exit(1);
 }
 console.log(`场景文件齐备，对账通过。`);
+
+// 生成注册表新鲜度校验：specs 或 scene-registry.json 改动后未重跑 gen:scene-assets 时立即报错。
+const { status: genStatus } = require('node:child_process').spawnSync(
+  process.execPath,
+  [path.join(ROOT, 'scripts', 'gen-scene-assets.mjs'), '--check'],
+  { stdio: 'inherit' },
+);
+if ((genStatus ?? 1) !== 0) process.exit(genStatus ?? 1);
 
 // P2 接线门禁：注册键必须可达（字面量 / 映射 / 前缀 / 内容表四条途径），否则就是"注册了但玩家看不到"。
 const { status: wiringStatus } = require('node:child_process').spawnSync(

@@ -43,7 +43,9 @@ test('标准与便携构建使用不同包体策略', () => {
 
 test('包体分析与便携构建脚本已接入 npm scripts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.match(pkg.scripts.build, /build:portable/);
+  assert.doesNotMatch(pkg.scripts.build, /build:portable/);
+  assert.match(pkg.scripts['build:release'], /build:portable/);
+  assert.ok(pkg.scripts['build:portable']);
   assert.match(pkg.scripts['check:bundle'], /analyze-standalone\.mjs/);
   assert.equal(fs.existsSync(path.join(root, 'scripts/analyze-standalone.mjs')), true);
 });

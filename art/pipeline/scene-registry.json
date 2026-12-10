@@ -1,0 +1,1853 @@
+{
+  "$comment": "场景注册表元数据真源，配合 art/pipeline/specs/*.json 由 scripts/gen-scene-assets.mjs 生成 apps/web/src/scene-assets.generated.ts。新增 spec 资产可在 spec 条目内直接写 alt/mark，或在此处 meta 补充。",
+  "leadingKeys": [
+    "natal_sword",
+    "natal_seal",
+    "natal_mirror",
+    "natal_bell",
+    "natal_banner",
+    "tx_di",
+    "tx_di2",
+    "tx_tian",
+    "tx_tian2",
+    "tx_xian",
+    "artifact_jiuzhuan",
+    "artifact_taiyin",
+    "artifact_wanling"
+  ],
+  "ignoreSpecKeys": [
+    "front_foe_ghost_mid"
+  ],
+  "shapeMap": {
+    "banner": "banner",
+    "combat": "banner",
+    "wide": "banner",
+    "portrait": "portrait",
+    "square": "square"
+  },
+  "staticAssets": {
+    "artifact_jiuzhuan": [
+      "九转飞剑",
+      "九",
+      640,
+      640,
+      "square"
+    ],
+    "artifact_taiyin": [
+      "太阴宝鉴",
+      "阴",
+      640,
+      640,
+      "square"
+    ],
+    "artifact_wanling": [
+      "万灵幡",
+      "灵",
+      640,
+      640,
+      "square"
+    ],
+    "break_0": [
+      "凡尘破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "break_1": [
+      "炼气破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "break_2": [
+      "筑基破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "break_3": [
+      "金丹破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "break_4": [
+      "元婴破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "break_5": [
+      "化神破境",
+      "破",
+      1320,
+      570,
+      "banner"
+    ],
+    "cave": [
+      "福地洞天",
+      "洞",
+      1320,
+      570,
+      "banner"
+    ],
+    "dongtian": [
+      "洞天福地",
+      "天",
+      1320,
+      570,
+      "banner"
+    ],
+    "dying": [
+      "油尽灯枯",
+      "灯",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_ascend": [
+      "登仙结局",
+      "仙",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_daohua": [
+      "道化结局",
+      "道",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_daotai": [
+      "道胎结局",
+      "胎",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_fall": [
+      "陨落结局",
+      "陨",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_guowei": [
+      "果位结局",
+      "果",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_modao": [
+      "魔道至尊结局",
+      "魔",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_reinc": [
+      "百世书结局",
+      "世",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_shizun": [
+      "世尊结局",
+      "尊",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_sit": [
+      "坐化结局",
+      "化",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_xianzun": [
+      "仙尊结局",
+      "尊",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_xiaoyao": [
+      "逍遥结局",
+      "遥",
+      1600,
+      900,
+      "banner"
+    ],
+    "end_zhenjun": [
+      "法相归位结局",
+      "相",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_character_demon_emperor": [
+      "妖皇",
+      "妖",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_demon_general": [
+      "魔将",
+      "将",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_demon_lord": [
+      "魔尊",
+      "魔",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_herb_spirit": [
+      "药灵",
+      "灵",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_medicine_immortal": [
+      "药仙",
+      "药",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_nine_infant": [
+      "九婴",
+      "婴",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_protagonist": [
+      "坚韧散修",
+      "修",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_sect_master": [
+      "掌门长老",
+      "长",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_sword_demon": [
+      "剑魔",
+      "煞",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_sword_immortal": [
+      "剑尊",
+      "剑",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_sword_spirit": [
+      "剑灵",
+      "魄",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_character_taoist_child": [
+      "道童",
+      "童",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_cover_main": [
+      "问道长生封面",
+      "道",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_dungeon_guixu": [
+      "归墟水眼倒天河窟",
+      "水",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_dungeon_guixu_boss": [
+      "倒悬水灵",
+      "灵",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_dungeon_jianzhong": [
+      "北原剑冢万剑归冢",
+      "剑",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_dungeon_jianzhong_boss": [
+      "无鞘剑守",
+      "守",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_dungeon_yaowang": [
+      "药王谷百毒药圃",
+      "药",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_dungeon_yaowang_boss": [
+      "丹炉毒灵",
+      "毒",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_foe_demon": [
+      "魔道强敌",
+      "煞",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_hero_sword": [
+      "御剑修士",
+      "侠",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_moment_ascend": [
+      "天门飞升",
+      "升",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_moment_breakthrough": [
+      "破境雷光",
+      "破",
+      512,
+      768,
+      "portrait"
+    ],
+    "front_moment_combat": [
+      "仙侠战场",
+      "战",
+      1600,
+      960,
+      "banner"
+    ],
+    "front_moment_create": [
+      "问法残碑",
+      "问",
+      1600,
+      900,
+      "banner"
+    ],
+    "front_scene_chuancheng_mijing": [
+      "传承秘境",
+      "传",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_dongfu": [
+      "灵机洞府",
+      "府",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_fangshi": [
+      "修真坊市",
+      "市",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_huanxin_jing": [
+      "幻心境",
+      "心",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_leijie_jing": [
+      "雷劫境",
+      "劫",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_liandan_fang": [
+      "炼丹房",
+      "丹",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_lingyao_yuan": [
+      "灵药园",
+      "药",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_xianmeng_hunyuan": [
+      "仙盟大殿",
+      "盟",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_scene_youming_xueyuan": [
+      "幽冥血渊",
+      "冥",
+      1600,
+      800,
+      "banner"
+    ],
+    "front_wuxing_huo": [
+      "五行火图腾",
+      "火",
+      320,
+      320,
+      "square"
+    ],
+    "front_wuxing_jin": [
+      "五行金图腾",
+      "金",
+      320,
+      320,
+      "square"
+    ],
+    "front_wuxing_mu": [
+      "五行木图腾",
+      "木",
+      320,
+      320,
+      "square"
+    ],
+    "front_wuxing_shui": [
+      "五行水图腾",
+      "水",
+      320,
+      320,
+      "square"
+    ],
+    "front_wuxing_tu": [
+      "五行土图腾",
+      "土",
+      320,
+      320,
+      "square"
+    ],
+    "market": [
+      "坊市街景",
+      "市",
+      1320,
+      570,
+      "banner"
+    ],
+    "over": [
+      "此世落幕",
+      "终",
+      1600,
+      900,
+      "banner"
+    ],
+    "pillar_0": [
+      "香火柱·一",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_1": [
+      "香火柱·二",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_2": [
+      "香火柱·三",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_3": [
+      "香火柱·四",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_4": [
+      "香火柱·五",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_5": [
+      "香火柱·六",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_6": [
+      "香火柱·七",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "pillar_7": [
+      "香火柱·八",
+      "柱",
+      1320,
+      570,
+      "banner"
+    ],
+    "sect": [
+      "宗门大殿",
+      "宗",
+      1320,
+      570,
+      "banner"
+    ],
+    "temple": [
+      "家祠香火",
+      "祠",
+      1320,
+      570,
+      "banner"
+    ],
+    "trib_feng": [
+      "风劫",
+      "风",
+      1320,
+      570,
+      "banner"
+    ],
+    "trib_gu": [
+      "蛊劫",
+      "蛊",
+      1320,
+      570,
+      "banner"
+    ],
+    "trib_huo": [
+      "火劫",
+      "火",
+      1320,
+      570,
+      "banner"
+    ],
+    "trib_lei": [
+      "雷劫",
+      "雷",
+      1320,
+      570,
+      "banner"
+    ],
+    "trib_shui": [
+      "水劫",
+      "水",
+      1320,
+      570,
+      "banner"
+    ],
+    "tx_di": [
+      "残碑问法",
+      "碑",
+      1320,
+      570,
+      "banner"
+    ],
+    "tx_di2": [
+      "雨中送伞人",
+      "伞",
+      1320,
+      570,
+      "banner"
+    ],
+    "tx_tian": [
+      "洞天传音",
+      "音",
+      1320,
+      570,
+      "banner"
+    ],
+    "tx_tian2": [
+      "雪中授剑",
+      "雪",
+      1320,
+      570,
+      "banner"
+    ],
+    "tx_xian": [
+      "太阴垂照",
+      "月",
+      1320,
+      570,
+      "banner"
+    ],
+    "wild": [
+      "山野历练",
+      "野",
+      1320,
+      570,
+      "banner"
+    ],
+    "zhou_beiyuan": [
+      "北原州",
+      "北",
+      1320,
+      570,
+      "banner"
+    ],
+    "zhou_nanyue": [
+      "南岳州",
+      "南",
+      1320,
+      570,
+      "banner"
+    ],
+    "zhou_qingyue": [
+      "青月州",
+      "青",
+      1320,
+      570,
+      "banner"
+    ],
+    "zhou_xisha": [
+      "西煞州",
+      "西",
+      1320,
+      570,
+      "banner"
+    ],
+    "zhou_zhongzhou": [
+      "中州",
+      "中",
+      1320,
+      570,
+      "banner"
+    ]
+  },
+  "meta": {
+    "front_beast_class_combat": [
+      "灵兽·战兽",
+      "战"
+    ],
+    "front_beast_class_formation": [
+      "灵兽·阵兽",
+      "阵"
+    ],
+    "front_beast_class_gather": [
+      "灵兽·采集兽",
+      "采"
+    ],
+    "front_beast_class_guard": [
+      "灵兽·守山兽",
+      "守"
+    ],
+    "front_beast_class_mount": [
+      "灵兽·坐骑",
+      "骑"
+    ],
+    "front_beast_class_pet": [
+      "灵兽·灵宠",
+      "宠"
+    ],
+    "front_beast_evol_huyao_2": [
+      "狐妖·二阶",
+      "狐"
+    ],
+    "front_beast_evol_huyao_3": [
+      "狐妖·3阶",
+      "狐"
+    ],
+    "front_beast_evol_jiaolong_2": [
+      "蛟·2阶",
+      "蛟"
+    ],
+    "front_beast_evol_jiaolong_3": [
+      "蛟·3阶",
+      "蛟"
+    ],
+    "front_beast_evol_leiying_2": [
+      "雷鹰·2阶",
+      "鹰"
+    ],
+    "front_beast_evol_leiying_3": [
+      "雷鹰·3阶",
+      "鹰"
+    ],
+    "front_beast_evol_shixiong_2": [
+      "石熊·2阶",
+      "熊"
+    ],
+    "front_beast_evol_shixiong_3": [
+      "石熊·3阶",
+      "熊"
+    ],
+    "front_beast_evol_xuangui_2": [
+      "玄龟·2阶",
+      "龟"
+    ],
+    "front_beast_evol_xuangui_3": [
+      "玄龟·3阶",
+      "龟"
+    ],
+    "front_beast_evol_yanque_2": [
+      "焰雀·2阶",
+      "雀"
+    ],
+    "front_beast_evol_yanque_3": [
+      "焰雀·3阶",
+      "雀"
+    ],
+    "front_beast_huyao": [
+      "狐妖",
+      "狐"
+    ],
+    "front_beast_jiaolong": [
+      "蛟",
+      "蛟"
+    ],
+    "front_beast_leiying": [
+      "雷鹰",
+      "鹰"
+    ],
+    "front_beast_shixiong": [
+      "石熊",
+      "熊"
+    ],
+    "front_beast_xuangui": [
+      "玄龟",
+      "龟"
+    ],
+    "front_beast_yanque": [
+      "焰雀",
+      "雀"
+    ],
+    "front_boss_cave": [
+      "洞窟古妖王",
+      "王"
+    ],
+    "front_boss_gate": [
+      "山门守卫",
+      "卫"
+    ],
+    "front_boss_secret": [
+      "秘境古妖王",
+      "王"
+    ],
+    "front_cave_center": [
+      "福地·中枢",
+      "枢"
+    ],
+    "front_cave_disaster_1": [
+      "福地灾变·其一",
+      "灾"
+    ],
+    "front_cave_disaster_2": [
+      "福地灾变·其二",
+      "灾"
+    ],
+    "front_cave_disaster_3": [
+      "福地灾变·其三",
+      "灾"
+    ],
+    "front_cave_disaster_4": [
+      "福地灾变·其四",
+      "灾"
+    ],
+    "front_cave_east": [
+      "福地·东",
+      "东"
+    ],
+    "front_cave_north": [
+      "福地·北",
+      "北"
+    ],
+    "front_cave_south": [
+      "福地·南",
+      "南"
+    ],
+    "front_cave_west": [
+      "福地·西",
+      "西"
+    ],
+    "front_clan_facility_cangjing": [
+      "家族·藏经阁",
+      "阁"
+    ],
+    "front_clan_facility_danfang": [
+      "家族·丹房",
+      "丹"
+    ],
+    "front_clan_facility_lianqi": [
+      "家族·炼器坊",
+      "炼"
+    ],
+    "front_clan_facility_lingtian": [
+      "家族·灵田",
+      "田"
+    ],
+    "front_clan_facility_yanwu": [
+      "家族·演武场",
+      "武"
+    ],
+    "front_clan_project_armory": [
+      "家族项目·武备",
+      "武"
+    ],
+    "front_clan_project_leyline": [
+      "家族项目·灵脉",
+      "脉"
+    ],
+    "front_clan_project_marriage": [
+      "家族项目·姻亲",
+      "姻"
+    ],
+    "front_clan_project_school": [
+      "家族项目·族学",
+      "学"
+    ],
+    "front_clan_project_shrine": [
+      "家族项目·祠堂",
+      "祠"
+    ],
+    "front_clan_project_store": [
+      "家族项目·族库",
+      "库"
+    ],
+    "front_combat_cave": [
+      "洞窟战场",
+      "窟"
+    ],
+    "front_combat_nether": [
+      "幽冥战场",
+      "冥"
+    ],
+    "front_combat_ruin": [
+      "遗迹战场",
+      "阵"
+    ],
+    "front_combat_snow": [
+      "雪原战场",
+      "雪"
+    ],
+    "front_combat_volcano": [
+      "炎脉战场",
+      "炎"
+    ],
+    "front_craft_alchemy": [
+      "炼丹",
+      "丹"
+    ],
+    "front_craft_forge": [
+      "炼器",
+      "器"
+    ],
+    "front_craft_formation": [
+      "阵法",
+      "阵"
+    ],
+    "front_craft_pill_1": [
+      "丹药·其一",
+      "丹"
+    ],
+    "front_craft_pill_2": [
+      "丹药·其二",
+      "丹"
+    ],
+    "front_craft_pill_3": [
+      "丹药·其三",
+      "丹"
+    ],
+    "front_craft_pill_4": [
+      "丹药·其四",
+      "丹"
+    ],
+    "front_craft_talisman": [
+      "符箓",
+      "符"
+    ],
+    "front_craft_talisman_1": [
+      "符箓·其一",
+      "符"
+    ],
+    "front_craft_talisman_2": [
+      "符箓·其二",
+      "符"
+    ],
+    "front_craft_talisman_3": [
+      "符箓·其三",
+      "符"
+    ],
+    "front_craft_tool_1": [
+      "器具·其一",
+      "具"
+    ],
+    "front_craft_tool_2": [
+      "器具·其二",
+      "具"
+    ],
+    "front_craft_tool_3": [
+      "器具·其三",
+      "具"
+    ],
+    "front_craft_tool_4": [
+      "器具·其四",
+      "具"
+    ],
+    "front_create_card_1": [
+      "投胎帖·其一",
+      "帖"
+    ],
+    "front_create_card_2": [
+      "投胎帖·其二",
+      "帖"
+    ],
+    "front_create_card_3": [
+      "投胎帖·其三",
+      "帖"
+    ],
+    "front_create_reroll": [
+      "逆命符",
+      "逆"
+    ],
+    "front_daotong_1": [
+      "道童·其一",
+      "童"
+    ],
+    "front_daotong_2": [
+      "道童·其二",
+      "童"
+    ],
+    "front_daotong_3": [
+      "道童·其三",
+      "童"
+    ],
+    "front_destiny_bold": [
+      "道果三选·博",
+      "博"
+    ],
+    "front_destiny_risk": [
+      "道果三选·险",
+      "险"
+    ],
+    "front_destiny_steady": [
+      "道果三选·稳",
+      "稳"
+    ],
+    "front_ending_mojue": [
+      "结局·魔道决",
+      "魔"
+    ],
+    "front_ending_shenge": [
+      "结局·神格飞升",
+      "神"
+    ],
+    "front_ending_shenjun": [
+      "结局·真君临世",
+      "真"
+    ],
+    "front_ending_xieju": [
+      "结局·邪祀",
+      "邪"
+    ],
+    "front_ending_zhengjue": [
+      "结局·正道誓",
+      "正"
+    ],
+    "front_event_beast_trib_1": [
+      "兽劫预兆·血月",
+      "兆"
+    ],
+    "front_event_beast_trib_2": [
+      "兽劫预兆·龙狼对峙",
+      "兆"
+    ],
+    "front_event_beast_trib_3": [
+      "兽劫预兆·金鹿望月",
+      "兆"
+    ],
+    "front_event_by_ghost_borrow": [
+      "鬼修借体",
+      "影"
+    ],
+    "front_event_calamity_1": [
+      "灾劫·其一",
+      "劫"
+    ],
+    "front_event_calamity_2": [
+      "灾劫·其二",
+      "劫"
+    ],
+    "front_event_danger_1": [
+      "险情·其一",
+      "险"
+    ],
+    "front_event_danger_2": [
+      "险情·其二",
+      "险"
+    ],
+    "front_event_danger_3": [
+      "险情·其三",
+      "险"
+    ],
+    "front_event_enlighten_1": [
+      "顿悟·其一",
+      "悟"
+    ],
+    "front_event_enlighten_2": [
+      "顿悟·其二",
+      "悟"
+    ],
+    "front_event_fortune_1": [
+      "机缘·灵物现世",
+      "缘"
+    ],
+    "front_event_fortune_2": [
+      "机缘·古修遗泽",
+      "泽"
+    ],
+    "front_event_hermit_1": [
+      "隐修·其一",
+      "隐"
+    ],
+    "front_event_hermit_2": [
+      "隐修·其二",
+      "隐"
+    ],
+    "front_event_hermit_3": [
+      "隐修·其三",
+      "隐"
+    ],
+    "front_event_human_1": [
+      "人情·其一",
+      "情"
+    ],
+    "front_event_human_2": [
+      "人情·其二",
+      "情"
+    ],
+    "front_event_human_3": [
+      "人情·其三",
+      "情"
+    ],
+    "front_event_market_1": [
+      "坊市·其一",
+      "市"
+    ],
+    "front_event_market_2": [
+      "坊市·其二",
+      "市"
+    ],
+    "front_event_natal_domain_1": [
+      "器域·冰澜剑界",
+      "域"
+    ],
+    "front_event_natal_domain_2": [
+      "器域·金剑圣环",
+      "域"
+    ],
+    "front_event_natal_domain_3": [
+      "器域·宝鼎云庭",
+      "域"
+    ],
+    "front_event_natal_trib_1": [
+      "器劫预兆·钟悬乌云",
+      "兆"
+    ],
+    "front_event_natal_trib_2": [
+      "器劫预兆·金玺赤光",
+      "兆"
+    ],
+    "front_event_natal_trib_3": [
+      "器劫预兆·法阵天象",
+      "兆"
+    ],
+    "front_event_secret_1": [
+      "秘闻·其一",
+      "闻"
+    ],
+    "front_event_secret_2": [
+      "秘闻·其二",
+      "闻"
+    ],
+    "front_event_secret_3": [
+      "秘闻·其三",
+      "闻"
+    ],
+    "front_event_spirit_1": [
+      "灵异·其一",
+      "灵"
+    ],
+    "front_event_spirit_2": [
+      "灵异·其二",
+      "灵"
+    ],
+    "front_event_spirit_3": [
+      "灵异·其三",
+      "灵"
+    ],
+    "front_event_transmission_1": [
+      "传道·残魂授法",
+      "传"
+    ],
+    "front_event_transmission_2": [
+      "传道·道统印记",
+      "印"
+    ],
+    "front_event_vow_drought": [
+      "显圣·枯河求泽",
+      "愿"
+    ],
+    "front_event_vow_exorcise": [
+      "显圣·驱祟之请",
+      "愿"
+    ],
+    "front_event_vow_harvest": [
+      "显圣·丰年谢神",
+      "愿"
+    ],
+    "front_event_vow_house": [
+      "显圣·立宅安梁",
+      "愿"
+    ],
+    "front_event_vow_illness": [
+      "显圣·沉疴叩门",
+      "愿"
+    ],
+    "front_event_vow_lawsuit": [
+      "显圣·公堂之祈",
+      "愿"
+    ],
+    "front_event_vow_lost": [
+      "显圣·寻失问踪",
+      "愿"
+    ],
+    "front_event_vow_marriage": [
+      "显圣·婚嫁问吉",
+      "愿"
+    ],
+    "front_event_vow_mourning": [
+      "显圣·安魂之祭",
+      "愿"
+    ],
+    "front_event_vow_offspring": [
+      "显圣·求子燃香",
+      "愿"
+    ],
+    "front_event_vow_plague": [
+      "显圣·疫起满城",
+      "愿"
+    ],
+    "front_event_vow_study": [
+      "显圣·文运之求",
+      "愿"
+    ],
+    "front_event_vow_theft": [
+      "显圣·失窃之咒",
+      "愿"
+    ],
+    "front_event_vow_travel": [
+      "显圣·远行求安",
+      "愿"
+    ],
+    "front_foe_beast_elite": [
+      "精英妖兽",
+      "兽"
+    ],
+    "front_foe_beast_high": [
+      "高阶妖兽",
+      "兽"
+    ],
+    "front_foe_beast_low": [
+      "低阶妖兽",
+      "兽"
+    ],
+    "front_foe_beast_mid": [
+      "中阶妖兽",
+      "兽"
+    ],
+    "front_foe_body_high": [
+      "高阶体修",
+      "体"
+    ],
+    "front_foe_body_low": [
+      "低阶体修",
+      "体"
+    ],
+    "front_foe_body_mid": [
+      "中阶体修",
+      "体"
+    ],
+    "front_foe_demon_high": [
+      "高阶魔修",
+      "魔"
+    ],
+    "front_foe_demon_low": [
+      "低阶魔修",
+      "魔"
+    ],
+    "front_foe_gui_high": [
+      "高阶诡修",
+      "诡"
+    ],
+    "front_foe_gui_low": [
+      "低阶诡修",
+      "诡"
+    ],
+    "front_foe_gui_mid": [
+      "中阶诡修",
+      "诡"
+    ],
+    "front_foe_spell_high": [
+      "高阶法修",
+      "法"
+    ],
+    "front_foe_spell_low": [
+      "低阶法修",
+      "法"
+    ],
+    "front_foe_spell_mid": [
+      "中阶法修",
+      "法"
+    ],
+    "front_foe_sword_high": [
+      "高阶剑修",
+      "剑"
+    ],
+    "front_foe_sword_low": [
+      "低阶剑修",
+      "剑"
+    ],
+    "front_foe_sword_mid": [
+      "中阶剑修",
+      "剑"
+    ],
+    "front_kind_cave": [
+      "洞天福地",
+      "洞"
+    ],
+    "front_kind_danger": [
+      "妖兽险地",
+      "险"
+    ],
+    "front_kind_dungeon_gate": [
+      "秘境入口",
+      "秘"
+    ],
+    "front_kind_market": [
+      "修真坊市",
+      "市"
+    ],
+    "front_kind_ruin": [
+      "上古遗迹",
+      "迹"
+    ],
+    "front_kind_sect": [
+      "宗门山门",
+      "门"
+    ],
+    "front_kind_shenrealm": [
+      "神域",
+      "神"
+    ],
+    "front_kind_spirit_land": [
+      "灵虫栖息地",
+      "灵"
+    ],
+    "front_kind_village": [
+      "凡人村落",
+      "村"
+    ],
+    "front_moment_break_foundation": [
+      "破境三关·立基",
+      "基"
+    ],
+    "front_moment_break_settle": [
+      "破境三关·定境",
+      "定"
+    ],
+    "front_moment_break_trib": [
+      "破境三关·渡劫",
+      "劫"
+    ],
+    "front_npc_batuoluo": [
+      "跋陀罗·护法武僧",
+      "跋"
+    ],
+    "front_npc_bingyuanlaozu": [
+      "冰原老卒·古战场守墓",
+      "卒"
+    ],
+    "front_npc_fentiansanren": [
+      "焚天散人·苦修士",
+      "焚"
+    ],
+    "front_npc_gelaogen": [
+      "葛老根·猎户头",
+      "葛"
+    ],
+    "front_npc_guixubaidu": [
+      "归墟摆渡人·归墟水眼",
+      "渡"
+    ],
+    "front_npc_hantandiaosou": [
+      "寒潭钓叟",
+      "叟"
+    ],
+    "front_npc_helianmingzhu": [
+      "赫连明珠·拍卖师",
+      "珠"
+    ],
+    "front_npc_jianzhongshou": [
+      "剑冢守剑人",
+      "剑"
+    ],
+    "front_npc_jitianshu": [
+      "姬天枢·天机塔守塔人",
+      "枢"
+    ],
+    "front_npc_kuangnuashi": [
+      "矿奴阿石·矿头",
+      "石"
+    ],
+    "front_npc_leiyuanshou": [
+      "雷渊守台人·守台残魂",
+      "雷"
+    ],
+    "front_npc_liaochen": [
+      "了尘和尚·知客僧",
+      "尘"
+    ],
+    "front_npc_liusanniang": [
+      "柳三娘·丹药铺掌事",
+      "柳"
+    ],
+    "front_npc_luzhiwei": [
+      "陆知微·藏书阁守阁人",
+      "陆"
+    ],
+    "front_npc_miaoqinghe": [
+      "苗青禾·采药女",
+      "苗"
+    ],
+    "front_npc_mingyuanzi": [
+      "冥渊子·执事长老",
+      "冥"
+    ],
+    "front_npc_qinhenian": [
+      "秦鹤年·戒律堂长老",
+      "秦"
+    ],
+    "front_npc_ruanhongxiu": [
+      "阮红袖·消息贩子",
+      "阮"
+    ],
+    "front_npc_shalifei": [
+      "沙里飞·镖头",
+      "沙"
+    ],
+    "front_npc_shoukulaoren": [
+      "守窟老人·古佛窟",
+      "窟"
+    ],
+    "front_npc_shuangpopo": [
+      "霜婆婆·灵植人",
+      "霜"
+    ],
+    "front_npc_taixuzi": [
+      "太虚子·残宫主",
+      "虚"
+    ],
+    "front_npc_xuejian": [
+      "雪见·少族长",
+      "雪"
+    ],
+    "front_npc_yanwuji": [
+      "炎无极·炼器堂首座",
+      "炎"
+    ],
+    "front_npc_yaochenzi": [
+      "药尘子·守谷药师",
+      "药"
+    ],
+    "front_npc_zhujiuli": [
+      "祝九黎·驯兽师",
+      "祝"
+    ],
+    "front_place_bingfeng_ruin": [
+      "冰封遗迹",
+      "冰"
+    ],
+    "front_place_chiyang_sect": [
+      "赤阳宗",
+      "赤"
+    ],
+    "front_place_fentian_cliff": [
+      "焚天崖",
+      "焚"
+    ],
+    "front_place_futu_temple": [
+      "浮屠寺",
+      "屠"
+    ],
+    "front_place_gufo_cave": [
+      "古佛窟",
+      "佛"
+    ],
+    "front_place_hantan": [
+      "寒潭",
+      "潭"
+    ],
+    "front_place_huomai_village": [
+      "火脉村",
+      "火"
+    ],
+    "front_place_liusha_city": [
+      "流沙城",
+      "沙"
+    ],
+    "front_place_luoyan_valley": [
+      "落雁谷",
+      "雁"
+    ],
+    "front_place_mountain_village": [
+      "山村",
+      "村"
+    ],
+    "front_place_moyuan_gate": [
+      "魔渊门",
+      "渊"
+    ],
+    "front_place_paimai_hall": [
+      "拍卖行",
+      "拍"
+    ],
+    "front_place_qingmao_village": [
+      "青茅村",
+      "茅"
+    ],
+    "front_place_qingyun_sect": [
+      "青云宗",
+      "青"
+    ],
+    "front_place_shangdui_inn": [
+      "商队客栈",
+      "栈"
+    ],
+    "front_place_shen_fengdu": [
+      "神域·酆都鬼祠",
+      "酆"
+    ],
+    "front_place_shen_leibu": [
+      "神域·雷部旧坛",
+      "雷"
+    ],
+    "front_place_shen_tianting": [
+      "神域·太一天廷",
+      "廷"
+    ],
+    "front_place_shen_xingjun": [
+      "神域·星君庙庭",
+      "星"
+    ],
+    "front_place_temple_beiyuan": [
+      "北原·寒渊雪神祠",
+      "祠"
+    ],
+    "front_place_temple_dongzhou": [
+      "东洲·青岳城隍祠",
+      "祠"
+    ],
+    "front_place_temple_nanjiang": [
+      "南疆·赤炎火神庙",
+      "祠"
+    ],
+    "front_place_temple_ximo": [
+      "西漠·流沙浮屠别院",
+      "祠"
+    ],
+    "front_place_temple_zhongzhou": [
+      "中州·天阙神廷",
+      "祠"
+    ],
+    "front_place_tianji_market": [
+      "天机坊市",
+      "市"
+    ],
+    "front_place_tianque_city": [
+      "天阙城",
+      "阙"
+    ],
+    "front_place_tianque_secret": [
+      "天阙秘境",
+      "秘"
+    ],
+    "front_place_wanshou_valley": [
+      "万兽谷",
+      "兽"
+    ],
+    "front_place_xueyuan_village": [
+      "雪原村",
+      "雪"
+    ],
+    "front_place_xuezu_territory": [
+      "雪族领地",
+      "族"
+    ],
+    "front_place_yanmai_mine": [
+      "炎脉矿场",
+      "矿"
+    ],
+    "front_place_youming_palace": [
+      "幽冥宫",
+      "冥"
+    ],
+    "front_place_zhongyang_market": [
+      "重阳坊市",
+      "阳"
+    ],
+    "front_place_zhudaotong_shrine": [
+      "祝道童祠",
+      "祝"
+    ],
+    "front_ruin_guard_guixu": [
+      "水眼人形",
+      "水"
+    ],
+    "front_ruin_guard_jianzhong": [
+      "剑冢守剑人",
+      "守"
+    ],
+    "front_ruin_guard_leiyuan": [
+      "雷渊石俑",
+      "俑"
+    ],
+    "front_ruin_guard_taixu_gong": [
+      "太虚朝服人",
+      "请"
+    ],
+    "front_ruin_guard_tianji_ta": [
+      "天机铜人",
+      "铜"
+    ],
+    "front_ruin_guard_xuehe": [
+      "血河船夫",
+      "篙"
+    ],
+    "front_ruin_guard_yaowang_gu": [
+      "药王谷枯骨",
+      "骨"
+    ],
+    "front_ruin_guixu": [
+      "归墟水眼",
+      "墟"
+    ],
+    "front_ruin_jianzhong": [
+      "北原剑冢",
+      "剑"
+    ],
+    "front_ruin_leiyuan": [
+      "雷渊古台",
+      "雷"
+    ],
+    "front_ruin_taixu_gong": [
+      "太虚残宫",
+      "虚"
+    ],
+    "front_ruin_tianji_ta": [
+      "天机残塔",
+      "塔"
+    ],
+    "front_ruin_xuehe": [
+      "血河古渡",
+      "渡"
+    ],
+    "front_ruin_yaowang_gu": [
+      "药王谷遗址",
+      "药"
+    ],
+    "front_sect_build_alchemy": [
+      "宗门·丹楼",
+      "丹"
+    ],
+    "front_sect_build_arena": [
+      "宗门·斗法台",
+      "斗"
+    ],
+    "front_sect_build_beast": [
+      "宗门·兽苑",
+      "兽"
+    ],
+    "front_sect_build_forge": [
+      "宗门·器阁",
+      "器"
+    ],
+    "front_sect_build_library": [
+      "宗门·藏经塔",
+      "藏"
+    ],
+    "front_sect_center": [
+      "宗门·中枢",
+      "枢"
+    ],
+    "front_sect_east": [
+      "宗门·东",
+      "东"
+    ],
+    "front_sect_emblem_center": [
+      "宗门徽记·中",
+      "徽"
+    ],
+    "front_sect_emblem_east": [
+      "宗门徽记·东",
+      "徽"
+    ],
+    "front_sect_emblem_north": [
+      "宗门徽记·北",
+      "徽"
+    ],
+    "front_sect_emblem_south": [
+      "宗门徽记·南",
+      "徽"
+    ],
+    "front_sect_emblem_west": [
+      "宗门徽记·西",
+      "徽"
+    ],
+    "front_sect_north": [
+      "宗门·北",
+      "北"
+    ],
+    "front_sect_south": [
+      "宗门·南",
+      "南"
+    ],
+    "front_sect_trial": [
+      "宗门小比",
+      "比"
+    ],
+    "front_sect_west": [
+      "宗门·西",
+      "西"
+    ],
+    "front_tianjiang_cai": [
+      "天将·财部",
+      "财"
+    ],
+    "front_tianjiang_dou": [
+      "天将·斗部",
+      "斗"
+    ],
+    "front_tianjiang_huo": [
+      "天将·火部",
+      "火"
+    ],
+    "front_tianjiang_lei": [
+      "天将·雷部",
+      "雷"
+    ],
+    "front_tianjiang_officer_bai_ze": [
+      "神廷·白泽察微将",
+      "泽"
+    ],
+    "front_tianjiang_officer_chi_yu": [
+      "神廷·赤羽传令官",
+      "令"
+    ],
+    "front_tianjiang_officer_du_e": [
+      "神廷·度厄解难使",
+      "厄"
+    ],
+    "front_tianjiang_officer_fen_shui": [
+      "神廷·分水定澜将",
+      "澜"
+    ],
+    "front_tianjiang_officer_hei_mian": [
+      "神廷·黑面无私判",
+      "判"
+    ],
+    "front_tianjiang_officer_hou_tu": [
+      "神廷·厚土护疆将",
+      "土"
+    ],
+    "front_tianjiang_officer_jing_hai": [
+      "神廷·靖海平波将",
+      "海"
+    ],
+    "front_tianjiang_officer_qing_feng": [
+      "神廷·青锋荡魔将",
+      "锋"
+    ],
+    "front_tianjiang_officer_shou_cang": [
+      "神廷·守藏典籍官",
+      "典"
+    ],
+    "front_tianjiang_officer_si_ming": [
+      "神廷·司命注生使",
+      "命"
+    ],
+    "front_tianjiang_officer_si_nong": [
+      "神廷·司农百谷神",
+      "谷"
+    ],
+    "front_tianjiang_officer_si_yu": [
+      "神廷·司雨行云使",
+      "雨"
+    ],
+    "front_tianjiang_officer_suan_ye": [
+      "神廷·算业司簿官",
+      "簿"
+    ],
+    "front_tianjiang_officer_tian_gu": [
+      "神廷·天鼓警世使",
+      "鼓"
+    ],
+    "front_tianjiang_officer_xi_yan": [
+      "神廷·熄焰镇火将",
+      "熄"
+    ],
+    "front_tianjiang_officer_xuan_tan": [
+      "神廷·玄坛巡夜使",
+      "巡"
+    ],
+    "front_tianjiang_officer_yan_shou": [
+      "神廷·延寿增福官",
+      "寿"
+    ],
+    "front_tianjiang_officer_yin_hun": [
+      "神廷·引魂渡津使",
+      "魂"
+    ],
+    "front_tianjiang_officer_zhen_yue": [
+      "神廷·镇岳搬山将",
+      "岳"
+    ],
+    "front_tianjiang_officer_zheng_qi": [
+      "神廷·正气除邪将",
+      "正"
+    ],
+    "front_tianjiang_officer_zhi_bian": [
+      "神廷·执鞭监祀使",
+      "鞭"
+    ],
+    "front_tianjiang_officer_zhui_feng": [
+      "神廷·追风擒拿使",
+      "追"
+    ],
+    "front_tianjiang_shui": [
+      "天将·水部",
+      "水"
+    ],
+    "front_tianjiang_wen": [
+      "天将·瘟部",
+      "瘟"
+    ],
+    "front_trial_boss_1": [
+      "裂风狼王",
+      "狼"
+    ],
+    "front_trial_boss_2": [
+      "赤焰山魈",
+      "魈"
+    ],
+    "front_trial_boss_3": [
+      "噬魂魔影",
+      "魔"
+    ],
+    "front_trial_boss_4": [
+      "冰魄雪猿",
+      "猿"
+    ],
+    "front_trial_boss_5": [
+      "天机残傀",
+      "傀"
+    ],
+    "front_trial_boss_6": [
+      "天阙守将",
+      "将"
+    ],
+    "front_ui_auction": [
+      "拍卖行",
+      "拍"
+    ],
+    "front_ui_loading": [
+      "加载",
+      "载"
+    ],
+    "front_ui_ruins": [
+      "遗迹",
+      "迹"
+    ],
+    "front_ui_timed": [
+      "限时",
+      "时"
+    ],
+    "front_ui_transition": [
+      "过渡",
+      "渡"
+    ],
+    "front_world_map": [
+      "九州舆图",
+      "图"
+    ],
+    "natal_banner": [
+      "本命魂幡",
+      "幡"
+    ],
+    "natal_bell": [
+      "本命神钟",
+      "钟"
+    ],
+    "natal_mirror": [
+      "本命宝镜",
+      "镜"
+    ],
+    "natal_seal": [
+      "本命法印",
+      "印"
+    ],
+    "natal_sword": [
+      "本命飞剑",
+      "剑"
+    ]
+  }
+}

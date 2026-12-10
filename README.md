@@ -185,7 +185,9 @@ npm run check:art:plan-b
 npm run check:art:brand
 npm run check:art:batch9
 npm run check:art:scenes:keys
+npm run check:art:scenes:registry
 npm run check:art:scenes:pipeline
+npm run gen:scene-assets
 
 # 构建与发布
 npm run build            # packages + 标准目录 dist/（不含便携单文件）
@@ -252,4 +254,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build:release` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-10（Arch-1 落地：Playwright 112 条、PR 轨 19 条 @smoke、build 已剥离便携构建）_
+_最后更新：2026-12-10（Arch-2 落地：场景注册表生成化 `scene-assets.generated.ts`、内容表契约单源 `tables-contract.json`、文案 target 自动同步）_

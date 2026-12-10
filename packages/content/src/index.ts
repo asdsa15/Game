@@ -21,3 +21,10 @@ export {
 } from './tables.world-ext.generated.ts';
 export { validateContent, type Issue, type ContentStats } from './validate.ts';
 export { getRuntimeContentVersion, replaceRuntimeContent, runtimeContent } from './runtime.ts';
+export {
+  TABLES_CONTRACT,
+  BASE_TABLE_COUNT,
+  PLAN_B_TOTAL_TABLES,
+  TOTAL_TABLE_COUNT,
+  NEW_TABLE_NAMES,
+} from './contract.ts';

@@ -91,7 +91,9 @@
     "db:init": "npm -w @wendao/api run db:init",
     "db:seed": "npm -w @wendao/api run db:seed",
     "api": "npm -w @wendao/api run start",
-    "check:art:scenes:keys": "node art/pipeline/check_scenes.js"
+    "check:art:scenes:keys": "node art/pipeline/check_scenes.js",
+    "gen:scene-assets": "node scripts/gen-scene-assets.mjs",
+    "check:art:scenes:registry": "node scripts/gen-scene-assets.mjs --check"
   },
   "devDependencies": {
     "@electron/asar": "^3.4.1",

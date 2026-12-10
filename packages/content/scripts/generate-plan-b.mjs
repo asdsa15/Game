@@ -13,53 +13,19 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(ROOT, 'plan-b');
 const CHECK = process.argv.includes('--check');
-const LEGACY_DOMAINS = [
-  'meta',
-  'realm',
-  'char',
-  'gongfa',
-  'combat',
-  'craft',
-  'economy',
-  'social',
-  'world',
-  'shinto',
-];
-const TABLE_NAMES = [
-  'TITLES',
-  'CODEX',
-  'SPIRITS',
-  'SPIRITS_TEXTS',
-  'SPIRIT_COMBOS',
-  'SKILL_ALLOWLIST',
-  'CAVE',
-  'DISASTER',
-  'CREATION_WEIGHTS',
-  'NATAL_GROWTH',
-  'SECT_GROWTH',
-  'SHEN_ORDER',
-  'TIANJIANG_OFFICES',
-  'CLAN_GROWTH',
-  'BEAST_GROWTH',
-  'BEAST_SPECIES',
-  'BEAST_FORMATION',
-  'BREAK_GATES',
-  'BREAK_DESTINY',
-  'SHEN_LOCATIONS',
-  'SHENXING_TIERS',
-  'VOWS',
-  'HIGH_COMBAT_TEXT',
-'TIANJIANG_ROSTER',
-  'CREATION_EXTRA',
-];
-const PATCH_TABLE_NAMES = [
-  'SHOP',
-  'MATERIAL_EXT',
-  'PILL_EXT',
-  'DUNGEONS',
-  'DUNGEON_ROOMS',
-  'DUNGEON_REWARDS',
-];
+const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tables-contract.json'), 'utf8'));
+const LEGACY_DOMAINS = CONTRACT.legacyDomains;
+const TABLE_NAMES = CONTRACT.planB.tables;
+const ITEM_PATCH_TABLES = CONTRACT.planB.itemPatchTables;
+const DUNGEON_PATCH_TABLES = CONTRACT.planB.dungeonPatchTables;
+const PATCH_TABLE_NAMES = [...ITEM_PATCH_TABLES, ...DUNGEON_PATCH_TABLES];
+const BASE_TABLE_COUNT =
+  CONTRACT.legacyTableCount + CONTRACT.extraTables.length + CONTRACT.dungeonTables.length;
+const PLAN_B_TOTAL_TABLES =
+  BASE_TABLE_COUNT + CONTRACT.planB.overlayTables.length + TABLE_NAMES.length;
+const ENDING_OVERLAY_IDS = CONTRACT.planB.endingOverlayIds;
+const DAOTRACE_KEYS = CONTRACT.enums.daotraceKeys;
+const ROWS = CONTRACT.rows;
 const ID = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 const SOURCE_KEYS = ['cave', 'market', 'expedition', 'ritual'];
 const TITLE_CONDITIONS = new Set([
@@ -190,11 +156,11 @@ const base = { ...legacy, ...readJson(path.join(ROOT, 'tables', 'dungeons.json')
 const legacyManifest = readJson(path.join(ROOT, 'tables', 'manifest.json'));
 const baseManifest = readJson(path.join(ROOT, 'tables', 'dungeon-manifest.json'));
 // 旧提取 116 表 + combat 域两张补充表（COMBAT_CAPS / FOE_BASE）= 118，再加秘境 3 表 = 121。
+assert(Object.keys(base).length === BASE_TABLE_COUNT, `合并基线必须是 ${BASE_TABLE_COUNT} 张表`);
 assert(
-  Object.keys(base).length === 122,
-  '合并基线必须是旧 119 表（116 + COMBAT_CAPS + FOE_BASE + SKILL_USES）+ 秘境 3 表',
+  baseManifest.tables === BASE_TABLE_COUNT && digestOf(base) === baseManifest.digest,
+  `旧 ${BASE_TABLE_COUNT} 表清单过期`,
 );
-assert(baseManifest.tables === 122 && digestOf(base) === baseManifest.digest, '旧 122 表清单过期');
 assert(
   legacyManifest.digest === baseManifest.legacyDigest,
   'legacyDigest 必须从旧提取清单原样传递',
@@ -217,7 +183,7 @@ const itemRefs = {
 
 // 称号：条件八类全覆盖，成就/结局/技艺/境界必须引用真实锚点。
 const titles = source.TITLES;
-assertRows(titles, 16, 'TITLES');
+assertRows(titles, ROWS.TITLES, 'TITLES');
 uniqueIds(titles, 'id', 'TITLES');
 const conditions = new Set();
 for (const [index, row] of titles.entries()) {
@@ -270,11 +236,11 @@ assert(conditions.size === TITLE_CONDITIONS.size, 'TITLES 条件必须覆盖八�
 
 // 图鉴：组成员不得重复或跨表错引。
 const spirits = source.SPIRITS;
-assertRows(spirits, 66, 'SPIRITS');
+assertRows(spirits, ROWS.SPIRITS, 'SPIRITS');
 const spiritIds = uniqueIds(spirits, 'id', 'SPIRITS');
 for (const id of spiritIds) assert(id.startsWith('sp_'), `SPIRITS id 必须以 sp_ 开头：${id}`);
 const codex = source.CODEX;
-assertRows(codex, 12, 'CODEX');
+assertRows(codex, ROWS.CODEX, 'CODEX');
 uniqueIds(codex, 'groupId', 'CODEX');
 const codexKinds = new Set();
 for (const [index, group] of codex.entries()) {
@@ -355,10 +321,10 @@ for (const [index, spirit] of spirits.entries()) {
     }
   }
 }
-assert(recipes === 46, 'SPIRITS 必须恰好包含 46 个内嵌配方');
+assert(recipes === ROWS.SPIRITS_RECIPES, `SPIRITS 必须恰好包含 ${ROWS.SPIRITS_RECIPES} 个内嵌配方`);
 
 const spiritTexts = source.SPIRITS_TEXTS;
-assertRows(spiritTexts, 66, 'SPIRITS_TEXTS');
+assertRows(spiritTexts, ROWS.SPIRITS_TEXTS, 'SPIRITS_TEXTS');
 uniqueIds(spiritTexts, 'id', 'SPIRITS_TEXTS');
 assert(
   JSON.stringify(spiritTexts.map((row) => row.id)) === JSON.stringify(spirits.map((row) => row.id)),
@@ -375,7 +341,7 @@ for (const [index, row] of spiritTexts.entries()) {
 }
 
 const spiritCombos = source.SPIRIT_COMBOS;
-assertRows(spiritCombos, 24, 'SPIRIT_COMBOS');
+assertRows(spiritCombos, ROWS.SPIRIT_COMBOS, 'SPIRIT_COMBOS');
 uniqueIds(spiritCombos, 'id', 'SPIRIT_COMBOS');
 const spiritById = new Map(spirits.map((row) => [row.id, row]));
 for (const [index, row] of spiritCombos.entries()) {
@@ -403,7 +369,7 @@ for (const [index, row] of spiritCombos.entries()) {
 }
 
 const skillAllowlist = source.SKILL_ALLOWLIST;
-assertRows(skillAllowlist, 60, 'SKILL_ALLOWLIST');
+assertRows(skillAllowlist, ROWS.SKILL_ALLOWLIST, 'SKILL_ALLOWLIST');
 uniqueIds(skillAllowlist, 'id', 'SKILL_ALLOWLIST');
 const skillIds = idsOf(base.SKILLS);
 const skillGates = new Set();
@@ -425,7 +391,7 @@ assert(
     JSON.stringify(Object.keys(source.CAVE)) === '["FOUNDATION_OUT","FACILITIES","PLANTS"]',
   'CAVE 必须且只能包含 FOUNDATION_OUT、FACILITIES、PLANTS',
 );
-assertRows(foundation, 8, 'CAVE.FOUNDATION_OUT');
+assertRows(foundation, ROWS.CAVE_FOUNDATION_OUT, 'CAVE.FOUNDATION_OUT');
 uniqueIds(foundation, 'id', 'CAVE.FOUNDATION_OUT');
 let lastFoundation = -1;
 for (const [index, row] of foundation.entries()) {
@@ -447,8 +413,10 @@ for (const [index, row] of foundation.entries()) {
 }
 const facilities = source.CAVE.FACILITIES;
 assert(
-  Array.isArray(facilities) && facilities.length >= 4 && facilities.length <= 6,
-  'CAVE.FACILITIES 必须包含 4~6 条设施',
+  Array.isArray(facilities) &&
+    facilities.length >= ROWS.CAVE_FACILITIES_MIN &&
+    facilities.length <= ROWS.CAVE_FACILITIES_MAX,
+  `CAVE.FACILITIES 必须包含 ${ROWS.CAVE_FACILITIES_MIN}~${ROWS.CAVE_FACILITIES_MAX} 条设施`,
 );
 uniqueIds(facilities, 'id', 'CAVE.FACILITIES');
 for (const [index, row] of facilities.entries()) {
@@ -460,7 +428,7 @@ for (const [index, row] of facilities.entries()) {
   assert(positiveInt(row.output) && positiveInt(row.monthlyOutput), `${at} 月产出必须为正整数`);
 }
 const plants = source.CAVE.PLANTS;
-assertRows(plants, 4, 'CAVE.PLANTS');
+assertRows(plants, ROWS.CAVE_PLANTS, 'CAVE.PLANTS');
 uniqueIds(plants, 'id', 'CAVE.PLANTS');
 for (const [index, row] of plants.entries()) {
   const at = `CAVE.PLANTS[${index}]`;
@@ -472,9 +440,12 @@ for (const [index, row] of plants.entries()) {
 }
 
 const disasters = source.DISASTER;
-assertRows(disasters, 4, 'DISASTER');
+assertRows(disasters, ROWS.DISASTER, 'DISASTER');
 uniqueIds(disasters, 'id', 'DISASTER');
-assert(new Set(disasters.map((row) => row.severity)).size === 4, 'DISASTER severity 必须唯一');
+assert(
+  new Set(disasters.map((row) => row.severity)).size === ROWS.DISASTER,
+  'DISASTER severity 必须唯一',
+);
 for (const [index, row] of disasters.entries()) {
   const at = `DISASTER[${index}]`;
   assert(
@@ -505,7 +476,7 @@ assert(!('DAOTRACE_CAP' in base), '旧 realm 已存在 DAOTRACE_CAP');
 const caps = overlays.realm.DAOTRACE_CAP;
 assert(isObject(caps), 'DAOTRACE_CAP 必须为对象');
 assert(
-  JSON.stringify(Object.keys(caps)) === '["lianqi","zhuji","zifu","jindan","daotai"]',
+  JSON.stringify(Object.keys(caps)) === JSON.stringify(DAOTRACE_KEYS),
   'DAOTRACE_CAP 键必须按练气至道胎顺序排列',
 );
 let lastCap = 0;
@@ -539,12 +510,12 @@ assert(
   'meta overlay 只允许扩展 ENDINGS',
 );
 const endingRows = overlays.meta.ENDINGS;
-assertRows(source.TIANJIANG_ROSTER, 22, 'TIANJIANG_ROSTER');
-assertRows(source.CREATION_EXTRA, 3, 'CREATION_EXTRA');
-assertRows(endingRows, 5, 'meta.ENDINGS');
+assertRows(source.TIANJIANG_ROSTER, ROWS.TIANJIANG_ROSTER, 'TIANJIANG_ROSTER');
+assertRows(source.CREATION_EXTRA, ROWS.CREATION_EXTRA, 'CREATION_EXTRA');
+assertRows(endingRows, ENDING_OVERLAY_IDS.length, 'meta.ENDINGS');
 assert(
-  JSON.stringify(endingRows.map((row) => row.id)) === '["zhengjue","mojue","xieju","shenjun","shenge"]',
-  'meta overlay 必须按顺序追加 zhengjue/mojue/xieju/shenjun/shenge',
+  JSON.stringify(endingRows.map((row) => row.id)) === JSON.stringify(ENDING_OVERLAY_IDS),
+  `meta overlay 必须按顺序追加 ${ENDING_OVERLAY_IDS.join('/')}`,
 );
 for (const [index, row] of endingRows.entries()) {
   const at = `meta.ENDINGS[${index}]`;
@@ -652,8 +623,8 @@ const merged = {
 // combat 域多两张内容层补充表（COMBAT_CAPS / FOE_BASE，见 tools/extract-content.mjs 的
 // EXTRA_TABLES），它们随旧提取产物一起签入，所以基线变成 121，合并总数变成 130。
 assert(
-Object.keys(merged).length === 148,
-  `合并结果必须是 148 张表，实际 ${Object.keys(merged).length}`,
+  Object.keys(merged).length === PLAN_B_TOTAL_TABLES,
+  `合并结果必须是 ${PLAN_B_TOTAL_TABLES} 张表，实际 ${Object.keys(merged).length}`,
 );
 assert(!('DISASTER' in base), 'DISASTER 表名与旧表冲突');
 
@@ -717,36 +688,17 @@ const manifest = {
     plan_b: TABLE_NAMES.length,
   },
 };
+const toCamel = (name) => name.toLowerCase().replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+
 const generated = [
   '// AUTO-GENERATED by packages/content/scripts/generate-plan-b.mjs — 不要手改。',
   '// 真源位于 plan-b/；旧 119 表保持原产物，overlay 仅在 CONTENT 合并时应用。',
   "import manifest from '../tables/plan-b-manifest.json' with { type: 'json' };",
   "import shapes from '../tables/plan-b.schema.json' with { type: 'json' };",
-  "import titles from '../plan-b/tables/titles.json' with { type: 'json' };",
-  "import codex from '../plan-b/tables/codex.json' with { type: 'json' };",
-  "import spirits from '../plan-b/tables/spirits.json' with { type: 'json' };",
-  "import spiritsTexts from '../plan-b/tables/spirits_texts.json' with { type: 'json' };",
-  "import spiritCombos from '../plan-b/tables/spirit_combos.json' with { type: 'json' };",
-  "import skillAllowlist from '../plan-b/tables/skill_allowlist.json' with { type: 'json' };",
-  "import cave from '../plan-b/tables/cave.json' with { type: 'json' };",
-  "import disaster from '../plan-b/tables/disaster.json' with { type: 'json' };",
-  "import creationWeights from '../plan-b/tables/creation_weights.json' with { type: 'json' };",
-  "import natalGrowth from '../plan-b/tables/natal_growth.json' with { type: 'json' };",
-  "import sectGrowth from '../plan-b/tables/sect_growth.json' with { type: 'json' };",
-  "import shenOrder from '../plan-b/tables/shen_order.json' with { type: 'json' };",
-  "import tianjiangOffices from '../plan-b/tables/tianjiang_offices.json' with { type: 'json' };",
-  "import clanGrowth from '../plan-b/tables/clan_growth.json' with { type: 'json' };",
-  "import beastGrowth from '../plan-b/tables/beast_growth.json' with { type: 'json' };",
-  "import beastSpecies from '../plan-b/tables/beast_species.json' with { type: 'json' };",
-  "import beastFormation from '../plan-b/tables/beast_formation.json' with { type: 'json' };",
-  "import breakGates from '../plan-b/tables/break_gates.json' with { type: 'json' };",
-  "import breakDestiny from '../plan-b/tables/break_destiny.json' with { type: 'json' };",
-  "import shenLocations from '../plan-b/tables/shen_locations.json' with { type: 'json' };",
-  "import shenxingTiers from '../plan-b/tables/shenxing_tiers.json' with { type: 'json' };",
-  "import vows from '../plan-b/tables/vows.json' with { type: 'json' };",
-  "import highCombatText from '../plan-b/tables/high_combat_text.json' with { type: 'json' };",
-  "import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type: 'json' };",
-  "import creationExtra from '../plan-b/tables/creation_extra.json' with { type: 'json' };",
+  ...TABLE_NAMES.map(
+    (name) =>
+      `import ${toCamel(name)} from '../plan-b/tables/${name.toLowerCase()}.json' with { type: 'json' };`,
+  ),
   "import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };",
   "import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };",
   "import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };",
@@ -756,31 +708,7 @@ const generated = [
   'export const PLAN_B_MANIFEST = manifest;',
   'export const PLAN_B_TABLE_SHAPES = shapes;',
   'export const PLAN_B_TABLES = {',
-  '  TITLES: titles,',
-  '  CODEX: codex,',
-  '  SPIRITS: spirits,',
-  '  SPIRITS_TEXTS: spiritsTexts,',
-  '  SPIRIT_COMBOS: spiritCombos,',
-  '  SKILL_ALLOWLIST: skillAllowlist,',
-  '  CAVE: cave,',
-  '  DISASTER: disaster,',
-  '  CREATION_WEIGHTS: creationWeights,',
-  '  NATAL_GROWTH: natalGrowth,',
-  '  SECT_GROWTH: sectGrowth,',
-  '  SHEN_ORDER: shenOrder,',
-  '  TIANJIANG_OFFICES: tianjiangOffices,',
-  '  CLAN_GROWTH: clanGrowth,',
-  '  BEAST_GROWTH: beastGrowth,',
-  '  BEAST_SPECIES: beastSpecies,',
-  '  BEAST_FORMATION: beastFormation,',
-  '  BREAK_GATES: breakGates,',
-  '  BREAK_DESTINY: breakDestiny,',
-  '  SHEN_LOCATIONS: shenLocations,',
-  '  SHENXING_TIERS: shenxingTiers,',
-  '  VOWS: vows,',
-  '  HIGH_COMBAT_TEXT: highCombatText,',
-  '  TIANJIANG_ROSTER: tianjiangRoster,',
-  '  CREATION_EXTRA: creationExtra,',
+  ...TABLE_NAMES.map((name) => `  ${name}: ${toCamel(name)},`),
   '};',
   'export const PLAN_B_OVERLAYS = {',
   '  realm: realmOverlay,',
@@ -792,7 +720,7 @@ const generated = [
   'export const PLAN_B_TABLE_NAMES = [',
   ...TABLE_NAMES.map((name) => `  '${name}',`),
   '] as const;',
-  "export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;",
+  `export const PLAN_B_OVERLAY_TABLE_NAMES = [${CONTRACT.planB.overlayTables.map((name) => `'${name}'`).join(', ')}] as const;`,
   'export const PLAN_B_PATCH_TABLE_NAMES = [',
   ...PATCH_TABLE_NAMES.map((name) => `  '${name}',`),
   '] as const;',
