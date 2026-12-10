@@ -59,6 +59,7 @@ function onImageError(): void {
       :height="asset.height"
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
+      :fetchpriority="eager ? 'high' : undefined"
       draggable="false"
       @load="loaded = true"
       @error="onImageError"

@@ -254,4 +254,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build:release` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-10（Arch-3 落地：场景旧 JPG 全量转 WebP、styles.css 死规则清理与 tokens.css 覆写归位、GamePanels/CompanionPanel/HomeView 按域拆分并纳管、CI 三轨并行化）_
+_最后更新：2026-12-10（Arch-4 落地：内核热点 dispatch-misc / dungeon / combat-action 模块化拆分并纳管，SceneImage / PlanBArt 补齐 decoding 与 fetchpriority）_

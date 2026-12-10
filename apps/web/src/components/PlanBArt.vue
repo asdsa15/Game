@@ -39,6 +39,8 @@ watch(
       :src="src"
       :alt="label"
       :loading="eager ? 'eager' : 'lazy'"
+      decoding="async"
+      :fetchpriority="eager ? 'high' : undefined"
       @error="src = null"
     />
     <span v-else class="plan-b-art__fallback">{{ fallback }}</span>
