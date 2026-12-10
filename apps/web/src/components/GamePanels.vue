@@ -27,8 +27,15 @@ import {
 type PanelTab = 'market' | 'craft' | 'sect';
 type MarketFilter = MarketCategory | 'all';
 
+const props = withDefaults(
+  defineProps<{
+    /** 只渲染这几页：炼艺留坊市+四艺，据点宗门单页不渲染子芯片。 */
+    only?: readonly PanelTab[];
+  }>(),
+  { only: undefined },
+);
+
 const game = useGame();
-const tab = ref<PanelTab>('market');
 const marketFilter = ref<MarketFilter>('all');
 const craftArt = ref('dan');
 const furnaceOpen = ref(false);
@@ -74,11 +81,15 @@ const sectBanner = computed<SceneAssetKey>(() =>
 const sectEmblem = computed<SceneAssetKey>(() =>
   sectEmblemSceneKey(hallIndexOf(String(sect.value.hallName ?? ''))),
 );
-const tabs: { id: PanelTab; label: string }[] = [
+const allTabs: { id: PanelTab; label: string }[] = [
   { id: 'market', label: '坊市' },
   { id: 'craft', label: '四艺' },
   { id: 'sect', label: '宗门' },
 ];
+const tabs = computed(() =>
+  props.only ? allTabs.filter((item) => props.only?.includes(item.id)) : allTabs,
+);
+const tab = ref<PanelTab>((tabs.value[0]?.id ?? 'market') as PanelTab);
 const marketFilters: { id: MarketFilter; label: string }[] = [
   { id: 'all', label: '全部' },
   { id: 'pill', label: '丹药' },
@@ -154,7 +165,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="game-panels" aria-label="玩法面板">
-    <nav class="gp-tabs wd-chips" aria-label="玩法分类">
+    <nav v-if="tabs.length > 1" class="gp-tabs wd-chips" aria-label="玩法分类">
       <button
         v-for="item in tabs"
         :key="item.id"

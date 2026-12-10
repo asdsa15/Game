@@ -26,6 +26,7 @@ const CONTRACT_TARGETS = [
   'play/trial/timed',
   'play/base/build',
   'play/base/relations',
+  'play/base/sect',
   'play/base/chronicle',
   'play/base/ledger',
   'play/base/cave',
@@ -43,11 +44,11 @@ const CONTRACT_TARGETS = [
 ];
 
 describe('页签模型', () => {
-  it('7 组 × 21 子页签，id 不重复', () => {
+  it('7 组 × 23 子页签，id 不重复', () => {
     expect(MAIN_TABS).toHaveLength(7);
     const ids = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((tab) => tab.id));
-    expect(ids).toHaveLength(22);
-    expect(new Set(ids).size).toBe(22);
+    expect(ids).toHaveLength(23);
+    expect(new Set(ids).size).toBe(23);
   });
 
   it('每组至少一页、标签非空', () => {
@@ -57,13 +58,13 @@ describe('页签模型', () => {
     }
   });
 
-  it('target 由页签模型派生，22 条且不重复', () => {
-    expect(PLAY_TARGETS).toHaveLength(22);
-    expect(new Set(PLAY_TARGETS).size).toBe(22);
+  it('target 由页签模型派生，23 条且不重复', () => {
+    expect(PLAY_TARGETS).toHaveLength(23);
+    expect(new Set(PLAY_TARGETS).size).toBe(23);
     for (const target of PLAY_TARGETS) expect(target).toMatch(/^play\/[a-z]+\/[a-z]+$/);
   });
 
-  it('派生结果与契约 §3.5 的 22 条逐条一致', () => {
+  it('派生结果与契约 §3.5 的 23 条逐条一致', () => {
     expect([...PLAY_TARGETS].sort()).toEqual([...CONTRACT_TARGETS].sort());
   });
 

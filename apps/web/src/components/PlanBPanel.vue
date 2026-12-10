@@ -10,6 +10,7 @@ import BrushStroke from './BrushStroke.vue';
 import DaotraceRing from './DaotraceRing.vue';
 import SeasonWeather from './SeasonWeather.vue';
 import SvgOrnament from './SvgOrnament.vue';
+import WarBeastPanel from './WarBeastPanel.vue';
 import { resolveUiBanner, type UiBannerKey, type UiEmptyKey } from '../ui-art';
 import SceneImage from './SceneImage.vue';
 import { caveDisasterSceneKey, type SceneAssetKey } from '../scene-assets';
@@ -22,7 +23,7 @@ import {
 } from './plan-b-panel-model';
 import './plan-b.css';
 
-type PanelTab = keyof PlanBPages;
+type PanelTab = keyof PlanBPages | 'warBeasts';
 type BadgeTone = 'jade' | 'gold' | 'cinnabar' | 'ink';
 
 interface BadgeView {
@@ -62,11 +63,14 @@ const tabs: Array<{ id: PanelTab; label: string }> = [
   { id: 'codex', label: '共鸣' },
   { id: 'spirits', label: '灵虫' },
   { id: 'spiritCombos', label: '合击' },
+  { id: 'warBeasts', label: '主战灵兽' },
   { id: 'cave', label: '福地' },
 ];
 
 const allowedTabs = computed(() =>
-  props.only ? tabs.filter((item) => props.only?.includes(item.id)) : tabs,
+  props.only
+    ? tabs.filter((item) => props.only?.includes(item.id))
+    : tabs.filter((item) => item.id !== 'warBeasts'),
 );
 
 const BADGE_HINTS: Record<string, string> = {
@@ -152,7 +156,17 @@ const tab = ref<PanelTab>((allowedTabs.value[0]?.id ?? 'titles') as PanelTab);
 const bannerSrc = computed(() => (props.banner ? resolveUiBanner(props.banner) : null));
 const expanded = ref(false);
 const pages = computed(() => buildPlanBPages(game.state, runtimeContent));
-const active = computed(() => pages.value[tab.value]);
+const EMPTY_PLAN_B_PAGE: PlanBPage = {
+  id: 'spirits',
+  title: '主战灵兽',
+  note: '主战灵兽、进化、兽阵与定位统一归口至此。',
+  facts: [],
+  actions: [],
+  cards: [],
+};
+const active = computed<PlanBPage>(() =>
+  tab.value === 'warBeasts' ? EMPTY_PLAN_B_PAGE : pages.value[tab.value],
+);
 const status = computed(() => (game.state ? planBStatus(game.state) : null));
 
 /** S17 季节加成行拆成 effect-chip：把 seasonText 的增减益拆成可扫读的 ↑/↓/— 胶囊。 */
@@ -284,6 +298,7 @@ function actionAria(action: PlanBAction): string {
 }
 
 const anchor = computed<AnchorView | null>(() => {
+  if (tab.value === 'warBeasts') return null;
   const page = active.value;
   if (page.artKey) {
     return {
@@ -351,6 +366,9 @@ const sectionBadge = computed<BadgeView>(() => {
       label: caveOmen.value.badge,
       tone: caveOmen.value.level === 'danger' ? 'cinnabar' : 'gold',
     };
+  }
+  if (tab.value === 'warBeasts') {
+    return { label: '主战灵兽', tone: 'jade' };
   }
   if (tab.value === 'spirits' || tab.value === 'spiritCombos') {
     return {
@@ -610,8 +628,9 @@ const daotraceRing = computed(() => {
               </div>
             </div>
 
+            <WarBeastPanel v-if="tab === 'warBeasts'" />
             <EmptyState
-              v-if="active.empty"
+              v-else-if="active.empty"
               :copy-key="emptyCopyKey"
               :variant="emptyVariant"
               :art="emptyArtKey"

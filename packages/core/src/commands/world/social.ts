@@ -23,6 +23,7 @@ import {
 } from '../../rules/world.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { sectGrowth, sectPromotionGaps } from '../../rules/sect.ts';
+import { clanPopCap } from '../../rules/clan.ts';
 import { rows, arg, integer, learnGongfa } from './shared.ts';
 import type { Rows } from './shared.ts';
 
@@ -163,7 +164,12 @@ export function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
     sect.buildings = buildings;
     sect.contrib = n(sect.contrib) - cost;
     set(ctx, 'sect', sect);
-    log(ctx, `重修${String(row.name)}至 ${current + 1} 级：${String(levels[current]?.effect ?? '')}。`, 'good', 'npc');
+    log(
+      ctx,
+      `重修${String(row.name)}至 ${current + 1} 级：${String(levels[current]?.effect ?? '')}。`,
+      'good',
+      'npc',
+    );
     advance(ctx);
   } else if (action === 'tournament') {
     const year = Math.floor((ctx.s.meta.turn - 1) / 12) + 1;
@@ -175,7 +181,11 @@ export function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
     const rounds = sectGrowth(ctx, 'tournament').sort((a, b) => n(a.round) - n(b.round));
     const arena = clamp(Math.trunc(n(rec(sect.buildings).arena)), 0, 3);
     const score =
-      n(sect.prestige) + stat(ctx, 'heart') * 6 + n(sect.rank) * 25 + arena * 10 + ctx.rng.next() * 40;
+      n(sect.prestige) +
+      stat(ctx, 'heart') * 6 +
+      n(sect.rank) * 25 +
+      arena * 10 +
+      ctx.rng.next() * 40;
     let myRank = clamp(Math.round(60 - (score - 120) * 0.5), 1, 40);
     let prestige = 0;
     let stones = 0;
@@ -183,7 +193,10 @@ export function doSect(ctx: CmdCtx, args: unknown[], action: string): void {
       if (score < 90 + n(round.foeRealm) * 45) break;
       prestige += n(round.prestige);
       stones += n(round.reward);
-      myRank = Math.min(myRank, clamp(Math.round(n(round.round) * 2.5 + ctx.rng.next() * 2), 1, 40));
+      myRank = Math.min(
+        myRank,
+        clamp(Math.round(n(round.round) * 2.5 + ctx.rng.next() * 2), 1, 40),
+      );
     }
     if (arena >= 3) myRank = Math.max(1, myRank - 2);
     history.push({ year, rank: myRank });
@@ -312,7 +325,7 @@ export function doClan(ctx: CmdCtx, args: unknown[], action: string): void {
       if (!spend(ctx, n(row.cost), '族中项目')) return;
       projects[id] = { left: n(row.months), done: false };
       clan.projects = projects;
-set(ctx, 'clan', clan);
+      set(ctx, 'clan', clan);
       // 家族项目立项词（增量文本第一批）：三项有定稿，其余沿用原式。
       log(
         ctx,
@@ -321,6 +334,38 @@ set(ctx, 'clan', clan);
         'npc',
       );
       advance(ctx);
+    } else if (action === 'council') {
+      if (!clan.councilPending) {
+        notice(ctx, '尚未到五年族议之时');
+        return;
+      }
+      const choice = arg(args);
+      if (!['shou', 'jin', 'li'].includes(choice)) {
+        notice(ctx, '无此族议方案');
+        return;
+      }
+      clan.elder = choice;
+      clan.councilPending = false;
+      clan.lastCouncilTurn = ctx.s.meta.turn;
+      if (choice === 'shou') {
+        clan.luck = n(clan.luck) + 60;
+        addMat(ctx, 'lanyouCao', 2);
+        log(ctx, '五年族议定策「守旧稳脉」：族运 +60，蓝幽草 ×2。', 'good', 'npc');
+      } else if (choice === 'jin') {
+        const cap = clanPopCap(clan, ctx.c);
+        const curPop = Math.max(0, Math.trunc(n(clan.pop)));
+        const addPop = Math.min(30, Math.max(0, cap - curPop));
+        clan.pop = curPop + addPop;
+        const fameGain = addPop > 0 ? 6 : 10;
+        set(ctx, 'fame', vn(ctx, 'fame') + fameGain);
+        log(ctx, `五年族议定策「进取拓族」：族人 +${addPop}，声望 +${fameGain}。`, 'good', 'npc');
+      } else {
+        set(ctx, 'stones', vn(ctx, 'stones') + 300);
+        ledger(ctx, 'in', '五年族议', 300);
+        clan.luck = Math.max(0, n(clan.luck) - 20);
+        log(ctx, '五年族议定策「兴商聚财」：灵石 +300，族运 −20。', 'good', 'npc');
+      }
+      set(ctx, 'clan', clan);
     }
   }
 }

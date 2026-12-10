@@ -179,10 +179,25 @@ export {
 export { gameView } from './state/view.ts';
 export {
   beastAttackBonus,
+  benmingTrialRate,
   companionMaintenanceCosts,
   deployCompanions,
+  natalDomainView,
   warBeast,
+  type NatalDomainLayerView,
+  type NatalDomainView,
+  type NatalTrialView,
 } from './rules/companions.ts';
+export {
+  clanCraftBonus,
+  clanMonthlyPreview,
+  clanPopCap,
+  settleClanMonth,
+  type ClanElderEffect,
+  type ClanIndustryPreview,
+  type ClanMonthlyPreview,
+  type ClanRuleEffect,
+} from './rules/clan.ts';
 export {
   SCHOOL_RULES,
   discipleBetrayChance,

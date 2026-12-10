@@ -23,8 +23,8 @@
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v5**（16 个状态域；云存档信封 v2）
-- 内容包：**155 表 / 1,949 条**（指纹 `885ff9f042804791`；plan-b 148 表 / 1,670 条）
-- 验证基线：**~1,114 项单元测试（core 652 / content 43 / web 250 / api 129 / sim 35 / contracts 5）；Playwright 112 条 E2E（全项目；PR 轨 19 条 @smoke，便携轨 2 条）——2026-12-10 实测**
+- 内容包：**155 表 / 1,949 条**（指纹 `a510bd0b1da5e702`；plan-b 148 表 / 1,670 条 / `c3580a826f2b626e`）
+- 验证基线：**~1,118 项单元测试（core 656 / content 43 / web 250 / api 129 / sim 35 / contracts 5）；Playwright 115 条 E2E（全项目；PR 轨 22 条 @smoke，便携轨 2 条）——2026-12-10 Feat-1 实测**
 
 ## 快速开始
 
@@ -235,7 +235,7 @@ node art/pipeline/check_icons.js
 ## 验证与已知限制
 
 - 单元测试：contracts 5、content 40、core 547、sim 35、api 129、web 245，共 **1001 项**（2026-12-06 `npm test` 实测全绿）。
-- Playwright：**112 条 / 15 文件**（2026-12-10 `--list` 实测；全仓 21 条 `@smoke`，PR 轨跑其中 19 条），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
+- Playwright：**115 条 / 16 文件**（2026-12-10 Feat-1 实测；全仓 24 条 `@smoke`，PR 轨跑其中 22 条），覆盖桌面黄金路径、390px 移动布局、标准目录构建、便携单文件、PWA 断网与视觉回归。
   - `npm -w @wendao/web run test:e2e` 只跑 chromium + mobile-chromium（不依赖便携产物）；便携单文件与 PWA 直开走 `test:e2e:portable`（需先 `npm run build:portable`），全量用 `test:e2e:all`。
 - 旧版回归：`python tools/run_all.py`，与新架构测试分开计数。
 - 标准构建首屏壳约 **0.68 MiB / gzip 0.23 MiB**（旧记录，未在本次重算）；便携单文件 **45,686,000 B（约 43.56 MiB，2026-12-06 产物）**。
@@ -254,4 +254,4 @@ node art/pipeline/check_icons.js
 2. push / PR 由 CI 跑全量；出包前 `npm run verify` + `npm run build:release` + `npm run check:dist`。
 3. 每次代码、数据或资源改动，同一次提交更新 [项目地图](docs/00_项目地图.md)。
 
-_最后更新：2026-12-10（Arch-2 落地：场景注册表生成化 `scene-assets.generated.ts`、内容表契约单源 `tables-contract.json`、文案 target 自动同步）_
+_最后更新：2026-12-10（Feat-1 落地：本命器域前端接线、兽苑统一三栏、宗门移入据点、家族月产预览/族规/族老/五年族议与蛟龙石熊进化判词）_

@@ -52,9 +52,9 @@ describe('内容包结构', () => {
 
   it('汇总指纹是实际 155 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('885ff9f042804791');
+    expect(CONTENT_DIGEST).toBe('a510bd0b1da5e702');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('6546be981cb43159');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('c3580a826f2b626e');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -706,6 +706,23 @@ describe('P0 批次一内容骨架（20261207）', () => {
       expect(rows, table).toHaveLength(count);
       expect(new Set(rows.map((row) => row.id)).size, table).toBe(count);
       for (const row of rows) expect(artOf(row), table).toMatch(pattern);
+    }
+    for (const row of asArray(CONTENT.CLAN_GROWTH).filter((item) => item.kind !== 'facility')) {
+      const texts = (row.texts ?? {}) as Record<string, unknown>;
+      expect(String(texts.start ?? '').trim(), `CLAN_GROWTH.${String(row.id)}.start`).not.toBe('');
+      expect(
+        String(texts.progress ?? '').trim(),
+        `CLAN_GROWTH.${String(row.id)}.progress`,
+      ).not.toBe('');
+      expect(String(texts.done ?? '').trim(), `CLAN_GROWTH.${String(row.id)}.done`).not.toBe('');
+    }
+    for (const row of asArray(CONTENT.BEAST_GROWTH).filter((item) => item.kind === 'evol')) {
+      const texts = (row.texts ?? {}) as Record<string, unknown>;
+      expect(String(row.epithet ?? '').trim(), `BEAST_GROWTH.${String(row.id)}.epithet`).not.toBe(
+        '',
+      );
+      expect(String(texts.evol ?? '').trim(), `BEAST_GROWTH.${String(row.id)}.evol`).not.toBe('');
+      expect(String(texts.note ?? '').trim(), `BEAST_GROWTH.${String(row.id)}.note`).not.toBe('');
     }
   });
 });

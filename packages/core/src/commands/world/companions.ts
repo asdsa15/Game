@@ -4,7 +4,15 @@ import { requirePlay } from '../cultivate/shared.ts';
 import { cmdCompleteAfterBreak } from '../cultivate/break.ts';
 import { doCbt } from '../combat/index.ts';
 import { requireCombat } from '../../state/combat.ts';
-import { arr, beastEvolNext, beastFormationRows, num, rec, warBeast } from '../../rules/companions.ts';
+import {
+  arr,
+  beastEvolNext,
+  beastFormationRows,
+  benmingTrialRate,
+  num,
+  rec,
+  warBeast,
+} from '../../rules/companions.ts';
 import { advance, log, set, spend, v, vn } from '../../rules/world.ts';
 import { sectPerks } from '../../rules/sect.ts';
 import { shenOrderPerks } from '../../rules/shenorder.ts';
@@ -228,12 +236,14 @@ export const cmdBenmingRefine: Command = (ctx) => {
   if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
   if (!spend(ctx, 15, '本命温养')) throw new CoreError('COMMAND_PRECONDITION', '灵石不足');
   advance(ctx, 1);
-benming.xp = Math.min(100, num(benming.xp) + 20 + Math.round(ctx.rng.next() * 10));
+  benming.xp = Math.min(100, num(benming.xp) + 20 + Math.round(ctx.rng.next() * 10));
   // 合道后祭炼兼养器域感悟，为开层/渡器劫积势。
   if (num(benming.tier, 1) >= 4) benming.domainXp = Math.min(100, num(benming.domainXp) + 20);
-set(ctx, 'benming', benming);
+  set(ctx, 'benming', benming);
   // 器域温养反馈（增量文本第二批）：已开器域后按层取文，未开域沿用通用句。
-  const domainRow = natalRows(ctx, 'domain').find((item) => num(item.level) === num(benming.domain));
+  const domainRow = natalRows(ctx, 'domain').find(
+    (item) => num(item.level) === num(benming.domain),
+  );
   const warm = arr(rec(domainRow?.texts).warm).map(String).filter(Boolean);
   if (warm.length) {
     const pick = warm[Math.min(warm.length - 1, Math.floor(ctx.rng.next() * warm.length))];
@@ -254,12 +264,16 @@ export const cmdBenmingAdvance: Command = (ctx) => {
   if (num(benming.xp) < 100) throw new CoreError('COMMAND_PRECONDITION', '祭炼未圆');
   const temperNeed = NATAL_TEMPER_GATES[tier] ?? 0;
   if (num(benming.temper) < temperNeed)
-    throw new CoreError('COMMAND_PRECONDITION', `器质不足 ${temperNeed}（现 ${num(benming.temper)}）`);
+    throw new CoreError(
+      'COMMAND_PRECONDITION',
+      `器质不足 ${temperNeed}（现 ${num(benming.temper)}）`,
+    );
   if ((tier === 2 && c.xRealm < 2) || (tier === 3 && c.xRealm < 4))
     throw new CoreError('COMMAND_PRECONDITION', '境界未至');
   benming.tier = tier + 1;
   benming.xp = 0;
-  if (tempterRow(ctx, String(benming.form ?? '')) && benming.temper === undefined) benming.temper = 0;
+  if (tempterRow(ctx, String(benming.form ?? '')) && benming.temper === undefined)
+    benming.temper = 0;
   set(ctx, 'benming', benming);
   log(ctx, `本命进阶：${['认主', '通灵', '共命', '合道'][tier]}。`, 'good', 'cult');
 };
@@ -335,11 +349,6 @@ function natalRows(ctx: CmdCtx, kind: string): Record<string, unknown>[] {
   return rows(ctx, 'NATAL_GROWTH').filter((row) => row.kind === kind);
 }
 
-/** 器劫成算：底率 + 器质/500 − 裂纹×0.05，上限 0.85。 */
-function trialRate(benming: Record<string, unknown>, base: number): number {
-  return clamp(base + num(benming.temper) / 500 - num(benming.scar) * 0.05, 0.1, 0.85);
-}
-
 /** 器劫预兆：只报成算与裂纹，不掷骰。 */
 export const cmdBenmingTrial: Command = (ctx) => {
   requirePlay(ctx);
@@ -347,8 +356,8 @@ export const cmdBenmingTrial: Command = (ctx) => {
   if (!benming.form) throw new CoreError('COMMAND_PRECONDITION', '本命未铸');
   if (num(benming.tier, 1) < 4) throw new CoreError('COMMAND_PRECONDITION', '合道之后才有器域可渡');
   const level = clamp(num(benming.domain) + 1, 1, 3);
-const row = natalRows(ctx, 'trial').find((item) => num(item.level) === level);
-  const rate = trialRate(benming, num(row?.base, 0.5));
+  const row = natalRows(ctx, 'trial').find((item) => num(item.level) === level);
+  const rate = benmingTrialRate(benming, num(row?.base, 0.5));
   // 器劫文案（增量文本第二批）：pre-warn 与临头提示，先报势再报算。
   const trialTexts = rec(row?.texts);
   if (String(trialTexts.warn ?? '')) log(ctx, String(trialTexts.warn), '', 'cult');
@@ -380,8 +389,10 @@ export const cmdBenmingDomain: Command = (ctx) => {
     throw new CoreError('COMMAND_PRECONDITION', `材料不足：${itemId} × ${count}`);
   bag[itemId] = num(bag[itemId]) - count;
   set(ctx, 'bagMat', bag);
-const rate = trialRate(benming, num(row.base, 0.5));
-  const trialTexts = rec(natalRows(ctx, 'trial').find((item) => num(item.level) === domain + 1)?.texts);
+  const rate = benmingTrialRate(benming, num(row.base, 0.5));
+  const trialTexts = rec(
+    natalRows(ctx, 'trial').find((item) => num(item.level) === domain + 1)?.texts,
+  );
   if (ctx.rng.next() < rate) {
     benming.domain = domain + 1;
     benming.domainXp = 0;
@@ -390,7 +401,7 @@ const rate = trialRate(benming, num(row.base, 0.5));
   } else {
     benming.dmg = num(benming.dmg) + 20;
     benming.domainXp = Math.max(0, num(benming.domainXp) - 30);
-benming.scar = clamp(num(benming.scar) + 1, 0, 3);
+    benming.scar = clamp(num(benming.scar) + 1, 0, 3);
     if (String(trialTexts.fail ?? '')) log(ctx, String(trialTexts.fail), 'danger', 'cult');
     log(ctx, '器劫未过：器损 +20，感悟 −30，器身多一道裂纹。', 'danger', 'cult');
   }
@@ -419,7 +430,7 @@ export const cmdBenmingPre: Command = (ctx) => {
   if (!benming.form || num(benming.tier) < 3 || combat.bmPreUsed)
     throw new CoreError('COMMAND_PRECONDITION', '本命尚未共命或本场已出鞘');
   combat.bmPreUsed = true;
-combat.bmVeil = 1;
+  combat.bmVeil = 1;
   log(ctx, `你把${String(benming.name ?? '本命')}悬在身前。它认得这个姿势。`, 'good');
 };
 

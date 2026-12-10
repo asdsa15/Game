@@ -14,6 +14,7 @@ const TAB_DEFS = {
   base: [
     { id: 'build', label: '构筑' },
     { id: 'relations', label: '人事' },
+    { id: 'sect', label: '宗门' },
     { id: 'chronicle', label: '纪事' },
     { id: 'ledger', label: '账目' },
     { id: 'cave', label: '福地' },

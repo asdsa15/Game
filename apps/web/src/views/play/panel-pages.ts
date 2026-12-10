@@ -2,6 +2,7 @@
 export const PANEL_TAB_IDS = [
   'timed',
   'levels',
+  'sect',
   'companions',
   'ruin',
   'dungeon',

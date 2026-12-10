@@ -15,7 +15,10 @@ const options = { content: CONTENT, now: () => 0 };
 
 const BEAST_IDS = ['huyao', 'jiaolong', 'shixiong', 'yanque', 'xuangui', 'leiying'];
 
-function fresh(barn: Record<string, unknown>[], overrides: Record<string, unknown> = {}): GameState {
+function fresh(
+  barn: Record<string, unknown>[],
+  overrides: Record<string, unknown> = {},
+): GameState {
   return migrateState(
     {
       ...(fixture.state as Record<string, unknown>),
@@ -58,9 +61,9 @@ describe('W4-4 灵兽进化', () => {
 
   it('进化需亲密与灵石，旧档无 evol 字段按初形处理', () => {
     expect(() => run(fresh([beast('huyao', { bond: 30 })]), 'do_beastevo')).toThrow(/亲密不足/);
-    expect(() =>
-      run(fresh([beast('huyao', { bond: 60 })], { stones: 10 }), 'do_beastevo'),
-    ).toThrow(/灵石不足/);
+    expect(() => run(fresh([beast('huyao', { bond: 60 })], { stones: 10 }), 'do_beastevo')).toThrow(
+      /灵石不足/,
+    );
 
     const ok = run(fresh([beast('huyao', { bond: 60 })], { stones: 1000 }), 'do_beastevo');
     expect(Number(barnOf(ok.state)[0]!.evol)).toBe(2);
@@ -76,7 +79,10 @@ describe('W4-4 灵兽进化', () => {
   });
 
   it('探索涨亲密，梳养每满 100 点抬一次妖力', () => {
-    const explored = run(fresh([beast('jiaolong', { bond: 10 })], { stones: 1000 }), 'do_beastexplore');
+    const explored = run(
+      fresh([beast('jiaolong', { bond: 10 })], { stones: 1000 }),
+      'do_beastexplore',
+    );
     expect(Number(barnOf(explored.state)[0]!.bond)).toBeGreaterThan(10);
 
     let state = fresh([beast('jiaolong', { bond: 10, groomXp: 80 })], { stones: 2000 });
@@ -87,15 +93,19 @@ describe('W4-4 灵兽进化', () => {
 });
 
 describe('进化判词与脉系名（增量文本第二批）', () => {
-  it('四系八行有判词/短注/脉系名，蛟与石熊无对应保持空', () => {
+  it('六兽十二行全部具备判词/短注/脉系名', () => {
     const evol = (CONTENT.BEAST_GROWTH as Record<string, unknown>[]).filter(
       (row) => row.kind === 'evol',
     );
-    const withText = evol.filter((row) => String((row.texts as Record<string, unknown>)?.evol ?? ''));
-    expect(withText).toHaveLength(8);
+    const withText = evol.filter((row) =>
+      String((row.texts as Record<string, unknown>)?.evol ?? ''),
+    );
+    expect(withText).toHaveLength(12);
     expect([...new Set(withText.map((row) => String(row.beastId)))].sort()).toEqual([
       'huyao',
+      'jiaolong',
       'leiying',
+      'shixiong',
       'xuangui',
       'yanque',
     ]);

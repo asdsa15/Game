@@ -1,12 +1,12 @@
 {
   "contentVersion": "0.3.0",
-  "digest": "885ff9f042804791",
+  "digest": "a510bd0b1da5e702",
   "legacyDigest": "ce7cca50c29007f7",
-  "baseDigest": "6546be981cb43159",
+  "baseDigest": "c3580a826f2b626e",
   "extensionDigest": "dfb0f5e8ff65bfae",
   "tables": 155,
   "records": 1949,
-  "textChars": 147647,
+  "textChars": 148208,
   "domains": {
     "meta": 13,
     "realm": 18,

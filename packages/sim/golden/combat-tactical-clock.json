@@ -3,7 +3,7 @@
   "fixture": "combat-tactical-clock",
   "seed": 20261133,
   "contentVersion": "0.3.0",
-  "contentDigest": "885ff9f042804791",
+  "contentDigest": "a510bd0b1da5e702",
   "generation": {
     "command": "node packages/sim/src/generate-golden.ts combat-tactical-clock",
     "format": "npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json",
@@ -224,9 +224,7 @@
       "stateHash": "6dca3d7c4818e431",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": [
-        "你移至far距离。"
-      ],
+      "logTail": ["你移至far距离。"],
       "noticeTail": [],
       "clock": 2,
       "phase": "player",
@@ -297,12 +295,8 @@
       "stateHash": "6dca3d7c4818e431",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": [
-        "你移至far距离。"
-      ],
-      "noticeTail": [
-        "距离不够（需中，当前远）"
-      ],
+      "logTail": ["你移至far距离。"],
+      "noticeTail": ["距离不够（需中，当前远）"],
       "clock": 2,
       "phase": "player",
       "gamePhase": "combat",

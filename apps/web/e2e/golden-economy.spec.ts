@@ -38,7 +38,7 @@ test('三层 tab 压平后：道号归人物、道藏三页、兽苑两页、福
   await gameNav(page, 'spirits');
   await expect(page.getByRole('heading', { name: '兽苑', exact: true })).toBeVisible();
   const nestChips = page.getByRole('navigation', { name: '仙途分类' });
-  await expect(nestChips.getByRole('button')).toHaveCount(2);
+  await expect(nestChips.getByRole('button')).toHaveCount(3);
   await nestChips.getByTestId('panel-chip-spirits').click();
   await expect(page.locator('#pb-section-title')).toHaveText('灵虫灵兽');
 

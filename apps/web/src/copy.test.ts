@@ -73,7 +73,7 @@ describe('占位符与页签解析', () => {
   });
 
   it('target 只认真实页签', () => {
-    expect(PLAY_TARGETS).toHaveLength(22);
+    expect(PLAY_TARGETS).toHaveLength(23);
     expect(parseTarget('play/trial/dungeon')).toEqual({ main: 'trial', tab: 'dungeon' });
     expect(parseTarget('play/base/cave')).toEqual({ main: 'base', tab: 'cave' });
     expect(parseTarget('play/trial/nope')).toBeNull();

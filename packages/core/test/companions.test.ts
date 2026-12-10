@@ -8,6 +8,7 @@ import {
   cmdWorldAction,
   companionMaintenanceCosts,
   migrateState,
+  natalDomainView,
   toLegacyView,
   type GameState,
 } from '../src/index.ts';
@@ -41,7 +42,15 @@ describe('P3b 本命与灵兽域', () => {
   });
 
   it('祭炼、进阶与修器共享本命状态', () => {
-    const benming = { form: 'sword', el: 'metal', name: '照影剑', tier: 1, xp: 100, dmg: 20, temper: 20 };
+    const benming = {
+      form: 'sword',
+      el: 'metal',
+      name: '照影剑',
+      tier: 1,
+      xp: 100,
+      dmg: 20,
+      temper: 20,
+    };
     const advanced = run(fresh({ benming, stones: 100 }), 'do_bmadv');
     expect(toLegacyView(advanced.state).benming).toMatchObject({ tier: 2, xp: 0 });
     const repaired = run(fresh({ benming: { ...benming, tier: 3 }, stones: 100 }), 'do_bmrepair');
@@ -115,5 +124,42 @@ describe('P3b 本命与灵兽域', () => {
       { name: '本命温养 · 守命钟', stones: 8 },
       { name: '兽官俸禄', stones: 0, xianghuo: 10 },
     ]);
+  });
+
+  it('natalDomainView 返回器域进度、材料持有与渡劫成算，并与 do_bmtrial / do_bmdomain 对齐', () => {
+    const locked = natalDomainView(
+      toLegacyView(fresh({ benming: { form: 'sword', el: 'metal', tier: 3, temper: 50 } })),
+      CONTENT,
+    );
+    expect(locked.unlocked).toBe(false);
+    expect(locked.canBreakthrough).toBe(false);
+    expect(locked.layers).toHaveLength(3);
+
+    const ready = fresh({
+      benming: {
+        form: 'sword',
+        el: 'metal',
+        name: '照影剑',
+        tier: 4,
+        temper: 50,
+        domain: 0,
+        domainXp: 100,
+        scar: 1,
+      },
+      bagMat: { tianQueJin: 3 },
+      stones: 500,
+    });
+    const view = natalDomainView(toLegacyView(ready), CONTENT);
+    expect(view.unlocked).toBe(true);
+    expect(view.canBreakthrough).toBe(true);
+    expect(view.nextLayer?.itemName).toBe('天阙金');
+    expect(view.nextLayer?.owned).toBe(3);
+    expect(view.nextLayer?.rate).toBeCloseTo(0.6);
+    expect(view.nextTrial?.warn).toContain('器域上空');
+
+    const omen = run(ready, 'do_bmtrial');
+    expect(omen.events.some((event) => event.type === 'log' && event.text.includes('60%'))).toBe(
+      true,
+    );
   });
 });

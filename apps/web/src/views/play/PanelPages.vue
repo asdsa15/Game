@@ -44,9 +44,11 @@ const RuinPanel = asyncPanel(() => import('../../components/RuinPanel.vue'));
 const DungeonPanel = asyncPanel(() => import('../../components/DungeonPanel.vue'));
 const AuctionPanel = asyncPanel(() => import('../../components/AuctionPanel.vue'));
 const PlanBPanel = asyncPanel(() => import('../../components/PlanBPanel.vue'));
+const GamePanels = asyncPanel(() => import('../../components/GamePanels.vue'));
 
 const APERTURE_PAGES = ['daotrace', 'totems', 'codex'] as const;
-const NEST_PAGES = ['spirits', 'spiritCombos'] as const;
+const NEST_PAGES = ['spirits', 'spiritCombos', 'warBeasts'] as const;
+const SECT_PAGES = ['sect'] as const;
 const CAVE_PAGES = ['cave'] as const;
 const TITLE_PAGES = ['titles'] as const;
 const FAMILY_PAGES = ['family'] as const;
@@ -99,5 +101,8 @@ const META_PAGES = ['meta'] as const;
   </section>
   <section v-else-if="tab === 'meta'" class="tab-page">
     <AdvancedPanels :only="META_PAGES" />
+  </section>
+  <section v-else-if="tab === 'sect'" class="tab-page">
+    <GamePanels :only="SECT_PAGES" />
   </section>
 </template>

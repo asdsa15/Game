@@ -12,6 +12,7 @@ import { drawEvent } from './event-draw.ts';
 import { drawHook } from './hook-draw.ts';
 import { deriveShenxing } from './shenxing.ts';
 import { settleSectMonth } from './sect.ts';
+import { settleClanMonth } from './clan.ts';
 import { shenOrderPerks, settleShenOrderMonth } from './shenorder.ts';
 import { settleTianjiangMonth } from './tianjiang.ts';
 import { settleShenDomainMonth } from './shendomain.ts';
@@ -364,7 +365,7 @@ function settleClanProjectsMonth(ctx: CmdCtx): void {
     const left = Math.max(0, n(project.left) - 1);
     project.left = left;
     changed = true;
-if (left > 0) {
+    if (left > 0) {
       // 阶段进度文案（增量文本第一批）：营建过半出一次，避免逐月刷屏。
       const halfRow = rows.find((item) => item.id === id);
       const half = Math.max(1, Math.ceil(n(halfRow?.months, 1) / 2));
@@ -383,7 +384,7 @@ if (left > 0) {
     if (n(bonus.insightXp)) set(ctx, 'insightXp', vn(ctx, 'insightXp') + n(bonus.insightXp));
     if (n(bonus.piety)) set(ctx, 'piety', clamp(vn(ctx, 'piety', 1) + n(bonus.piety), 0.5, 2));
     if (n(bonus.lingqi)) set(ctx, 'lingqi', clamp(vn(ctx, 'lingqi', 1) + n(bonus.lingqi), 1, 3));
-if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bonus.beastPower));
+    if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bonus.beastPower));
     log(
       ctx,
       String(rec(row?.texts).done ?? '') || `族中项目落成：${String(row?.name ?? id)}。`,
@@ -391,7 +392,7 @@ if (n(bonus.beastPower)) set(ctx, 'beastPower', vn(ctx, 'beastPower', 1) + n(bon
       'npc',
     );
   }
-if (changed) set(ctx, 'clan', { ...clan, projects });
+  if (changed) set(ctx, 'clan', { ...clan, projects });
   // 家族设施（kind=facility）建成后按月产出：落成奖励已一次性发过，这里只发 monthly。
   for (const row of rows) {
     if (row.kind !== 'facility') continue;
@@ -429,7 +430,8 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleTimedMonth(ctx);
     settleRelationsMonth(ctx);
     settleCompanionsMonth(ctx);
-settleClanProjectsMonth(ctx);
+    settleClanProjectsMonth(ctx);
+    if (ctx.contentDraw !== false) settleClanMonth(ctx);
     settleVowMonth(ctx);
     settleSectMonth(ctx);
     settleShenOrderMonth(ctx);

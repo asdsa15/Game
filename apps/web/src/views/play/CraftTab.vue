@@ -15,6 +15,6 @@ defineEmits<{ 'open-arts': [] }>();
         术法神通 · 查看所学与装配 →
       </button>
     </div>
-    <GamePanels />
+    <GamePanels :only="['market', 'craft']" />
   </section>
 </template>

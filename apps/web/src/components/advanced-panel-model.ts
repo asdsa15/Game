@@ -1,5 +1,5 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS } from '@wendao/core';
+import { WORLD_ACTIONS, clanMonthlyPreview } from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
 import { pillarSceneKey, type SceneAssetKey as AdvancedSceneKey } from '../scene-assets';
 
@@ -255,12 +255,32 @@ export function buildFamilyModel(
     0,
   );
 
+  const preview = clanMonthlyPreview(legacy, content);
+  const previewParts: string[] = [];
+  if (preview) {
+    if (preview.totalStones) previewParts.push(`灵石 +${format(preview.totalStones)}`);
+    if (preview.netLuck)
+      previewParts.push(
+        `族运 ${preview.netLuck > 0 ? `+${format(preview.netLuck)}` : format(preview.netLuck)}`,
+      );
+    if (preview.totalInsightXp) previewParts.push(`悟道 +${format(preview.totalInsightXp)}`);
+    for (const mat of preview.materials) {
+      previewParts.push(`${itemName(content, mat.id)} +${format(mat.count)}`);
+    }
+  }
+
   facts.push(
     fact('家族', text(clan.name, '无名家族')),
     fact('族阶', text(hall.name, `${clanLevel} 级`)),
     fact('族人', format(population)),
     fact('族运', format(luck)),
     fact('族老', text(elder?.name, '未定')),
+    fact('族老增益', preview?.elderEffect.summary ?? '—'),
+    fact('预计月产', previewParts.join(' · ') || '暂无产出'),
+    fact(
+      '五年族议',
+      preview?.councilPending ? '待裁决' : `余 ${preview?.nextCouncilMonths ?? 60} 月`,
+    ),
     fact('身份', text(ident?.name, text(clan.ident, '未定'))),
     fact('立族纪', format(num(clan.founded))),
     fact('已分配族人', format(assigned)),
@@ -293,12 +313,16 @@ export function buildFamilyModel(
   const industryCards = rows(content, 'CLAN_INDUSTRIES').map((industry) => {
     const id = text(industry.id);
     const count = Math.max(0, integer(industries[id]));
+    const indPreview = preview?.industries[id];
     return {
       id,
       title: text(industry.name, id),
       description: text(industry.eff),
       tags: [`已分配 ${format(count)} 人`],
-      facts: [fact('未分配', format(Math.max(0, population - assigned)))],
+      facts: [
+        fact('预计月产', indPreview?.summary ?? '—'),
+        fact('未分配', format(Math.max(0, population - assigned))),
+      ],
       actions: [
         playAction(
           phase,
@@ -387,6 +411,61 @@ export function buildFamilyModel(
         } satisfies AdvancedCard,
       ];
 
+  const ruleEffects = new Map((preview?.ruleEffects ?? []).map((item) => [item.id, item]));
+  const councilSection: AdvancedSection[] = preview?.councilPending
+    ? [
+        {
+          id: 'council',
+          title: '五年族议 · 待裁决',
+          note: '祠堂五年一次议事：选定主持族老并施行当前方略。',
+          cards: [
+            {
+              id: 'council-shou',
+              title: '守旧稳脉（守旧族老）',
+              description: '立族规时偏重不惹事，药圃增产 +20%，破规族运惩罚减半。',
+              tags: ['稳健'],
+              facts: [fact('即刻收益', '族运 +60 · 蓝幽草 ×2')],
+              action: playAction(
+                phase,
+                'do_clancouncil',
+                ['shou'],
+                '定策 · 守旧稳脉',
+                '切换为守旧族老',
+              ),
+            },
+            {
+              id: 'council-jin',
+              title: '进取拓族（进取族老）',
+              description: '主张收旁姓、抢灵脉，每月自然吸纳族人并涨族望。',
+              tags: ['扩张'],
+              facts: [fact('即刻收益', '族人 +30（不超上限）· 声望 +6')],
+              action: playAction(
+                phase,
+                'do_clancouncil',
+                ['jin'],
+                '定策 · 进取拓族',
+                '切换为进取族老',
+              ),
+            },
+            {
+              id: 'council-li',
+              title: '兴商聚财（贪利族老）',
+              description: '凡有利可图皆插一手，跑商灵石 +50%，但会额外耗损族运。',
+              tags: ['求财'],
+              facts: [fact('即刻收益', '灵石 +300 · 族运 −20')],
+              action: playAction(
+                phase,
+                'do_clancouncil',
+                ['li'],
+                '定策 · 兴商聚财',
+                '切换为贪利族老',
+              ),
+            },
+          ],
+        },
+      ]
+    : [];
+
   return {
     id: 'family',
     title: '家族',
@@ -397,20 +476,27 @@ export function buildFamilyModel(
     // P3：家祠香火衬底。
     sceneKey: 'temple',
     sections: [
+      ...councilSection,
       {
         id: 'rules',
         title: '族规',
-        note: rules.length ? '开族时确立的祖训。' : '尚无族规记录。',
-        cards: rules.map((rule) => ({
-          id: text(rule.id),
-          title: text(rule.name, text(rule.id)),
-          description: text(rule.eff),
-        })),
+        note: rules.length ? '开族时确立的祖训，每月按守规/破规实时奖惩族运。' : '尚无族规记录。',
+        cards: rules.map((rule) => {
+          const ruleId = text(rule.id);
+          const effect = ruleEffects.get(ruleId);
+          return {
+            id: ruleId,
+            title: text(rule.name, ruleId),
+            description: text(rule.eff),
+            ...(effect ? { tags: [effect.compliant ? '守规生效' : '破规受罚'] } : {}),
+            ...(effect ? { facts: [fact('月度结算', effect.summary)] } : {}),
+          };
+        }),
       },
       {
         id: 'industries',
         title: '家族产业',
-        note: '当前分配来自存档；本面板只展示，不伪造 core 未登记的分配命令。',
+        note: '增减族人即时刷新预计月产，月末自动入账。',
         cards: industryCards,
       },
       {
@@ -617,10 +703,7 @@ export function buildShintoModel(
         id: `shenorder-task-${id}`,
         title: `差事 · ${text(row.name, id)}`,
         description: text(row.desc, text(row.name, id)),
-        facts: [
-          fact('贡献', format(num(row.contrib))),
-          fact('香火', format(num(row.contrib) * 2)),
-        ],
+        facts: [fact('贡献', format(num(row.contrib))), fact('香火', format(num(row.contrib) * 2))],
         action: playAction(phase, 'do_shenord', ['task', id], '领差', '有风险，可能伤及自身'),
       } satisfies AdvancedCard);
     }

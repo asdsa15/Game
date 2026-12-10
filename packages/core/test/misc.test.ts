@@ -178,18 +178,17 @@ describe('P3b 外出与日常动作', () => {
     });
   });
 
-  it('三项家族项目出立项词、过半进度与竣工成文，未定稿项沿用原式', () => {
+  it('六项家族项目均出立项词、过半进度与竣工成文', () => {
     const clan = { name: '青庐', pop: 100, luck: 60, ind: {}, elder: 'shou', projects: {} };
     const texts = (id: string) =>
       ((CONTENT.CLAN_GROWTH as Record<string, unknown>[]).find((row) => row.id === id)?.texts ??
         {}) as { start?: string; progress?: string; done?: string };
 
-    for (const id of ['school', 'leyline', 'shrine']) {
+    for (const id of ['marriage', 'school', 'store', 'armory', 'leyline', 'shrine']) {
       expect(String(texts(id).start ?? '').length).toBeGreaterThan(8);
       expect(String(texts(id).progress ?? '').length).toBeGreaterThan(8);
       expect(String(texts(id).done ?? '').length).toBeGreaterThan(8);
     }
-    expect(texts('store')).toEqual({});
 
     const logs = run(fresh({ clan, stones: 2000 }), 'do_clanproject', ['school'])
       .events.filter((event) => event.type === 'log')

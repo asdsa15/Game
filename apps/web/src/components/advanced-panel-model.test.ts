@@ -97,11 +97,20 @@ describe('advanced panel model', () => {
         expect.objectContaining({ label: '宗门贡献', value: '321' }),
         expect.objectContaining({ label: '族人', value: '120' }),
         expect.objectContaining({ label: '族运', value: '360' }),
+        expect.objectContaining({ label: '预计月产' }),
       ]),
     );
     expect(model.sections.find((section) => section.id === 'industries')?.cards[0]?.tags).toContain(
       '已分配 20 人',
     );
+    expect(model.sections.find((section) => section.id === 'industries')?.cards[1]?.facts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: '预计月产', value: '灵石 +10/月' }),
+      ]),
+    );
+    expect(
+      model.sections.find((section) => section.id === 'projects')?.cards[0]?.actions?.[0],
+    ).toMatchObject({ name: 'do_clanproject', args: ['marriage'] });
     expect(model.sections.find((section) => section.id === 'members')?.cards[0]?.title).toBe(
       '弟子甲',
     );
@@ -115,6 +124,31 @@ describe('advanced panel model', () => {
     expect(model.actions.some((action) => action.name === 'do_clanluck')).toBe(false);
     expect(model.luckActions?.xiuwei).toMatchObject({ name: 'do_clanluck', args: ['xiuwei'] });
     expect(model.luckActions?.shen).toMatchObject({ name: 'do_clanluck', args: ['shen'] });
+
+    const councilModel = buildFamilyModel({
+      phase: 'play',
+      cultivation: 'xian',
+      xRealm: 3,
+      stones: 1000,
+      clan: {
+        name: '李氏',
+        lv: 1,
+        pop: 120,
+        luck: 100,
+        ident: 'di',
+        rules: ['guard'],
+        founded: 1,
+        ind: { farm: 0, work: 0, trade: 0, study: 0 },
+        elder: 'shou',
+        councilPending: true,
+      },
+    });
+    expect(councilModel.sections[0]?.id).toBe('council');
+    expect(councilModel.sections[0]?.cards).toHaveLength(3);
+    expect(councilModel.sections[0]?.cards[0]?.action).toMatchObject({
+      name: 'do_clancouncil',
+      args: ['shou'],
+    });
   });
 
   it('神道展示香火柱位，买香/宣道/化香火使用内容参数并禁用不足项', () => {

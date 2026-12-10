@@ -399,3 +399,136 @@ export function beastFormationBonus(ctx: CmdCtx): number {
   if (arr(gameView(ctx.s).barn).length < slots) return 0;
   return Math.max(0, num(rec(row.bonus).power));
 }
+
+export interface NatalDomainLayerView {
+  level: number;
+  name: string;
+  passive: string;
+  skill: string;
+  art: string;
+  itemId: string;
+  itemName: string;
+  count: number;
+  owned: number;
+  base: number;
+  rate: number;
+  reached: boolean;
+  isNext: boolean;
+}
+
+export interface NatalTrialView {
+  level: number;
+  name: string;
+  art: string;
+  warn: string;
+  prompt: string;
+}
+
+export interface NatalDomainView {
+  forged: boolean;
+  tier: number;
+  unlocked: boolean;
+  domain: number;
+  domainXp: number;
+  scar: number;
+  temper: number;
+  layers: NatalDomainLayerView[];
+  nextLayer: NatalDomainLayerView | null;
+  nextTrial: NatalTrialView | null;
+  canBreakthrough: boolean;
+  blockReason: string;
+}
+
+/** 器劫成算：底率 + 器质/500 − 裂纹×0.05，区间 [0.1, 0.85]。 */
+export function benmingTrialRate(benming: Record<string, unknown>, base: number): number {
+  return clamp(base + num(benming.temper) / 500 - num(benming.scar) * 0.05, 0.1, 0.85);
+}
+
+/** 本命器域与器劫只读视图：单一真源，前端直接消费成算与材料门槛。 */
+export function natalDomainView(
+  view: Record<string, unknown>,
+  content: Readonly<Record<string, unknown>>,
+): NatalDomainView {
+  const benming = rec(view.benming);
+  const forged = Boolean(benming.form);
+  const tier = Math.max(1, Math.trunc(num(benming.tier, 1)));
+  const unlocked = forged && tier >= 4;
+  const domain = clamp(Math.trunc(num(benming.domain)), 0, 3);
+  const domainXp = clamp(num(benming.domainXp), 0, 100);
+  const scar = clamp(Math.trunc(num(benming.scar)), 0, 3);
+  const temper = clamp(num(benming.temper), 0, 100);
+  const bagMat = rec(view.bagMat);
+  const mats = Array.isArray(content.MATERIAL_EXT)
+    ? (content.MATERIAL_EXT as Record<string, unknown>[])
+    : [];
+  const natalRows = Array.isArray(content.NATAL_GROWTH)
+    ? (content.NATAL_GROWTH as Record<string, unknown>[])
+    : [];
+  const domainRows = natalRows
+    .filter((row) => row.kind === 'domain')
+    .sort((a, b) => num(a.level) - num(b.level));
+  const trialRows = natalRows.filter((row) => row.kind === 'trial');
+
+  const layers: NatalDomainLayerView[] = domainRows.map((row) => {
+    const level = Math.trunc(num(row.level));
+    const itemId = String(row.itemId ?? '');
+    const matRow = mats.find((item) => item.id === itemId);
+    const count = Math.max(1, Math.trunc(num(row.count, 2)));
+    const owned = Math.max(0, Math.trunc(num(bagMat[itemId])));
+    const base = num(row.base, 0.5);
+    return {
+      level,
+      name: String(row.name ?? `器域·${level}层`),
+      passive: String(row.passive ?? ''),
+      skill: String(row.skill ?? ''),
+      art: String(row.art ?? ''),
+      itemId,
+      itemName: String(matRow?.name ?? itemId),
+      count,
+      owned,
+      base,
+      rate: benmingTrialRate(benming, base),
+      reached: unlocked && domain >= level,
+      isNext: unlocked && domain + 1 === level,
+    };
+  });
+
+  const nextLayer =
+    unlocked && domain < 3 ? (layers.find((row) => row.level === domain + 1) ?? null) : null;
+  const nextTrialRow = nextLayer
+    ? (trialRows.find((row) => Math.trunc(num(row.level)) === nextLayer.level) ?? null)
+    : null;
+  const nextTrialTexts = rec(nextTrialRow?.texts);
+  const nextTrial: NatalTrialView | null = nextTrialRow
+    ? {
+        level: Math.trunc(num(nextTrialRow.level)),
+        name: String(nextTrialRow.name ?? '器劫'),
+        art: String(nextTrialRow.art ?? ''),
+        warn: String(nextTrialTexts.warn ?? ''),
+        prompt: String(nextTrialTexts.prompt ?? ''),
+      }
+    : null;
+
+  let blockReason = '';
+  if (!forged) blockReason = '本命未铸';
+  else if (!unlocked) blockReason = '本命合道（四阶）后方开器域';
+  else if (domain >= 3) blockReason = '器域已满';
+  else if (domainXp < 100) blockReason = `器域感悟未满（${Math.round(domainXp)}/100）`;
+  else if (nextLayer && nextLayer.owned < nextLayer.count)
+    blockReason = `材料不足：${nextLayer.itemName} ${nextLayer.owned}/${nextLayer.count}`;
+
+  return {
+    forged,
+    tier,
+    unlocked,
+    domain,
+    domainXp,
+    scar,
+    temper,
+    layers,
+    nextLayer,
+    nextTrial,
+    canBreakthrough: unlocked && !blockReason,
+    blockReason,
+  };
+}
