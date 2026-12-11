@@ -102,6 +102,11 @@ const {
   caveAlert,
   alignmentAxisValue,
   round,
+  railOpen,
+  toggleRail,
+  closeRail,
+  railAlert,
+  cultivationPath,
 } = model;
 
 const { cue: motionCue, dismiss: dismissMotion } = useGameMotion();
@@ -148,14 +153,13 @@ if (!game.hasGame) game.loadLocal();
           :calendar="statusCalendar"
           :stones="round(legacy.stones)"
           :fame="round(legacy.fame)"
-          :goal="game.phase === 'play' ? currentGoal.text : ''"
-          :goal-hint="goalHint"
-          :goal-cta="goalCta"
-          :can-follow="game.phase === 'play'"
           :user-name="session.user ? String(session.user.nickname || '道籍') : null"
           :saving-error="game.saving === 'error'"
           :local-only="session.localOnly"
-          @follow="followGoal"
+          :rail-open="railOpen"
+          :rail-alert="railAlert"
+          :in-combat="game.phase === 'combat'"
+          @toggle-rail="toggleRail"
           @save="modals.open('save')"
         />
         <div class="game-grid">
@@ -183,25 +187,8 @@ if (!game.hasGame) game.loadLocal();
               @chronicle="modals.open('chronicle')"
             />
             <template v-else>
-              <!-- S49：目标条与子页签同一行——左目标、右页签，消灭独立目标条整行留白。 -->
-              <div class="play-topline">
-                <!-- L2：目标条固定在内容区顶，桌面与 390px 都单行；顶栏同段在小屏仍可见。 -->
-                <GoalBar
-                  v-if="game.phase === 'play'"
-                  class="play-goalbar"
-                  :text="currentGoal.text"
-                  :cta="goalCta"
-                  :hint="goalHint"
-                  :can-follow="canFollowGoal"
-                  :claimable="claimableCount"
-                  @follow="followGoal"
-                />
-                <nav
-                  v-if="currentSubTabs.length > 1"
-                  class="wd-chips subtabs"
-                  aria-label="当前分类"
-                  data-testid="nav-sub"
-                >
+              <div v-if="currentSubTabs.length > 1" class="play-topline">
+                <nav class="wd-chips subtabs" aria-label="当前分类" data-testid="nav-sub">
                   <button
                     v-for="item in currentSubTabs"
                     :key="item.id"
@@ -220,9 +207,20 @@ if (!game.hasGame) game.loadLocal();
                 <CombatView />
               </div>
               <TabHost v-else />
+              <GoalBar
+                v-if="game.phase === 'play'"
+                class="play-goalbar"
+                :text="currentGoal.text"
+                :cta="goalCta"
+                :hint="goalHint"
+                :can-follow="canFollowGoal"
+                :claimable="claimableCount"
+                @follow="followGoal"
+              />
             </template>
           </main>
 
+          <div v-if="railOpen" class="rail-backdrop" aria-hidden="true" @click="closeRail" />
           <SideRail
             :portrait-art-key="portraitArtKey"
             :realm-name="realmName"
@@ -230,15 +228,17 @@ if (!game.hasGame) game.loadLocal();
             :xiuwei="xiuwei"
             :lingqi-name="railLingqiName"
             :fame="round(legacy.fame)"
-            :life="life"
-            :stones="round(legacy.stones)"
             :npcs="railNpcs"
             :relation-limit="railRelationLimit"
             :trib-name="railTribName"
             :has-prep="Boolean(cultivate?.prep)"
             :cave-alert="caveAlert"
+            :claimable-count="claimableCount"
+            :cultivation-path="cultivationPath"
+            :drawer-open="railOpen"
             @relations="selectTab('relations')"
             @expansion="selectTab('expansion')"
+            @close="closeRail"
           />
         </div>
       </div>

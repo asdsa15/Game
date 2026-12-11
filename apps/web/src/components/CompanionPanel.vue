@@ -77,7 +77,7 @@ function run(action: string, args: unknown[] = []): void {
         type="button"
         class="btn ghost sm"
         data-testid="jump-beastyard"
-        @click="playNav.go('play/nest/spirits')"
+        @click="playNav.go('play/aperture/spirits')"
       >
         前往兽苑（灵兽/灵虫）→
       </button>

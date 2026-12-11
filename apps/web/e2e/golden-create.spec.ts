@@ -21,7 +21,7 @@ test('@smoke 游客从登录页直接创角并进入主界面', async ({ page })
   await page.getByTestId('create-submit').click();
 
   await expect(page.getByTestId('nav-main')).toBeVisible();
-  await expect(page.getByTestId('nav-main').getByRole('button')).toHaveCount(7);
+  await expect(page.getByTestId('nav-main').getByRole('button')).toHaveCount(6);
   await expect(statusValue(page, 'stones')).toHaveText('200');
 });
 

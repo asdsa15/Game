@@ -89,19 +89,30 @@ export function usePlayModel() {
 
   const mainTab = ref<MainTab>('trial');
   const tab = ref<PlayTab>('actions');
+  const railOpen = ref(false);
   /** 面板内页签归位后的分组：一处只留一页的就不再带 chips（方案 §2.4）。 */
   const currentSubTabs = computed(() => mainTabItems[mainTab.value]);
+
+  function toggleRail(): void {
+    railOpen.value = !railOpen.value;
+  }
+
+  function closeRail(): void {
+    railOpen.value = false;
+  }
 
   function selectMainTab(value: string): void {
     if (!isMainTab(value)) return;
     mainTab.value = value;
     tab.value = mainTabItems[value][0].id;
+    railOpen.value = false;
   }
 
   function selectTab(value: PlayTab): void {
     const group = mainTabOf(value);
     if (group) mainTab.value = group;
     tab.value = value;
+    railOpen.value = false;
   }
   /** 空态 CTA 只按契约 target 落到现有页签，不新增路由；解析失败则按钮不出现。 */
   providePlayNav({
@@ -313,6 +324,10 @@ export function usePlayModel() {
   const claimableCount = computed(() =>
     game.state ? claimableQuests(game.state, CONTENT).length : 0,
   );
+  const railAlert = computed(() =>
+    Boolean(railTribName.value || caveAlert.value || claimableCount.value > 0),
+  );
+  const cultivationPath = computed(() => String(cultivate.value?.cultivation ?? 'xian'));
   function followGoal(): void {
     if (!game.state) return;
     const { kind, ref } = currentGoal.value.cta;
@@ -496,6 +511,12 @@ export function usePlayModel() {
     },
     { immediate: true },
   );
+  watch(
+    () => game.phase,
+    (phase) => {
+      if (phase === 'combat') railOpen.value = false;
+    },
+  );
   onBeforeUnmount(() => window.clearTimeout(highlightTimer));
 
   return {
@@ -504,6 +525,11 @@ export function usePlayModel() {
     session,
     mainTab,
     tab,
+    railOpen,
+    toggleRail,
+    closeRail,
+    railAlert,
+    cultivationPath,
     currentSubTabs,
     selectMainTab,
     selectTab,

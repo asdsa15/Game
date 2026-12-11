@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test('三层 tab 压平后：道号归人物、道藏三页、兽苑两页、福地归据点', async ({ page }) => {
   await createCharacter(page);
-  await expect(page.locator('.wd-statusbar .wd-goal')).toContainText('当前目标');
+  await expect(page.getByTestId('goal-bar')).toContainText('⚑ 目标');
 
   await gameNav(page, 'titles');
   await expect(page.locator('#pb-section-title')).toHaveText('道号');

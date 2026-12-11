@@ -1,46 +1,50 @@
 /**
  * 页签模型（表现层唯一真源，纯数据、无 Vue 依赖）。
  *
- * 三层 tab 压两层的落点：主导航 7 组 × 21 个子页签。
+ * 三层 tab 压两层的落点：主导航 6 组 × 23 个子页签。
  * - `PLAY_TABS` 是唯一真源，PlayView 只消费、不再本地维护副本；
  * - `PLAY_TARGETS` 由它派生，`copy.ts` 的 target 白名单不再手写；
- * - `play-tabs.test.ts` 用契约 §3.5 的 21 条清单反向比对，文档漂了测试会红。
+ * - `play-tabs.test.ts` 用契约 §3.5 的 23 条清单反向比对，文档漂了测试会红。
  *
  * 加页签只需改这一处：改完 PlayView 自动可见，文案 CTA 自动可用，测试自动校验。
  */
-export type MainTab = 'base' | 'trial' | 'aperture' | 'nest' | 'craft' | 'bag' | 'person';
+export type MainTab = 'base' | 'trial' | 'aperture' | 'craft' | 'bag' | 'person';
 
 const TAB_DEFS = {
   base: [
     { id: 'build', label: '构筑' },
-    { id: 'relations', label: '人事' },
     { id: 'sect', label: '宗门' },
-    { id: 'chronicle', label: '纪事' },
-    { id: 'ledger', label: '账目' },
+    { id: 'family', label: '家族' },
+    { id: 'relations', label: '人事' },
     { id: 'cave', label: '福地' },
-    { id: 'life', label: '人生' },
-    { id: 'meta', label: '元系统' },
+    { id: 'chronicle', label: '纪事' },
   ],
   trial: [
     { id: 'actions', label: '行事' },
     { id: 'levels', label: '关卡' },
     { id: 'dungeon', label: '秘境' },
     { id: 'ruin', label: '遗迹' },
-    { id: 'auction', label: '拍卖' },
     { id: 'timed', label: '时限' },
   ],
   aperture: [
     { id: 'companions', label: '伴生' },
+    { id: 'spirits', label: '兽苑' },
     { id: 'expansion', label: '道藏' },
     { id: 'shinto', label: '神道' },
   ],
-  nest: [{ id: 'spirits', label: '兽苑' }],
-  craft: [{ id: 'craft', label: '百工' }],
-  bag: [{ id: 'bag', label: '行囊' }],
+  craft: [
+    { id: 'craft', label: '百工' },
+    { id: 'auction', label: '拍卖' },
+  ],
+  bag: [
+    { id: 'bag', label: '行囊' },
+    { id: 'ledger', label: '账目' },
+  ],
   person: [
     { id: 'foundation', label: '道基' },
     { id: 'titles', label: '道号' },
-    { id: 'family', label: '家族' },
+    { id: 'life', label: '人生' },
+    { id: 'meta', label: '元系统' },
   ],
 } as const;
 

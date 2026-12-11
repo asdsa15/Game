@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import GoalBar from './GoalBar.vue';
-
-defineEmits<{ follow: [] }>();
 
 export type StatusValue = number | string;
 export type StatusPair = readonly [StatusValue, StatusValue];
@@ -16,10 +13,6 @@ const props = defineProps<{
   calendar: string;
   stones: StatusValue;
   fame: StatusValue;
-  goal?: string;
-  goalHint?: string;
-  goalCta?: string;
-  canFollow?: boolean;
 }>();
 
 function finite(value: StatusValue): number {
@@ -54,78 +47,144 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
 
 <template>
   <header class="wd-statusbar" aria-label="修士状态">
-    <div class="wd-statusbar-identity">
-      <h2 class="wd-statusbar-name">{{ name }}</h2>
-      <span class="wd-statusbar-realm">{{ realm }}</span>
-    </div>
-    <div class="wd-vitals">
-      <div class="wd-meter">
-        <span class="wd-meter-label">气血</span>
-        <i
-          class="wd-bar hp"
-          role="progressbar"
-          aria-label="气血"
-          aria-valuemin="0"
-          :aria-valuemax="hpMax"
-          :aria-valuenow="hpNow"
-        >
-          <i class="wd-bar-fill" :style="{ '--bar-value': hpRatio }"></i>
-        </i>
-        <b class="wd-meter-value">{{ hp[0] }} / {{ hp[1] }}</b>
+    <div class="wd-statusbar-row wd-statusbar-row1">
+      <div class="wd-statusbar-identity">
+        <h2 class="wd-statusbar-name">{{ name }}</h2>
+        <span class="wd-statusbar-realm">{{ realm }}</span>
       </div>
-      <div class="wd-meter mana">
-        <span class="wd-meter-label">灵力</span>
-        <i
-          class="wd-bar mana"
-          role="progressbar"
-          aria-label="灵力"
-          aria-valuemin="0"
-          :aria-valuemax="mpMax"
-          :aria-valuenow="mpNow"
-        >
-          <i class="wd-bar-fill" :style="{ '--bar-value': mpRatio }"></i>
-        </i>
-        <b class="wd-meter-value">{{ mp[0] }} / {{ mp[1] }}</b>
-      </div>
-      <!-- S39①：名 + 境界 + 三条彩色微条（气血朱砂 / 灵力黛青 / 寿元鎏金）。 -->
-      <div class="wd-meter life">
-        <span class="wd-meter-label">寿元</span>
-        <i
-          class="wd-bar gold"
-          role="progressbar"
-          aria-label="寿元"
-          aria-valuemin="0"
-          :aria-valuemax="lifeMax"
-          :aria-valuenow="lifeNow"
-        >
-          <i class="wd-bar-fill" :style="{ '--bar-value': lifeRatio }"></i>
-        </i>
-        <b class="wd-meter-value">{{ life[0] }} / {{ life[1] }}</b>
+      <div class="wd-tools">
+        <slot name="cta" />
+        <slot />
+        <slot name="account" />
       </div>
     </div>
-    <dl class="wd-facts">
-      <div>
-        <dt>寿元</dt>
-        <dd class="fact-life tnum">{{ life[0] }} / {{ life[1] }}</dd>
+    <div class="wd-statusbar-row wd-statusbar-row2">
+      <div class="wd-vitals">
+        <div class="wd-meter">
+          <span class="wd-meter-label">气血</span>
+          <i
+            class="wd-bar hp"
+            role="progressbar"
+            aria-label="气血"
+            aria-valuemin="0"
+            :aria-valuemax="hpMax"
+            :aria-valuenow="hpNow"
+          >
+            <i class="wd-bar-fill" :style="{ '--bar-value': hpRatio }"></i>
+          </i>
+          <b class="wd-meter-value">{{ hp[0] }} / {{ hp[1] }}</b>
+        </div>
+        <div class="wd-meter mana">
+          <span class="wd-meter-label">灵力</span>
+          <i
+            class="wd-bar mana"
+            role="progressbar"
+            aria-label="灵力"
+            aria-valuemin="0"
+            :aria-valuemax="mpMax"
+            :aria-valuenow="mpNow"
+          >
+            <i class="wd-bar-fill" :style="{ '--bar-value': mpRatio }"></i>
+          </i>
+          <b class="wd-meter-value">{{ mp[0] }} / {{ mp[1] }}</b>
+        </div>
+        <!-- S39①：三条彩色微条（气血朱砂 / 灵力黛青 / 寿元鎏金）；寿元仅此一处展示。 -->
+        <div class="wd-meter life">
+          <span class="wd-meter-label">寿元</span>
+          <i
+            class="wd-bar gold"
+            role="progressbar"
+            aria-label="寿元"
+            aria-valuemin="0"
+            :aria-valuemax="lifeMax"
+            :aria-valuenow="lifeNow"
+          >
+            <i class="wd-bar-fill" :style="{ '--bar-value': lifeRatio }"></i>
+          </i>
+          <b class="wd-meter-value" data-testid="status-life">{{ life[0] }} / {{ life[1] }}</b>
+        </div>
       </div>
-      <div>
-        <dt>历日</dt>
-        <dd class="fact-date tnum">{{ calendar }}</dd>
-      </div>
-    </dl>
-    <!-- L2：目标条成为唯一主展示位（右栏不再重复目标）。 -->
-    <GoalBar
-      v-if="goal"
-      :text="goal"
-      :cta="goalCta ?? '前往'"
-      :hint="goalHint ?? ''"
-      :can-follow="canFollow === true"
-      @follow="$emit('follow')"
-    />
-    <div class="wd-tools">
-      <slot name="cta" />
-      <slot />
-      <slot name="account" />
+      <dl class="wd-facts">
+        <div>
+          <dt>历日</dt>
+          <dd class="fact-date tnum">{{ calendar }}</dd>
+        </div>
+        <div>
+          <dt>灵石</dt>
+          <dd class="fact-stones tnum" data-testid="status-stones">{{ stones }}</dd>
+        </div>
+      </dl>
     </div>
   </header>
 </template>
+
+<style scoped>
+.wd-statusbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 5px 12px;
+}
+
+.wd-statusbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.wd-statusbar-row1 {
+  justify-content: space-between;
+}
+
+.wd-statusbar-realm {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--jade) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jade) 8%, transparent);
+  font-size: 11.5px;
+}
+
+.wd-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-left: auto;
+}
+
+.wd-statusbar-row2 {
+  justify-content: space-between;
+}
+
+.wd-vitals {
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+}
+
+.wd-facts {
+  flex: 0 1 auto;
+}
+
+.wd-facts .fact-stones {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .wd-statusbar {
+    gap: 3px;
+    padding: 5px 10px;
+  }
+
+  .wd-statusbar-row {
+    gap: 4px 8px;
+  }
+
+  .wd-vitals {
+    flex-basis: 100%;
+    gap: 3px 10px;
+  }
+}
+</style>

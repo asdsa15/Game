@@ -23,10 +23,10 @@
 }
 .game-grid {
   display: grid;
-  /* P5 契约主框架（并行分工 §3.1）：左 76 / 中弹性 / 右 288，栏距 12；容器 1280 在 .stage。 */
+  /* UI-1 三档响应式：窄桌面 2 列（右栏抽屉化）、宽屏 ≥1361px 3 列（左 80 / 中弹性 / 右 312）。 */
   grid-template-columns:
-    var(--wd-col-left, 76px) minmax(0, 1fr)
-    var(--wd-col-right, 288px);
+    var(--wd-col-left, 80px) minmax(0, 1fr)
+    var(--wd-col-right, 312px);
   justify-content: center;
   gap: var(--wd-col-gap, 12px);
   align-items: stretch;
@@ -43,26 +43,42 @@
   flex-direction: column;
   gap: 10px;
 }
-@media (min-width: 1081px) {
-  /* S43 满幅：取消 1480 居中上限，两侧死白 ≤16px（20261206 深夜大改）。 */
+.rail-backdrop {
+  display: none;
+}
+@media (min-width: 721px) {
   .play {
     max-width: none;
-    padding: 6px 16px;
+    padding: 4px 12px 0;
+  }
+  .left-col {
+    align-self: stretch;
+    min-height: 0;
+    max-height: 100%;
+    overflow: visible;
   }
   .left-col :deep(.wd-mainnav) {
     position: static;
     flex: none;
-    width: var(--wd-col-left, 76px);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    width: var(--wd-col-left, 80px);
     height: auto;
     min-height: 0;
+    padding: 8px 4px;
+    border: 1px solid var(--edge-faint);
+    border-radius: var(--radius-card);
+    box-shadow: none;
   }
-  /* L2：桌面端目标条在内容区顶部，顶栏目标段隐藏（同一信息单一主展示位）。 */
-  .play-statusbar :deep(.wd-goal) {
+  /* 战斗态隐右栏：把 312px 空间还给战场，消除四列挤压。 */
+  .play[data-phase='combat'] .game-grid {
+    grid-template-columns: var(--wd-col-left, 80px) minmax(0, 1fr);
+  }
+  .play[data-phase='combat'] .right-col {
     display: none;
   }
-  /* P5 战斗跨线契约（§3.3）：战斗时顶栏降权收口，主血条归战场（B 线 CombatView）。 */
   .play[data-phase='combat'] .play-statusbar {
-    padding-block: 5px;
+    padding-block: 4px;
   }
   .play[data-phase='combat'] .play-statusbar :deep(.wd-facts) {
     display: none;
@@ -74,38 +90,65 @@
     min-width: 96px;
   }
 }
-/* S49：目标条与子页签同一行，左目标右 chips；删掉独立目标条整行。 */
+@media (min-width: 721px) and (max-width: 1360px) {
+  .game-grid {
+    grid-template-columns: var(--wd-col-left, 80px) minmax(0, 1fr);
+  }
+  .rail-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .right-col {
+    position: fixed;
+    top: 68px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 45;
+    width: 312px;
+    max-width: calc(100vw - 24px);
+    overflow-y: auto;
+    transform: translateX(calc(100% + 24px));
+    transition: transform 200ms ease;
+  }
+  .right-col.is-open {
+    transform: translateX(0);
+  }
+}
+@media (min-width: 1361px) {
+  .play {
+    padding: 6px 16px;
+  }
+  .right-col {
+    align-self: stretch;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+/* 子页签条：紧贴顶栏下方，无目标条时自动不占高度。 */
 .play-topline {
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
+  justify-content: flex-start;
+  gap: var(--sp-2);
   min-width: 0;
+  padding: 4px var(--sp-3) 0;
 }
 .subtabs {
   flex: none;
-  /* S38：间距统一走 4px 栅格令牌。 */
   margin: var(--sp-2) var(--sp-3);
 }
 .play-topline .subtabs {
   margin: 0;
 }
-.play-topline .play-goalbar {
-  margin: 0;
-}
-/* L2 目标条：任何断点都只有一个主展示位，不同宽度换位置而不是同屏两处。
- * 桌面（≥1081）→ 内容区顶部；窄屏 → 顶栏（顶栏在窄屏本就更省纵向空间）。 */
+/* 吸底目标条：桌面端固定在中心工作区底部；移动端固定在底部导航正上方。 */
 .play-goalbar {
-  display: none;
   flex: none;
-  align-self: flex-start;
-  margin: var(--sp-2) var(--sp-3) 0;
-}
-@media (min-width: 1081px) {
-  .play-goalbar {
-    display: flex;
-  }
+  margin: 0;
 }
 .goal-cta {
   border-color: var(--gold-dim);
@@ -325,27 +368,11 @@
   --gold: #b3bd78;
   --gold-bright: #d6dc9c;
 }
-/* 桌面端：三列工作台，左栏工具以浮层展开，右栏独立滚动。 */
-@media (min-width: 1081px) {
-  .left-col {
-    align-self: stretch;
-    min-height: 0;
-    max-height: 100%;
-    overflow: visible;
-  }
-  .right-col {
-    align-self: stretch;
-    min-height: 0;
-    max-height: 100%;
-    overflow-y: auto;
-  }
-}
-
-@media (max-width: 1080px) {
+@media (max-width: 720px) {
   .play {
     height: auto;
     min-height: 100%;
-    padding-bottom: calc(var(--wd-nav-height) + 24px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--wd-nav-height) + 46px + env(safe-area-inset-bottom));
   }
   .game-grid {
     flex: none;
@@ -354,22 +381,15 @@
   .left-col {
     display: contents;
   }
-  .subtabs {
-    margin-top: 0;
+  .play-topline {
+    padding-inline: 10px;
   }
-  .right-col {
-    grid-column: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-@media (max-width: 720px) {
-  .play {
-    padding-bottom: calc(var(--wd-nav-height) + 20px + env(safe-area-inset-bottom));
-  }
-  .game-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .play-goalbar {
+    position: fixed;
+    right: 0;
+    bottom: var(--wd-nav-height, 64px);
+    left: 0;
+    z-index: 35;
   }
   .play-statusbar :deep(.wd-tools) {
     justify-content: flex-start;
@@ -386,7 +406,10 @@
     margin-inline: 12px;
   }
   .right-col {
+    grid-column: auto;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
   .create-intro {
     padding: 28px 14px 20px;

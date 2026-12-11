@@ -15,8 +15,8 @@ class CopyPackTargetsTest(unittest.TestCase):
         targets = load_allowed_targets()
         self.assertEqual(len(targets), 23)
         self.assertIn("play/trial/levels", targets)
-        self.assertIn("play/nest/spirits", targets)
-        self.assertIn("play/person/family", targets)
+        self.assertIn("play/aperture/spirits", targets)
+        self.assertIn("play/base/family", targets)
 
     def test_raises_on_missing_tab_defs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -15,11 +15,11 @@ test.beforeEach(async ({ page }) => {
   await prepareGuest(page);
 });
 
-test('390px 主导航 7 栏单行（防回流成两行）', async ({ page }) => {
+test('390px 主导航 6 栏单行（防回流成两行）', async ({ page }) => {
   await createCharacter(page);
   await expectNoHorizontalOverflow(page);
-  // L1：主导航 grid 须为 7 列单行——每个 .wd-mainnav-item 的 offsetTop 必须一致。
-  // 若以后再加栏而 grid 仍硬编码列数，第 8 项会掉到第二行，这条断言立刻红。
+  // L1：主导航 grid 须为 6 列单行——每个 .wd-mainnav-item 的 offsetTop 必须一致。
+  // 若以后再加栏而 grid 仍硬编码列数，第 7 项会掉到第二行，这条断言立刻红。
   const rows = await page.evaluate(() => {
     const items = [...document.querySelectorAll('[data-testid="nav-main"] .wd-mainnav-item')];
     return {
@@ -27,7 +27,7 @@ test('390px 主导航 7 栏单行（防回流成两行）', async ({ page }) => 
       topOffsets: [...new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)))],
     };
   });
-  expect(rows.count).toBe(7);
+  expect(rows.count).toBe(6);
   expect(rows.topOffsets).toHaveLength(1);
 });
 

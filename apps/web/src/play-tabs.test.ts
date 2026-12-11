@@ -22,30 +22,30 @@ const CONTRACT_TARGETS = [
   'play/trial/levels',
   'play/trial/dungeon',
   'play/trial/ruin',
-  'play/trial/auction',
   'play/trial/timed',
   'play/base/build',
-  'play/base/relations',
   'play/base/sect',
-  'play/base/chronicle',
-  'play/base/ledger',
+  'play/base/family',
+  'play/base/relations',
   'play/base/cave',
-  'play/base/life',
-  'play/base/meta',
+  'play/base/chronicle',
   'play/aperture/companions',
+  'play/aperture/spirits',
   'play/aperture/expansion',
   'play/aperture/shinto',
-  'play/nest/spirits',
   'play/craft/craft',
+  'play/craft/auction',
   'play/bag/bag',
+  'play/bag/ledger',
   'play/person/foundation',
   'play/person/titles',
-  'play/person/family',
+  'play/person/life',
+  'play/person/meta',
 ];
 
 describe('页签模型', () => {
-  it('7 组 × 23 子页签，id 不重复', () => {
-    expect(MAIN_TABS).toHaveLength(7);
+  it('6 组 × 23 子页签，id 不重复', () => {
+    expect(MAIN_TABS).toHaveLength(6);
     const ids = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((tab) => tab.id));
     expect(ids).toHaveLength(23);
     expect(new Set(ids).size).toBe(23);
@@ -103,7 +103,6 @@ describe('e2e testid 单源', () => {
       'nav-main-base',
       'nav-main-trial',
       'nav-main-aperture',
-      'nav-main-nest',
       'nav-main-craft',
       'nav-main-bag',
       'nav-main-person',

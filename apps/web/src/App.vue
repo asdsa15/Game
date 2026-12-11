@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
-import { RouterView } from 'vue-router';
+import { computed, onMounted, onUnmounted, provide, ref } from 'vue';
+import { RouterView, useRoute } from 'vue-router';
 import { api } from './api';
+import { useGame } from './stores/game';
 import { getThemeController } from './theme';
 import InkIcon from './components/InkIcon.vue';
 import SceneImage from './components/SceneImage.vue';
 import { loadingSceneKey, transitionSceneKey } from './scene-assets';
 
 const { theme, toggleTheme } = getThemeController(window);
+const route = useRoute();
+const game = useGame();
+const isActivePlay = computed(
+  () => route.path === '/play' && game.hasGame && game.phase !== 'create',
+);
 const status = ref<'checking' | 'ok' | 'down'>('checking');
 const version = ref('');
+provide('wendao-api-status', { status, version });
 const routeError = ref('');
 const routeRetrying = ref(false);
 let timer = 0;
@@ -63,8 +70,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="shell">
-    <header class="topbar">
+  <div class="shell" :class="{ 'is-play-mode': isActivePlay }">
+    <header v-if="!isActivePlay" class="topbar">
       <span class="brand"><InkIcon name="dao" :size="22" />问道长生</span>
       <span class="sub">云存档 · 本地服务</span>
       <span class="spacer" />
@@ -105,14 +112,16 @@ onUnmounted(() => {
       <RouterView />
       <!-- P2：首屏骨架（路由挂载前）用加载图，避免纯空白。 -->
       <SceneImage
-        v-if="status === 'checking' && !routeError"
+        v-if="status === 'checking' && !routeError && !isActivePlay"
         class="stage-loading"
         :asset-key="loadingSceneKey()"
         alt="加载"
       />
     </main>
 
-    <footer class="foot">单机道场 · 道籍与道途皆存于本机，不联网，不假外求。</footer>
+    <footer v-if="!isActivePlay" class="foot">
+      单机道场 · 道籍与道途皆存于本机，不联网，不假外求。
+    </footer>
   </div>
 </template>
 
@@ -132,5 +141,15 @@ onUnmounted(() => {
   overflow: hidden;
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-card);
+}
+
+.shell.is-play-mode .stage {
+  padding: 0;
+}
+
+@media (min-width: 721px) {
+  .shell.is-play-mode .stage {
+    padding: 4px 12px 0;
+  }
 }
 </style>
