@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
@@ -39,11 +33,17 @@ describe('W5-4 神廷位阶', () => {
   });
 
   it('神道之身方可在神廷录名，功德香火不足则拒', () => {
-    const low = run(fresh({ cultivation: 'shen', merit: 10, xianghuo: 100 }), 'do_shenord', ['join']);
+    const low = run(fresh({ cultivation: 'shen', merit: 10, xianghuo: 100 }), 'do_shenord', [
+      'join',
+    ]);
     expect(orderOf(low.state)).toBeUndefined();
-    const ok = run(fresh({ cultivation: 'shen', merit: 60, xianghuo: 300 }), 'do_shenord', ['join']);
+    const ok = run(fresh({ cultivation: 'shen', merit: 60, xianghuo: 300 }), 'do_shenord', [
+      'join',
+    ]);
     expect(Number(orderOf(ok.state).rank)).toBe(1);
-    const xian = run(fresh({ cultivation: 'xian', merit: 60, xianghuo: 300 }), 'do_shenord', ['join']);
+    const xian = run(fresh({ cultivation: 'xian', merit: 60, xianghuo: 300 }), 'do_shenord', [
+      'join',
+    ]);
     expect(orderOf(xian.state)).toBeUndefined();
   });
 
@@ -66,7 +66,11 @@ describe('W5-4 神廷位阶', () => {
     expect(orderOf(ok.state).office).toBe('xiang');
     const again = run(ok.state, 'do_shenord', ['office', 'dao']);
     expect(orderOf(again.state).office).toBe('xiang');
-    const duty = run(fresh({ ...orderState({ rank: 2 }), merit: 100, xianghuo: 1000 }), 'do_shenord', ['duty']);
+    const duty = run(
+      fresh({ ...orderState({ rank: 2 }), merit: 100, xianghuo: 1000 }),
+      'do_shenord',
+      ['duty'],
+    );
     expect(Number(orderOf(duty.state).dutyTurn)).toBeGreaterThanOrEqual(0);
     expect(Number(toLegacyView(duty.state).merit)).toBe(108);
   });
@@ -98,7 +102,7 @@ describe('W5-4 神廷位阶', () => {
       bagMat: { tieMu: 5 },
     });
     const result = run(state, 'do_bmtemper');
-expect(Number((toLegacyView(result.state).bagMat as Record<string, number>).tieMu)).toBe(4);
+    expect(Number((toLegacyView(result.state).bagMat as Record<string, number>).tieMu)).toBe(4);
   });
 });
 

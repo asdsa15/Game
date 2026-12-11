@@ -95,7 +95,9 @@ function gongfaPool(
 ): { id: string; tier: string }[] {
   const sheng = record(content.SHENG);
   const main = rootEls[0];
-  const all = extra ? [...rows(content, 'GONGFA'), ...extraRows(content, 'gongfa')] : rows(content, 'GONGFA');
+  const all = extra
+    ? [...rows(content, 'GONGFA'), ...extraRows(content, 'gongfa')]
+    : rows(content, 'GONGFA');
   return all
     .filter((row) => row.role === 'dao' && (row.tier === 'huang' || row.tier === 'xuan'))
     .filter((row) => {

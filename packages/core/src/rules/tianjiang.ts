@@ -35,10 +35,7 @@ export function tianjiangRow(ctx: CmdCtx, id: string): Record<string, unknown> |
 
 /** 已敕封天将的战力加成合计（各将 `grant.power` 相加）。 */
 export function tianjiangBonus(ctx: CmdCtx): number {
-  return tianjiangIds(ctx).reduce(
-    (sum, id) => sum + n(rec(tianjiangRow(ctx, id)?.grant).power),
-    0,
-  );
+  return tianjiangIds(ctx).reduce((sum, id) => sum + n(rec(tianjiangRow(ctx, id)?.grant).power), 0);
 }
 
 /**

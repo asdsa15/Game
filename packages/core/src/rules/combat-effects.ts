@@ -192,7 +192,7 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
     ensureIntentQueue(ctx, c);
     return true;
   }
-// W4-4 狐媚：战起首回合有一次 8% 闪避，一场只用一次。
+  // W4-4 狐媚：战起首回合有一次 8% 闪避，一场只用一次。
   // 黄金路径（contentDraw:false）不掷骰、不写标记，否则固定序列的 frames 会漂移。
   if (ctx.contentDraw !== false) {
     const dodgeRate = beastFirstTurnDodgeRate(ctx, c);

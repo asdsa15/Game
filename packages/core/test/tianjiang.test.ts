@@ -3,6 +3,7 @@ import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
 import {
   apply,
+  cmdAdvanceXun,
   cmdWorldAction,
   migrateState,
   toLegacyView,
@@ -76,14 +77,40 @@ describe('W6-3 天将敕封', () => {
   it('月结按位扣供养，香火不足者当月经不起而自归天界', () => {
     // dou 28 + shui 22；香火 800 扣完仍有余额，两位都在
     const rich = fresh({ xianghuo: 800, flags: { tianjiang: ['dou', 'shui'] } });
-    settleTianjiangMonth({ s: rich, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    settleTianjiangMonth({
+      s: rich,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     expect(granted(rich)).toEqual(['dou', 'shui']);
     expect(Number(view(rich).xianghuo)).toBe(800 - 50);
 
     // 香火 30：先供 dou(28)，余 2 不够 shui(22)，shui 自归
     const poor = fresh({ xianghuo: 30, flags: { tianjiang: ['dou', 'shui'] } });
-    settleTianjiangMonth({ s: poor, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    settleTianjiangMonth({
+      s: poor,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     expect(granted(poor)).toEqual(['dou']);
     expect(Number(view(poor).xianghuo)).toBe(2);
+  });
+
+  it('回归：月结真实链路（过旬→跨月）必须扣天将月供，断供者自归天界', () => {
+    // 此前 settleTianjiangMonth 被 import 却从未在 settleWorldMonth 里调用，
+    // 单元测试直接调用函数因而全绿，但真实游玩里天将月供从不扣除。
+    const rich = fresh({ xianghuo: 800, flags: { tianjiang: ['dou', 'shui'] } });
+    const advanced = apply(rich, cmdAdvanceXun, { n: 3 }, options);
+    // dou 28 + shui 22 = 50；香火 800 扣完仍有余额，两位都在
+    expect(granted(advanced.state)).toEqual(['dou', 'shui']);
+    expect(Number(view(advanced.state).xianghuo)).toBe(800 - 50);
+
+    // 香火 30：先供 dou(28)，余 2 不够 shui(22)，shui 当月自归天界
+    const poor = fresh({ xianghuo: 30, flags: { tianjiang: ['dou', 'shui'] } });
+    const broke = apply(poor, cmdAdvanceXun, { n: 3 }, options);
+    expect(granted(broke.state)).toEqual(['dou']);
+    expect(Number(view(broke.state).xianghuo)).toBe(2);
   });
 });

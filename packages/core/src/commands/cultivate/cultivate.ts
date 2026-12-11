@@ -81,9 +81,7 @@ export const cmdXiangQi: Command<{ amount: number | 'max' }> = (ctx, args) => {
   const remain = Math.max(0, cap - vn(ctx, 'xiangExchangeMonth'));
   const afford = Math.floor(num(c.xianghuo));
   const asked =
-    args?.amount === 'max' || args?.amount === undefined
-      ? afford
-      : Math.trunc(num(args?.amount));
+    args?.amount === 'max' || args?.amount === undefined ? afford : Math.trunc(num(args?.amount));
   const want = Math.min(asked, afford, remain);
   if (want < 1) {
     emitLog(ctx, '香火化不出气：月限已尽，或香火不足。');

@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
 const beast = (id: string): Record<string, unknown> => ({ id, name: id, bond: 60 });
 
-function fresh(barn: Record<string, unknown>[], overrides: Record<string, unknown> = {}): GameState {
+function fresh(
+  barn: Record<string, unknown>[],
+  overrides: Record<string, unknown> = {},
+): GameState {
   return migrateState(
     { ...(fixture.state as Record<string, unknown>), ...overrides, barn, warBeast: 0 },
     { contentVersion: CONTENT_VERSION, savedAt: 0, from: 'legacy/bare', seed: '42' },
@@ -41,16 +38,18 @@ describe('W6-2 兽阵消费', () => {
       expect(Number(row.slots)).toBe(3);
       expect(Number((row.bonus as Record<string, unknown>).power)).toBeGreaterThan(0);
     }
-    const byTurn = turns.map(
-      (turn) => Number((rows.find((row) => Number(row.turn) === turn)!.bonus as Record<string, unknown>).power),
+    const byTurn = turns.map((turn) =>
+      Number(
+        (rows.find((row) => Number(row.turn) === turn)!.bonus as Record<string, unknown>).power,
+      ),
     );
     expect(byTurn).toEqual([...byTurn].sort((a, b) => a - b));
   });
 
   it('兽数不足阵位时拒绝布阵，齐备后可布且写入状态', () => {
-    expect(() =>
-      run(fresh([beast('huyao')]), 'do_beastformation', ['formation_dou_1']),
-    ).toThrow(/兽数不足/);
+    expect(() => run(fresh([beast('huyao')]), 'do_beastformation', ['formation_dou_1'])).toThrow(
+      /兽数不足/,
+    );
     const ok = run(
       fresh([beast('huyao'), beast('jiaolong'), beast('shixiong')]),
       'do_beastformation',

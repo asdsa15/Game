@@ -319,7 +319,7 @@ export function migrateCombatEffects(c: CombatState): void {
  * W4-4 灵兽显化被动（三阶）：狐火灼烧 / 崩山破防 / 引雷雷击。
  * 只在主战兽显化且已到三阶时触发；黄金路径（contentDraw:false）不写状态，避免 frames 漂移。
  */
-export function beastOnHit(ctx: CmdCtx, c: CombatState, damage: number): number {
+export function beastOnHit(ctx: CmdCtx, c: CombatState, _damage: number): number {
   if (ctx.contentDraw === false) return 0;
   const field = rec(c.beast);
   if (!field || n(field.hp, 0) <= 0) return 0;

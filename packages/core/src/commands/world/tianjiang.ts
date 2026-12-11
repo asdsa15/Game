@@ -1,7 +1,7 @@
-import type { Command, CmdCtx } from '../../engine/ctx.ts';
+import type { Command } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { requirePlay } from '../cultivate/shared.ts';
-import { hasShen, log, n, rec, set, v, vn } from '../../rules/world.ts';
+import { hasShen, log, n, rec, set, vn } from '../../rules/world.ts';
 import { shenOrderPerks } from '../../rules/shenorder.ts';
 import {
   TIANJIANG_SLOTS,
@@ -48,7 +48,10 @@ export const cmdTianjiang: Command<{ action?: string; id?: string }> = (ctx, arg
   const incenseNeed = Math.round(n(cost.xianghuo) * (1 - shenOrderPerks(ctx).tianjiangDiscount));
   const meritNeed = n(cost.merit);
   if (vn(ctx, 'xianghuo') < incenseNeed)
-    throw new CoreError('COMMAND_PRECONDITION', `香火不足 ${incenseNeed}（现 ${vn(ctx, 'xianghuo')}）`);
+    throw new CoreError(
+      'COMMAND_PRECONDITION',
+      `香火不足 ${incenseNeed}（现 ${vn(ctx, 'xianghuo')}）`,
+    );
   if (vn(ctx, 'merit') < meritNeed)
     throw new CoreError('COMMAND_PRECONDITION', `功德不足 ${meritNeed}（现 ${vn(ctx, 'merit')}）`);
 

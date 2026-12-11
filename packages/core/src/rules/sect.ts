@@ -127,7 +127,8 @@ export function sectPromotionGaps(ctx: CmdCtx): string[] {
       .map((item) => Math.trunc(n(rec(item).rank)))
       .filter((rank) => rank > 0)
       .reduce((min, rank) => Math.min(min, rank), 999);
-    if (best > n(tier.tournament)) gaps.push(`大比前 ${n(tier.tournament)}（现 ${best === 999 ? '未参赛' : `第 ${best}`}）`);
+    if (best > n(tier.tournament))
+      gaps.push(`大比前 ${n(tier.tournament)}（现 ${best === 999 ? '未参赛' : `第 ${best}`}）`);
   }
   if (tier.faction && !String(sect.faction ?? '')) gaps.push('择一派系');
   if (n(tier.building) > 0) {

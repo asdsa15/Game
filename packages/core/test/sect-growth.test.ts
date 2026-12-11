@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
@@ -88,7 +82,9 @@ describe('W4-2 宗门：表结构与身份线', () => {
     const built = run(state, 'do_sectbuild', ['library']);
     expect(sectOf(built.state).buildings).toMatchObject({ library: 1 });
     expect(Number(sectOf(built.state).contrib)).toBe(5400);
-    expect(() => run(fresh({ sect: sectBase({ contrib: 10 }) }), 'do_sectbuild', ['library'])).not.toThrow();
+    expect(() =>
+      run(fresh({ sect: sectBase({ contrib: 10 }) }), 'do_sectbuild', ['library']),
+    ).not.toThrow();
   });
 
   it('大比一年一次，记录年份与名次', () => {
@@ -103,7 +99,7 @@ describe('W4-2 宗门：表结构与身份线', () => {
 });
 
 describe('W4-2 宗门月结与殿堂 perk', () => {
-it('月结扣上供、发月俸，欠缴记 sectArrears', async () => {
+  it('月结扣上供、发月俸，欠缴记 sectArrears', async () => {
     const { settleSectMonth } = await import('../src/rules/sect.ts');
     const settle = (state: GameState): GameState => {
       settleSectMonth({
@@ -132,7 +128,12 @@ it('月结扣上供、发月俸，欠缴记 sectArrears', async () => {
       stones: 5000,
     });
     const before = Number((toLegacyView(state).bag as Record<string, number>).pillHp ?? 0);
-    settleSectMonth({ s: state, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    settleSectMonth({
+      s: state,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     const pills = Number((toLegacyView(state).bag as Record<string, number>).pillHp ?? 0);
     expect(pills).toBe(before + 2);
     expect(Number(sectOf(state).prestige)).toBe(1);
@@ -140,12 +141,20 @@ it('月结扣上供、发月俸，欠缴记 sectArrears', async () => {
 
   it('炼宝殿 perk 降低本命淬炼材料，御兽殿降喂养价', () => {
     const temper = run(
-      fresh({ sect: sectBase({ hall: 0 }), benming: { form: 'sword', tier: 2, temper: 0 }, bagMat: { tieMu: 5 } }),
+      fresh({
+        sect: sectBase({ hall: 0 }),
+        benming: { form: 'sword', tier: 2, temper: 0 },
+        bagMat: { tieMu: 5 },
+      }),
       'do_bmtemper',
     );
     expect(Number((toLegacyView(temper.state).bagMat as Record<string, number>).tieMu)).toBe(4);
     const plain = run(
-      fresh({ sect: sectBase({ hall: 3 }), benming: { form: 'sword', tier: 2, temper: 0 }, bagMat: { tieMu: 5 } }),
+      fresh({
+        sect: sectBase({ hall: 3 }),
+        benming: { form: 'sword', tier: 2, temper: 0 },
+        bagMat: { tieMu: 5 },
+      }),
       'do_bmtemper',
     );
     expect(Number((toLegacyView(plain.state).bagMat as Record<string, number>).tieMu)).toBe(3);

@@ -5,23 +5,15 @@
     {
       "step": 1,
       "cmd": "do_enc",
-      "args": [
-        "fenChai",
-        "split"
-      ],
+      "args": ["fenChai", "split"],
       "stateHash": "327a5b926ee06f42",
       "rngState": 1851827017,
-      "logTail": [
-        "你把柴束拆成两半分给他们。两个人都没赢，但都没打起来。功德 +8。"
-      ]
+      "logTail": ["你把柴束拆成两半分给他们。两个人都没赢，但都没打起来。功德 +8。"]
     },
     {
       "step": 2,
       "cmd": "do_enc",
-      "args": [
-        "yeKui",
-        "dig"
-      ],
+      "args": ["yeKui", "dig"],
       "stateHash": "822a6f313aadad16",
       "rngState": 3683392830,
       "logTail": [
@@ -32,10 +24,7 @@
     {
       "step": 3,
       "cmd": "do_enc",
-      "args": [
-        "shiNiu",
-        "find"
-      ],
+      "args": ["shiNiu", "find"],
       "stateHash": "25a474be20fbe014",
       "rngState": 1219991347,
       "logTail": [

@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
 import { migrateState, type GameState } from '../src/index.ts';
-import {
-  SPIRIT_TURN_CAP_BY_REALM,
-  spiritDrawPool,
-  spiritTurnCap,
-} from '../src/rules/spirits.ts';
+import { SPIRIT_TURN_CAP_BY_REALM, spiritDrawPool, spiritTurnCap } from '../src/rules/spirits.ts';
 
 function stateAt(xRealm: number): GameState {
   const state = migrateState(

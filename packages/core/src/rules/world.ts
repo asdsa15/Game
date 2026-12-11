@@ -437,6 +437,8 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleSectMonth(ctx);
     settleShenOrderMonth(ctx);
     settleShenDomainMonth(ctx);
+    // 天将月供：按位逐次扣香火，扣不动的当月经不起供养、自归天界（不做欠账）。
+    settleTianjiangMonth(ctx);
     // 黄金对照走 contentDraw:false；神性档位属于新行为，不在旧基线路径写状态。
     if (ctx.contentDraw !== false) deriveShenxing(ctx);
     if (ctx.contentDraw !== false) settleOrthodoxyMonth(ctx);

@@ -73,10 +73,15 @@ describe('W4-1 本命器路与器质', () => {
     expect(view(tempered.state).temper).toBe(12);
     expect(view(tempered.state).quality).toBe('rough');
     expect((toLegacyView(tempered.state).bagMat as Record<string, number>).tieMu).toBe(7);
-    const heavy = run(fresh({ benming: benming({ temper: 60 }), bagMat: { tieMu: 9 } }), 'do_bmtemper');
+    const heavy = run(
+      fresh({ benming: benming({ temper: 60 }), bagMat: { tieMu: 9 } }),
+      'do_bmtemper',
+    );
     expect(view(heavy.state).temper).toBe(72);
     expect(view(heavy.state).quality).toBe('fine');
-    expect(() => run(fresh({ benming: benming({ temper: 100 }), bagMat: { tieMu: 9 } }), 'do_bmtemper')).toThrow();
+    expect(() =>
+      run(fresh({ benming: benming({ temper: 100 }), bagMat: { tieMu: 9 } }), 'do_bmtemper'),
+    ).toThrow();
     expect(() => run(fresh({ benming: benming(), bagMat: {} }), 'do_bmtemper')).toThrow();
   });
 
@@ -100,7 +105,10 @@ describe('W4-1 本命器路与器质', () => {
       ).state;
       const near = apply(state, cmdCombatAction, { sub: 'move', arg: 'near' }, options).state;
       const result = apply(near, cmdCombatAction, { sub: 'ext', arg: 'bm_skill' }, options);
-      const battle = (near.domains.combat as Record<string, unknown>).combat as Record<string, unknown>;
+      const battle = (near.domains.combat as Record<string, unknown>).combat as Record<
+        string,
+        unknown
+      >;
       const acts = (battle.actions as Record<string, unknown>[]) ?? [];
       const inst = acts.find((a) => a.sub === 'ext' && a.arg === 'bm_skill');
       expect(String(inst?.reason ?? '')).toBe('');
@@ -109,7 +117,7 @@ describe('W4-1 本命器路与器质', () => {
         result.events.filter((event) => event.type === 'log').map((event) => String(event.text)),
       );
     }
-const joined = [...logs.values()].map((rows) => rows.join('\n'));
+    const joined = [...logs.values()].map((rows) => rows.join('\n'));
     expect(joined[0]).not.toBe(joined[1]);
     expect(joined[1]).not.toBe(joined[2]);
   });
@@ -141,7 +149,9 @@ describe('W4-1 P1 器域与器劫（2026-12-09）', () => {
     const opened = Number(after.domain) === 1;
     const scarred = Number(after.scar) === 1 && Number(after.dmg) >= 20;
     expect(opened || scarred).toBe(true);
-    expect(Number((toLegacyView(result.state).bagMat as Record<string, number>).tianQueJin)).toBe(0);
+    expect(Number((toLegacyView(result.state).bagMat as Record<string, number>).tianQueJin)).toBe(
+      0,
+    );
   });
 
   it('合道后祭炼兼加器域感悟', () => {
@@ -178,7 +188,10 @@ describe('器域器劫文案（增量文本第二批）', () => {
       unknown
     >;
     const warm = new Set(((row.texts as Record<string, unknown>).warm as string[]) ?? []);
-    const result = run(fresh({ benming: benming({ tier: 4, domain: 1 }), stones: 100 }), 'do_bmrefine');
+    const result = run(
+      fresh({ benming: benming({ tier: 4, domain: 1 }), stones: 100 }),
+      'do_bmrefine',
+    );
     const hits = result.events.filter(
       (event) => event.type === 'log' && warm.has(String(event.text)),
     );
