@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { natalDomainView, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
+import { daoScarView, natalDomainView, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { usePlayNav } from '../play-nav';
 import NatalArtifactCard from './companion/NatalArtifactCard.vue';
@@ -56,6 +56,7 @@ const temperRow = computed(() =>
 );
 const temper = computed(() => Number(benming.value.temper ?? 0));
 const domainView = computed(() => natalDomainView(legacy.value, CONTENT));
+const scarView = computed(() => daoScarView(legacy.value, CONTENT));
 
 function can(action: string): boolean {
   return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
@@ -96,7 +97,7 @@ function run(action: string, args: unknown[] = []): void {
         :can="can"
         @run="run"
       />
-      <NatalDomainCard :domain-view="domainView" :can="can" @run="run" />
+      <NatalDomainCard :domain-view="domainView" :scar-view="scarView" :can="can" @run="run" />
     </template>
 
     <NatalForgeCard

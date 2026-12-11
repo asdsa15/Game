@@ -22,7 +22,7 @@ describe('内容包结构', () => {
     expect(Object.keys(CONTENT).length).toBe(TOTAL_TABLE_COUNT);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
     expect(CONTENT_MANIFEST.tables).toBe(TOTAL_TABLE_COUNT);
-    expect(CONTENT_MANIFEST.records).toBe(1949);
+    expect(CONTENT_MANIFEST.records).toBe(1960);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(TABLES_CONTRACT.dungeonTables.length);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(TABLES_CONTRACT.planB.tables.length);
@@ -50,11 +50,11 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 155 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 157 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('a510bd0b1da5e702');
+    expect(CONTENT_DIGEST).toBe('15af3fbb6ae28f80');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('c3580a826f2b626e');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('60508f77912ed829');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -724,5 +724,24 @@ describe('P0 批次一内容骨架（20261207）', () => {
       expect(String(texts.evol ?? '').trim(), `BEAST_GROWTH.${String(row.id)}.evol`).not.toBe('');
       expect(String(texts.note ?? '').trim(), `BEAST_GROWTH.${String(row.id)}.note`).not.toBe('');
     }
+  });
+
+  it('Feat-2 神道三关折抵与邪祀两幕内容完整', () => {
+    const shenRealms = asArray(CONTENT.SHEN_REALMS);
+    expect(shenRealms).toHaveLength(TABLES_CONTRACT.rows.SHEN_REALMS);
+    expect(shenRealms.map((row) => row.pillar)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const acts = asArray(CONTENT.XIESI_ACTS);
+    expect(acts).toHaveLength(TABLES_CONTRACT.rows.XIESI_ACTS);
+    expect(acts.map((row) => row.act)).toEqual([1, 2]);
+    for (const gate of asArray(CONTENT.BREAK_GATES)) {
+      const shen = (gate.shen ?? {}) as Record<string, unknown>;
+      expect(String(shen.name ?? '').trim()).not.toBe('');
+      expect(Array.isArray(shen.gates) && shen.gates.length).toBe(3);
+    }
+    for (const row of asArray(CONTENT.BREAK_DESTINY)) {
+      expect(String(row.shenName ?? '').trim()).not.toBe('');
+      expect(String(row.shenDesc ?? '').trim()).not.toBe('');
+    }
+    expect(asArray(CONTENT.ENDINGS).some((row) => row.id === 'yinsi')).toBe(true);
   });
 });

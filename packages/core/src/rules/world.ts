@@ -16,6 +16,7 @@ import { settleClanMonth } from './clan.ts';
 import { shenOrderPerks, settleShenOrderMonth } from './shenorder.ts';
 import { settleTianjiangMonth } from './tianjiang.ts';
 import { settleShenDomainMonth } from './shendomain.ts';
+import { settleOrthodoxyMonth } from './orthodoxy.ts';
 
 export { arr, log, n, notice, rec, set, v, vn } from './base.ts';
 export function pick<T>(rows: T[], rng: () => number): T {
@@ -438,6 +439,7 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleShenDomainMonth(ctx);
     // 黄金对照走 contentDraw:false；神性档位属于新行为，不在旧基线路径写状态。
     if (ctx.contentDraw !== false) deriveShenxing(ctx);
+    if (ctx.contentDraw !== false) settleOrthodoxyMonth(ctx);
     // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。
     // 抽取器内部已用季节系数/候选非空调制，未触发则返回 null、不改状态。
     drawEvent(ctx);

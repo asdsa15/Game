@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { getTribLayerInfo, toLegacyView, tribCounterView, type TribCounter } from '@wendao/core';
+import { computed, ref } from 'vue';
+import {
+  daoScarView,
+  getTribLayerInfo,
+  toLegacyView,
+  tribCounterView,
+  type DaoScarClearPathId,
+  type TribCounter,
+} from '@wendao/core';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { useGame } from '../../stores/game';
 import { buildBreakModel } from '../modal-model';
@@ -61,9 +68,19 @@ const steps = computed(() => {
 const actionHint = computed(() =>
   canAct.value ? model.value.breakAction.hint || '准备停当后，即可尝试破境。' : '当前不可破境。',
 );
+const scarView = computed(() => daoScarView(legacy.value, CONTENT));
+const shenMode = ref<'self' | 'borrow' | 'seize'>('self');
 
 function run(action: Parameters<typeof runModalAction>[0]): void {
   runModalAction(action);
+}
+function clearScar(path: DaoScarClearPathId): void {
+  if (canAct.value) game.dispatch('world-action', { name: 'do_clearscar', args: [path] });
+}
+function startShenBreak(): void {
+  if (canAct.value) {
+    game.dispatch('world-action', { name: 'do_breakphase', args: ['shen-start', shenMode.value] });
+  }
 }
 </script>
 
@@ -258,6 +275,65 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       </div>
     </section>
 
+    <section v-if="scarView.count > 0" class="wd-section" data-testid="break-scar-panel">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>道伤温养</h2>
+          <span class="wd-section-hint"
+            >当前 {{ scarView.count }} / {{ scarView.cap }} 道 · 破境成算 −{{
+              scarView.penaltyPct
+            }}%</span
+          >
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="modal-option-grid">
+          <button
+            v-for="path in scarView.paths"
+            :key="path.id"
+            type="button"
+            class="modal-option"
+            :data-testid="`clear-scar-${path.id}`"
+            :disabled="!canAct || !path.available"
+            :title="path.disabledReason ?? path.desc"
+            @click="clearScar(path.id)"
+          >
+            <b>{{ path.label }}</b>
+            <span>{{ path.disabledReason ?? path.costText }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="model.cultivation === 'shen'" class="wd-section" data-testid="shen-break-mode">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>立愿破柱</h2>
+          <span class="wd-section-hint">择香火证道之法，过立愿 / 显圣 / 受敕三关</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <div class="modal-option-grid">
+          <button
+            v-for="item in [
+              { id: 'self', label: '自证正祀', note: '成算最稳，不结怨仇' },
+              { id: 'borrow', label: '借香合祭', note: '成算次之，稳妥折中' },
+              { id: 'seize', label: '夺庙强破', note: '立结死仇，业力大增' },
+            ] as const"
+            :key="item.id"
+            type="button"
+            class="modal-option"
+            :class="{ on: shenMode === item.id }"
+            :data-testid="`shen-mode-${item.id}`"
+            @click="shenMode = item.id"
+          >
+            <b>{{ item.label }}</b>
+            <span>{{ item.note }}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <div class="wd-actionbar break-actionbar">
       <p class="wd-actionbar-hint">{{ actionHint }}</p>
       <div class="wd-actionbar-actions">
@@ -271,6 +347,17 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           {{ model.quenchAction.disabledReason ?? model.quenchAction.label }}
         </button>
         <button
+          v-if="model.cultivation === 'shen'"
+          type="button"
+          class="btn"
+          data-testid="break-confirm"
+          :disabled="!canAct"
+          @click="startShenBreak"
+        >
+          立愿破柱
+        </button>
+        <button
+          v-else
           type="button"
           class="btn"
           data-testid="break-confirm"

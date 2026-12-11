@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { natalDomainView } from '@wendao/core';
+import type { daoScarView, natalDomainView } from '@wendao/core';
 import { sceneKey } from '../../scene-assets';
 import SceneImage from '../SceneImage.vue';
 
-defineProps<{
+const props = defineProps<{
   domainView: ReturnType<typeof natalDomainView>;
+  scarView?: ReturnType<typeof daoScarView>;
   can: (action: string) => boolean;
 }>();
 
 const emit = defineEmits<{
-  run: [action: string];
+  run: [action: string, args?: unknown[]];
 }>();
 </script>
 
@@ -99,6 +100,26 @@ const emit = defineEmits<{
           @click="emit('run', 'do_bmdomain')"
         >
           {{ domainView.blockReason ? `渡劫 · ${domainView.blockReason}` : '渡器劫 · 开器域' }}
+        </button>
+        <button
+          v-if="props.scarView && props.scarView.count > 0"
+          type="button"
+          class="btn ghost sm"
+          data-testid="benming-clear-scar"
+          :disabled="
+            !can('do_clearscar') ||
+            !props.scarView.paths.find((item) => item.id === 'natal')?.available
+          "
+          :title="
+            props.scarView.paths.find((item) => item.id === 'natal')?.disabledReason ??
+            '消耗 20 器域感悟、器损 +10，消去一道道伤'
+          "
+          @click="emit('run', 'do_clearscar', ['natal'])"
+        >
+          {{
+            props.scarView.paths.find((item) => item.id === 'natal')?.disabledReason ??
+            `器域洗练道伤（余 ${props.scarView.count}）`
+          }}
         </button>
       </div>
     </template>

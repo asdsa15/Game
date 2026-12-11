@@ -7,6 +7,7 @@ export {
 } from './cultivate.ts';
 export {
   cmdAnswerHeartDemon,
+  cmdBreakPhase,
   cmdBreakXian,
   cmdChooseBreakDestiny,
   cmdCompleteAfterBreak,

@@ -41,12 +41,14 @@
       "VOWS",
       "HIGH_COMBAT_TEXT",
       "TIANJIANG_ROSTER",
-      "CREATION_EXTRA"
+      "CREATION_EXTRA",
+      "SHEN_REALMS",
+      "XIESI_ACTS"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],
     "dungeonPatchTables": ["DUNGEONS", "DUNGEON_ROOMS", "DUNGEON_REWARDS"],
-    "endingOverlayIds": ["zhengjue", "mojue", "xieju", "shenjun", "shenge"]
+    "endingOverlayIds": ["zhengjue", "mojue", "xieju", "shenjun", "shenge", "yinsi"]
   },
   "worldExt": {
     "tables": ["LOCATIONS", "ROUTES", "TRIALS", "EVENT_THEMES", "QUESTS", "TRIB_LAYERS", "NPC_EXT"]
@@ -92,6 +94,8 @@
     "DISASTER": 4,
     "TIANJIANG_ROSTER": 22,
     "CREATION_EXTRA": 3,
+    "SHEN_REALMS": 8,
+    "XIESI_ACTS": 2,
     "VOWS": 14,
     "SHEN_LOCATIONS": 5,
     "BREAK_GATES": 3,

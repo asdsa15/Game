@@ -210,6 +210,7 @@ export const breakSceneKey = (realmIndex: unknown): SceneAssetKey | null =>
 export const tribSceneKey = (id: unknown): SceneAssetKey | null =>
   prefixed('trib_', id, /^[a-z]+$/);
 export function endingSceneKey(id: unknown): SceneAssetKey | null {
+  if (String(id ?? '') === 'yinsi') return 'front_ending_xieju';
   return prefixed('end_', id, /^[a-z]+$/) ?? prefixed('front_ending_', id, /^[a-z]+$/);
 }
 export function beastEvolSceneKey(id: unknown, stage: unknown): SceneAssetKey | null {

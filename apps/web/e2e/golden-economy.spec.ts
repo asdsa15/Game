@@ -204,7 +204,7 @@ test('神道图鉴展示十天将与十二地煞立绘', async ({ page }) => {
   await page.goto('/play');
   await gameNav(page, 'shinto');
   await expect(page.getByRole('heading', { name: '天将地煞', exact: true })).toBeVisible();
-  const art = page.locator('.celestial-gallery img');
+  const art = page.locator('.celestial-gallery [data-testid="cg-celestial"] img');
   await expect(art).toHaveCount(22);
   for (let index = 0; index < 22; index += 1) {
     await art.nth(index).scrollIntoViewIfNeeded();

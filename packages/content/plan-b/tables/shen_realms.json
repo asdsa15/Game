@@ -1,0 +1,98 @@
+[
+  {
+    "id": "pillar_0",
+    "pillar": 0,
+    "pillarName": "一柱·立庙",
+    "realmIdx": 0,
+    "equivalent": "胎息圆满",
+    "minPiety": 0,
+    "needMiaoTier": "",
+    "minOrderRank": 0,
+    "shenxingCost": 5,
+    "rule": "一柱立庙既成，折抵胎息圆满之修为门槛，仍须过立愿、显圣、受敕三关。"
+  },
+  {
+    "id": "pillar_1",
+    "pillar": 1,
+    "pillarName": "二柱·聚香",
+    "realmIdx": 1,
+    "equivalent": "练气九层",
+    "minPiety": 0,
+    "needMiaoTier": "",
+    "minOrderRank": 0,
+    "shenxingCost": 5,
+    "rule": "二柱聚香既成，折抵练气九层之修为门槛，仍须过立愿、显圣、受敕三关。"
+  },
+  {
+    "id": "pillar_2",
+    "pillar": 2,
+    "pillarName": "三柱·显灵",
+    "realmIdx": 2,
+    "equivalent": "筑基仙基",
+    "minPiety": 1.5,
+    "needMiaoTier": "",
+    "minOrderRank": 0,
+    "shenxingCost": 5,
+    "rule": "三柱显灵折抵筑基仙基，须信众虔诚达「日日供奉」（≥1.5），再过三关。"
+  },
+  {
+    "id": "pillar_3",
+    "pillar": 3,
+    "pillarName": "四柱·分灵",
+    "realmIdx": 3,
+    "equivalent": "紫府三关",
+    "minPiety": 1.5,
+    "needMiaoTier": "",
+    "minOrderRank": 0,
+    "shenxingCost": 5,
+    "rule": "四柱分灵折抵紫府三关，显圣之劫改为分灵应愿与执念拷问。"
+  },
+  {
+    "id": "pillar_4",
+    "pillar": 4,
+    "pillarName": "五柱·开府",
+    "realmIdx": 4,
+    "equivalent": "金丹果位",
+    "minPiety": 1.5,
+    "needMiaoTier": "州祀",
+    "minOrderRank": 0,
+    "shenxingCost": 5,
+    "rule": "五柱开府折抵金丹果位，须庙制已达「州祀」及以上，方得受敕开府。"
+  },
+  {
+    "id": "pillar_5",
+    "pillar": 5,
+    "pillarName": "六柱·司命",
+    "realmIdx": 5,
+    "equivalent": "道胎锚定前",
+    "minPiety": 1.5,
+    "needMiaoTier": "",
+    "minOrderRank": 5,
+    "shenxingCost": 5,
+    "rule": "六柱司命折抵道胎锚定前之门槛，须神廷位阶达「神使」（5 阶）。"
+  },
+  {
+    "id": "pillar_6",
+    "pillar": 6,
+    "pillarName": "七柱·通天",
+    "realmIdx": 5,
+    "equivalent": "道胎锚定",
+    "minPiety": 1.5,
+    "needMiaoTier": "",
+    "minOrderRank": 5,
+    "shenxingCost": 5,
+    "rule": "七柱通天折抵道胎锚定，踏入通天之列后可叩神域门。"
+  },
+  {
+    "id": "pillar_7",
+    "pillar": 7,
+    "pillarName": "八柱·真君",
+    "realmIdx": 5,
+    "equivalent": "飞升门槛",
+    "minPiety": 1.5,
+    "needMiaoTier": "",
+    "minOrderRank": 5,
+    "shenxingCost": 5,
+    "rule": "八柱正位即为飞升门槛，可赴星君庙庭争真君之位。"
+  }
+]

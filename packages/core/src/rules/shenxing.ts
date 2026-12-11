@@ -17,17 +17,39 @@ export function shenxingRows(ctx: CmdCtx): ShenxingRow[] {
   return Array.isArray(rows) ? rows : [];
 }
 
-/** 按信众与虔诚取当前神性档位（低到高，取最后一个满足的）。 */
+export function shenxingPointsOf(view: Record<string, unknown>): number {
+  return Math.max(0, Math.min(100, Math.round(num(view.shenxingPoints))));
+}
+
+/** 按信众/虔诚与累计神性点数取当前神性档位（低到高，取最高满足的）。 */
 export function shenxingTier(ctx: CmdCtx): { index: number; row: ShenxingRow } {
   const rows = shenxingRows(ctx);
-  const followers = num((ctx.s.domains.shinto as Record<string, unknown> | undefined)?.followers);
-  const piety = num((ctx.s.domains.shinto as Record<string, unknown> | undefined)?.piety, 1);
+  const shinto = ctx.s.domains.shinto as Record<string, unknown> | undefined;
+  const followers = num(shinto?.followers);
+  const piety = num(shinto?.piety, 1);
+  const points = num(shinto?.shenxingPoints);
   let index = 0;
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
     if (followers >= num(row.minFollowers) && piety >= num(row.minPiety)) index = i;
   }
+  const pointThresholds = [0, 25, 50, 75];
+  for (let i = 0; i < rows.length && i < pointThresholds.length; i++) {
+    if (points >= pointThresholds[i]!) index = Math.max(index, i);
+  }
   return { index, row: rows[index] ?? { id: 'nameless' } };
+}
+
+/** 累加神性点数（0–100），并立即刷新神性档位。仙道不累加。 */
+export function addShenxingPoints(ctx: CmdCtx, delta: number): number {
+  const c = requireCultivate(ctx.s);
+  if (c.cultivation === 'xian' || delta === 0) return 0;
+  const shinto = ctx.s.domains.shinto as Record<string, unknown> | undefined;
+  const current = num(shinto?.shenxingPoints);
+  const next = Math.max(0, Math.min(100, Math.round(current + delta)));
+  setShared(ctx, 'shenxingPoints', next);
+  deriveShenxing(ctx);
+  return next;
 }
 
 /** 月初快照：把档位写进 shinto.shenxing，供面板与规则读取。 */

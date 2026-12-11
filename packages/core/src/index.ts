@@ -52,6 +52,7 @@ export {
 export { cmdCreate, type CreateGameArgs } from './commands/create.ts';
 export {
   cmdAnswerHeartDemon,
+  cmdBreakPhase,
   cmdBreakShenPillar,
   cmdBreakShenPosition,
   cmdBreakXian,
@@ -79,11 +80,14 @@ export {
   jindanRate,
   pillarRate,
   posRate,
+  shenBreakGateRows,
+  shenRealmRow,
   sitFull,
   xianBreakRate,
   type BreakGateResult,
   type BreakGateRow,
   type BreakMode,
+  type ShenRealmRow,
 } from './rules/break.ts';
 export {
   maxXianghuo,
@@ -548,6 +552,22 @@ export {
   type ImportSaveResult,
 } from './state/save.ts';
 export { buildChronicle } from './chronicle/index.ts';
+export {
+  clearDaoScar,
+  daoScarView,
+  type DaoScarClearPathId,
+  type DaoScarClearPathView,
+  type DaoScarView,
+} from './rules/dao-scar.ts';
+export {
+  orthodoxyView,
+  triggerXiesiAct1,
+  triggerXiesiAct2,
+  type OrthodoxyStatus,
+  type OrthodoxyView,
+} from './rules/orthodoxy.ts';
+export { addShenxingPoints, shenxingPointsOf, shenxingTier } from './rules/shenxing.ts';
+export { removeDestinyScars } from './rules/destiny.ts';
 export type {
   ChronicleBook,
   ChronicleChapter,

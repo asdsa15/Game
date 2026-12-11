@@ -1,5 +1,11 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS, clanMonthlyPreview } from '@wendao/core';
+import {
+  WORLD_ACTIONS,
+  clanMonthlyPreview,
+  daoScarView,
+  orthodoxyView,
+  shenxingPointsOf,
+} from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
 import { pillarSceneKey, type SceneAssetKey as AdvancedSceneKey } from '../scene-assets';
 
@@ -292,6 +298,7 @@ export function buildFamilyModel(
       ? `尚缺 ${format(num(nextHall.cost) - stones)} 灵石`
       : undefined;
 
+  const scarClan = daoScarView(legacy, content).paths.find((item) => item.id === 'clan');
   const actions = [
     playAction(
       phase,
@@ -302,6 +309,18 @@ export function buildFamilyModel(
       upgradeReason,
     ),
     playAction(phase, 'do_clanabsorb', [], '招收族人', '以族运换取更多族人'),
+    ...(daoScarView(legacy, content).count > 0 && scarClan
+      ? [
+          playAction(
+            phase,
+            'do_clearscar',
+            ['clan'],
+            '宗祠温养道伤',
+            scarClan.costText,
+            scarClan.disabledReason,
+          ),
+        ]
+      : []),
   ].filter((action): action is AdvancedAction => !!action);
 
   // B10：族运助修/泽信不再各占一键，改由族运分配分段（面板侧二选一）。
@@ -563,6 +582,8 @@ export function buildShintoModel(
   const shenxingList = rows(content, 'SHENXING_TIERS');
   const shenxingIndex = Math.max(0, Math.min(shenxingList.length - 1, integer(legacy.shenxing)));
   const shenxingRow = shenxingList[shenxingIndex] ?? {};
+  const shenxingPoints = shenxingPointsOf(legacy);
+  const ortho = orthodoxyView(legacy);
   const facts: AdvancedFact[] = [
     fact('香火', format(xianghuo)),
     fact('信徒', format(followers)),
@@ -577,6 +598,8 @@ export function buildShintoModel(
     fact('神职', text(legacy.shenwei, '未授职')),
     fact('果位', text(guowei.rank, '无')),
     fact('神性', text(shenxingRow.name, '无名野祀')),
+    fact('神性点数', `${format(shenxingPoints)} / 100`),
+    fact('祀脉判定', ortho.statusLabel),
     fact('当前阶段', PHASE_NAMES[text(phase)] ?? text(phase, '未知')),
   ];
 
@@ -708,6 +731,94 @@ export function buildShintoModel(
       } satisfies AdvancedCard);
     }
   }
+
+  const orthodoxyCards: AdvancedCard[] = [
+    {
+      id: 'xiesi-act1',
+      title: '邪祀第一幕 · 血香初燃',
+      description: '立无字碑、焚血香，以人心贪嗔立庙。显圣时选「以愿制愿」亦可触发。',
+      tags: [ortho.actStage >= 1 ? '已入第一幕' : '未立'],
+      facts: [
+        fact('当前祀脉', ortho.statusLabel),
+        fact('以愿制愿', `${format(ortho.redirectCount)} 次`),
+      ],
+      action:
+        ortho.actStage >= 1
+          ? null
+          : playAction(
+              phase,
+              'do_xiesi',
+              ['open'],
+              '燃起血香',
+              '需神道之身且业力 ≥ 30 或怀愿债 / 邪相',
+              ortho.canOpenAct1 ? undefined : '需业力 ≥ 30、愿债 ≥ 1 或邪相开局',
+            ),
+    },
+    {
+      id: 'xiesi-act2',
+      title: '邪祀第二幕 · 以业代劫',
+      description: '以满殿业火硬抗祀部雷劫，神火暴涨而道心已蚀，唯进无退。',
+      tags: [ortho.actStage >= 2 ? '已过第二幕' : '未至'],
+      facts: [fact('触发门槛', '第一幕已启 · 业力 ≥ 120 或怨念 ≥ 6')],
+      action:
+        ortho.actStage >= 2
+          ? null
+          : playAction(
+              phase,
+              'do_xiesi',
+              ['act2'],
+              '以业抗劫',
+              '触发第二幕《以业代劫》',
+              ortho.canTriggerAct2 ? undefined : '需先启第一幕且业力 ≥ 120 或怨念 ≥ 6',
+            ),
+    },
+    {
+      id: 'xiesi-crown',
+      title: '邪祀终局 · 邪敕自封',
+      description: '邪祀坐实、业力 ≥ 500 且香火 ≥ 2000 时，强聚百里香火自封神格。',
+      tags: [ortho.xiejuReady ? '可自封' : '未足'],
+      action: playAction(
+        phase,
+        'do_xiesi',
+        ['crown'],
+        '邪敕自封',
+        '达成「邪祀」结局',
+        ortho.canCrownXieju ? undefined : '需已过二幕、业力 ≥ 500 且香火 ≥ 2000',
+      ),
+    },
+    ...(ortho.canRepent
+      ? [
+          {
+            id: 'yinsi-repent',
+            title: '清庙转正',
+            description: '清出庙中邪物、散半数香火以消业障，重归正祀。',
+            tags: [ortho.arrestPending ? '缉拿在门' : `淫祀 ${ortho.yinsiStage} 阶`],
+            action: playAction(phase, 'do_yinsi', ['repent'], '清庙转正', '散半数香火 · 业力 −120'),
+          } satisfies AdvancedCard,
+        ]
+      : []),
+    ...(ortho.arrestPending
+      ? [
+          {
+            id: 'yinsi-surrender',
+            title: '祀部缉拿 · 伏法受审',
+            description: '司刑真官已在门前，若无力打点或抗法，将定罪为「淫祀之殇」。',
+            tags: ['缉拿在即'],
+            actions: [
+              playAction(
+                phase,
+                'do_yinsi',
+                ['bribe'],
+                '散香打点',
+                '300 香火 · 400 灵石',
+                xianghuo < 300 || stones < 400 ? '香火或灵石不足' : undefined,
+              ),
+              playAction(phase, 'do_yinsi', ['surrender'], '伏法受审', '触发「淫祀之殇」结局'),
+            ].filter((action): action is AdvancedAction => !!action),
+          } satisfies AdvancedCard,
+        ]
+      : []),
+  ];
 
   const shenLocationCards = rows(content, 'SHEN_LOCATIONS').map((location) => ({
     id: text(location.id),
@@ -857,6 +968,12 @@ export function buildShintoModel(
         title: '神域',
         note: '天阙、星君、酆都、雷部与神域门；进出规则待 W7 接入。',
         cards: shenLocationCards,
+      },
+      {
+        id: 'orthodoxy',
+        title: '正祀与邪祀',
+        note: '以愿制愿将引动邪祀三幕与祀部缉拿；亦可清庙转正或邪敕自封。',
+        cards: orthodoxyCards,
       },
     ],
   };

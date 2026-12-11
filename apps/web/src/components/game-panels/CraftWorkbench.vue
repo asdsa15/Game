@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { daoScarView, toLegacyView } from '@wendao/core';
+import { useGame } from '../../stores/game';
 import FurnaceAnimation from '../FurnaceAnimation.vue';
 import InkIcon from '../InkIcon.vue';
 import ItemIcon from '../ItemIcon.vue';
@@ -39,6 +42,12 @@ const activeArt = computed(
 const activeArtBanner = computed<SceneAssetKey | null>(() =>
   activeArt.value ? craftArtBannerKey(activeArt.value.id) : null,
 );
+const game = useGame();
+const scarPill = computed(() => {
+  const legacy = game.state ? toLegacyView(game.state) : {};
+  const view = daoScarView(legacy, CONTENT);
+  return { count: view.count, path: view.paths.find((p) => p.id === 'pill') };
+});
 
 /** B9：采集趟数步进，每点独立计数；拉到上限即「采尽本月」（do_gather max）。 */
 const GATHER_MAX = 5;
@@ -123,6 +132,35 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               · {{ activeArt.statName }} {{ activeArt.statValue }}
             </span>
           </p>
+          <div
+            v-if="activeArt.id === 'dan' && scarPill.count > 0 && scarPill.path"
+            class="wd-item"
+            data-testid="craft-clear-scar-card"
+          >
+            <div class="wd-item-copy">
+              <div class="gp-card-title wd-item-heading">
+                <b class="wd-item-name">清道丹 · 祛道伤（当前 {{ scarPill.count }} 道）</b>
+              </div>
+              <p class="gp-desc note">{{ scarPill.path.desc }}（{{ scarPill.path.costText }}）</p>
+              <button
+                class="gp-button btn"
+                type="button"
+                data-testid="craft-clear-scar"
+                :disabled="!canAct || !scarPill.path.available"
+                :title="scarPill.path.disabledReason"
+                @click="
+                  emit('run', {
+                    name: 'do_clearscar',
+                    args: ['pill'],
+                    label: '炼清道丹祛伤',
+                    hint: scarPill.path.costText,
+                  })
+                "
+              >
+                {{ scarPill.path.disabledReason ?? '开炉炼清道丹（消一道伤）' }}
+              </button>
+            </div>
+          </div>
 
           <h5 class="gp-subtitle">
             制作

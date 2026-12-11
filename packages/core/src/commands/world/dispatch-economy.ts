@@ -19,6 +19,7 @@ import {
 import { cmdTrustee } from './misc.ts';
 import { cmdBenmingRefine, cmdEquipSwap } from './companions.ts';
 import { cmdTryRefine } from './spirits.ts';
+import { clearDaoScar, type DaoScarClearPathId } from '../../rules/dao-scar.ts';
 import {
   rows,
   optionalRows,
@@ -64,6 +65,9 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_bmrefine':
       cmdBenmingRefine(ctx);
+      return true;
+    case 'do_clearscar':
+      clearDaoScar(ctx, arg(values) as DaoScarClearPathId);
       return true;
     case 'do_trustee':
       cmdTrustee(ctx);

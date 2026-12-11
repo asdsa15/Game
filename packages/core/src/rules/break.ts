@@ -246,6 +246,90 @@ export function jindanRate(ctx: CmdCtx, rank: string, c = requireCultivate(ctx.s
   return clamp(rate, 0.05, 0.92);
 }
 
+export interface ShenRealmRow {
+  id: string;
+  pillar: number;
+  pillarName: string;
+  realmIdx: number;
+  equivalent: string;
+  minPiety: number;
+  needMiaoTier: string;
+  minOrderRank: number;
+  shenxingCost: number;
+  rule: string;
+}
+
+export function shenRealmRow(ctx: CmdCtx, pillarIdx: number): ShenRealmRow | null {
+  const rows = ctx.c.SHEN_REALMS;
+  if (!Array.isArray(rows)) return null;
+  const hit = (rows as ShenRealmRow[]).find((row) => row.pillar === pillarIdx);
+  return hit ?? null;
+}
+
+const MIAO_ORDER = ['野祀', '私祀', '乡祀', '郡祀', '州祀', '国祀', '天下祀', '敕封'];
+
+export function shenBreakGateRows(ctx: CmdCtx, c = requireCultivate(ctx.s)): BreakGateRow[] {
+  const rows: BreakGateRow[] = [];
+  const p = pillar(ctx, c);
+  const realmRow = shenRealmRow(ctx, c.pillar);
+  rows.push({
+    id: 'pillar',
+    label: '柱位折抵',
+    ok: true,
+    text: realmRow
+      ? `${realmRow.pillarName}折抵「${realmRow.equivalent}」（本柱香火门槛 ${p.need}）`
+      : `柱位「${p.name}·${p.miao}」：折抵“修为满”门槛（本柱香火门槛 ${p.need}）`,
+    hint: realmRow?.rule
+      ? `${realmRow.rule}（三关不可免，破境仍须逐关确认。）`
+      : '折抵只替代修为满；立愿/显圣/受敕三关不可免，破境仍须逐关确认。',
+  });
+  if (c.pillar >= 1) {
+    const piety = sharedNum(ctx, 'piety', 1);
+    const tiers = table<{ v: number; name: string }[]>(ctx, 'PIETY');
+    let index = 0;
+    for (let i = 0; i < tiers.length; i++) if (piety >= (tiers[i]?.v ?? 0)) index = i;
+    const minPiety = realmRow?.minPiety ?? 0;
+    const ok = minPiety > 0 ? piety >= minPiety : index >= 2;
+    rows.push({
+      id: 'piety',
+      label: '香火虔诚',
+      ok,
+      text: `虔诚须达「${tiers[2]?.name ?? '日日供奉'}」（当前「${tiers[index]?.name ?? '半信半疑'}」）`,
+      hint: '显圣、庙会、施香都能抬虔诚，别让它跌回半信半疑。',
+    });
+  }
+  if (realmRow?.needMiaoTier) {
+    const curRank = MIAO_ORDER.indexOf(String(c.miao ?? '野祀'));
+    const needRank = MIAO_ORDER.indexOf(realmRow.needMiaoTier);
+    rows.push({
+      id: 'miao_tier',
+      label: '庙制规模',
+      ok: curRank >= needRank && needRank >= 0,
+      text: `庙制须达「${realmRow.needMiaoTier}」（当前「${String(c.miao ?? '野祀')}」）`,
+      hint: '破柱晋位并置办庙产，使庙制升至州祀以上。',
+    });
+  }
+  if (realmRow && realmRow.minOrderRank > 0) {
+    const miaoUp = legacyOf(ctx.s).miaoUp;
+    const order =
+      miaoUp && typeof miaoUp === 'object' && !Array.isArray(miaoUp)
+        ? (miaoUp as Record<string, unknown>).order
+        : null;
+    const orderRank =
+      order && typeof order === 'object' && !Array.isArray(order)
+        ? num((order as Record<string, unknown>).rank)
+        : 0;
+    rows.push({
+      id: 'shen_order',
+      label: '神廷位阶',
+      ok: orderRank >= realmRow.minOrderRank,
+      text: `神廷位阶须达神使（${realmRow.minOrderRank} 阶，当前 ${orderRank} 阶）`,
+      hint: '前往神道页入廷并积功德与香火升迁至神使。',
+    });
+  }
+  return rows;
+}
+
 export function breakGate(ctx: CmdCtx, c = requireCultivate(ctx.s)): BreakGateResult {
   const rows: BreakGateRow[] = [];
   const add = (row: BreakGateRow) => rows.push(row);
@@ -293,29 +377,8 @@ export function breakGate(ctx: CmdCtx, c = requireCultivate(ctx.s)): BreakGateRe
       hint: '机缘、读书（每 20 点悟道折 1 点悟性）、突破失败都会涨悟性。',
     });
   }
-  if (isShen(c) && c.pillar >= 1) {
-    const piety = sharedNum(ctx, 'piety', 1);
-    const tiers = table<{ v: number; name: string }[]>(ctx, 'PIETY');
-    let index = 0;
-    for (let i = 0; i < tiers.length; i++) if (piety >= (tiers[i]?.v ?? 0)) index = i;
-    add({
-      id: 'piety',
-      label: '香火虔诚',
-      ok: index >= 2,
-      text: `虔诚须达「${tiers[2]?.name ?? '日日供奉'}」（当前「${tiers[index]?.name ?? '半信半疑'}」）`,
-      hint: '显圣、庙会、施香都能抬虔诚，别让它跌回半信半疑。',
-    });
-  }
   if (isShen(c)) {
-    // 柱位折抵（W5-2）：柱位达即视为「修为满」这一门槛达成，但三关仍须逐一过。
-    const p = pillar(ctx, c);
-    add({
-      id: 'pillar',
-      label: '柱位折抵',
-      ok: true,
-      text: `柱位「${p.name}·${p.miao}」：折抵“修为满”门槛（本柱香火门槛 ${p.need}）`,
-      hint: '折抵只替代修为满；立基/渡劫/收功三关不可免，破境仍须逐关确认。',
-    });
+    rows.push(...shenBreakGateRows(ctx, c));
   }
   const blocked = rows.filter((row) => !row.ok);
   return { ok: blocked.length === 0, blocked, rows };

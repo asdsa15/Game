@@ -118,7 +118,7 @@ const sections = computed(() => {
         <h4>{{ group.title }}</h4>
         <span>{{ group.note }}</span>
       </div>
-      <div class="cg-grid">
+      <div class="cg-grid" data-testid="cg-celestial">
         <article v-for="row in group.rows" :key="row.id" class="cg-card">
           <PlanBArt :art-key="row.artKey" :label="row.name" shape="portrait" />
           <b>{{ row.name }}</b>

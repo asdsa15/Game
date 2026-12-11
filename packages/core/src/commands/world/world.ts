@@ -22,12 +22,7 @@ import {
 } from '../../rules/world.ts';
 import { alignmentAxis, alignmentEndingId } from '../../rules/alignment.ts';
 import { shenDomainOf } from '../../rules/shendomain.ts';
-import {
-  setShenOrder,
-  shenOrderGaps,
-  shenOrderOf,
-  shenOrderRows,
-} from '../../rules/shenorder.ts';
+import { setShenOrder, shenOrderGaps, shenOrderOf, shenOrderRows } from '../../rules/shenorder.ts';
 import { rows, arg, integer } from './shared.ts';
 import type { Rows } from './shared.ts';
 
@@ -247,7 +242,7 @@ export function doShinto(ctx: CmdCtx, args: unknown[], action: string): void {
     if (
       !gate ||
       !hasShen(ctx) ||
-vn(ctx, 'xianghuo') < n(gate.cost) ||
+      vn(ctx, 'xianghuo') < n(gate.cost) ||
       (!v(ctx).inDongtian && !v(ctx).lu) ||
       (!v(ctx).inDongtian && rec(v(ctx).shenDomain).inDomain === true)
     ) {
@@ -319,7 +314,7 @@ vn(ctx, 'xianghuo') < n(gate.cost) ||
     set(ctx, 'stKind', kinds);
     log(ctx, `得神通：${short}（${kindName}）—— 战力上升，交手时「术」里可用。`, 'good', 'cult');
     advance(ctx);
-} else if (action === 'zhenjun') {
+  } else if (action === 'zhenjun') {
     // W7-1 互斥：争位成功且守位满十年者走 shenjun，不再落回法相线（两套不同来源的真君）。
     const domain = shenDomainOf(ctx);
     if (domain.claim === 'won' && domain.ready) {
@@ -331,6 +326,14 @@ vn(ctx, 'xianghuo') < n(gate.cost) ||
       return;
     }
     const flags = rec(v(ctx).flags);
+    if (flags.xieju && vn(ctx, 'karma') >= 500 && vn(ctx, 'xianghuo') >= 2000) {
+      set(ctx, 'endingId', 'xieju');
+      ctx.s.meta.phase = 'over';
+      set(ctx, 'combat', null);
+      set(ctx, 'deathReason', '邪敕自封，神格将成而真我已泯。满殿高呼真君号，再无当年修道人。');
+      log(ctx, '邪敕自封——香火成牢，再无当年修道人。', 'danger', 'story');
+      return;
+    }
     const factionEnding =
       flags.zhengjue || flags.mojue
         ? alignmentEndingId(

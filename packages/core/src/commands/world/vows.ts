@@ -2,6 +2,7 @@ import type { CmdCtx } from '../../engine/ctx.ts';
 import { CoreError } from '../../errors.ts';
 import { advance, log, n, notice, rec, set, v, vn } from '../../rules/world.ts';
 import { clamp, table } from '../../rules/base.ts';
+import { recordXiesiRedirect } from '../../rules/orthodoxy.ts';
 
 type Row = Record<string, unknown>;
 
@@ -73,6 +74,7 @@ export function doVowPick(ctx: CmdCtx, args: unknown[]): void {
   if (n(delta.xianghuo)) set(ctx, 'xianghuo', Math.max(0, vn(ctx, 'xianghuo') + n(delta.xianghuo)));
   set(ctx, 'vowPending', null);
   log(ctx, `显圣：${String(option.label ?? id)}。${String(option.effect ?? '')}`, 'good', 'npc');
+  if (id === 'redirect') recordXiesiRedirect(ctx);
   advance(ctx);
 }
 

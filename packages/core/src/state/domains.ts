@@ -75,7 +75,7 @@ export const DOMAIN_KEYS = {
     'beastBond',
     'beastFedMonth',
     'beastOfficer',
-'beastPower',
+    'beastPower',
     'yaoshou',
   ],
   event: [
@@ -122,9 +122,10 @@ export const DOMAIN_KEYS = {
     'miaoUp',
     // W1-4 / W5：神性档位、愿债、怨念。松域，加键即可。
     'shenxing',
+    'shenxingPoints',
     'vowDebt',
     'resentment',
-'vowPending',
+    'vowPending',
     // W7-1：神域进出与守位状态（松域，加键即可；旧档缺省视为不在神域）。
     'shenDomain',
   ],

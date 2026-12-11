@@ -124,6 +124,7 @@ describe('scene asset registry', () => {
     expect(endingSceneKey('zhengjue')).toBe('front_ending_zhengjue');
     expect(endingSceneKey('mojue')).toBe('front_ending_mojue');
     expect(endingSceneKey('xieju')).toBe('front_ending_xieju');
+    expect(endingSceneKey('yinsi')).toBe('front_ending_xieju');
     expect(endingSceneKey('shenjun')).toBe('front_ending_shenjun');
     expect(endingSceneKey('shenge')).toBe('front_ending_shenge');
     // P0 批次三：灵兽进化（id+阶段）与天将（司职短名）语义化取图；非法 id/阶段回 null。

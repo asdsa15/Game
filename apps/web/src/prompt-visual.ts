@@ -23,6 +23,8 @@ const RITUAL_PROMPT_IDS = [
   'after-break:xianji',
   'heart-demon',
   'debt-call',
+  'xiesi-act',
+  'yinsi-arrest',
 ];
 
 export function usePromptVisual(cultivate: ComputedRef<CultivateState | null>): {
@@ -45,6 +47,7 @@ export function usePromptVisual(cultivate: ComputedRef<CultivateState | null>): 
       return tribSceneKey(record(promptPayload('tribulation').tribulation).id) ?? fallback;
     }
     if (prompt.promptId.startsWith('after-break:')) return fallback;
+    if (prompt.promptId === 'xiesi-act') return 'front_ending_xieju';
     if (prompt.promptId === 'break-result') {
       if (record(promptPayload('break-result')).fail === true) return fallback;
       // L11：成功破境/飞升走 moment 主视觉（道胎=飞升，其余=破境），缺键回 breakSceneKey。

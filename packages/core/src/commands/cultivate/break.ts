@@ -8,8 +8,10 @@ import {
   getDaogong,
   hasDebuff,
   hasXianLine,
+  isBoth,
   legacyOf,
   num,
+  pillar,
   recalcCaps,
   sharedNum,
   stat,
@@ -24,13 +26,20 @@ import {
   healOnMajorBreak,
   isMajorXianBreak,
   jindanRate,
+  pillarRate,
   realmName,
+  reciteLiturgy,
   reciteVerse,
   rollTribulation,
+  shenBreakGateRows,
+  shenRealmRow,
   tribCounter,
   tribFailPenalty,
   xianBreakRate,
+  type BreakMode,
 } from '../../rules/break.ts';
+import { addShenxingPoints } from '../../rules/shenxing.ts';
+import { triggerXiesiAct1, triggerXiesiAct2 } from '../../rules/orthodoxy.ts';
 import {
   applyTribLayerPenalty,
   grantTribLayerReward,
@@ -41,6 +50,7 @@ import {
   destinyBonusOf,
   destinyPickedInRealm,
   destinyRows,
+  destinyScarPenalty,
   pushDestinyPick,
 } from '../../rules/destiny.ts';
 import { afterAction, consumeQuality, requirePlay } from './shared.ts';
@@ -49,6 +59,27 @@ import { afterAction, consumeQuality, requirePlay } from './shared.ts';
  * 心魔问真人：问题必须指向玩家这一局真实做过的事，从 chronicle 年谱里取。
  * 只叙述已发生的事实，禁止虚构 NPC 或事件。
  */
+function breakGateMeta(ctx: CmdCtx, id: string): Record<string, unknown> | null {
+  const rows = ctx.c.BREAK_GATES;
+  if (!Array.isArray(rows)) return null;
+  const hit = (rows as Record<string, unknown>[]).find((item) => item.id === id);
+  return hit ?? null;
+}
+
+function maybeTriggerXiesiAct2(ctx: CmdCtx): void {
+  if (ctx.contentDraw === false) return;
+  const c = requirePlay(ctx);
+  if (c.cultivation === 'xian') return;
+  const flags = legacyOf(ctx.s).flags;
+  const f =
+    flags && typeof flags === 'object' && !Array.isArray(flags)
+      ? (flags as Record<string, unknown>)
+      : {};
+  if (f.xiesiAct1 && !f.xiesiAct2 && sharedNum(ctx, 'karma') >= 120) {
+    triggerXiesiAct2(ctx);
+  }
+}
+
 function chronicleQuestion(ctx: CmdCtx): { q: string; source: string } | null {
   const meta =
     ctx.s.domains.meta &&
@@ -224,6 +255,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       c.breakPop = {
         title: `破境 · ${next.name}`,
         phase: 'settle',
+        mode: c.cultivation,
         poem: verse,
         sub: realmName(ctx, c),
         life: lifeBefore && next.life ? next.life - lifeBefore : 0,
@@ -240,6 +272,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       settleShenBreakTrib(ctx, c.trib);
       c.trib = null;
     }
+    maybeTriggerXiesiAct2(ctx);
     ctx.emit({ type: 'notice', text: `破境 · ${realmName(ctx, c)}`, cls: 'good' });
     if (hasDebuff(ctx, 'borrowed_luck') && ctx.rng.next() < 0.15) {
       const damage = Math.round(sharedNum(ctx, 'hpMax') * 0.3);
@@ -268,11 +301,19 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
       settleShenBreakTrib(ctx, c.trib);
       c.trib = null;
     }
-    // 道伤：带 scarOnFail 的道果（逆取）让失败留下疤痕，每道伤 -5% 下次破境成功率。
-    const scarCount = destinyBonusOf(ctx, c).scarOnFail;
+    maybeTriggerXiesiAct2(ctx);
+    // 道伤：带 scarOnFail 的道果（逆取）或高境大境破境失败（筑基及以上，contentDraw!==false）留下疤痕，每道伤 -5% 下次破境成功率。
+    const baseScar = ctx.contentDraw !== false && isMajorXianBreak(ctx, c) && c.xRealm >= 2 ? 1 : 0;
+    const scarCount = destinyBonusOf(ctx, c).scarOnFail + baseScar;
     if (scarCount > 0) {
       const added = addDestinyScars(c, scarCount, c.xRealm);
-      if (added > 0) emitLog(ctx, `道伤随身：留下 ${added} 道疤痕。`, 'danger', 'cult');
+      if (added > 0)
+        emitLog(
+          ctx,
+          `道伤随身：留下 ${added} 道疤痕（可经丹房清道丹、家族宗祠或本命器域清除）。`,
+          'danger',
+          'cult',
+        );
     }
     c.holdEvent = true;
     if (ctx.contentDraw !== false) c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'trib' };
@@ -327,7 +368,15 @@ export const cmdBreakXian: Command = (ctx) => {
         type: 'prompt',
         promptId: 'break-phase:foundation',
         title: '破境 · 立基',
-        payload: { rows: gate.rows, art: 'front_moment_break_foundation' },
+        payload: {
+          mode: c.cultivation,
+          gatePath: 'xian',
+          rows: gate.rows,
+          shenRows: isBoth(c) ? shenBreakGateRows(ctx, c) : [],
+          shenRealm: isBoth(c) ? shenRealmRow(ctx, c.pillar) : null,
+          gateMeta: breakGateMeta(ctx, 'foundation'),
+          art: 'front_moment_break_foundation',
+        },
       });
       return;
     }
@@ -337,11 +386,18 @@ export const cmdBreakXian: Command = (ctx) => {
       const shenKind = ctx.contentDraw === false ? null : shenBreakTribKind(ctx);
       c.trib = shenKind ? { ...trib, shen: shenKind } : { ...trib };
       c.breakRitual = { ...ritual, phase: 'tribulation' };
+      const gatePaths =
+        ritual.gatePaths && typeof ritual.gatePaths === 'object'
+          ? (ritual.gatePaths as Record<string, unknown>)
+          : {};
       ctx.emit({
         type: 'prompt',
         promptId: 'tribulation',
         title: `天劫 · ${trib.name}`,
         payload: {
+          mode: c.cultivation,
+          gatePath: gatePaths.foundation === 'shen' ? 'shen' : 'xian',
+          gateMeta: breakGateMeta(ctx, 'tribulation'),
           rate: xianBreakRate(ctx, c),
           tribulation: trib,
           counter: tribCounter(ctx, String(trib.id), c),
@@ -424,6 +480,264 @@ export const cmdBreakXian: Command = (ctx) => {
 
 export const cmdConfirmTribulation: Command = cmdBreakXian;
 
+function resolveShenPillarBreak(ctx: CmdCtx, shenMode: BreakMode): void {
+  const c = requirePlay(ctx);
+  const pillars = table<{ name: string; miao: string; life: number | null; need: number }[]>(
+    ctx,
+    'PILLARS',
+  );
+  if (c.pillar >= pillars.length - 1) {
+    ctx.emit({ type: 'notice', text: '八柱正位已是终点' });
+    return;
+  }
+  const tribId = String(c.trib?.id ?? 'lei');
+  const counter = tribCounter(ctx, tribId, c);
+  let rate = pillarRate(ctx, shenMode, c) / 100 - destinyScarPenalty(c) + counter.bonus;
+  rate = clamp(rate, 0.05, 0.95);
+  const lifeBefore = c.lifeMax;
+  if (ctx.rng.next() < rate) {
+    c.pillar += 1;
+    c.pos = 0;
+    c.xianghuo = 0;
+    c.lastBreakMode = shenMode;
+    const next = pillars[c.pillar];
+    if (!next) throw new CoreError('SAVE_STATE_INVALID', `破柱后的柱位不存在：${c.pillar}`);
+    c.miao = next.miao;
+    c.lifeMax = next.life ?? 0;
+    const realmRow = shenRealmRow(ctx, c.pillar);
+    if (realmRow && realmRow.realmIdx > c.xRealm) {
+      c.xRealm = realmRow.realmIdx;
+    }
+    recalcCaps(ctx, true, c);
+    if (!c.miaoHao) {
+      const first = ['清微', '玄裳', '沧溟', '白岩'][Math.floor(ctx.rng.next() * 4)] ?? '清微';
+      const second =
+        ['显应侯', '灵应公', '土地正神', '真君'][Math.floor(ctx.rng.next() * 4)] ?? '土地正神';
+      c.miaoHao = first + second;
+    }
+    if (shenMode === 'seize') {
+      bumpTally(ctx, 'seizeWin');
+      legacyOf(ctx.s).karma = sharedNum(ctx, 'karma') + 20;
+      legacyOf(ctx.s).enemy = true;
+      legacyOf(ctx.s).enemyName =
+        ['邻庙庙祝', '血奉执事', '游方邪修'][Math.floor(ctx.rng.next() * 3)] ?? '游方邪修';
+      emitLog(ctx, `毁${legacyOf(ctx.s).enemyName}之庙，自是结一死仇。`, 'danger');
+      if (ctx.contentDraw !== false) triggerXiesiAct1(ctx);
+    }
+    bumpUnlock(ctx, 'shen', Math.min(8, c.pillar + 1), c);
+    emitLog(ctx, `受敕破柱功成，晋入 ${realmName(ctx, c)}。`, 'good');
+    legacyOf(ctx.s).followers = Math.round(sharedNum(ctx, 'followers') * 1.5);
+    legacyOf(ctx.s).renGong = sharedNum(ctx, 'renGong') + 600;
+    reciteLiturgy(ctx, 'breakShen', c);
+    if (c.trib) {
+      settleShenBreakTrib(ctx, c.trib);
+      c.trib = null;
+    }
+    addShenxingPoints(ctx, realmRow?.shenxingCost ?? 5);
+    maybeTriggerXiesiAct2(ctx);
+    const verse = reciteVerse(ctx, 'breakShen', c);
+    c.holdEvent = true;
+    c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'settle' };
+    c.breakPop = {
+      title: `受敕 · ${realmName(ctx, c)}`,
+      phase: 'settle',
+      mode: 'shen',
+      poem: verse,
+      sub: realmName(ctx, c),
+      life: lifeBefore && next.life ? next.life - lifeBefore : 0,
+    };
+    ctx.emit({ type: 'notice', text: `破柱 · ${realmName(ctx, c)}`, cls: 'good' });
+  } else {
+    c.xianghuo = Math.round(c.xianghuo * 0.65);
+    legacyOf(ctx.s).followers = Math.round(sharedNum(ctx, 'followers') * 0.85);
+    legacyOf(ctx.s).templeBroken = true;
+    bumpTally(ctx, 'templeBroken');
+    const added = addDestinyScars(c, 1, c.pillar);
+    if (c.trib) {
+      settleShenBreakTrib(ctx, c.trib);
+      c.trib = null;
+    }
+    maybeTriggerXiesiAct2(ctx);
+    c.tribLock = 4;
+    emitLog(
+      ctx,
+      `破柱未成：香火散三成五，庙墙颓其一角${added > 0 ? `，留下 ${added} 道道伤` : ''}。`,
+      'danger',
+      'cult',
+    );
+    c.holdEvent = true;
+    c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'trib' };
+    c.breakPop = {
+      title: `显圣未成 · ${realmName(ctx, c)}`,
+      phase: 'trib',
+      mode: 'shen',
+      poem: '',
+      fail: true,
+      damage: 0,
+    };
+    ctx.emit({ type: 'notice', text: '此关未过', cls: 'danger' });
+  }
+  advanceCultivationTime(ctx, 1);
+  if (c.breakPop && ctx.s.meta.phase === 'play') {
+    const pop = c.breakPop;
+    ctx.emit({
+      type: 'prompt',
+      promptId: 'break-result',
+      title: String(pop.title ?? '受敕结果'),
+      payload: pop,
+    });
+  }
+}
+
+/**
+ * 三关仪式统一推进入口（支持仙道、纯神道立愿/显圣/受敕、双修逐关混选）。
+ */
+export const cmdBreakPhase: Command<unknown[]> = (ctx, values = []) => {
+  const c = requirePlay(ctx);
+  const arg0 = String(values[0] ?? '');
+  const arg1 = String(values[1] ?? '');
+
+  if (arg0 === 'shen-start') {
+    if (c.cultivation === 'xian') {
+      ctx.emit({ type: 'notice', text: '仙道之身不可行神道立愿', cls: 'danger' });
+      return;
+    }
+    const pillars = table<{ need: number }[]>(ctx, 'PILLARS');
+    if (c.pillar >= pillars.length - 1) {
+      ctx.emit({ type: 'notice', text: '八柱正位已是终点' });
+      return;
+    }
+    const p = pillar(ctx, c);
+    if (c.xianghuo < p.need) {
+      ctx.emit({ type: 'notice', text: `香火未满（需 ${p.need}）`, cls: 'danger' });
+      return;
+    }
+    if (c.tribLock > 0) {
+      ctx.emit({ type: 'notice', text: `天劫余威未散，还需 ${c.tribLock} 旬`, cls: 'danger' });
+      return;
+    }
+    const shenRows = shenBreakGateRows(ctx, c);
+    const blocked = shenRows.filter((row) => !row.ok);
+    if (blocked.length) {
+      ctx.emit({
+        type: 'notice',
+        text: `立愿未成：${blocked.map((row) => row.label).join('、')}`,
+        cls: 'danger',
+      });
+      return;
+    }
+    const shenMode: BreakMode = ['self', 'borrow', 'seize'].includes(arg1)
+      ? (arg1 as BreakMode)
+      : 'self';
+    const ritual = c.breakRitual ?? {};
+    c.breakRitual = {
+      ...ritual,
+      phase: 'foundation',
+      path: 'shen',
+      shenMode,
+      gatePaths: { foundation: 'shen' },
+    };
+    ctx.emit({
+      type: 'prompt',
+      promptId: 'break-phase:foundation',
+      title: '破柱 · 立愿',
+      payload: {
+        mode: c.cultivation,
+        gatePath: 'shen',
+        rows: shenRows,
+        shenRows,
+        shenRealm: shenRealmRow(ctx, c.pillar),
+        gateMeta: breakGateMeta(ctx, 'foundation'),
+        art: 'front_moment_break_foundation',
+      },
+    });
+    return;
+  }
+
+  const ritual = (c.breakRitual ?? {}) as Record<string, unknown>;
+  const isShenRitual = ritual.path === 'shen';
+
+  if (arg0 === 'confirm') {
+    if (isShenRitual) {
+      const shenMode: BreakMode = ['self', 'borrow', 'seize'].includes(
+        String(ritual.shenMode ?? ''),
+      )
+        ? (ritual.shenMode as BreakMode)
+        : 'self';
+      resolveShenPillarBreak(ctx, shenMode);
+      return;
+    }
+    if (arg1 === 'shen' && isBoth(c)) {
+      const gatePaths =
+        ritual.gatePaths && typeof ritual.gatePaths === 'object'
+          ? { ...(ritual.gatePaths as Record<string, unknown>) }
+          : {};
+      gatePaths.tribulation = 'shen';
+      c.breakRitual = { ...ritual, gatePaths };
+      addShenxingPoints(ctx, 5);
+      emitLog(ctx, '双修显圣：以香火愿力引动天劫，神性 +5。', 'good', 'cult');
+    }
+    cmdBreakXian(ctx);
+    return;
+  }
+
+  if (isShenRitual) {
+    const shenMode: BreakMode = ['self', 'borrow', 'seize'].includes(String(ritual.shenMode ?? ''))
+      ? (ritual.shenMode as BreakMode)
+      : 'self';
+    addShenxingPoints(ctx, 5);
+    emitLog(ctx, '立愿既成，香烟上达神廷（神性 +5）。', 'good', 'cult');
+    const trib = rollTribulation(ctx, c);
+    const shenKind = ctx.contentDraw === false ? null : shenBreakTribKind(ctx);
+    c.trib = shenKind ? { ...trib, shen: shenKind } : { ...trib };
+    c.breakRitual = { ...ritual, phase: 'tribulation' };
+    const counter = tribCounter(ctx, String(trib.id), c);
+    const rate = clamp(
+      pillarRate(ctx, shenMode, c) / 100 - destinyScarPenalty(c) + counter.bonus,
+      0.05,
+      0.95,
+    );
+    ctx.emit({
+      type: 'prompt',
+      promptId: 'tribulation',
+      title: `显圣 · ${trib.name}`,
+      payload: {
+        mode: c.cultivation,
+        gatePath: 'shen',
+        gateMeta: breakGateMeta(ctx, 'tribulation'),
+        rate,
+        tribulation: trib,
+        counter,
+        shen: shenKind,
+      },
+    });
+    return;
+  }
+
+  // 仙道或双修第一关推进：支持 arg0 === 'shen' 切换第一关为立愿
+  if (arg0 === 'shen' && isBoth(c)) {
+    const shenRows = shenBreakGateRows(ctx, c);
+    const blocked = shenRows.filter((row) => !row.ok);
+    if (blocked.length) {
+      ctx.emit({
+        type: 'notice',
+        text: `立愿未成：${blocked.map((row) => row.label).join('、')}`,
+        cls: 'danger',
+      });
+      return;
+    }
+    const gatePaths =
+      ritual.gatePaths && typeof ritual.gatePaths === 'object'
+        ? { ...(ritual.gatePaths as Record<string, unknown>) }
+        : {};
+    gatePaths.foundation = 'shen';
+    c.breakRitual = { ...ritual, gatePaths };
+    addShenxingPoints(ctx, 5);
+    emitLog(ctx, '双修立愿：借柱位折抵立基，神性 +5。', 'good', 'cult');
+  }
+  cmdBreakXian(ctx);
+};
+
 export type HeartDemonChoice = 'admit' | 'fight' | 'borrow';
 
 export const cmdAnswerHeartDemon: Command<{ choice: HeartDemonChoice }> = (ctx, args) => {
@@ -464,7 +778,10 @@ export type BreakDestinyChoice = 'bold' | 'steady' | 'risk';
  *   在破境率与修行所得处统一读取，不会被 breakBonus / cultBonus 的逐次清零冲掉。
  * - 数值全部来自内容表 BREAK_DESTINY，内核不写死倍率。
  */
-export const cmdChooseBreakDestiny: Command<{ id: string }> = (ctx, args) => {
+export const cmdChooseBreakDestiny: Command<{ id: string; path?: 'xian' | 'shen' }> = (
+  ctx,
+  args,
+) => {
   const c = requirePlay(ctx);
   const id = String(args?.id ?? '');
   const row = destinyRows(ctx).find((item) => item.id === id);
@@ -474,11 +791,28 @@ export const cmdChooseBreakDestiny: Command<{ id: string }> = (ctx, args) => {
     ctx.emit({ type: 'notice', text: '此刻无道果可选', cls: 'danger' });
     return;
   }
-  if (destinyPickedInRealm(c, c.xRealm)) {
+  const path =
+    args?.path === 'shen' || (args?.path === undefined && pop.mode === 'shen') ? 'shen' : 'xian';
+  const settleRealm = pop.mode === 'shen' ? c.pillar : c.xRealm;
+  if (destinyPickedInRealm(c, settleRealm)) {
     ctx.emit({ type: 'notice', text: '此境道果已定', cls: 'danger' });
     return;
   }
-  pushDestinyPick(c, { id, realm: c.xRealm });
+  pushDestinyPick(
+    c,
+    path === 'shen' ? { id, realm: settleRealm, path } : { id, realm: settleRealm },
+  );
+  if (path === 'shen' && c.cultivation !== 'xian') {
+    addShenxingPoints(ctx, 5);
+    if (id === 'risk') {
+      legacyOf(ctx.s).karma = sharedNum(ctx, 'karma') + 15;
+      if (ctx.contentDraw !== false) triggerXiesiAct1(ctx);
+    }
+    const label = String((row as unknown as Record<string, unknown>).shenName ?? row.name ?? id);
+    const effect = String(row.effect ?? '');
+    emitLog(ctx, `受敕道果·${label}：${effect}（神性 +5）。`, 'good', 'cult');
+    return;
+  }
   const effect = String(row.effect ?? '');
   emitLog(ctx, `道果·${String(row.name ?? id)}：${effect}。`, 'good', 'cult');
 };

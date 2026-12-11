@@ -17,6 +17,7 @@ export const ENDING_BONUS: Record<string, number> = {
   zhengjue: 1200, // 正道誓
   mojue: 800, // 魔道决
   xieju: 900, // 邪祀（W7 新增，位于正道誓与魔道决之间）
+  yinsi: 300, // 淫祀之殇（Feat-2 祀部缉拿定罪）
   shenjun: 1600, // 真君临世（W7-1 争位三试+守位十年，高于法相归位）
   shenge: 1900, // 神格飞升（W7-2 神性满档，仅次登仙）
   xiaoyao: 600, // 逍遥

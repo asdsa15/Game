@@ -7,7 +7,9 @@
     "breakRate": 0.05,
     "cultGain": 0,
     "scarOnFail": 0,
-    "effect": "破境率 +5%"
+    "effect": "破境率 +5%",
+    "shenName": "野祀之险",
+    "shenDesc": "不拘官敕，以愿力强破关隘，破境成算更盛。"
   },
   {
     "id": "steady",
@@ -17,7 +19,9 @@
     "breakRate": 0,
     "cultGain": 0.05,
     "scarOnFail": 0,
-    "effect": "修行所得 +5%"
+    "effect": "修行所得 +5%",
+    "shenName": "正祀之稳",
+    "shenDesc": "依礼受敕，香火绵长，修行与香火俱稳。"
   },
   {
     "id": "risk",
@@ -27,6 +31,8 @@
     "breakRate": 0.05,
     "cultGain": 0,
     "scarOnFail": 1,
-    "effect": "破境率 +5%，破境失败记一道伤"
+    "effect": "破境率 +5%，破境失败记一道伤",
+    "shenName": "邪祀之博",
+    "shenDesc": "以业火博天机，破境成算更盛，然败则留道伤且业力暗生。"
   }
 ]

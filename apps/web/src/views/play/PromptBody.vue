@@ -11,6 +11,8 @@ import FateChoicePanel from '../../components/modals/FateChoicePanel.vue';
 import VowChoicePanel from '../../components/modals/VowChoicePanel.vue';
 import BreakPhasePanel from '../../components/modals/BreakPhasePanel.vue';
 import BreakthroughRitual from '../../components/BreakthroughRitual.vue';
+import XiesiActPanel from '../../components/modals/XiesiActPanel.vue';
+import YinsiArrestPanel from '../../components/modals/YinsiArrestPanel.vue';
 import { useGame } from '../../stores/game';
 
 const game = useGame();
@@ -42,6 +44,15 @@ const tribRate = computed(() =>
 function answer(choice: 'admit' | 'fight' | 'borrow'): void {
   game.dispatch('answer-heart-demon', { choice });
 }
+
+function confirmTribulation(path: 'xian' | 'shen' = 'xian'): void {
+  const payload = promptPayload('tribulation');
+  if (payload.mode === 'shen' || path === 'shen') {
+    game.dispatch('world-action', { name: 'do_breakphase', args: ['confirm', path] });
+    return;
+  }
+  game.dispatch('confirm-tribulation');
+}
 </script>
 
 <template>
@@ -66,10 +77,31 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     <p v-if="record(promptPayload('tribulation').counter).gap" class="note">
       缺口：{{ record(promptPayload('tribulation').counter).gap }}
     </p>
-    <button class="btn" @click="game.dispatch('confirm-tribulation')">直面天劫</button></template
+    <div v-if="promptPayload('tribulation').mode === 'both'" class="prompt-actions">
+      <button class="btn" data-testid="trib-confirm-xian" @click="confirmTribulation('xian')">
+        仙道渡劫
+      </button>
+      <button class="btn jade" data-testid="trib-confirm-shen" @click="confirmTribulation('shen')">
+        神道显圣（神性 +5）
+      </button>
+    </div>
+    <button
+      v-else
+      class="btn"
+      data-testid="trib-confirm"
+      @click="confirmTribulation(promptPayload('tribulation').mode === 'shen' ? 'shen' : 'xian')"
+    >
+      {{ promptPayload('tribulation').mode === 'shen' ? '直面显圣之劫' : '直面天劫' }}
+    </button></template
   >
   <template v-else-if="game.prompt?.promptId === 'break-phase:foundation'">
     <BreakPhasePanel />
+  </template>
+  <template v-else-if="game.prompt?.promptId === 'xiesi-act'">
+    <XiesiActPanel />
+  </template>
+  <template v-else-if="game.prompt?.promptId === 'yinsi-arrest'">
+    <YinsiArrestPanel />
   </template>
   <template v-else-if="game.prompt?.promptId === 'vow-choice'">
     <VowChoicePanel />
@@ -118,6 +150,7 @@ function answer(choice: 'admit' | 'fight' | 'borrow'): void {
     </p>
     <button
       class="btn"
+      data-testid="after-break-complete"
       @click="
         game.dispatch('complete-after-break', {
           step: promptPayload(game.prompt.promptId).step,

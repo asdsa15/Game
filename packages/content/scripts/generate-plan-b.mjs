@@ -512,6 +512,34 @@ assert(
 const endingRows = overlays.meta.ENDINGS;
 assertRows(source.TIANJIANG_ROSTER, ROWS.TIANJIANG_ROSTER, 'TIANJIANG_ROSTER');
 assertRows(source.CREATION_EXTRA, ROWS.CREATION_EXTRA, 'CREATION_EXTRA');
+assertRows(source.SHEN_REALMS, ROWS.SHEN_REALMS, 'SHEN_REALMS');
+uniqueIds(source.SHEN_REALMS, 'id', 'SHEN_REALMS');
+source.SHEN_REALMS.forEach((row, index) => {
+  assert(row.pillar === index, `SHEN_REALMS[${index}].pillar 必须按 0..7 递增`);
+  assert(
+    typeof row.pillarName === 'string' && row.pillarName.trim(),
+    `SHEN_REALMS[${index}].pillarName 为空`,
+  );
+  assert(
+    typeof row.equivalent === 'string' && row.equivalent.trim(),
+    `SHEN_REALMS[${index}].equivalent 为空`,
+  );
+  assert(typeof row.rule === 'string' && row.rule.trim(), `SHEN_REALMS[${index}].rule 为空`);
+});
+assertRows(source.XIESI_ACTS, ROWS.XIESI_ACTS, 'XIESI_ACTS');
+uniqueIds(source.XIESI_ACTS, 'id', 'XIESI_ACTS');
+source.XIESI_ACTS.forEach((row, index) => {
+  assert(row.act === index + 1, `XIESI_ACTS[${index}].act 必须递增`);
+  assert(typeof row.title === 'string' && row.title.trim(), `XIESI_ACTS[${index}].title 为空`);
+  assert(
+    Array.isArray(row.paragraphs) && row.paragraphs.length > 0,
+    `XIESI_ACTS[${index}].paragraphs 为空`,
+  );
+  assert(
+    typeof row.epigraph === 'string' && row.epigraph.trim(),
+    `XIESI_ACTS[${index}].epigraph 为空`,
+  );
+});
 assertRows(endingRows, ENDING_OVERLAY_IDS.length, 'meta.ENDINGS');
 assert(
   JSON.stringify(endingRows.map((row) => row.id)) === JSON.stringify(ENDING_OVERLAY_IDS),

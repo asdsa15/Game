@@ -18,7 +18,7 @@ import {
   vn,
 } from '../../rules/world.ts';
 import { cmdExplore, cmdIndustry, cmdUseArt } from './misc.ts';
-import { cmdChooseBreakDestiny, cmdBreakXian } from '../cultivate/index.ts';
+import { cmdBreakPhase, cmdChooseBreakDestiny } from '../cultivate/index.ts';
 import {
   addAuctionItem,
   bidAuction,
@@ -50,10 +50,13 @@ export function dispatchMisc(ctx: CmdCtx, name: string, values: unknown[]): bool
 
   switch (name) {
     case 'do_breakphase':
-      cmdBreakXian(ctx);
+      cmdBreakPhase(ctx, values);
       return true;
     case 'do_breakdestiny':
-      cmdChooseBreakDestiny(ctx, { id: String(values[0] ?? '') });
+      cmdChooseBreakDestiny(ctx, {
+        id: String(values[0] ?? ''),
+        ...(values[1] === 'shen' || values[1] === 'xian' ? { path: values[1] } : {}),
+      });
       return true;
     case 'do_plant':
       cmdCavePlant(ctx, { plantId: arg(values), n: integer(values, 1, 1) });

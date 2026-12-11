@@ -25,6 +25,9 @@ const num = (value: unknown): number => {
 const payload = computed(() =>
   record(game.prompt?.promptId === 'break-result' ? game.prompt.payload : null),
 );
+const mode = computed(() => String(payload.value.mode ?? 'xian'));
+const settlePath = ref<'xian' | 'shen'>(payload.value.mode === 'shen' ? 'shen' : 'xian');
+const isShenSettle = computed(() => mode.value === 'shen' || settlePath.value === 'shen');
 const isAscend = computed(() => String(payload.value.title ?? '').includes('道胎'));
 const BREAK_SCENES = {
   foundation: 'front_moment_break_foundation',
@@ -44,7 +47,7 @@ const destinies = Array.isArray(CONTENT.BREAK_DESTINY)
 const picked = computed(() => {
   const cultivate = record(game.state?.domains.cultivate);
   const ritual = record(cultivate.breakRitual);
-  const realm = num(cultivate.xRealm);
+  const realm = num(mode.value === 'shen' ? cultivate.pillar : cultivate.xRealm);
   const picks = Array.isArray(ritual.destinies) ? ritual.destinies : [];
   const hit = picks.find(
     (item) =>
@@ -58,7 +61,10 @@ const destinyArt = (row: Record<string, unknown>): SceneAssetKey =>
 function chooseDestiny(id: string): void {
   if (chosen.value || picked.value) return;
   chosen.value = id;
-  game.dispatch('world-action', { name: 'do_breakdestiny', args: [id] });
+  game.dispatch('world-action', {
+    name: 'do_breakdestiny',
+    args: isShenSettle.value ? [id, 'shen'] : [id],
+  });
 }
 const subtitle = computed(() => String(payload.value.sub ?? ''));
 const poem = computed(() => String(payload.value.poem ?? ''));
@@ -69,7 +75,7 @@ const lifeGain = computed(() => num(payload.value.life));
   <div class="ritual-body">
     <SceneImage :asset-key="breakScene" alt="" class="ritual-body__art" />
     <span class="ritual-body__eyebrow">
-      {{ isAscend ? '飞升' : '破境' }}
+      {{ isAscend ? '飞升' : isShenSettle ? '受敕' : '破境' }}
     </span>
 
     <p v-if="subtitle" class="ritual-body__subtitle">{{ subtitle }}</p>
@@ -79,7 +85,29 @@ const lifeGain = computed(() => num(payload.value.life));
     </p>
 
     <div v-if="breakPhase === 'settle' && destinies.length" class="ritual-body__destiny">
-      <p class="ritual-body__destiny-title">{{ picked ? '道果已定' : '择一道果' }}</p>
+      <div v-if="mode === 'both' && !picked && !chosen" class="ritual-body__path-switch">
+        <button
+          type="button"
+          class="wd-chip"
+          :class="{ on: settlePath === 'xian' }"
+          data-testid="settle-path-xian"
+          @click="settlePath = 'xian'"
+        >
+          仙道定境
+        </button>
+        <button
+          type="button"
+          class="wd-chip"
+          :class="{ on: settlePath === 'shen' }"
+          data-testid="settle-path-shen"
+          @click="settlePath = 'shen'"
+        >
+          神道受敕（神性 +5）
+        </button>
+      </div>
+      <p class="ritual-body__destiny-title">
+        {{ picked ? '道果已定' : isShenSettle ? '受敕择果' : '择一道果' }}
+      </p>
       <div class="ritual-body__destiny-grid">
         <button
           v-for="row in destinies"
@@ -92,8 +120,8 @@ const lifeGain = computed(() => num(payload.value.life));
           @click="chooseDestiny(String(row.id))"
         >
           <SceneImage :asset-key="destinyArt(row)" alt="" />
-          <b>{{ row.name }}</b>
-          <small>{{ row.effect }}</small>
+          <b>{{ isShenSettle ? (row.shenName ?? row.name) : row.name }}</b>
+          <small>{{ isShenSettle ? (row.shenDesc ?? row.effect) : row.effect }}</small>
         </button>
       </div>
     </div>
@@ -174,6 +202,13 @@ const lifeGain = computed(() => num(payload.value.life));
   color: color-mix(in srgb, var(--ritual-num) 70%, transparent);
   font-size: 12px;
   letter-spacing: 3px;
+}
+.ritual-body__path-switch {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .ritual-body__destiny-grid {
   display: grid;

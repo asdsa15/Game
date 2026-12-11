@@ -31,8 +31,10 @@ export interface DestinyRow {
 /** 已选道果记录（存在 breakRitual.destinies 里）。 */
 export interface DestinyPick {
   id: string;
-  /** 选定时所处的大境（xRealm）。 */
+  /** 选定时所处的大境（xRealm 或神道 pillar）。 */
   realm: number;
+  /** 仙道或神道路径（缺省不写入对象，保持旧契约一致）。 */
+  path?: 'xian' | 'shen';
 }
 
 export interface DestinyBonus {
@@ -61,7 +63,8 @@ export function destinyPicks(c: CultivateState): DestinyPick[] {
     const row = item as Record<string, unknown>;
     const id = typeof row.id === 'string' ? row.id : '';
     const realm = num(row.realm, -1);
-    if (id && realm >= 0) out.push({ id, realm });
+    const path = row.path === 'shen' ? 'shen' : row.path === 'xian' ? 'xian' : undefined;
+    if (id && realm >= 0) out.push(path ? { id, realm, path } : { id, realm });
   }
   return out;
 }
@@ -102,6 +105,15 @@ export function addDestinyScars(c: CultivateState, count: number, realm: number)
   }
   if (added > 0) c.breakScars = next;
   return added;
+}
+
+/** 清除道伤（丹房 / 家族 / 本命器域三条路径共用）。 */
+export function removeDestinyScars(c: CultivateState, count = 1): number {
+  const current = Array.isArray(c.breakScars) ? c.breakScars : [];
+  if (!current.length || count <= 0) return 0;
+  const removeCount = Math.min(current.length, Math.trunc(count));
+  c.breakScars = current.slice(removeCount);
+  return removeCount;
 }
 
 /** 写入一次道果选择。 */

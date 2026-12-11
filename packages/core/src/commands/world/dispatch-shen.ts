@@ -26,11 +26,18 @@ import { cmdShenTrib } from './shenfaith-trib.ts';
 import { cmdTianjiang } from './tianjiang.ts';
 import { doVow, doVowPay, doVowPick } from './vows.ts';
 import { doShenOrder } from './world.ts';
+import { cmdXiesi, cmdYinsi } from '../../rules/orthodoxy.ts';
 
 export function dispatchShen(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
     case 'do_tianjiang':
       cmdTianjiang(ctx, { action: String(values[0] ?? 'grant'), id: arg(values, 1) });
+      return true;
+    case 'do_xiesi':
+      cmdXiesi(ctx, arg(values));
+      return true;
+    case 'do_yinsi':
+      cmdYinsi(ctx, arg(values));
       return true;
     case 'do_vow':
       doVow(ctx);

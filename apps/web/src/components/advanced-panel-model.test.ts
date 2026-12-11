@@ -149,6 +149,28 @@ describe('advanced panel model', () => {
       name: 'do_clancouncil',
       args: ['shou'],
     });
+
+    const scarModel = buildFamilyModel({
+      phase: 'play',
+      cultivation: 'xian',
+      xRealm: 3,
+      stones: 500,
+      breakScars: [{ id: 'destiny', realm: 2 }],
+      clan: {
+        name: '李氏',
+        lv: 1,
+        pop: 120,
+        luck: 120,
+        ident: 'di',
+        rules: [],
+        founded: 1,
+        ind: { farm: 0, work: 0, trade: 0, study: 0 },
+        elder: 'shou',
+      },
+    });
+    expect(scarModel.actions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'do_clearscar', args: ['clan'] })]),
+    );
   });
 
   it('神道展示香火柱位，买香/宣道/化香火使用内容参数并禁用不足项', () => {
@@ -174,8 +196,10 @@ describe('advanced panel model', () => {
         expect.objectContaining({ label: '信徒', value: '500' }),
         expect.objectContaining({ label: '柱位', value: '二柱 · 初位' }),
         expect.objectContaining({ label: '果位', value: '余位' }),
+        expect.objectContaining({ label: '祀脉判定' }),
       ]),
     );
+    expect(model.sections.some((section) => section.id === 'orthodoxy')).toBe(true);
     expect(model.actions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'do_preach', args: [] }),

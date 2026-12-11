@@ -101,7 +101,7 @@ test('390px 灵虫卡与天将地煞图鉴无横向溢出', async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 
   await gameNav(page, 'shinto');
-  await expect(page.locator('.celestial-gallery img')).toHaveCount(22);
+  await expect(page.locator('.celestial-gallery [data-testid="cg-celestial"] img')).toHaveCount(22);
   await expectNoHorizontalOverflow(page);
 });
 

@@ -1241,6 +1241,26 @@
           "of": {
             "t": "string"
           }
+        },
+        "shen": {
+          "t": "object",
+          "fields": {
+            "name": {
+              "t": "string"
+            },
+            "desc": {
+              "t": "string"
+            },
+            "gates": {
+              "t": "array",
+              "of": {
+                "t": "string"
+              }
+            },
+            "actionLabel": {
+              "t": "string"
+            }
+          }
         }
       }
     }
@@ -1272,6 +1292,12 @@
           "t": "integer"
         },
         "effect": {
+          "t": "string"
+        },
+        "shenName": {
+          "t": "string"
+        },
+        "shenDesc": {
           "t": "string"
         }
       }
@@ -1478,6 +1504,85 @@
         "el",
         "role"
       ]
+    }
+  },
+  "SHEN_REALMS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "pillar": {
+          "t": "integer"
+        },
+        "pillarName": {
+          "t": "string"
+        },
+        "realmIdx": {
+          "t": "integer"
+        },
+        "equivalent": {
+          "t": "string"
+        },
+        "minPiety": {
+          "t": "number"
+        },
+        "needMiaoTier": {
+          "t": "string"
+        },
+        "minOrderRank": {
+          "t": "integer"
+        },
+        "shenxingCost": {
+          "t": "integer"
+        },
+        "rule": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "XIESI_ACTS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "act": {
+          "t": "integer"
+        },
+        "title": {
+          "t": "string"
+        },
+        "subtitle": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "paragraphs": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "poem": {
+          "t": "array",
+          "of": {
+            "t": "string"
+          }
+        },
+        "epigraph": {
+          "t": "string"
+        },
+        "log": {
+          "t": "string"
+        }
+      }
     }
   },
   "DAOTRACE_CAP": {
