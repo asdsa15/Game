@@ -13,8 +13,9 @@ import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS, toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
-import { locationSceneKey, type SceneAssetKey } from '../scene-assets';
+import { locationSceneKey, mapCanvasSceneKey, type SceneAssetKey } from '../scene-assets';
 import {
   actionChips,
   buildNodes,
@@ -25,6 +26,7 @@ import {
 } from '../base-node-map';
 
 const game = useGame();
+const modals = useModals();
 const rows = <T,>(key: string): T[] => (Array.isArray(CONTENT[key]) ? (CONTENT[key] as T[]) : []);
 const locations = computed(() => rows<LocationRow>('LOCATIONS'));
 const routes = computed(() => rows<RouteRow>('ROUTES'));
@@ -32,6 +34,9 @@ const regions = computed(() =>
   rows<{ id: string; name: string; danger: number; suggest: string; desc: string }>('REGIONS'),
 );
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
+
+/** P0 批次七接线：本州舆图画布作节点区水墨底图（与据点页方案 205404 同一资产）。 */
+const canvasKey = computed<SceneAssetKey | null>(() => mapCanvasSceneKey(currentRegion.value));
 
 const currentRegion = computed(() => {
   const place = String(legacy.value.place ?? '');
@@ -87,63 +92,87 @@ const availableChips = computed(() =>
 <template>
   <section class="base-map" aria-label="据点节点图" data-testid="base-node-map">
     <header class="bm-head">
-      <div>
+      <div class="bm-head-main">
         <span class="eyebrow">据点</span>
-        <h3 data-testid="base-node-map-region">
-          {{ regionRow?.name ?? currentRegion }}
-          <span class="bm-here" data-testid="base-node-map-here">你在此处</span>
-        </h3>
+        <div class="bm-title-row">
+          <h3 data-testid="base-node-map-region">{{ regionRow?.name ?? currentRegion }}</h3>
+          <span class="bm-here" data-testid="base-node-map-here">
+            你在：{{ regionRow?.name ?? currentRegion }}
+          </span>
+        </div>
         <p class="bm-meta">
           危险度 {{ regionRow?.danger ?? 0 }} · 建议 {{ regionRow?.suggest ?? '—' }} ·
-          {{ places.length }} 处可去
+          {{ places.length }} 处节点
         </p>
-        <!-- S50：描述收进头行副行，限 60ch，不再独占一条横向空 band。 -->
-        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
       </div>
+      <button
+        type="button"
+        class="btn ghost sm bm-map-btn"
+        data-testid="base-open-worldmap"
+        @click="modals.open('map')"
+      >
+        舆图切换
+      </button>
     </header>
 
-    <ol class="bm-nodes" data-testid="base-node-list">
-      <li
-        v-for="(node, index) in nodes"
-        :key="node.id"
-        class="bm-node"
-        :data-testid="`base-node-${node.id}`"
-      >
-        <span class="bm-node-index" aria-hidden="true">{{ index + 1 }}</span>
-        <div class="bm-node-art">
-          <SceneImage v-if="artOf(node)" :asset-key="artOf(node)!" :alt="node.name" />
-        </div>
-        <div class="bm-node-body">
-          <h4>
-            {{ node.name
-            }}<span class="bm-node-kind">{{ kindLabels[node.kind] ?? node.kind }}</span>
-          </h4>
-          <p class="bm-node-desc">{{ node.desc }}</p>
-          <div v-if="node.actions.length" class="bm-node-actions">
-            <button
-              v-for="action in node.actions"
-              :key="action.id"
-              class="btn ghost sm"
-              type="button"
-              :data-testid="`base-node-act-${node.id}-${action.id}`"
-              :disabled="!canAct"
-              @click="runPlace(action)"
-            >
-              {{ action.label }}
-            </button>
+    <div class="bm-canvas-wrap">
+      <SceneImage
+        v-if="canvasKey"
+        :asset-key="canvasKey"
+        alt=""
+        class="bm-canvas"
+        aria-hidden="true"
+      />
+      <div class="bm-canvas-veil" aria-hidden="true" />
+      <ol class="bm-nodes" data-testid="base-node-list">
+        <li
+          v-for="(node, index) in nodes"
+          :key="node.id"
+          class="bm-node"
+          :class="{ 'has-next': node.next.length > 0 }"
+          :data-testid="`base-node-${node.id}`"
+        >
+          <div class="bm-node-seal">
+            <SceneImage v-if="artOf(node)" :asset-key="artOf(node)!" :alt="node.name" />
+            <span v-else class="bm-node-seal-char" aria-hidden="true">{{
+              node.name.slice(0, 1)
+            }}</span>
+            <span class="bm-node-index" aria-hidden="true">{{ index + 1 }}</span>
           </div>
-        </div>
-        <span v-if="node.next.length" class="bm-node-link" aria-hidden="true">→</span>
-      </li>
-    </ol>
+          <div class="bm-node-body">
+            <h4>
+              <span class="bm-node-name">{{ node.name }}</span>
+              <span class="bm-node-kind">{{ kindLabels[node.kind] ?? node.kind }}</span>
+            </h4>
+            <p class="bm-node-desc">{{ node.desc }}</p>
+            <div v-if="node.actions.length" class="bm-node-actions">
+              <button
+                v-for="action in node.actions"
+                :key="action.id"
+                class="btn ghost sm"
+                type="button"
+                :data-testid="`base-node-act-${node.id}-${action.id}`"
+                :disabled="!canAct"
+                @click="runPlace(action)"
+              >
+                {{ action.label }}
+              </button>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
 
     <div class="bm-chips-block">
-      <h4 class="bm-chips-title">此处可做</h4>
+      <div class="bm-chips-head">
+        <h4 class="bm-chips-title">此处可做</h4>
+        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
+      </div>
       <div v-if="availableChips.length" class="bm-chips" data-testid="base-node-actions">
         <button
           v-for="chip in availableChips"
           :key="chip.kind"
-          class="wd-chip"
+          class="wd-chip bm-chip"
           type="button"
           :data-testid="`base-act-${chip.kind}`"
           :title="`可在：${chip.places.join('、')}`"
@@ -161,51 +190,85 @@ const availableChips = computed(() =>
 <style scoped>
 .base-map {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   padding: 0 0 8px;
 }
 .bm-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+.bm-head-main {
+  min-width: 0;
+}
+.bm-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .bm-head h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0;
   font-size: var(--fs-card);
   color: var(--strong);
   letter-spacing: 2px;
 }
 .bm-here {
-  padding: 1px 7px;
+  padding: 1px 8px;
   font-size: 11px;
   letter-spacing: 1px;
-  color: var(--cinnabar);
-  border: 1px solid color-mix(in srgb, var(--cinnabar) 45%, transparent);
+  color: var(--jade-deep);
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--jade) 42%, transparent);
   border-radius: 999px;
 }
-.bm-meta,
-.bm-region-desc {
-  margin: 0;
+.bm-meta {
+  margin: 2px 0 0;
   font-size: var(--fs-aux);
   color: var(--muted);
 }
-.bm-region-desc {
-  max-width: 60ch;
+.bm-map-btn {
+  flex: none;
+}
+/* 淡墨州画布 + 宣纸柔光遮罩，保证节点印记在桌面与移动端均清晰可读 */
+.bm-canvas-wrap {
+  position: relative;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+}
+.bm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  opacity: 0.34;
+}
+.bm-canvas :deep(img) {
+  object-position: center center;
+}
+.bm-canvas-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--paper) 45%, transparent),
+    color-mix(in srgb, var(--paper) 78%, transparent)
+  );
 }
 .bm-nodes {
+  position: relative;
+  z-index: 1;
   display: grid;
-  /* G1：auto-fill 340 上限，1917 下并排 4 张而非 2 张 675 宽卡。 */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
-  justify-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   grid-auto-rows: 1fr;
-  gap: 6px;
+  gap: 12px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -213,102 +276,163 @@ const availableChips = computed(() =>
 .bm-node {
   position: relative;
   display: grid;
-  grid-template-columns: 20px 76px minmax(0, 1fr);
-  align-items: stretch;
-  gap: 8px;
-  padding: 8px;
-  min-height: 108px;
-  border: 1px solid var(--edge-faint);
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+  min-height: 104px;
+  border: 1px solid color-mix(in srgb, var(--jade) 24%, var(--edge));
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--paper2) 60%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(4px);
 }
-.bm-node-index {
-  font-size: 11px;
-  letter-spacing: 1px;
-  color: var(--muted);
-  text-align: center;
-  padding-top: 2px;
+.bm-node.has-next::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -18px;
+  width: 18px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
+  pointer-events: none;
 }
-.bm-node-art {
-  height: 100%;
-  min-height: 76px;
-  border-radius: calc(var(--radius-card) - 2px);
+.bm-node-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--edge-faint);
+  border: 1.5px solid color-mix(in srgb, var(--jade) 55%, transparent);
+  background: var(--paper2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jade) 10%, transparent);
 }
-.bm-node-art :deep(img) {
+.bm-node-seal :deep(.scene-image) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.bm-node-seal :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+.bm-node-seal-char {
+  color: var(--jade-deep);
+  font-family: var(--font-title);
+  font-size: 20px;
+  line-height: 1;
+}
+.bm-node-index {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--jade-deep);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 600;
+}
 .bm-node-body {
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-width: 0;
 }
 .bm-node-body h4 {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--strong);
+}
+.bm-node-name {
+  min-width: 0;
 }
 .bm-node-kind {
   padding: 1px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  background: color-mix(in srgb, var(--jade) 12%, transparent);
   color: var(--jade-deep);
   font-size: 11px;
   letter-spacing: 1px;
 }
 .bm-node-desc {
-  margin: 3px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 4px 0 0;
   font-size: 12px;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 .bm-node-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: auto;
-  padding-top: 6px;
-}
-.bm-node-link {
-  position: absolute;
-  right: -1px;
-  bottom: -9px;
-  font-size: 12px;
-  color: var(--jade-deep);
+  padding-top: 8px;
 }
 .bm-chips-block {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--paper2) 65%, transparent);
+}
+.bm-chips-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
 }
 .bm-chips-title {
   margin: 0;
   font-size: 12px;
   letter-spacing: 2px;
+  color: var(--jade-deep);
+}
+.bm-region-desc {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 12px;
   color: var(--muted);
 }
 .bm-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+.bm-chip {
+  border-radius: 999px;
+  padding: 5px 12px;
 }
 @media (max-width: 720px) {
-  .bm-node {
-    grid-template-columns: 20px minmax(0, 1fr);
+  .bm-canvas-wrap {
+    padding: 8px;
   }
-  .bm-node-art {
-    display: none;
+  .bm-nodes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-}
-/* S45/G1：多列化已并入 .bm-nodes 基础 auto-fill；≥1440 仅隐藏纵向连接箭头。 */
-@media (min-width: 1440px) {
-  .bm-node-link {
-    display: none;
+  .bm-node.has-next::after {
+    top: auto;
+    right: auto;
+    bottom: -10px;
+    left: 34px;
+    width: 0;
+    height: 10px;
+    border-top: 0;
+    border-left: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
   }
 }
 </style>

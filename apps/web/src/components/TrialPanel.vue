@@ -44,6 +44,10 @@ const milestones = computed<TrialMilestoneView[]>(() =>
   game.state ? getTrialMilestones(game.state, CONTENT) : [],
 );
 const totalStars = computed(() => trials.value.reduce((sum, trial) => sum + trial.starRating, 0));
+const claimableMilestonesCount = computed(
+  () => milestones.value.filter((m) => m.claimable && !m.claimed).length,
+);
+const milestonesOpen = ref(true);
 
 const selected = ref<TrialView | null>(null);
 function select(trial: TrialView): void {
@@ -89,28 +93,19 @@ function claim(milestone: TrialMilestoneView): void {
 <template>
   <section class="trial-panel" aria-label="历练关卡">
     <header class="tp-head">
-      <div>
-        <span class="eyebrow">重复历练</span>
+      <div class="tp-head-title">
         <h2>历练</h2>
-        <p>按州的线性关卡链。破关得常驻奖励，可重复挑战刷星。</p>
+        <span class="tp-head-sub">破关得常驻加成，可重复挑战刷星</span>
       </div>
       <div class="tp-summary">
-        <span
-          >已通关 <b>{{ clearedCount }}/{{ regionTrials.length }}</b></span
-        >
-        <span
-          >★<b>{{ starSum }}/{{ starMax }}</b></span
-        >
+        <span>
+          已通关 <b>{{ clearedCount }}/{{ regionTrials.length }}</b>
+        </span>
+        <span>
+          ★<b>{{ starSum }}/{{ starMax }}</b>
+        </span>
       </div>
     </header>
-
-    <SceneImage
-      v-if="regionBanner"
-      :asset-key="regionBanner"
-      :alt="`${REGIONS.find((r) => r.id === activeRegion)?.name}州境`"
-      class="tp-region-art"
-      eager
-    />
 
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
 
@@ -128,90 +123,136 @@ function claim(milestone: TrialMilestoneView): void {
       </button>
     </nav>
 
-    <div class="tp-node-map" role="list">
-      <button
-        v-for="(trial, index) in regionTrials"
-        :key="trial.id"
-        type="button"
-        class="tp-node"
-        :class="[nodeState(trial), { open: selected?.id === trial.id }]"
-        :data-testid="`trial-node-${trial.id}`"
-        :disabled="trial.locked"
-        role="listitem"
-        :aria-label="`${trial.name}${trial.cleared ? '（已通关）' : trial.locked ? '（未解锁）' : ''}`"
-        @click="select(trial)"
-      >
-        <span class="tp-node-index">{{ index + 1 }}</span>
-        <span v-if="trialArt(trial) && !trial.locked" class="tp-node-art">
-          <SceneImage :asset-key="trialArt(trial)!" :alt="trial.bossName || trial.name" />
-        </span>
-        <span class="tp-node-name">{{ trial.locked ? '？？？' : trial.name }}</span>
-        <span class="tp-node-star" aria-hidden="true">{{
-          trial.cleared ? '★'.repeat(trial.starRating) : trial.locked ? '🔒' : '◇'
-        }}</span>
-      </button>
+    <div class="tp-path-stage">
+      <SceneImage
+        v-if="regionBanner"
+        :asset-key="regionBanner"
+        :alt="`${REGIONS.find((r) => r.id === activeRegion)?.name}州境`"
+        class="tp-region-art"
+        eager
+      />
+      <div class="tp-stage-veil" aria-hidden="true" />
+      <div class="tp-node-map" role="list">
+        <button
+          v-for="(trial, index) in regionTrials"
+          :key="trial.id"
+          type="button"
+          class="tp-node"
+          :class="[nodeState(trial), { open: selected?.id === trial.id }]"
+          :data-testid="`trial-node-${trial.id}`"
+          :disabled="trial.locked"
+          role="listitem"
+          :aria-label="`${trial.name}${trial.cleared ? '（已通关）' : trial.locked ? '（未解锁）' : ''}`"
+          @click="select(trial)"
+        >
+          <span class="tp-node-seal">
+            <SceneImage
+              v-if="trialArt(trial) && !trial.locked"
+              :asset-key="trialArt(trial)!"
+              :alt="trial.bossName || trial.name"
+              class="tp-node-art"
+            />
+            <span v-else class="tp-node-index">{{ trial.locked ? '🔒' : index + 1 }}</span>
+            <span v-if="trial.cleared" class="tp-node-check" aria-hidden="true">✓</span>
+          </span>
+          <span class="tp-node-name">{{ trial.locked ? '？？？' : trial.name }}</span>
+          <span class="tp-node-star" aria-hidden="true">{{
+            trial.cleared ? '★'.repeat(trial.starRating) : trial.locked ? '未解锁' : '可挑战'
+          }}</span>
+        </button>
+      </div>
     </div>
 
     <Transition name="tp-modal">
-      <article v-if="selected" class="tp-detail panel" :data-testid="`trial-detail-${selected.id}`">
-        <header class="tp-detail-head">
-          <div>
-            <h3>{{ selected.name }}</h3>
-            <p class="note">{{ selected.desc }}</p>
+      <div
+        v-if="selected"
+        class="tp-detail-backdrop"
+        role="presentation"
+        @click.self="selected = null"
+      >
+        <article class="tp-detail panel" :data-testid="`trial-detail-${selected.id}`">
+          <header class="tp-detail-head">
+            <div>
+              <h3>{{ selected.name }}</h3>
+              <p class="note">{{ selected.desc }}</p>
+            </div>
+            <button type="button" class="btn ghost sm" @click="selected = null">关闭</button>
+          </header>
+          <div class="tp-detail-body">
+            <SceneImage
+              v-if="trialArt(selected)"
+              :asset-key="trialArt(selected)!"
+              :alt="selected.bossName || selected.name"
+              class="tp-detail-art"
+            />
+            <div class="tp-detail-info">
+              <dl class="tp-facts-grid">
+                <div>
+                  <dt>地点</dt>
+                  <dd>{{ selectedPlaceName }}</dd>
+                </div>
+                <div>
+                  <dt>步数</dt>
+                  <dd>{{ selected.steps }}</dd>
+                </div>
+                <div>
+                  <dt>首领</dt>
+                  <dd>{{ selected.bossName || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>通关</dt>
+                  <dd>{{ selected.clearCount ? `${selected.clearCount} 次` : '未破关' }}</dd>
+                </div>
+              </dl>
+              <div class="tp-star-box">
+                <span class="tp-star-title">
+                  星级任务 · {{ '★'.repeat(selected.starRating) || '未通关' }}
+                </span>
+                <div class="tp-star-conds">
+                  <span v-for="cond in selected.starConds" :key="cond.stars">
+                    {{ '★'.repeat(cond.stars) }} {{ cond.text }}
+                  </span>
+                  <small>{{ selected.nextStarHint }}</small>
+                </div>
+              </div>
+            </div>
           </div>
-          <button type="button" class="btn ghost sm" @click="selected = null">关闭</button>
-        </header>
-        <div class="tp-detail-body">
-          <SceneImage
-            v-if="trialArt(selected)"
-            :asset-key="trialArt(selected)!"
-            :alt="selected.bossName || selected.name"
-            class="tp-detail-art"
-          />
-          <dl class="tp-facts">
-            <dt>地点</dt>
-            <dd>{{ selectedPlaceName }}</dd>
-            <dt>步数</dt>
-            <dd>{{ selected.steps }}</dd>
-            <dt v-if="selected.bossName">关卡 Boss</dt>
-            <dd v-if="selected.bossName">{{ selected.bossName }}</dd>
-            <dt>星级</dt>
-            <dd>{{ '★'.repeat(selected.starRating) || '未通关' }}</dd>
-            <dt>评星条件</dt>
-            <dd class="tp-star-conds">
-              <span v-for="cond in selected.starConds" :key="cond.stars">
-                {{ '★'.repeat(cond.stars) }} {{ cond.text }}
-              </span>
-              <small>{{ selected.nextStarHint }}</small>
-            </dd>
-            <dt v-if="selected.clearCount">通关次数</dt>
-            <dd v-if="selected.clearCount">{{ selected.clearCount }}</dd>
-          </dl>
-        </div>
-        <p v-if="selected.locked" class="note tp-lock">{{ selected.lockText }}</p>
-        <p v-else-if="!selectedInRegion" class="note tp-lock">须前往{{ selectedRegionName }}</p>
-        <div class="tp-actions">
-          <button
-            type="button"
-            class="btn"
-            data-testid="trial-enter"
-            :disabled="game.phase !== 'play' || !inRegion(selected) || selected.locked"
-            @click="enter(selected)"
-          >
-            {{ selected.cleared ? '再次挑战' : '前往破关' }}
-          </button>
-        </div>
-      </article>
+          <p v-if="selected.locked" class="note tp-lock">{{ selected.lockText }}</p>
+          <p v-else-if="!selectedInRegion" class="note tp-lock">须前往{{ selectedRegionName }}</p>
+          <div class="tp-actions">
+            <button
+              type="button"
+              class="btn tp-enter-btn"
+              data-testid="trial-enter"
+              :disabled="game.phase !== 'play' || !inRegion(selected) || selected.locked"
+              @click="enter(selected)"
+            >
+              {{ selected.cleared ? '再次挑战' : '前往破关' }}
+            </button>
+          </div>
+        </article>
+      </div>
     </Transition>
 
     <section v-if="milestones.length" class="tp-milestones" aria-label="历练累计星数奖励">
-      <header class="tp-milestone-head">
-        <div>
+      <header class="tp-milestone-bar">
+        <div class="tp-milestone-bar-info">
           <h3>累计历练所得</h3>
-          <p class="note">诸州星数合计 {{ totalStars }}★；达到门槛即可一键领取，不占历练次数。</p>
+          <span class="tp-milestone-total">诸州合计 {{ totalStars }}★</span>
+          <span v-if="claimableMilestonesCount > 0" class="tp-milestone-badge">
+            可领 {{ claimableMilestonesCount }} 项
+          </span>
         </div>
+        <button
+          type="button"
+          class="btn ghost sm"
+          :aria-expanded="milestonesOpen"
+          @click="milestonesOpen = !milestonesOpen"
+        >
+          {{ milestonesOpen ? '收起' : '展开领奖' }}
+        </button>
       </header>
-      <div class="tp-milestone-row">
+      <div v-show="milestonesOpen" class="tp-milestone-row">
         <article
           v-for="milestone in milestones"
           :key="milestone.id"
@@ -242,25 +283,33 @@ function claim(milestone: TrialMilestoneView): void {
 
 <style scoped>
 .trial-panel {
+  display: grid;
+  gap: 10px;
   min-width: 0;
 }
 .tp-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 8px 16px;
+}
+.tp-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
 }
 .tp-head h2 {
-  margin: 2px 0 4px;
+  margin: 0;
   color: var(--strong);
   font-family: var(--font-title);
-  font-size: 30px;
-  font-weight: 400;
-  letter-spacing: 6px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 4px;
 }
-.tp-head p {
-  margin: 0;
+.tp-head-sub {
+  font-size: 12px;
   color: var(--muted);
 }
 .tp-summary {
@@ -269,9 +318,9 @@ function claim(milestone: TrialMilestoneView): void {
   font-variant-numeric: tabular-nums;
 }
 .tp-summary span {
-  padding: 7px 10px;
+  padding: 4px 10px;
   border: 1px solid var(--edge);
-  border-radius: var(--radius-soft);
+  border-radius: 999px;
   background: var(--panel-surface);
   color: var(--muted);
   font-size: 12px;
@@ -279,101 +328,172 @@ function claim(milestone: TrialMilestoneView): void {
 .tp-summary b {
   color: var(--gold);
 }
-.tp-region-art {
-  height: clamp(88px, 13vw, 132px);
-  margin-bottom: 12px;
-}
 .tp-regions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding-bottom: 10px;
-  margin-bottom: 14px;
+}
+/* 历练山水路径舞台 */
+.tp-path-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 14px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+}
+.tp-region-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  opacity: 0.26;
+}
+.tp-stage-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper) 65%, transparent),
+    color-mix(in srgb, var(--paper) 45%, transparent) 50%,
+    color-mix(in srgb, var(--paper) 75%, transparent)
+  );
 }
 .tp-node-map {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  align-items: start;
+  gap: 14px 18px;
 }
 .tp-node {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--edge);
+  gap: 6px;
+  padding: 8px 6px;
+  border: 0;
   border-radius: var(--radius-soft);
-  background: var(--panel-surface);
+  background: transparent;
   color: var(--ink);
   font: inherit;
+  text-align: center;
   cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    transform 150ms ease;
+  transition: transform 150ms ease;
+}
+.tp-node:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 36px;
+  right: -18px;
+  width: 18px;
+  border-top: 2px dashed color-mix(in srgb, var(--jade) 45%, transparent);
+  pointer-events: none;
 }
 .tp-node:hover:not(:disabled) {
-  border-color: var(--gold);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 .tp-node:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
-.tp-node.cleared {
-  border-color: var(--jade);
-  background: color-mix(in srgb, var(--jade) 8%, var(--panel-surface));
-}
-.tp-node.current {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold-dim);
-}
-.tp-node.open {
-  border-color: var(--gold-bright, var(--gold));
-}
-.tp-node-index {
+.tp-node-seal {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--edge);
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  color: var(--muted);
-  font-size: 11px;
+  border: 2px solid var(--edge);
+  background: var(--panel-surface);
+  overflow: visible;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
-.tp-node.cleared .tp-node-index {
+.tp-node.cleared .tp-node-seal {
   border-color: var(--jade);
-  color: var(--jade);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jade) 14%, transparent);
+}
+.tp-node.current .tp-node-seal {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 24%, transparent);
+}
+.tp-node.open .tp-node-seal {
+  border-color: var(--gold-bright, var(--gold));
+}
+.tp-node-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.tp-node-art :deep(.scene-image) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.tp-node-art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tp-node-art :deep(.scene-image::after) {
+  display: none;
+}
+.tp-node-index {
+  color: var(--muted);
+  font-size: 14px;
+}
+.tp-node-check {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--jade-deep);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
 }
 .tp-node-name {
   overflow-wrap: anywhere;
   color: var(--strong);
   font-family: var(--font-title);
-  font-size: 14px;
-  letter-spacing: 2px;
+  font-size: 13.5px;
+  letter-spacing: 1px;
 }
 .tp-node-star {
   font-size: 11px;
   color: var(--gold);
 }
-/* L4：关卡缩略图直接上节点，不必点开详情才看到 Boss（复用已入库立绘，0 生图） */
-.tp-node-art {
-  display: block;
-  width: 34px;
-  overflow: hidden;
-  border: 1px solid var(--edge-faint);
-  border-radius: 3px;
-  line-height: 0;
-}
-.tp-node-art :deep(.scene-image) {
-  border: 0;
-  border-radius: 0;
-}
-.tp-node-art :deep(.scene-image::after) {
-  display: none;
+/* 居中浮层详情卡 */
+.tp-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  backdrop-filter: blur(4px);
 }
 .tp-detail {
-  margin-top: 14px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 86dvh;
+  overflow-y: auto;
   padding: 16px;
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--ink) 26%, transparent);
 }
 .tp-detail-head {
   display: flex;
@@ -385,7 +505,7 @@ function claim(milestone: TrialMilestoneView): void {
   margin: 0 0 4px;
   color: var(--strong);
   font-family: var(--font-title);
-  font-size: 24px;
+  font-size: 22px;
   letter-spacing: 3px;
 }
 .tp-detail-head p {
@@ -393,26 +513,53 @@ function claim(milestone: TrialMilestoneView): void {
 }
 .tp-detail-body {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
   margin-top: 12px;
 }
 .tp-detail-art {
   height: 160px;
 }
-.tp-facts {
+.tp-detail-info {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 6px 12px;
+  gap: 10px;
+  align-content: start;
+}
+.tp-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.tp-facts dt {
+.tp-facts-grid > div {
+  padding: 5px 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
+}
+.tp-facts-grid dt {
+  font-size: 11px;
   color: var(--muted);
 }
-.tp-facts dd {
-  margin: 0;
+.tp-facts-grid dd {
+  margin: 1px 0 0;
   color: var(--strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tp-star-box {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 6%, transparent);
+}
+.tp-star-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
 }
 .tp-lock {
   margin-top: 10px;
@@ -427,26 +574,59 @@ function claim(milestone: TrialMilestoneView): void {
 .tp-star-conds small {
   color: var(--muted);
 }
-.tp-milestones {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--edge-faint);
+.tp-actions {
+  display: flex;
+  justify-content: stretch;
+  margin-top: 14px;
 }
-.tp-milestone-head h3 {
-  margin: 0 0 2px;
+.tp-enter-btn {
+  width: 100%;
+  min-height: 42px;
+}
+/* 底部累计历练所得条 */
+.tp-milestones {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--gold) 9%, var(--paper));
+}
+.tp-milestone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tp-milestone-bar-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tp-milestone-bar-info h3 {
+  margin: 0;
   color: var(--strong);
   font-family: var(--font-title);
-  font-size: 20px;
-  letter-spacing: 3px;
+  font-size: 16px;
+  letter-spacing: 2px;
 }
-.tp-milestone-head p {
-  margin: 0;
+.tp-milestone-total {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tp-milestone-badge {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 45%, transparent);
+  border-radius: 999px;
+  color: var(--cinnabar);
+  font-size: 11px;
 }
 .tp-milestone-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
-  margin-top: 10px;
 }
 .tp-milestone {
   display: grid;
@@ -483,31 +663,38 @@ function claim(milestone: TrialMilestoneView): void {
   color: var(--jade);
   font-size: 12px;
 }
-.tp-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
 .tp-modal-enter-active,
 .tp-modal-leave-active {
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
+  transition: opacity 180ms ease;
 }
 .tp-modal-enter-from,
 .tp-modal-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+}
+@media (min-width: 721px) {
+  .tp-node:nth-child(even) {
+    transform: translateY(16px);
+  }
+  .tp-node:nth-child(even):hover:not(:disabled) {
+    transform: translateY(14px);
+  }
+  .tp-path-stage {
+    padding-bottom: 34px;
+  }
 }
 @media (max-width: 720px) {
-  .tp-head {
-    flex-direction: column;
+  .tp-node-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tp-node:not(:last-child)::after {
+    display: none;
   }
   .tp-detail-body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tp-node-map {
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  .tp-detail-art {
+    height: 140px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

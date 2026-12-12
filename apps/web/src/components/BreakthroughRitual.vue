@@ -69,10 +69,24 @@ function chooseDestiny(id: string): void {
 const subtitle = computed(() => String(payload.value.sub ?? ''));
 const poem = computed(() => String(payload.value.poem ?? ''));
 const lifeGain = computed(() => num(payload.value.life));
+const stepLabels = computed(() =>
+  isShenSettle.value ? ['立愿', '显圣', '受敕'] : ['立基', '渡劫', '定境'],
+);
+const stepIndex = computed(() =>
+  breakPhase.value === 'foundation' ? 0 : breakPhase.value === 'trib' ? 1 : 2,
+);
+const phaseLabel = computed(() => stepLabels.value[stepIndex.value] ?? '定境');
+const pathLabel = computed(() =>
+  isAscend.value ? '飞升' : isShenSettle.value ? '神道受敕' : '仙道破境',
+);
 </script>
 
 <template>
   <div class="ritual-body">
+    <!-- P0 批次七接线：灵窍大圆意象（深墨青底玉窍，CSS 裁圆 + 双金圈，对标 200336）。 -->
+    <div class="ritual-body__dantian" aria-hidden="true">
+      <SceneImage asset-key="front_ritual_dantian" alt="" eager />
+    </div>
     <SceneImage :asset-key="breakScene" alt="" class="ritual-body__art" />
     <span class="ritual-body__eyebrow">
       {{ isAscend ? '飞升' : isShenSettle ? '受敕' : '破境' }}
@@ -80,9 +94,35 @@ const lifeGain = computed(() => num(payload.value.life));
 
     <p v-if="subtitle" class="ritual-body__subtitle">{{ subtitle }}</p>
     <p v-if="poem" class="ritual-body__poem">{{ poem }}</p>
-    <p v-if="lifeGain > 0" class="ritual-body__life">
-      寿元上限 <b class="ritual-body__num">+{{ Math.round(lifeGain) }}</b>
-    </p>
+
+    <ol class="ritual-steps" aria-label="破境阶段">
+      <li
+        v-for="(label, idx) in stepLabels"
+        :key="label"
+        class="ritual-step"
+        :class="{ done: idx < stepIndex, current: idx === stepIndex }"
+      >
+        <span class="ritual-step-dot">{{ idx < stepIndex ? '✓' : idx + 1 }}</span>
+        <span class="ritual-step-label">{{ label }}</span>
+      </li>
+    </ol>
+
+    <dl class="ritual-metrics">
+      <div>
+        <dt>道途</dt>
+        <dd>{{ pathLabel }}</dd>
+      </div>
+      <div>
+        <dt>寿元上限</dt>
+        <dd class="ritual-metric-hero">
+          {{ lifeGain > 0 ? `+${Math.round(lifeGain)}` : '已稳固' }}
+        </dd>
+      </div>
+      <div>
+        <dt>当前阶段</dt>
+        <dd>{{ phaseLabel }}</dd>
+      </div>
+    </dl>
 
     <div v-if="breakPhase === 'settle' && destinies.length" class="ritual-body__destiny">
       <div v-if="mode === 'both' && !picked && !chosen" class="ritual-body__path-switch">
@@ -144,6 +184,32 @@ const lifeGain = computed(() => num(payload.value.life));
   padding: 6px 4px 2px;
   text-align: center;
 }
+.ritual-body__dantian {
+  position: relative;
+  width: clamp(96px, 20vw, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  /* 双金圈：外圈描边 + 内圈细线；颜色一律用 --ritual-* 固定深色组令牌（S23） */
+  border: 1px solid color-mix(in srgb, var(--ritual-num) 62%, transparent);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--ritual-num) 13%, transparent),
+    0 0 26px color-mix(in srgb, var(--ritual-num) 16%, transparent);
+}
+.ritual-body__dantian::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--ritual-num) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ritual-body__dantian :deep(.scene-image) {
+  height: 100%;
+  border: 0;
+  background: var(--ritual-bg);
+}
 .ritual-body__art {
   width: 100%;
   max-height: 170px;
@@ -178,20 +244,78 @@ const lifeGain = computed(() => num(payload.value.life));
   line-height: 2;
   white-space: pre-line;
 }
-/* S24 英雄数字：寿元收益用 --fs-hero 米金大数字做"命运时刻"焦点。 */
-.ritual-body__life {
-  margin: 2px 0 0;
-  color: color-mix(in srgb, var(--ritual-num) 82%, transparent);
-  font-size: 14px;
+.ritual-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.ritual-body__num {
+.ritual-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: color-mix(in srgb, var(--ritual-num) 52%, transparent);
+  font-size: 11.5px;
+}
+.ritual-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  border-top: 1px dashed color-mix(in srgb, var(--ritual-num) 35%, transparent);
+}
+.ritual-step-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--ritual-num) 40%, transparent);
+  border-radius: 50%;
+  background: var(--ritual-bg);
+  font-size: 11px;
+}
+.ritual-step.done,
+.ritual-step.current {
+  color: var(--ritual-num);
+}
+.ritual-step.current .ritual-step-dot {
+  border-color: var(--ritual-num);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ritual-num) 18%, transparent);
+}
+.ritual-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin: 2px 0 0;
+}
+.ritual-metrics > div {
+  padding: 8px 6px;
+  border: 1px solid var(--ritual-edge);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ritual-num) 5%, transparent);
+}
+.ritual-metrics dt {
+  color: color-mix(in srgb, var(--ritual-num) 65%, transparent);
+  font-size: 11px;
+}
+.ritual-metrics dd {
+  margin: 3px 0 0;
   color: var(--ritual-num);
   font-family: var(--font-title);
-  font-size: var(--fs-hero);
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.ritual-metric-hero {
+  font-size: 18px !important;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  vertical-align: -2px;
 }
 .ritual-body__destiny {
   width: 100%;
@@ -247,8 +371,10 @@ const lifeGain = computed(() => num(payload.value.life));
 }
 .ritual-body__action {
   margin-top: 8px;
-  min-width: 180px;
-  min-height: 46px;
+  width: 100%;
+  max-width: 360px;
+  min-height: 48px;
+  border: 1px solid color-mix(in srgb, var(--ritual-num) 60%, transparent);
   font-family: var(--font-title);
   font-size: 16px;
   letter-spacing: 4px;
