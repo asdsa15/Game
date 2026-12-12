@@ -48,6 +48,8 @@ export function craftDaotong(ctx: CmdCtx, recipe: Rows[number], out: string): st
 }
 
 export function itemName(ctx: CmdCtx, id: string): string {
+  const niming = rec(rec(ctx.c.COMBAT_BALANCE).nimingFu);
+  if (id === 'nimingFu') return String(niming.name ?? '逆命符');
   for (const key of [
     'SHOP',
     'PILL_EXT',

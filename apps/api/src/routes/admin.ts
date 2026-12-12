@@ -9,7 +9,10 @@ import { type Deps, type Register, parseBody, requireAuth } from './_shared.ts';
 const ReleaseIdParamsSchema = z.object({ id: z.string().uuid() });
 
 /** JWT 只证明登录身份；权限以数据库中的 users.role 为准，忽略令牌里的旧角色。 */
-async function requireAdmin(req: Parameters<typeof requireAuth>[0], deps: Deps): Promise<UserRow> {
+export async function requireAdmin(
+  req: Parameters<typeof requireAuth>[0],
+  deps: Deps,
+): Promise<UserRow> {
   const claims = await requireAuth(req, deps);
   const user = await users.byId(deps.db, claims.sub);
   if (!user) throw unauthorized('ACCOUNT_NOT_FOUND', '账号不存在');

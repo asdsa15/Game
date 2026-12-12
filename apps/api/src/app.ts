@@ -19,6 +19,7 @@ import { registerLeaderboardRoutes } from './routes/leaderboard.ts';
 import { registerContentRoutes } from './routes/content.ts';
 import { registerAnalyticsRoutes } from './routes/analytics.ts';
 import { registerAdminRoutes } from './routes/admin.ts';
+import { registerRedeemRoutes } from './routes/redeem.ts';
 
 export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const trustProxy = deps.config.trustProxy;
@@ -108,6 +109,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   registerContentRoutes(app, deps);
   registerAnalyticsRoutes(app, deps);
   registerAdminRoutes(app, deps);
+  registerRedeemRoutes(app, deps);
 
   return app;
 }

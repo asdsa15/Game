@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
+import { api, ApiError } from '../../api';
 import SceneImage from '../../components/SceneImage.vue';
 import { sceneKey, wuxingSceneKey, type SceneAssetKey } from '../../scene-assets';
 import { useGame } from '../../stores/game';
@@ -30,8 +31,14 @@ const record = <T = Record<string, unknown>,>(value: unknown): Record<string, T>
   value && typeof value === 'object' ? (value as Record<string, T>) : {};
 
 const roots = computed(() => record<ContentRow>(CONTENT.ROOTS));
-const bodies = computed(() => rowsFor<ContentRow>('BODIES'));
-const gongfas = computed(() => rowsFor<ContentRow>('GONGFA'));
+const bodies = computed(() => [
+  ...rowsFor<ContentRow>('BODIES'),
+  ...rowsFor<ContentRow>('CREATION_EXTRA').filter((row) => row.kind === 'body'),
+]);
+const gongfas = computed(() => [
+  ...rowsFor<ContentRow>('GONGFA'),
+  ...rowsFor<ContentRow>('CREATION_EXTRA').filter((row) => row.kind === 'gongfa'),
+]);
 const origins = computed(() => rowsFor<ContentRow>('ORIGINS'));
 const faxiangs = computed(() => rowsFor<ContentRow>('FAXIANG'));
 const elements = computed(() => record<ContentRow>(CONTENT.ELEMENTS));
@@ -54,7 +61,42 @@ const rerollArtKey = sceneKey('front_create_reroll');
 const rerollsUsed = computed(() =>
   Number((game.state?.domains.meta as Record<string, unknown> | undefined)?.createRerolls ?? 0),
 );
-const rerollsLeft = computed(() => Math.max(0, 3 - rerollsUsed.value));
+const freeRerollsLeft = computed(() => Math.max(0, 3 - rerollsUsed.value));
+const nimingBonus = computed(() => {
+  const life = record(game.state?.domains.life);
+  const mem = record(life.legacyMemory);
+  const carry = Math.max(0, Math.trunc(Number(mem.nimingCharms ?? 0)));
+  const econ = record(game.state?.domains.economy);
+  const bagMat = record(econ.bagMat);
+  const bag = Math.max(0, Math.trunc(Number(bagMat.nimingFu ?? 0)));
+  return Math.min(2, carry + bag);
+});
+const rerollsLeft = computed(() => freeRerollsLeft.value + nimingBonus.value);
+const rerollButtonLabel = computed(() => {
+  if (freeRerollsLeft.value <= 0 && nimingBonus.value > 0) {
+    return `焚逆命符重掷（余 ${nimingBonus.value}）`;
+  }
+  if (nimingBonus.value > 0) {
+    return `重掷（余 ${freeRerollsLeft.value} + ${nimingBonus.value} 逆命）`;
+  }
+  return `重掷（余 ${rerollsLeft.value}）`;
+});
+
+const showRedeem = ref(false);
+const redeemCode = ref('');
+const redeemBusy = ref(false);
+const redeemErr = ref('');
+const redeemNote = ref('');
+
+const activeGrant = computed(() => {
+  const raw = (game.state?.domains.meta as Record<string, unknown> | undefined)?.grants;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const g = raw as Record<string, unknown>;
+  return typeof g.nonce === 'string' && g.grants && typeof g.grants === 'object' ? g : null;
+});
+const activeGrantSpec = computed(() =>
+  activeGrant.value ? (activeGrant.value.grants as Record<string, unknown>) : {},
+);
 
 function nameIn(list: ContentRow[], id: string): string {
   const row = list.find((item) => item.id === id);
@@ -112,6 +154,79 @@ function reroll(): void {
   if (rerollsLeft.value <= 0) return;
   selected.value = 0;
   game.previewCreation(true);
+}
+
+function decodeOfflineToken(raw: string): {
+  nonce: string;
+  origin: 'codec' | 'admin';
+  grants: { root?: string | null; body?: string | null; gongfa?: string | null };
+  exp: number;
+} | null {
+  const parts = raw.trim().split('.');
+  if (parts.length !== 3 || parts[0] !== 'WDRC1' || !parts[1]) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(atob(b64)) as Record<string, unknown>;
+    if (
+      json.v === 1 &&
+      typeof json.nonce === 'string' &&
+      json.grants &&
+      typeof json.grants === 'object'
+    ) {
+      return {
+        nonce: json.nonce,
+        origin: json.origin === 'admin' ? 'admin' : 'codec',
+        grants: json.grants as {
+          root?: string | null;
+          body?: string | null;
+          gongfa?: string | null;
+        },
+        exp: Number(json.exp ?? 0),
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function submitRedeem(): Promise<void> {
+  const code = redeemCode.value.trim();
+  if (!code || redeemBusy.value) return;
+  redeemErr.value = '';
+  redeemNote.value = '';
+  redeemBusy.value = true;
+  try {
+    const verified = await api.redeemVerify(code);
+    const ok = game.dispatch('redeem-grant', verified);
+    if (!ok) {
+      redeemErr.value = game.error || '授权核销失败';
+      return;
+    }
+    redeemNote.value = '已通过云端验签，创角时将按授权指定落盘。';
+    redeemCode.value = '';
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'OFFLINE') {
+      const offline = decodeOfflineToken(code);
+      if (offline) {
+        const ok = game.dispatch('redeem-grant', { ...offline, verified: false });
+        if (ok) {
+          redeemNote.value = '当前离线，已按未验签凭证登记（不可入榜）。';
+          redeemCode.value = '';
+        } else {
+          redeemErr.value = game.error || '离线凭证登记失败';
+        }
+        return;
+      }
+    }
+    if (e instanceof ApiError && e.status === 401) {
+      redeemErr.value = '请先登录后再核销授权码';
+      return;
+    }
+    redeemErr.value = e instanceof Error ? e.message : '授权码核销失败';
+  } finally {
+    redeemBusy.value = false;
+  }
 }
 
 function submitCreate(): void {
@@ -186,7 +301,52 @@ function submitCreate(): void {
       </div>
       <fieldset class="fate-pool">
         <legend>投胎帖（三选一）</legend>
-        <p class="fate-note">天定其命，你只选走哪一条。</p>
+        <div class="fate-head">
+          <p class="fate-note">天定其命，你只选走哪一条。</p>
+          <button
+            type="button"
+            class="link-btn"
+            data-testid="create-redeem-toggle"
+            @click="showRedeem = !showRedeem"
+          >
+            {{ showRedeem ? '收起授权码' : '我有授权码' }}
+          </button>
+        </div>
+        <div v-if="showRedeem" class="redeem-box">
+          <div class="redeem-row">
+            <input
+              v-model.trim="redeemCode"
+              data-testid="create-redeem-input"
+              placeholder="输入 WDRC1... 授权码"
+            />
+            <button
+              type="button"
+              class="btn ghost sm"
+              data-testid="create-redeem-submit"
+              :disabled="redeemBusy || !redeemCode"
+              @click="submitRedeem"
+            >
+              {{ redeemBusy ? '核销中…' : '核销' }}
+            </button>
+          </div>
+          <p v-if="redeemErr" class="err" data-testid="create-redeem-err">{{ redeemErr }}</p>
+          <p v-else-if="redeemNote" class="note" data-testid="create-redeem-ok">{{ redeemNote }}</p>
+        </div>
+        <div v-if="activeGrant" class="grant-preview" data-testid="create-grant-preview">
+          <span class="grant-tag">
+            {{ activeGrant.origin === 'admin' ? '天官赐福' : '授权指定' }}
+            {{ activeGrant.verified ? '（已验签）' : '（未验签）' }}
+          </span>
+          <span v-if="activeGrantSpec.root">
+            灵根：{{ rootName(String(activeGrantSpec.root)) }}
+          </span>
+          <span v-if="activeGrantSpec.body">
+            体质：{{ bodyName(String(activeGrantSpec.body)) }}
+          </span>
+          <span v-if="activeGrantSpec.gongfa">
+            功法：《{{ gongfaName(String(activeGrantSpec.gongfa)) }}》
+          </span>
+        </div>
         <div class="fate-grid">
           <button
             v-for="(candidate, index) in pool?.candidates ?? []"
@@ -237,7 +397,7 @@ function submitCreate(): void {
         @click="reroll"
       >
         <SceneImage v-if="rerollArtKey" :asset-key="rerollArtKey" alt="" class="reroll-mark" />
-        重掷（余 {{ rerollsLeft }}）
+        {{ rerollButtonLabel }}
       </button>
       <button class="btn" type="submit" data-testid="create-submit" :disabled="!pool">
         踏入仙途
@@ -630,5 +790,52 @@ function submitCreate(): void {
 }
 .reroll-mark :deep(img) {
   border-radius: 50%;
+}
+.fate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--jade, #73a691);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.redeem-box {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--edge-faint);
+  border-radius: 6px;
+}
+.redeem-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.redeem-row input {
+  flex: 1 1 220px;
+}
+.grant-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold-dim, rgba(201, 164, 92, 0.45));
+  border-radius: 6px;
+  background: rgba(201, 164, 92, 0.08);
+  font-size: 12px;
+}
+.grant-tag {
+  font-weight: 600;
+  color: var(--gold, #c9a45c);
 }
 </style>

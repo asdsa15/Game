@@ -45,7 +45,8 @@
       "SHEN_REALMS",
       "XIESI_ACTS",
       "TIANJIANG_DUTIES",
-      "TRIAL_MILESTONES"
+      "TRIAL_MILESTONES",
+      "COMBAT_BALANCE"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],

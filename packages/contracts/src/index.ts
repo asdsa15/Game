@@ -10,4 +10,5 @@ export * from './auth.ts';
 export * from './runs.ts';
 export * from './leaderboard.ts';
 export * from './content.ts';
+export * from './grants.ts';
 export * from './errors.ts';

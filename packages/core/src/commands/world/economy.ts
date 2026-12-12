@@ -132,11 +132,18 @@ export function doSell(ctx: CmdCtx, args: unknown[], kind: string): void {
     notice(ctx, '坊市摊位本月已满');
     return;
   }
-  const quote = salePriceRow(
+  let quote = salePriceRow(
     source,
     optionalRows<Rows[number]>(ctx, 'SHOP').find((item) => item.id === id),
   );
   if (!quote) return;
+  if (kind === 'tal' && !ctx.isolateWorld && ctx.contentDraw !== false) {
+    const capped = rec(rec(ctx.c.COMBAT_BALANCE).talismanBuyback)[id];
+    const current = sellUnitPriceOf(quote, { isolateWorld: ctx.isolateWorld });
+    if (typeof capped === 'number' && Number.isFinite(capped) && capped > 0 && capped < current) {
+      quote = { ...quote, buyback: capped };
+    }
+  }
   bag[id] = n(bag[id]) - 1;
   set(ctx, bagKey, bag);
   const price = sellUnitPriceOf(quote, { isolateWorld: ctx.isolateWorld });

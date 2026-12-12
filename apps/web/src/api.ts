@@ -147,6 +147,10 @@ export interface SaveWriteResult {
   created: boolean;
 }
 
+export type CreationOrigin = 'random' | 'codec' | 'admin' | 'legacy' | 'codec-unverified';
+
+export type LeaderboardTrack = 'fair' | 'granted' | 'all';
+
 export interface RunRecord {
   id: string;
   seed: string;
@@ -155,6 +159,7 @@ export interface RunRecord {
   age: number;
   score: number;
   verified: boolean;
+  creationOrigin?: CreationOrigin;
   endedAt: string;
 }
 
@@ -165,7 +170,18 @@ export interface BoardEntry {
   realm: number;
   age: number;
   score: number;
+  creationOrigin?: CreationOrigin;
   endedAt: string;
+}
+
+export interface VerifiedGrantResult {
+  nonce: string;
+  origin: 'codec' | 'admin';
+  grants: { root?: string | null; body?: string | null; gongfa?: string | null };
+  exp: number;
+  tokenHash: string;
+  grantToken: string;
+  verified: true;
 }
 
 export type Board = 'score' | 'realm' | 'age';
@@ -278,8 +294,45 @@ export const api = {
 
   myRuns: () => request<{ total: number; runs: RunRecord[] }>('/runs/mine'),
 
-  leaderboard: (board: Board, size = 20) =>
-    request<{ board: Board; entries: BoardEntry[] }>(`/leaderboard?board=${board}&size=${size}`),
+  leaderboard: (board: Board, size = 20, track: LeaderboardTrack = 'fair') =>
+    request<{ board: Board; track: LeaderboardTrack; entries: BoardEntry[] }>(
+      `/leaderboard?board=${board}&track=${track}&size=${size}`,
+    ),
+
+  redeemVerify: (code: string) =>
+    request<VerifiedGrantResult>('/redeem/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+
+  issueGrant: (body: {
+    root?: string | null;
+    body?: string | null;
+    gongfa?: string | null;
+    origin?: 'codec' | 'admin';
+    ttlHours?: number;
+  }) =>
+    request<{
+      code: string;
+      nonce: string;
+      origin: 'codec' | 'admin';
+      grants: { root: string | null; body: string | null; gongfa: string | null };
+      exp: number;
+      tokenHash: string;
+    }>('/admin/grants', { method: 'POST', body: JSON.stringify(body) }),
+
+  listGrants: () =>
+    request<{
+      grants: {
+        nonce: string;
+        origin: 'codec' | 'admin';
+        grants: { root: string | null; body: string | null; gongfa: string | null };
+        exp: number;
+        tokenHash: string;
+        usedAt: string | null;
+        createdAt: string;
+      }[];
+    }>('/admin/grants'),
 
   getContentVersion: () => request<ContentVersion>('/content/version'),
 

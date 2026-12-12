@@ -1,23 +1,18 @@
 import { z } from 'zod';
+import { LeaderboardQuerySchema } from '@wendao/contracts';
 import { runs, type Board } from '../repo/runs.ts';
 import { type Deps, type Register, parseBody } from './_shared.ts';
 
 const MAX_OFFSET = 1000;
-const Query = z
-  .object({
-    board: z.enum(['score', 'realm', 'age']).default('score'),
-    page: z.coerce.number().int().min(1).max(200).default(1),
-    size: z.coerce.number().int().min(1).max(100).default(50),
-  })
-  .superRefine((query, ctx) => {
-    if ((query.page - 1) * query.size > MAX_OFFSET) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['page'],
-        message: `榜单 offset 不能超过 ${MAX_OFFSET}`,
-      });
-    }
-  });
+const Query = LeaderboardQuerySchema.superRefine((query, ctx) => {
+  if ((query.page - 1) * query.size > MAX_OFFSET) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['page'],
+      message: `榜单 offset 不能超过 ${MAX_OFFSET}`,
+    });
+  }
+});
 
 export const registerLeaderboardRoutes: Register = (app, deps: Deps) => {
   /**
@@ -31,8 +26,14 @@ export const registerLeaderboardRoutes: Register = (app, deps: Deps) => {
     { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
     async (req) => {
       const q = parseBody(Query, req.query);
-      const rows = await runs.board(deps.db, q.board as Board, q.size, (q.page - 1) * q.size);
-      return { board: q.board, page: q.page, size: q.size, entries: rows };
+      const rows = await runs.board(
+        deps.db,
+        q.board as Board,
+        q.size,
+        (q.page - 1) * q.size,
+        q.track,
+      );
+      return { board: q.board, track: q.track, page: q.page, size: q.size, entries: rows };
     },
   );
 };

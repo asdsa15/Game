@@ -24,6 +24,14 @@ export {
   type Decision,
 } from './autoplay.ts';
 export {
+  runCohortComparison,
+  runCohortLife,
+  type CohortAggregate,
+  type CohortArchetype,
+  type CohortRunOptions,
+  type CohortRunSummary,
+} from './cohort.ts';
+export {
   createLegacySession,
   expandLegacyScript,
   runLegacyFixture,

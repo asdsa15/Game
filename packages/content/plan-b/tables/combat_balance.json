@@ -1,0 +1,53 @@
+{
+  "combat": {
+    "attackBase": 0.19,
+    "skillBase": 0.21,
+    "shiBase": 0.18,
+    "talismanBase": 0.3,
+    "deflectCap": 0.55,
+    "observedMul": 1.6
+  },
+  "skillPowers": {
+    "zhiquan": 21,
+    "jianqi": 28,
+    "liehuo": 30,
+    "hanshui": 27,
+    "mumin": 25,
+    "luoshi": 29,
+    "dugu": 24,
+    "zhentian": 34,
+    "liuJian": 32,
+    "leiming": 37,
+    "baigu": 38,
+    "xueLian": 33,
+    "xuanZhu": 40,
+    "shenying": 44
+  },
+  "talismanBuyback": {
+    "fuHuo": 18,
+    "fuJin": 28,
+    "fuDun": 24,
+    "fuZeng": 65,
+    "fuLei": 120,
+    "fuBing": 82,
+    "fuFu": 65,
+    "fuPo": 112,
+    "fuJing": 48,
+    "fuJu": 55,
+    "fuShen": 95,
+    "fuLeiHuo": 372,
+    "huoyuyuan": 28,
+    "wuyun": 120,
+    "juxian": 620,
+    "jinchuan": 18,
+    "hanhuo": 64
+  },
+  "nimingFu": {
+    "id": "nimingFu",
+    "name": "逆命符",
+    "desc": "以命换命的禁制玉符：可在宗门兑功、三年大拍或奇遇中求得，用于创角焚符再掷。",
+    "sectContribCost": 180,
+    "auctionBase": 1200,
+    "maxCarryBonus": 2
+  }
+}

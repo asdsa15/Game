@@ -1,18 +1,27 @@
 <script setup lang="ts">
-import type { Board, BoardEntry } from '../../api';
+import type { Board, BoardEntry, CreationOrigin, LeaderboardTrack } from '../../api';
 import { BOARD_LABEL, endingName } from '../../endings';
 import InkIcon from '../../components/InkIcon.vue';
 import SceneImage from '../../components/SceneImage.vue';
 
 defineProps<{
   board: Board;
+  track: LeaderboardTrack;
   entries: BoardEntry[];
   realmName: (value: unknown) => string;
 }>();
 
 const emit = defineEmits<{
   'update:board': [board: Board];
+  'update:track': [track: LeaderboardTrack];
 }>();
+
+function originBadge(origin?: CreationOrigin): string {
+  if (origin === 'admin') return '天官';
+  if (origin === 'codec') return '授权';
+  if (origin === 'legacy') return '旧档';
+  return '';
+}
 </script>
 
 <template>
@@ -34,6 +43,26 @@ const emit = defineEmits<{
       </div>
     </div>
     <div class="panel-body wd-section-body">
+      <div class="tabs wd-chips" role="tablist" aria-label="榜单分轨">
+        <button
+          type="button"
+          class="tab wd-chip"
+          :class="{ on: track === 'fair' }"
+          data-testid="board-track-fair"
+          @click="emit('update:track', 'fair')"
+        >
+          群仙正榜
+        </button>
+        <button
+          type="button"
+          class="tab wd-chip"
+          :class="{ on: track === 'granted' }"
+          data-testid="board-track-granted"
+          @click="emit('update:track', 'granted')"
+        >
+          天官赐福榜
+        </button>
+      </div>
       <div class="tabs wd-chips">
         <span
           v-for="b in ['score', 'realm', 'age'] as Board[]"
@@ -60,9 +89,14 @@ const emit = defineEmits<{
             </tr>
           </thead>
           <tbody>
-            <tr v-for="e in entries" :key="e.rank">
+            <tr v-for="e in entries" :key="`${e.rank}-${e.nickname}`" data-testid="board-row">
               <td class="num" data-label="名次">{{ e.rank }}</td>
-              <td data-label="道号">{{ e.nickname }}</td>
+              <td data-label="道号">
+                {{ e.nickname }}
+                <small v-if="originBadge(e.creationOrigin)" class="board-origin">{{
+                  originBadge(e.creationOrigin)
+                }}</small>
+              </td>
               <td class="chapter__optional" data-label="结局">{{ endingName(e.ending) }}</td>
               <td class="num" data-label="境界">{{ realmName(e.realm) || e.realm }}</td>
               <td class="num" data-label="寿元">{{ e.age }}</td>

@@ -71,6 +71,26 @@ export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): bo
       log(ctx, `交上一批成品，换得贡献 +${deal[0]}。`, 'good', 'npc');
       return true;
     }
+    case 'do_sectniming': {
+      const sect = rec(v(ctx).sect);
+      if (!v(ctx).sect) {
+        notice(ctx, '尚未加入宗门');
+        return true;
+      }
+      const niming = rec(rec(ctx.c.COMBAT_BALANCE).nimingFu);
+      const cost = Math.max(1, Math.trunc(n(niming.sectContribCost, 180)));
+      if (n(sect.contrib) < cost) {
+        notice(ctx, `宗门贡献不足（需 ${cost}）`);
+        return true;
+      }
+      sect.contrib = n(sect.contrib) - cost;
+      set(ctx, 'sect', sect);
+      const bagMat = rec(v(ctx).bagMat);
+      bagMat.nimingFu = n(bagMat.nimingFu) + 1;
+      set(ctx, 'bagMat', bagMat);
+      log(ctx, `以 ${cost} 宗门贡献换得「逆命符」×1。`, 'good', 'npc');
+      return true;
+    }
     case 'do_clanfound':
       doClan(ctx, values, 'found');
       return true;

@@ -16,8 +16,8 @@ import {
  */
 describe('命令注册表', () => {
   it('名字稳定且唯一（存档里的 commands[].name 依赖它）', () => {
-    expect(COMMAND_NAMES).toHaveLength(23);
-    expect(new Set(COMMAND_NAMES).size).toBe(23);
+    expect(COMMAND_NAMES).toHaveLength(24);
+    expect(new Set(COMMAND_NAMES).size).toBe(24);
     for (const name of COMMAND_NAMES) expect(name).toMatch(/^[a-z][a-z-]*$/);
   });
 
@@ -52,7 +52,7 @@ describe('命令注册表', () => {
   });
 
   it('客户端命令集合排除重放/迁移专用的 log、set-flag', () => {
-    expect(CLIENT_COMMAND_NAMES).toHaveLength(21);
+    expect(CLIENT_COMMAND_NAMES).toHaveLength(22);
     expect(CLIENT_COMMAND_NAMES).not.toContain('log');
     expect(CLIENT_COMMAND_NAMES).not.toContain('set-flag');
     expect(CLIENT_COMMAND_NAMES).toEqual(

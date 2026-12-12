@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import type { CreationOrigin, LeaderboardTrack } from '@wendao/contracts';
 import type { Db } from '../db.ts';
 
 export type Board = 'score' | 'realm' | 'age';
+
+const TRACK_ORIGINS: Record<LeaderboardTrack, CreationOrigin[]> = {
+  fair: ['random', 'legacy'],
+  granted: ['codec', 'admin'],
+  all: ['random', 'legacy', 'codec', 'admin'],
+};
 
 /** 白名单列名，杜绝把外部输入拼进 SQL */
 const BOARD_COL: Record<Board, string> = { score: 'score', realm: 'realm', age: 'age' };
@@ -23,6 +30,7 @@ export interface RunInsertInput {
   commands?: unknown[] | null;
   replayHash?: string | null;
   contentVersion?: string | null;
+  creationOrigin?: CreationOrigin;
 }
 
 export interface RunRow {
@@ -37,6 +45,7 @@ export interface RunRow {
   commands: unknown[] | null;
   replay_hash: string | null;
   content_version: string | null;
+  creation_origin: CreationOrigin;
   ended_at: Date;
 }
 
@@ -47,6 +56,7 @@ export interface BoardEntry {
   realm: number;
   age: number;
   score: number;
+  creationOrigin: CreationOrigin;
   endedAt: string;
 }
 
@@ -55,10 +65,10 @@ export const runs = {
     const id = randomUUID();
     const r = await db.query<RunRow>(
       `insert into runs
-         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
+         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version, creation_origin)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)
        returning id, user_id, seed, ending, realm, age, score, verified,
-                 commands, replay_hash, content_version, ended_at`,
+                 commands, replay_hash, content_version, creation_origin, ended_at`,
       [
         id,
         input.userId,
@@ -71,6 +81,7 @@ export const runs = {
         input.commands === undefined ? null : JSON.stringify(input.commands),
         input.replayHash ?? null,
         input.contentVersion ?? null,
+        input.creationOrigin ?? 'random',
       ],
     );
     const row = r.rows[0];
@@ -95,14 +106,15 @@ export const runs = {
       input.commands === undefined ? null : JSON.stringify(input.commands),
       input.replayHash,
       input.contentVersion ?? null,
+      input.creationOrigin ?? 'random',
     ];
     const inserted = await db.query<RunRow>(
       `insert into runs
-         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
+         (id, user_id, seed, ending, realm, age, score, verified, commands, replay_hash, content_version, creation_origin)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)
        on conflict (user_id, replay_hash) where replay_hash is not null do nothing
        returning id, user_id, seed, ending, realm, age, score, verified,
-                 commands, replay_hash, content_version, ended_at`,
+                 commands, replay_hash, content_version, creation_origin, ended_at`,
       values,
     );
     const created = inserted.rows[0];
@@ -110,7 +122,7 @@ export const runs = {
 
     const existing = await db.query<RunRow>(
       `select id, user_id, seed, ending, realm, age, score, verified,
-              commands, replay_hash, content_version, ended_at
+              commands, replay_hash, content_version, creation_origin, ended_at
          from runs where user_id = $1 and replay_hash = $2`,
       [input.userId, input.replayHash],
     );
@@ -125,24 +137,35 @@ export const runs = {
    * 这条 SQL 在 PG 与测试库上语义完全一致，代价只多一个索引探针。
    * 并列时按"先到先得"（ended_at 早的排前），避免同分时随机漂移。
    */
-  async board(db: Db, board: Board, limit: number, offset: number): Promise<BoardEntry[]> {
+  async board(
+    db: Db,
+    board: Board,
+    limit: number,
+    offset: number,
+    track: LeaderboardTrack = 'fair',
+  ): Promise<BoardEntry[]> {
     const col = BOARD_COL[board];
+    const origins = TRACK_ORIGINS[track];
+    const originList = origins.map((origin) => `'${origin}'`).join(', ');
     const r = await db.query<{
       nickname: string;
       ending: string;
       realm: number;
       age: number;
       score: number;
+      creation_origin: CreationOrigin;
       ended_at: string | Date;
     }>(
-      `select u.nickname, r.ending, r.realm, r.age, r.score, r.ended_at
+      `select u.nickname, r.ending, r.realm, r.age, r.score, r.creation_origin, r.ended_at
          from runs r
          join users u on u.id = r.user_id
         where r.verified = true
+          and r.creation_origin in (${originList})
           and not exists (
                 select 1 from runs r2
                  where r2.user_id = r.user_id
                    and r2.verified = true
+                   and r2.creation_origin in (${originList})
                    and (
                      r2.${col} > r.${col}
                      or (r2.${col} = r.${col} and r2.ended_at < r.ended_at)
@@ -159,6 +182,7 @@ export const runs = {
       realm: Number(row.realm),
       age: Number(row.age),
       score: Number(row.score),
+      creationOrigin: row.creation_origin,
       endedAt: new Date(row.ended_at).toISOString(),
     }));
   },
@@ -175,7 +199,7 @@ export const runs = {
   async listByUser(db: Db, userId: string, limit = 20): Promise<RunRow[]> {
     const r = await db.query<RunRow>(
       `select id, user_id, seed, ending, realm, age, score, verified,
-              commands, replay_hash, content_version, ended_at
+              commands, replay_hash, content_version, creation_origin, ended_at
          from runs where user_id = $1
         order by ended_at desc
         limit $2`,

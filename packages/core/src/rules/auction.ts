@@ -33,6 +33,13 @@ const LOTS = [
     eff: '道心 +1',
     desc: '钟身没有铭文，摇之无声，贴上耳朵才听见一点。',
   },
+  {
+    id: 'lot_niming',
+    name: '逆命符',
+    base: 1200,
+    eff: '逆命符 +1（可于创角焚符再掷）',
+    desc: '方寸玉符上浮着一层逆流命纹，可在生死轮转时再换一局命途。',
+  },
 ];
 const FLOORS: Record<string, { name: string; mul: number }> = {
   low: { name: '保守', mul: 0.9 },
@@ -258,6 +265,11 @@ export function bidAuction(ctx: CmdCtx, bid: number): void {
       revealRuin(view);
     }
     if (lot.id === 'lot_bell') stats.heart = Math.min(20, num(stats.heart, 8) + 1);
+    if (lot.id === 'lot_niming') {
+      const bagMat = rec(view.bagMat);
+      bagMat.nimingFu = num(bagMat.nimingFu) + 1;
+      view.bagMat = bagMat;
+    }
     view.stats = stats;
     view.aucLotWon = lot.name;
     log(ctx, `拍得「${lot.name}」，${lot.eff}。`, 'good');

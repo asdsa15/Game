@@ -7,6 +7,7 @@ import {
   ApiError,
   type Board,
   type BoardEntry,
+  type LeaderboardTrack,
   type RunRecord,
   type SaveSummary,
 } from '../api';
@@ -31,14 +32,15 @@ const saves = ref<SaveSummary[]>([]);
 const runs = ref<RunRecord[]>([]);
 const runTotal = ref(0);
 const board = ref<Board>('score');
-const boards = reactive<Record<Board, BoardEntry[]>>({ score: [], realm: [], age: [] });
-const boardRequests: Record<Board, number> = { score: 0, realm: 0, age: 0 };
+const track = ref<LeaderboardTrack>('fair');
+const boards = reactive<Record<string, BoardEntry[]>>({});
+const boardRequests: Record<string, number> = {};
 
 const busy = ref(false);
 const msg = ref('');
 const err = ref('');
 
-const entries = computed(() => boards[board.value]);
+const entries = computed(() => boards[`${track.value}:${board.value}`] ?? []);
 
 type Continuation = {
   status: 'ready' | 'empty' | 'missing';
@@ -136,9 +138,11 @@ async function loadRuns(): Promise<void> {
 
 async function loadBoard(): Promise<void> {
   const target = board.value;
-  const request = ++boardRequests[target];
-  const result = await api.leaderboard(target);
-  if (request === boardRequests[target]) boards[target] = result.entries;
+  const targetTrack = track.value;
+  const key = `${targetTrack}:${target}`;
+  const request = (boardRequests[key] = (boardRequests[key] ?? 0) + 1);
+  const result = await api.leaderboard(target, 20, targetTrack);
+  if (request === boardRequests[key]) boards[key] = result.entries;
 }
 
 async function loadAll(): Promise<void> {
@@ -153,7 +157,7 @@ async function loadAll(): Promise<void> {
   }
 }
 
-watch(board, () => {
+watch([board, track], () => {
   void loadBoard().catch(fail);
 });
 
@@ -379,7 +383,12 @@ const metaText = (m: Record<string, unknown>): string => {
         :realm-name="realmName"
         :fmt-time="fmtTime"
       />
-      <LeaderboardCard v-model:board="board" :entries="entries" :realm-name="realmName" />
+      <LeaderboardCard
+        v-model:board="board"
+        v-model:track="track"
+        :entries="entries"
+        :realm-name="realmName"
+      />
     </div>
   </div>
 </template>

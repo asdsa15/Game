@@ -19,6 +19,8 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const TABLES = path.join(ROOT, 'packages/content/tables');
+const PLAN_B_TABLES = path.join(ROOT, 'packages/content/plan-b/tables');
+const OVERLAY_ITEMS = path.join(ROOT, 'packages/content/plan-b/overlay/items.json');
 
 const issues = [];
 /** L2 实际校验过的商品行数，用于成功时的输出。 */
@@ -220,8 +222,26 @@ function sellUnitOf(row) {
 
 function checkSellInvariant() {
   const economy = readTable('economy');
-  const craft = readTable('gongfa');
+  const craft = readTable('craft');
   if (!economy) return;
+  let itemsOverlay = {};
+  if (fs.existsSync(OVERLAY_ITEMS)) {
+    try {
+      itemsOverlay = JSON.parse(fs.readFileSync(OVERLAY_ITEMS, 'utf8'));
+    } catch {
+      fail('overlay/items.json', 'JSON 解析失败');
+    }
+  }
+  let combatBalance = {};
+  const balanceFile = path.join(PLAN_B_TABLES, 'combat_balance.json');
+  if (fs.existsSync(balanceFile)) {
+    combatBalance = JSON.parse(fs.readFileSync(balanceFile, 'utf8'));
+  } else {
+    fail('combat_balance.json', '缺少 COMBAT_BALANCE 集中数值配置');
+  }
+  const shopPatch = new Map(
+    (Array.isArray(itemsOverlay.SHOP) ? itemsOverlay.SHOP : []).map((row) => [String(row.id), row]),
+  );
   // SHOP 是买入口；MATERIAL_EXT / PILL_EXT / TALISMANS 提供 bundle 与 buyback。
   const shop = Array.isArray(economy.SHOP) ? economy.SHOP : [];
   if (!shop.length) {
@@ -230,28 +250,27 @@ function checkSellInvariant() {
   }
   const byId = new Map();
   for (const key of ['MATERIAL_EXT', 'PILL_EXT', 'TALISMANS']) {
-    const rows = economy[key];
+    const rows = (craft && craft[key]) || economy[key];
     if (Array.isArray(rows)) for (const row of rows) if (row.id) byId.set(String(row.id), row);
-  }
-  if (craft && Array.isArray(craft.TALISMANS)) {
-    for (const row of craft.TALISMANS)
-      if (row.id && !byId.has(String(row.id))) byId.set(String(row.id), row);
   }
 
   // 四季都要过：季节材料价最高 1.05 倍，只测一季会漏掉冬季窗口
   const seasons = [0.95, 1, 1, 1.05];
   let checked = 0;
+  const shopById = new Map();
   for (const row of shop) {
     const id = String(row.id || '');
     if (!id || row.type === 'land') continue;
+    const patch = shopPatch.get(id) || {};
     const extra = byId.get(id) || {};
     // bundle / buyback 以 overlay 为准（salePriceRow 会优先取 shopRow 的字段）
     const merged = {
       ...extra,
       ...row,
-      bundle: row.bundle ?? extra.bundle,
-      buyback: row.buyback ?? extra.buyback,
+      bundle: patch.bundle ?? row.bundle ?? extra.bundle,
+      buyback: patch.buyback ?? row.buyback ?? extra.buyback,
     };
+    shopById.set(id, merged);
     const unitBuy = buyPriceOf(merged, { materialPrice: Math.max(...seasons) });
     if (unitBuy === null) continue;
     const bundle = Math.max(1, Math.trunc(Number(merged.bundle ?? 1)));
@@ -273,6 +292,47 @@ function checkSellInvariant() {
   }
   if (!checked) fail('SHOP', '没有一行通过价格校验，检查 SHOP 结构是否变了');
   soldChecked = checked;
+
+  // L2 制符毛利门禁：所有 fu_* 配方的整炉回收总额 / 材料买价 <= 1.2x
+  const talBuybackCap = (combatBalance && combatBalance.talismanBuyback) || {};
+  const recipes = craft && Array.isArray(craft.RECIPES) ? craft.RECIPES : [];
+  for (const recipe of recipes) {
+    if (recipe.kind !== 'fu') continue;
+    const outId = String(recipe.out || '');
+    const need = Math.max(1, Math.trunc(Number(recipe.need || 1)));
+    const matCost = Object.entries(recipe.mats || {}).reduce((sum, [matId, count]) => {
+      const matShop = shopById.get(matId);
+      const price = matShop ? Number(matShop.price || 0) : 0;
+      return sum + price * Number(count || 0);
+    }, 0);
+    if (matCost <= 0) continue;
+    const shopRow = shopById.get(outId);
+    const baseRow = shopRow || byId.get(outId) || {};
+    const capped = talBuybackCap[outId];
+    const effective = capped ? { ...baseRow, buyback: capped } : baseRow;
+    const sellTotal = sellUnitOf(effective) * need;
+    const margin = sellTotal / matCost;
+    if (margin > 1.2) {
+      fail(
+        'RECIPES.' + String(recipe.id),
+        `制符毛利 ${margin.toFixed(2)}x（卖出 ${sellTotal} / 材料 ${matCost}）> 1.20x`,
+      );
+    }
+  }
+
+  // SKILLS.power 与 COMBAT_BALANCE 收拢校验
+  const gongfa = readTable('gongfa');
+  const skills = gongfa && Array.isArray(gongfa.SKILLS) ? gongfa.SKILLS : [];
+  const powers = (combatBalance && combatBalance.skillPowers) || {};
+  for (const skill of skills) {
+    const p = powers[String(skill.id)];
+    if (typeof p !== 'number' || p <= 0 || p > 100) {
+      fail(
+        'COMBAT_BALANCE.skillPowers.' + String(skill.id),
+        '缺少或越界的技能威力标定：' + String(p),
+      );
+    }
+  }
 }
 
 /* ---------- 执行 ---------- */

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Worker, type WorkerOptions } from 'node:worker_threads';
 import { z } from 'zod';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
+import { CreationOriginSchema, type CreationOrigin } from '@wendao/contracts';
 import {
   apply,
   CoreError,
@@ -111,6 +112,7 @@ export interface ReplayResult {
   verified: true;
   replayHash: string;
   contentVersion: string;
+  creationOrigin?: CreationOrigin;
 }
 
 export interface ReplayRunOptions {
@@ -206,6 +208,11 @@ export function replayRun(input: ReplaySubmit, options: ReplayRunOptions = {}): 
     const cultivate = cultivateOf(state);
     if (!cultivate) throw badRequest('REPLAY_INVALID', '重放结果缺少修炼状态');
     const legacy = toLegacyView(state);
+    const parsedOrigin = CreationOriginSchema.safeParse(legacy.creationOrigin);
+    const creationOrigin: CreationOrigin = parsedOrigin.success ? parsedOrigin.data : 'legacy';
+    if (creationOrigin === 'codec-unverified') {
+      throw badRequest('GRANT_UNVERIFIED', '本局使用了未验签的授权凭证，不可上榜');
+    }
     const endingId = legacy.endingId;
     const summary: ReplaySummary = {
       ending:
@@ -237,6 +244,7 @@ export function replayRun(input: ReplaySubmit, options: ReplayRunOptions = {}): 
       verified: true,
       replayHash,
       contentVersion,
+      creationOrigin,
     };
   } catch (err) {
     if (err instanceof CoreError) {

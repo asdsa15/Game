@@ -423,6 +423,17 @@ export function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
       notice(ctx, '还有页可烧，先烧一页');
       return;
     }
+    const curBagMat = rec(v(ctx).bagMat);
+    const carryNiming = Math.min(2, Math.max(0, Math.trunc(n(curBagMat.nimingFu))));
+    if (carryNiming > 0) {
+      const nextBag = { ...curBagMat };
+      delete nextBag.nimingFu;
+      set(ctx, 'bagMat', nextBag);
+      const prevMem = rec(v(ctx).legacyMemory);
+      set(ctx, 'legacyMemory', { ...prevMem, nimingCharms: carryNiming });
+    } else {
+      set(ctx, 'legacyMemory', null);
+    }
     set(ctx, 'daoFruit', captureFruit(ctx));
     set(ctx, 'pages', 0);
     set(ctx, 'legacy', null);

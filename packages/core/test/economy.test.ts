@@ -88,7 +88,7 @@ describe('经济止血：买卖闭环不变量', () => {
       ['do_sellitem', 'pillHp', { bag: { pillHp: 1 } }, 7],
       ['do_sellch', 'pillHp', { bag: { pillHp: 1 } }, 7],
       ['do_selldan', 'pillHp', { bag: { pillHp: 1 } }, 7],
-      ['do_selltal', 'fuHuo', { talismans: { fuHuo: 1 } }, 44],
+      ['do_selltal', 'fuHuo', { talismans: { fuHuo: 1 } }, 18],
       ['do_sellmat', 'lanyouCao', { bagMat: { lanyouCao: 1 } }, 6],
     ];
     for (const [command, id, bags, expected] of cases) {
@@ -96,7 +96,14 @@ describe('经济止血：买卖闭环不变量', () => {
       const view = toLegacyView(result.state);
       const quote = command === 'do_selltal' ? sellQuote(id, 'TALISMANS') : sellQuote(id, 'SHOP');
       expect(quote).toBeDefined();
-      expect(sellUnitPriceOf(quote)).toBe(expected);
+      const rawPrice = sellUnitPriceOf(quote);
+      const talCap = (CONTENT.COMBAT_BALANCE as { talismanBuyback?: Record<string, number> })
+        ?.talismanBuyback?.[id];
+      const liveExpected =
+        command === 'do_selltal' && typeof talCap === 'number'
+          ? Math.min(rawPrice, talCap)
+          : rawPrice;
+      expect(liveExpected).toBe(expected);
       expect(view.stones).toBe(expected);
     }
   });

@@ -115,9 +115,9 @@ describe('P2c 世界域命令', () => {
   it('符箓出售写摊位额度与最高售价', () => {
     const result = run(fresh({ stones: 0, talismans: { fuHuo: 2 } }), 'do_selltal', ['fuHuo']);
     const view = toLegacyView(result.state);
-    expect(view.stones).toBe(44);
+    expect(view.stones).toBe(18);
     expect((view.sellMonth as Record<string, number>).market).toBe(1);
-    expect((view.tally as Record<string, number>).sellMax).toBe(44);
+    expect((view.tally as Record<string, number>).sellMax).toBe(18);
   });
 
   it('道书购买与阅读分别入架、推进旬并增加悟道', () => {

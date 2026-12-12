@@ -56,6 +56,7 @@ export const WORLD_ACTIONS = [
   'do_joinsect',
   'do_secttask',
   'do_sectdeal',
+  'do_sectniming',
   'do_sectquit',
   'do_sectup',
   'do_sectfaction',

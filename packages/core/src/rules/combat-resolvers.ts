@@ -20,6 +20,48 @@ import {
   type SkillSpec,
 } from './combat-model.ts';
 
+export interface CombatBalanceConfig {
+  attackBase: number;
+  skillBase: number;
+  shiBase: number;
+  talismanBase: number;
+  deflectCap: number;
+  observedMul: number;
+  skillPowers: Record<string, number>;
+}
+
+const DEFAULT_COMBAT_BALANCE: CombatBalanceConfig = {
+  attackBase: 0.19,
+  skillBase: 0.21,
+  shiBase: 0.18,
+  talismanBase: 0.3,
+  deflectCap: 0.55,
+  observedMul: 1.6,
+  skillPowers: {},
+};
+
+/** 从内容表 COMBAT_BALANCE 读取集中收拢的数值口径（contentDraw:false 时保留旧常量基线）。 */
+export function combatBalanceOf(ctx: CmdCtx): CombatBalanceConfig {
+  if (ctx.contentDraw === false) return DEFAULT_COMBAT_BALANCE;
+  const raw = rec(ctx.c.COMBAT_BALANCE);
+  const combat = rec(raw.combat);
+  const powersRaw = rec(raw.skillPowers);
+  const skillPowers: Record<string, number> = {};
+  for (const [k, v] of Object.entries(powersRaw)) {
+    const numVal = n(v);
+    if (numVal > 0) skillPowers[k] = numVal;
+  }
+  return {
+    attackBase: n(combat.attackBase, DEFAULT_COMBAT_BALANCE.attackBase),
+    skillBase: n(combat.skillBase, DEFAULT_COMBAT_BALANCE.skillBase),
+    shiBase: n(combat.shiBase, DEFAULT_COMBAT_BALANCE.shiBase),
+    talismanBase: n(combat.talismanBase, DEFAULT_COMBAT_BALANCE.talismanBase),
+    deflectCap: n(combat.deflectCap, DEFAULT_COMBAT_BALANCE.deflectCap),
+    observedMul: n(combat.observedMul, DEFAULT_COMBAT_BALANCE.observedMul),
+    skillPowers,
+  };
+}
+
 export interface GapInput {
   gap: number;
   diff: number;
@@ -233,6 +275,7 @@ export interface AttackResult {
 
 export function resolveAttack(input: AttackContext): AttackResult {
   const { ctx, combat: c, foe } = input;
+  const bal = combatBalanceOf(ctx);
   const common = {
     ratio: input.ratio,
     foeMax: foe.hpMax,
@@ -243,7 +286,7 @@ export function resolveAttack(input: AttackContext): AttackResult {
     buff: talBuffMul(c),
     deflect: input.observed
       ? 0
-      : Math.min(0.55, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)),
+      : Math.min(bal.deflectCap, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)),
     observed: input.observed,
     shred: effectTicks(c, 'foe', 'shred'),
     shredV: effectValue(c, 'foe', 'shred', 0.2),
@@ -252,7 +295,7 @@ export function resolveAttack(input: AttackContext): AttackResult {
     variance: 0.94 + ctx.rng.next() * 0.12,
   };
   return {
-    damage: resolveDamage({ ...common, base: 0.19 }),
+    damage: resolveDamage({ ...common, base: bal.attackBase }),
     note: '',
     guardConsumed: effectValue(c, 'foe', 'guard'),
     observed: false,
@@ -261,6 +304,7 @@ export function resolveAttack(input: AttackContext): AttackResult {
 
 export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul = 1): AttackResult {
   const { ctx, combat: c, foe } = input;
+  const bal = combatBalanceOf(ctx);
   const effect = rec(skill.effects);
   void effect;
   const pre = 1;
@@ -268,7 +312,7 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul 
   const defl =
     sure || input.observed
       ? 0
-      : Math.min(0.55, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)) *
+      : Math.min(bal.deflectCap, Math.max(0, deflect(ctx, c, 'foe') - input.hitBonus * 0.5)) *
         (skill.kind === 'thunder' ? 0.5 : 1);
   const cult = requireCultivate(ctx.s);
   const body = table<Row[]>(ctx, 'BODIES').find((r) => r.id === cult.body) ?? {};
@@ -285,10 +329,12 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul 
     hpRatio: hpRatio(ctx),
   });
   const fx = rec(combo?.fx);
+  const power = bal.skillPowers[skill.id];
+  const baseDamageRatio = power ? power / 100 : bal.skillBase * skill.mul;
   let damage = resolveDamage({
     ratio: input.ratio,
     foeMax: foe.hpMax,
-    base: 0.21,
+    base: baseDamageRatio,
     mult: input.mult,
     ke: input.ke,
     atk: artBonus(ctx, 'atk') + input.beast,
@@ -301,7 +347,7 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul 
         ? 1.15
         : 1),
     buff: talBuffMul(c),
-    pre: pre * preFireMul * skill.mul * bodyMul * gongfaMul * n(fx.mul, 1),
+    pre: pre * preFireMul * bodyMul * gongfaMul * n(fx.mul, 1),
     deflect: defl,
     observed: input.observed,
     shred: effectTicks(c, 'foe', 'shred'),

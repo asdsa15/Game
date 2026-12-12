@@ -152,3 +152,21 @@ create table if not exists admin_audit (
 
 create index if not exists admin_audit_created_idx on admin_audit (created_at desc, id desc);
 create index if not exists admin_audit_actor_idx on admin_audit (actor_id, created_at desc);
+
+-- ---------------------------------------------------------------- Feat-4：创角来源分轨 & 授权兑换码
+alter table runs add column if not exists creation_origin text not null default 'random';
+create index if not exists runs_origin_verified_idx
+  on runs (creation_origin, verified, score desc, ended_at asc);
+
+create table if not exists grant_codes (
+  nonce      text        primary key,
+  origin     text        not null default 'codec',
+  grants     jsonb       not null default '{}'::jsonb,
+  exp        bigint      not null default 0,
+  token_hash text        not null,
+  issued_by  uuid        references users (id),
+  used_by    uuid        references users (id),
+  used_at    timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists grant_codes_created_idx on grant_codes (created_at desc);

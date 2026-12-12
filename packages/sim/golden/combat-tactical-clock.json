@@ -3,7 +3,7 @@
   "fixture": "combat-tactical-clock",
   "seed": 20261133,
   "contentVersion": "0.3.0",
-  "contentDigest": "091c76ba1d5b935c",
+  "contentDigest": "b146afda612ebe88",
   "generation": {
     "command": "node packages/sim/src/generate-golden.ts combat-tactical-clock",
     "format": "npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json",
@@ -224,7 +224,9 @@
       "stateHash": "6dca3d7c4818e431",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": ["你移至far距离。"],
+      "logTail": [
+        "你移至far距离。"
+      ],
       "noticeTail": [],
       "clock": 2,
       "phase": "player",
@@ -295,8 +297,12 @@
       "stateHash": "6dca3d7c4818e431",
       "rngState": 3619451562,
       "rngDraws": 9,
-      "logTail": ["你移至far距离。"],
-      "noticeTail": ["距离不够（需中，当前远）"],
+      "logTail": [
+        "你移至far距离。"
+      ],
+      "noticeTail": [
+        "距离不够（需中，当前远）"
+      ],
       "clock": 2,
       "phase": "player",
       "gamePhase": "combat",
@@ -363,11 +369,11 @@
         "sub": "skill",
         "arg": "惊雷引"
       },
-      "stateHash": "98e3f586afc9af0f",
+      "stateHash": "d8ae4ac21fc7640b",
       "rngState": 2355780222,
       "rngDraws": 13,
       "logTail": [
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -383,7 +389,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -451,11 +457,11 @@
       "step": 5,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "4a4bb21f4093c37c",
+      "stateHash": "f85cad7f92531090",
       "rngState": 2355780222,
       "rngDraws": 13,
       "logTail": [
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -471,7 +477,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -541,12 +547,12 @@
       "args": {
         "sub": "defend"
       },
-      "stateHash": "54a3b57d36a8f299",
+      "stateHash": "6bf8cfd35b00672d",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -562,7 +568,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -639,13 +645,13 @@
       "step": 7,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "b7fd6df19e1c9797",
+      "stateHash": "cbf5efe05a34370b",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -661,7 +667,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -702,14 +708,14 @@
         "sub": "move",
         "arg": "mid"
       },
-      "stateHash": "ddecb07c6f82d251",
+      "stateHash": "6e26726eac976925",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -725,7 +731,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -776,7 +782,7 @@
         "sub": "tal",
         "arg": "fuJin"
       },
-      "stateHash": "5cfe6c4ad4430b84",
+      "stateHash": "0ec7afeae5f90598",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -784,7 +790,7 @@
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -800,7 +806,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -857,7 +863,7 @@
       "step": 10,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "2fa62084fa526884",
+      "stateHash": "abb59e776694bc48",
       "rngState": 4187346035,
       "rngDraws": 14,
       "logTail": [
@@ -865,7 +871,7 @@
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -881,7 +887,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -940,7 +946,7 @@
       "args": {
         "sub": "observe"
       },
-      "stateHash": "248b7a79f73bf35b",
+      "stateHash": "e2cddbc1fadf84a7",
       "rngState": 1723944552,
       "rngDraws": 15,
       "logTail": [
@@ -949,7 +955,7 @@
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。",
         "你移至far距离。"
       ],
@@ -965,7 +971,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -1030,7 +1036,7 @@
       "step": 12,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "c9519704f3ebc1f5",
+      "stateHash": "1576f807f56ca8d9",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1040,7 +1046,7 @@
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031",
+        "「惊雷引」；造成 7079",
         "蓄力被打断！固定剑修气机一散，下一意图延后 2 拍。"
       ],
       "noticeTail": [],
@@ -1055,7 +1061,7 @@
         "mp": 460
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -1104,7 +1110,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "7d5397a92ac68bac",
+      "stateHash": "abb02236f433b090",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1115,7 +1121,7 @@
         "你移至mid距离。",
         "固定剑修被镇压之势未散，这一招没能出手。",
         "你沉肩收肘，把气提到胸口，什么都不做（守势）",
-        "「惊雷引」；造成 7031"
+        "「惊雷引」；造成 7079"
       ],
       "noticeTail": [],
       "clock": 27,
@@ -1129,7 +1135,7 @@
         "mp": 532
       },
       "foe": {
-        "hp": 12969,
+        "hp": 12921,
         "hpMax": 20000
       },
       "position": {
@@ -1179,7 +1185,7 @@
         "sub": "tal",
         "arg": "fuHuo"
       },
-      "stateHash": "c5367a6aa8e0b79e",
+      "stateHash": "f9c42264c0b48dd2",
       "rngState": 460273212,
       "rngDraws": 19,
       "logTail": [
@@ -1204,7 +1210,7 @@
         "mp": 532
       },
       "foe": {
-        "hp": 8630,
+        "hp": 8582,
         "hpMax": 20000
       },
       "position": {
@@ -1264,7 +1270,7 @@
       "step": 15,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "2c9ce404c56d2b09",
+      "stateHash": "bd060b1f501cadcd",
       "rngState": 396332015,
       "rngDraws": 26,
       "logTail": [
@@ -1289,7 +1295,7 @@
         "mp": 532
       },
       "foe": {
-        "hp": 8630,
+        "hp": 8582,
         "hpMax": 20000
       },
       "position": {
@@ -1367,7 +1373,7 @@
       "args": {
         "sub": "attack"
       },
-      "stateHash": "1739f57e29b24d9d",
+      "stateHash": "df4f4e4507ed9889",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1392,7 +1398,7 @@
         "mp": 532
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1459,7 +1465,7 @@
       "step": 17,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "db07f1560dbfa3d3",
+      "stateHash": "e33cfeec249d9def",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1484,7 +1490,7 @@
         "mp": 532
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1553,7 +1559,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "c149d86193d47a1d",
+      "stateHash": "3139fa3c1ea9f299",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1578,7 +1584,7 @@
         "mp": 600
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1631,7 +1637,7 @@
       "step": 19,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "50bef19b5ae50eb4",
+      "stateHash": "7bb9c07e9eff40d0",
       "rngState": 4059463641,
       "rngDraws": 28,
       "logTail": [
@@ -1656,7 +1662,7 @@
         "mp": 600
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1699,7 +1705,7 @@
       "args": {
         "sub": "defend"
       },
-      "stateHash": "a506d0c9e98467cb",
+      "stateHash": "b50a6cc96e491fbf",
       "rngState": 1596062158,
       "rngDraws": 29,
       "logTail": [
@@ -1724,7 +1730,7 @@
         "mp": 600
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1775,7 +1781,7 @@
       "step": 21,
       "command": "combat-wait",
       "args": null,
-      "stateHash": "a36072b145599dc9",
+      "stateHash": "4ff6b02798e29ee5",
       "rngState": 964226488,
       "rngDraws": 31,
       "logTail": [
@@ -1800,7 +1806,7 @@
         "mp": 600
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {
@@ -1831,7 +1837,7 @@
       "args": {
         "sub": "rest"
       },
-      "stateHash": "91a43ff43e009152",
+      "stateHash": "16741cc6ec512c2e",
       "rngState": 964226488,
       "rngDraws": 31,
       "logTail": [
@@ -1856,7 +1862,7 @@
         "mp": 600
       },
       "foe": {
-        "hp": 3888,
+        "hp": 3840,
         "hpMax": 20000
       },
       "position": {

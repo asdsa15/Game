@@ -540,6 +540,21 @@ source.XIESI_ACTS.forEach((row, index) => {
     `XIESI_ACTS[${index}].epigraph 为空`,
   );
 });
+assert(isObject(source.COMBAT_BALANCE), 'COMBAT_BALANCE 必须为对象');
+assert(isObject(source.COMBAT_BALANCE.combat), 'COMBAT_BALANCE.combat 必须为对象');
+assert(isObject(source.COMBAT_BALANCE.skillPowers), 'COMBAT_BALANCE.skillPowers 必须为对象');
+for (const skill of base.SKILLS) {
+  const power = source.COMBAT_BALANCE.skillPowers[skill.id];
+  assert(
+    typeof power === 'number' && power > 0 && power <= 100,
+    `COMBAT_BALANCE.skillPowers.${skill.id} 必须在 (0, 100]`,
+  );
+}
+assert(
+  isObject(source.COMBAT_BALANCE.talismanBuyback),
+  'COMBAT_BALANCE.talismanBuyback 必须为对象',
+);
+assert(isObject(source.COMBAT_BALANCE.nimingFu), 'COMBAT_BALANCE.nimingFu 必须为对象');
 assertRows(endingRows, ENDING_OVERLAY_IDS.length, 'meta.ENDINGS');
 assert(
   JSON.stringify(endingRows.map((row) => row.id)) === JSON.stringify(ENDING_OVERLAY_IDS),

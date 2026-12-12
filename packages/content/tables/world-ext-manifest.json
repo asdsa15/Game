@@ -1,12 +1,12 @@
 {
   "contentVersion": "0.3.0",
-  "digest": "091c76ba1d5b935c",
+  "digest": "b146afda612ebe88",
   "legacyDigest": "ce7cca50c29007f7",
-  "baseDigest": "9b5b2c5607438681",
+  "baseDigest": "02cfdf117aab5b04",
   "extensionDigest": "dfb0f5e8ff65bfae",
-  "tables": 159,
-  "records": 1967,
-  "textChars": 150497,
+  "tables": 160,
+  "records": 1968,
+  "textChars": 150545,
   "domains": {
     "meta": 13,
     "realm": 18,
@@ -19,7 +19,7 @@
     "world": 7,
     "shinto": 11,
     "dungeons": 3,
-    "plan_b": 29,
+    "plan_b": 30,
     "world_ext": 7
   }
 }

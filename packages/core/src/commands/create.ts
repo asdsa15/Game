@@ -11,7 +11,18 @@ import { domainOf, isDomainRecord } from '../state/domains.ts';
 import { gameView } from '../state/view.ts';
 import { clamp, num } from '../rules/cultivate.ts';
 import { applyFruit } from '../rules/fruit.ts';
-import { rollCreationPool, type CreationCandidate } from '../rules/creation.ts';
+import { elementsForRoot, rollCreationPool, type CreationCandidate } from '../rules/creation.ts';
+import type { MetaGrantState } from './grant.ts';
+
+function isGrantState(value: unknown): value is MetaGrantState {
+  if (!isDomainRecord(value)) return false;
+  return (
+    value.v === 1 &&
+    typeof value.nonce === 'string' &&
+    (value.origin === 'codec' || value.origin === 'admin') &&
+    isDomainRecord(value.grants)
+  );
+}
 
 export interface CreateGameArgs {
   name?: string;
@@ -140,14 +151,32 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     }
   }
   let candidate: CreationCandidate | null = null;
+  const meta = isDomainRecord(ctx.s.domains.meta) ? ctx.s.domains.meta : (ctx.s.domains.meta = {});
   if (randomMode) {
-    const meta = isDomainRecord(ctx.s.domains.meta)
-      ? ctx.s.domains.meta
-      : (ctx.s.domains.meta = {});
     const used = Math.max(0, Math.trunc(num(meta.createRerolls)));
     if (args?.reroll) {
-      if (used >= 3) throw new CoreError('COMMAND_PRECONDITION', '本局重掷已达 3 次上限');
-      meta.createRerolls = used + 1;
+      if (used < 3) {
+        meta.createRerolls = used + 1;
+      } else {
+        const life = isDomainRecord(ctx.s.domains.life) ? ctx.s.domains.life : {};
+        const legacyMemory = isDomainRecord(life.legacyMemory) ? life.legacyMemory : null;
+        const carryCharms = legacyMemory
+          ? Math.max(0, Math.trunc(num(legacyMemory.nimingCharms)))
+          : 0;
+        const econ = isDomainRecord(ctx.s.domains.economy) ? ctx.s.domains.economy : {};
+        const bagMat = isDomainRecord(econ.bagMat) ? econ.bagMat : null;
+        const bagCharms = bagMat ? Math.max(0, Math.trunc(num(bagMat.nimingFu))) : 0;
+        if (used >= 5 || (carryCharms <= 0 && bagCharms <= 0)) {
+          throw new CoreError('COMMAND_PRECONDITION', '本局重掷已达 3 次上限');
+        }
+        if (carryCharms > 0 && legacyMemory) {
+          legacyMemory.nimingCharms = carryCharms - 1;
+        } else if (bagCharms > 0 && bagMat) {
+          bagMat.nimingFu = bagCharms - 1;
+        }
+        meta.createRerolls = used + 1;
+        ctx.emit({ type: 'notice', text: '焚去一枚逆命符，天机再转' });
+      }
       // 推进一次真实游标：预览与结算都从新游标重建同一池。
       ctx.rng.next();
       ctx.s.meta.rngState = ctx.rng.state();
@@ -163,13 +192,39 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     candidate = pool.candidates[index] ?? null;
     if (!candidate) throw new CoreError('COMMAND_PRECONDITION', '创角候选不存在');
   }
-  const root = candidate ? candidate.root : (args?.root ?? null);
-  const rootEls = candidate
+  const grantState = isGrantState(meta.grants) ? meta.grants : null;
+  let root = candidate ? candidate.root : (args?.root ?? null);
+  let rootEls = candidate
     ? [...candidate.rootEls]
     : (args?.rootEls ?? []).filter((v): v is string => typeof v === 'string');
-  const gongfa = candidate ? candidate.gongfa : (args?.gongfa ?? 'juqi').trim() || 'juqi';
-  const body = candidate ? candidate.body : (args?.body ?? 'plain').trim() || 'plain';
-  if (!candidate) assertCreateIds(ctx, root, rootEls, body, gongfa);
+  let gongfa = candidate ? candidate.gongfa : (args?.gongfa ?? 'juqi').trim() || 'juqi';
+  let body = candidate ? candidate.body : (args?.body ?? 'plain').trim() || 'plain';
+  if (!candidate && !grantState) assertCreateIds(ctx, root, rootEls, body, gongfa);
+  let creationOrigin: 'random' | 'legacy' | 'codec' | 'admin' | 'codec-unverified' = candidate
+    ? 'random'
+    : 'legacy';
+  if (grantState) {
+    const grantedRoot = typeof grantState.grants.root === 'string' ? grantState.grants.root : null;
+    if (grantedRoot !== null) {
+      if (grantedRoot !== root) {
+        root = grantedRoot;
+        rootEls = elementsForRoot(ctx.rng, ctx.c, root);
+      } else if (rootEls.length === 0) {
+        rootEls = elementsForRoot(ctx.rng, ctx.c, root);
+      }
+    }
+    if (typeof grantState.grants.body === 'string' && grantState.grants.body) {
+      body = grantState.grants.body;
+    }
+    if (typeof grantState.grants.gongfa === 'string' && grantState.grants.gongfa) {
+      gongfa = grantState.grants.gongfa;
+    }
+    creationOrigin = grantState.verified
+      ? grantState.origin === 'admin'
+        ? 'admin'
+        : 'codec'
+      : 'codec-unverified';
+  }
   const lifeMax = lifeFor(ctx, cultivation);
 
   const cultivate: CultivateState = {
@@ -215,7 +270,16 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     ach: {},
     achTab: 'gong',
     goals: [],
-    chronicle: [],
+    chronicle: grantState
+      ? [
+          {
+            year: ctx.s.meta.year,
+            month: ctx.s.meta.month,
+            kind: 'grant',
+            text: `创角授权兑现（${creationOrigin} · ${grantState.tokenHash ?? grantState.nonce}）`,
+          },
+        ]
+      : [],
     log: [],
     logSeq: 0,
     tutStep: 0,
@@ -223,7 +287,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     createStep: 0,
     // W1-4：创角来源与授权。旧档缺字段时按 legacy 处理（迁移链再打标）。
     grants: null,
-    creationOrigin: candidate ? 'random' : 'legacy',
+    creationOrigin,
     createRerolls: 0,
     legacyCreate: false,
     mainline: '',
@@ -386,5 +450,13 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     target[key] = value;
   }
   applyFruit(ctx);
+  if (grantState) {
+    ctx.emit({
+      type: 'log',
+      cat: 'story',
+      cls: creationOrigin === 'codec-unverified' ? 'danger' : 'good',
+      text: `创角授权已落盘（${creationOrigin} · ${grantState.tokenHash ?? grantState.nonce}）。`,
+    });
+  }
   ctx.emit({ type: 'notice', text: `道号已定：${name || '无名'}` });
 };

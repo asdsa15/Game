@@ -51,6 +51,12 @@ export {
 } from './commands/registry.ts';
 export { cmdCreate, type CreateGameArgs } from './commands/create.ts';
 export {
+  cmdRedeemGrant,
+  type GrantSpec,
+  type MetaGrantState,
+  type RedeemGrantArgs,
+} from './commands/grant.ts';
+export {
   cmdAnswerHeartDemon,
   cmdBreakPhase,
   cmdBreakShenPillar,
@@ -152,6 +158,7 @@ export { timedEventInfo, type TimedChoice, type TimedEventInfo } from './rules/t
 export { applyFruit, captureFruit } from './rules/fruit.ts';
 export {
   creationPool,
+  elementsForRoot,
   rollCreationPool,
   type CreationCandidate,
   type CreationPool,

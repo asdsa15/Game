@@ -1679,6 +1679,160 @@
       }
     }
   },
+  "COMBAT_BALANCE": {
+    "t": "object",
+    "fields": {
+      "combat": {
+        "t": "object",
+        "fields": {
+          "attackBase": {
+            "t": "number"
+          },
+          "skillBase": {
+            "t": "number"
+          },
+          "shiBase": {
+            "t": "number"
+          },
+          "talismanBase": {
+            "t": "number"
+          },
+          "deflectCap": {
+            "t": "number"
+          },
+          "observedMul": {
+            "t": "number"
+          }
+        }
+      },
+      "skillPowers": {
+        "t": "object",
+        "fields": {
+          "zhiquan": {
+            "t": "integer"
+          },
+          "jianqi": {
+            "t": "integer"
+          },
+          "liehuo": {
+            "t": "integer"
+          },
+          "hanshui": {
+            "t": "integer"
+          },
+          "mumin": {
+            "t": "integer"
+          },
+          "luoshi": {
+            "t": "integer"
+          },
+          "dugu": {
+            "t": "integer"
+          },
+          "zhentian": {
+            "t": "integer"
+          },
+          "liuJian": {
+            "t": "integer"
+          },
+          "leiming": {
+            "t": "integer"
+          },
+          "baigu": {
+            "t": "integer"
+          },
+          "xueLian": {
+            "t": "integer"
+          },
+          "xuanZhu": {
+            "t": "integer"
+          },
+          "shenying": {
+            "t": "integer"
+          }
+        }
+      },
+      "talismanBuyback": {
+        "t": "object",
+        "fields": {
+          "fuHuo": {
+            "t": "integer"
+          },
+          "fuJin": {
+            "t": "integer"
+          },
+          "fuDun": {
+            "t": "integer"
+          },
+          "fuZeng": {
+            "t": "integer"
+          },
+          "fuLei": {
+            "t": "integer"
+          },
+          "fuBing": {
+            "t": "integer"
+          },
+          "fuFu": {
+            "t": "integer"
+          },
+          "fuPo": {
+            "t": "integer"
+          },
+          "fuJing": {
+            "t": "integer"
+          },
+          "fuJu": {
+            "t": "integer"
+          },
+          "fuShen": {
+            "t": "integer"
+          },
+          "fuLeiHuo": {
+            "t": "integer"
+          },
+          "huoyuyuan": {
+            "t": "integer"
+          },
+          "wuyun": {
+            "t": "integer"
+          },
+          "juxian": {
+            "t": "integer"
+          },
+          "jinchuan": {
+            "t": "integer"
+          },
+          "hanhuo": {
+            "t": "integer"
+          }
+        }
+      },
+      "nimingFu": {
+        "t": "object",
+        "fields": {
+          "id": {
+            "t": "string"
+          },
+          "name": {
+            "t": "string"
+          },
+          "desc": {
+            "t": "string"
+          },
+          "sectContribCost": {
+            "t": "integer"
+          },
+          "auctionBase": {
+            "t": "integer"
+          },
+          "maxCarryBonus": {
+            "t": "integer"
+          }
+        }
+      }
+    }
+  },
   "DAOTRACE_CAP": {
     "t": "object",
     "fields": {

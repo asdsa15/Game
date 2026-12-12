@@ -4,6 +4,7 @@ import { runs } from '../repo/runs.ts';
 import { assertReleasePayload, content } from '../repo/content.ts';
 import { CONTENT, CONTENT_VERSION } from '@wendao/content';
 import { badRequest, HttpError } from '../lib/errors.ts';
+import { verifyGrantToken } from '../lib/grant-codec.ts';
 import { computeScore, KNOWN_ENDINGS } from '../lib/score.ts';
 import {
   MAX_REPLAY_COMMANDS,
@@ -84,6 +85,24 @@ export const registerRunRoutes = (
       if (release && (!tables || typeof tables !== 'object' || Array.isArray(tables)))
         throw badRequest('CONTENT_INVALID', '重放内容版本缺少 tables');
       if (release) assertReleasePayload(release.payload);
+      // 授权创角重放必须携带真 HMAC 签名凭证且载荷一致，杜绝客户端伪造 verified: true 上榜
+      for (const cmd of body.commands) {
+        if (cmd.name !== 'redeem-grant') continue;
+        const args =
+          cmd.args && typeof cmd.args === 'object' && !Array.isArray(cmd.args)
+            ? (cmd.args as Record<string, unknown>)
+            : {};
+        if (typeof args.grantToken !== 'string' || !args.grantToken.trim()) {
+          throw badRequest('GRANT_UNVERIFIED', '授权凭证未通过服务端验签，不可上榜');
+        }
+        const verified = verifyGrantToken(args.grantToken, deps.config.jwtSecret, 0);
+        if (
+          verified.payload.nonce !== args.nonce ||
+          verified.payload.origin !== (args.origin === 'admin' ? 'admin' : 'codec')
+        ) {
+          throw badRequest('GRANT_MISMATCH', '授权凭证签名与命令参数不一致');
+        }
+      }
       const replay = await replayWithSlot(
         {
           ...body,
@@ -100,6 +119,7 @@ export const registerRunRoutes = (
       );
       const summary = replay.summary;
       const score = computeScore(summary);
+      const creationOrigin = replay.creationOrigin ?? 'random';
       const result = await runs.insertIdempotent(deps.db, {
         userId: claims.sub,
         seed: body.seed,
@@ -111,6 +131,7 @@ export const registerRunRoutes = (
         commands: body.commands,
         replayHash: replay.replayHash,
         contentVersion: replay.contentVersion,
+        creationOrigin,
       });
       const { row } = result;
       reply.code(result.created ? 201 : 200);
@@ -123,6 +144,7 @@ export const registerRunRoutes = (
         verified: row.verified,
         replayHash: row.replay_hash,
         contentVersion: row.content_version,
+        creationOrigin: row.creation_origin,
         endedAt: new Date(row.ended_at).toISOString(),
       };
     },
@@ -146,6 +168,7 @@ export const registerRunRoutes = (
         verified: r.verified,
         replayHash: r.replay_hash,
         contentVersion: r.content_version,
+        creationOrigin: r.creation_origin,
         endedAt: new Date(r.ended_at).toISOString(),
       })),
     };

@@ -83,6 +83,14 @@ function rootElements(
   return sample(rng, elements, Math.min(cap, elements.length));
 }
 
+export function elementsForRoot(
+  rng: Rng,
+  content: Readonly<Record<string, unknown>>,
+  root: string,
+): string[] {
+  return rootElements(rng, content, root, record(content.ROOTS) as Record<string, Row>);
+}
+
 /** R1 旁路：创角增量行（负面体质 / 引香诀）来自 plan-b 的 CREATION_EXTRA，不改 legacy 真源。 */
 function extraRows(content: Readonly<Record<string, unknown>>, kind: string): Row[] {
   return rows(content, 'CREATION_EXTRA').filter((row) => row.kind === kind);
@@ -95,7 +103,9 @@ function gongfaPool(
 ): { id: string; tier: string }[] {
   const sheng = record(content.SHENG);
   const main = rootEls[0];
-  const all = extra ? [...rows(content, 'GONGFA'), ...extraRows(content, 'gongfa')] : rows(content, 'GONGFA');
+  const all = extra
+    ? [...rows(content, 'GONGFA'), ...extraRows(content, 'gongfa')]
+    : rows(content, 'GONGFA');
   return all
     .filter((row) => row.role === 'dao' && (row.tier === 'huang' || row.tier === 'xuan'))
     .filter((row) => {
