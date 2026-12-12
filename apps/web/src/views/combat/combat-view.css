@@ -146,16 +146,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 16px 18px;
+  gap: 14px;
+  padding: 10px 16px;
   background: color-mix(in srgb, var(--panel-surface) 90%, transparent);
   backdrop-filter: blur(5px);
 }
 
 .combat-shell .combat-header h1 {
-  margin: 4px 0 0;
-  font-size: 28px;
-  letter-spacing: 5px;
+  margin: 2px 0 0;
+  font-size: 22px;
+  letter-spacing: 4px;
 }
 
 .combat-shell .combat-header p {
@@ -824,6 +824,52 @@
   margin: 10px 0 0;
   max-height: 430px;
   overflow: auto;
+}
+
+/* UI-4：顶部 3 行半透明战报条与完整日志抽屉 */
+.combat-shell .combat-log-strip {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--panel-surface) 78%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.combat-shell .combat-log-strip__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.combat-shell .combat-log-strip__title {
+  color: var(--jade-deep);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.combat-shell .combat-log-strip__toggle {
+  margin-left: auto;
+}
+
+.combat-shell .combat-log--strip {
+  margin: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.combat-shell .combat-log--strip li {
+  padding-block: 3px;
+  font-size: 12.5px;
+}
+
+.combat-shell .combat-log--full {
+  margin-top: 6px;
+  max-height: 260px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--edge-faint);
 }
 
 .combat-shell .combat-log li {

@@ -23,11 +23,11 @@ provideCombatModel(model);
 
 <template>
   <div class="combat-shell">
-    <!-- 战况（1fr）：立牌、意图、距离、异状与战报 -->
+    <!-- 战况（1fr）：顶 3 行战报条、立牌、意图、距离与异状 -->
     <div class="combat-main">
+      <CombatLogDrawer />
       <CombatStage />
       <CombatStatusPanel />
-      <CombatLogDrawer />
     </div>
 
     <!-- 行动（300px）：桌面吸顶、移动端贴底常驻 -->
