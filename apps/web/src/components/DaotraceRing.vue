@@ -53,9 +53,11 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
   <section class="daotrace-ring" aria-label="道痕概览">
     <div class="ring" role="img" :aria-label="`主修道痕 ${pctText}`">
       <div class="ring__fill" :style="ringStyle" aria-hidden="true"></div>
+      <div class="ring__inner-ring" aria-hidden="true"></div>
       <div class="ring__inner">
         <strong class="ring__value">{{ multiplierText }}</strong>
         <span class="ring__label">神通乘区</span>
+        <small class="ring__pct">{{ pctText }}</small>
       </div>
     </div>
 
@@ -64,14 +66,14 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
         <dt>主修</dt>
         <dd>
           <b>{{ mainName }}</b>
-          <small>{{ mainEffective }} / {{ cap }}</small>
+          <small>{{ mainEffective }} / {{ cap }}（累计 {{ mainTrace }}）</small>
         </dd>
       </div>
       <div class="ring__stat">
         <dt>副修</dt>
         <dd>
           <b>{{ subName || '未选' }}</b>
-          <small>神通乘区 0.6×</small>
+          <small class="ring__pill">神通乘区 0.6×</small>
         </dd>
       </div>
       <div class="ring__stat">
@@ -95,8 +97,8 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
 }
 .ring {
   position: relative;
-  width: 128px;
-  height: 128px;
+  width: 144px;
+  height: 144px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -105,8 +107,15 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  mask: radial-gradient(circle, transparent 62%, #000 64%);
-  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%);
+  mask: radial-gradient(circle, transparent 60%, #000 62%);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%);
+}
+.ring__inner-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--gold) 45%, transparent);
+  pointer-events: none;
 }
 .ring__inner {
   position: relative;
@@ -117,7 +126,7 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
 .ring__value {
   color: var(--gold);
   font-family: var(--font-title);
-  font-size: 28px;
+  font-size: 36px;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -125,6 +134,19 @@ const cooldownText = computed(() => (props.cooldownXun > 0 ? `${props.cooldownXu
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 2px;
+}
+.ring__pct {
+  color: var(--jade-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ring__pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  color: var(--jade-deep) !important;
 }
 .ring__stats {
   display: grid;

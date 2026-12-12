@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { daoScarView, toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
@@ -8,7 +8,7 @@ import InkIcon from '../InkIcon.vue';
 import ItemIcon from '../ItemIcon.vue';
 import SceneImage from '../SceneImage.vue';
 import type { CraftModel, PanelAction } from '../panel-model';
-import { craftArtBannerKey, craftProductSceneKey, type SceneAssetKey } from '../../scene-assets';
+import { craftProductSceneKey, workbenchSceneKey, type SceneAssetKey } from '../../scene-assets';
 import { formatCount, useExpandable } from './panel-utils';
 
 const props = defineProps<{
@@ -39,9 +39,49 @@ function bookTierDot(tier: unknown): string {
 const activeArt = computed(
   () => props.craft.arts.find((art) => art.id === craftArt.value) ?? props.craft.arts[0],
 );
-const activeArtBanner = computed<SceneAssetKey | null>(() =>
-  activeArt.value ? craftArtBannerKey(activeArt.value.id) : null,
+/** P0 批次七接线：四艺工作台主舞台（炉鼎/砧鼎/玉案/星盘，对标 205259）。 */
+const activeStage = computed<SceneAssetKey | null>(() =>
+  activeArt.value ? workbenchSceneKey(activeArt.value.id) : null,
 );
+const artXpPct = computed(() => {
+  const art = activeArt.value;
+  if (!art || !art.nextNeed || art.nextNeed <= 0) return 100;
+  return Math.min(100, Math.max(0, Math.round((art.experience / art.nextNeed) * 100)));
+});
+const selectedRecipeId = ref('');
+const searchQuery = ref('');
+const craftableOnly = ref(false);
+
+watch(
+  activeArt,
+  (art) => {
+    const recipes = art?.recipes ?? [];
+    if (!recipes.some((r) => r.id === selectedRecipeId.value)) {
+      selectedRecipeId.value = recipes[0]?.id ?? '';
+    }
+  },
+  { immediate: true },
+);
+
+const selectedRecipe = computed(
+  () =>
+    activeArt.value?.recipes.find((r) => r.id === selectedRecipeId.value) ??
+    activeArt.value?.recipes[0] ??
+    null,
+);
+const filteredRecipes = computed(() => {
+  const recipes = activeArt.value?.recipes ?? [];
+  const q = searchQuery.value.trim().toLowerCase();
+  return recipes.filter((r) => {
+    if (craftableOnly.value && (!r.action || !!r.action.disabledReason)) return false;
+    if (!q) return true;
+    return (
+      r.name.toLowerCase().includes(q) ||
+      (r.description ?? '').toLowerCase().includes(q) ||
+      r.materials.some((m) => m.name.toLowerCase().includes(q))
+    );
+  });
+});
 const game = useGame();
 const scarPill = computed(() => {
   const legacy = game.state ? toLegacyView(game.state) : {};
@@ -69,69 +109,178 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
   <div class="gp-page">
     <header class="gp-heading">
       <div>
-        <h3>四艺</h3>
-        <p class="note">研习技艺、开炉制作；每次制作推进一月。</p>
-      </div>
-      <div class="gp-furnace-wrap">
-        <button
-          class="gp-furnace btn ghost"
-          type="button"
-          data-testid="craft-furnace"
-          :aria-pressed="furnaceOpen"
-          :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
-          @click="emit('toggleFurnace')"
-        >
-          <FurnaceAnimation :open="furnaceOpen" />
-          <span>{{ furnaceOpen ? '合炉' : '开炉' }}</span>
-        </button>
+        <h3>四艺工作台</h3>
+        <p class="note">择艺入炉、辅料合炼；每次制作推进一月。</p>
       </div>
       <span class="gp-balance"
         >灵石 <b class="wd-badge gold">{{ formatCount(stones) }}</b></span
       >
     </header>
 
-    <div v-if="craft.arts.length" class="gp-art-grid">
-      <button
-        v-for="art in craft.arts"
-        :key="art.id"
-        type="button"
-        class="gp-art-card panel tab"
-        :class="{ on: activeArt?.id === art.id }"
-        :aria-pressed="activeArt?.id === art.id"
-        @click="craftArt = art.id"
-      >
-        <b>{{ art.name }}</b>
-        <span>{{ art.level }} 级</span>
-        <small>{{ art.experience }} / {{ art.nextNeed ?? '圆满' }} 技艺</small>
-      </button>
+    <div v-if="craft.arts.length" class="cw-art-bar">
+      <div class="gp-art-grid cw-art-tabs">
+        <button
+          v-for="art in craft.arts"
+          :key="art.id"
+          type="button"
+          class="gp-art-card panel tab"
+          :class="{ on: activeArt?.id === art.id }"
+          :aria-pressed="activeArt?.id === art.id"
+          @click="craftArt = art.id"
+        >
+          <b>{{ art.name }}</b>
+          <span>{{ art.level }} 级</span>
+        </button>
+      </div>
+      <div v-if="activeArt" class="cw-xp-strip">
+        <div class="cw-xp-head">
+          <span>{{ activeArt.name }} · {{ activeArt.level }} 级</span>
+          <span class="note">{{ activeArt.experience }} / {{ activeArt.nextNeed ?? '圆满' }}</span>
+        </div>
+        <i class="wd-bar gold" aria-hidden="true">
+          <i class="wd-bar-fill" :style="{ '--bar-value': artXpPct / 100 }"></i>
+        </i>
+      </div>
     </div>
     <p v-else class="gp-empty empty">技艺内容尚未载入。</p>
 
-    <!-- F18 接线：当前四艺主图（炼丹/炼器/制符/阵法）。 -->
-    <div v-if="activeArtBanner" class="gp-art-banner" aria-hidden="true">
-      <SceneImage :asset-key="activeArtBanner" :alt="`${activeArt?.name ?? '四艺'}横幅`" eager />
-    </div>
-
     <template v-if="activeArt">
+      <!-- 中央全宽工作台舞台 + 左右半透明辅料/配方浮槽（对标 205259） -->
+      <section class="cw-stage" aria-label="炼艺主舞台">
+        <SceneImage
+          v-if="activeStage"
+          :asset-key="activeStage"
+          :alt="`${activeArt.name}工作台`"
+          class="cw-stage-bg"
+          eager
+        />
+        <div class="cw-stage-veil" aria-hidden="true" />
+        <div class="cw-stage-grid">
+          <div class="cw-slot">
+            <span class="cw-slot-title">辅料与产物</span>
+            <template v-if="selectedRecipe">
+              <div class="cw-slot-product">
+                <div class="wd-item-art" aria-hidden="true">
+                  <SceneImage
+                    v-if="craftProductSceneKey(activeArt.id, selectedRecipe.tier)"
+                    :asset-key="craftProductSceneKey(activeArt.id, selectedRecipe.tier)!"
+                    :alt="`${selectedRecipe.name}产物图`"
+                  />
+                  <ItemIcon
+                    v-else
+                    :id="selectedRecipe.id"
+                    :mark="selectedRecipe.name.slice(0, 1)"
+                  />
+                </div>
+                <div>
+                  <b>{{ selectedRecipe.name }}</b>
+                  <small class="note">参考 {{ selectedRecipe.level }} 级</small>
+                </div>
+              </div>
+              <ul class="gp-materials note cw-slot-mats">
+                <li
+                  v-for="material in selectedRecipe.materials"
+                  :key="material.id"
+                  :class="{ err: material.owned < material.need }"
+                >
+                  {{ material.name }} {{ material.owned }} / {{ material.need }}
+                </li>
+              </ul>
+            </template>
+            <p v-else class="note">暂未选定配方。</p>
+          </div>
+
+          <div class="cw-hero">
+            <button
+              class="gp-furnace btn ghost cw-furnace-btn"
+              type="button"
+              data-testid="craft-furnace"
+              :aria-pressed="furnaceOpen"
+              :aria-label="furnaceOpen ? '合上炼炉' : '打开炼炉'"
+              @click="emit('toggleFurnace')"
+            >
+              <FurnaceAnimation :open="furnaceOpen" />
+              <span>{{ furnaceOpen ? '合炉' : '开炉' }}</span>
+            </button>
+            <template v-if="selectedRecipe">
+              <div
+                class="cw-rate-hero"
+                role="img"
+                :aria-label="`成功率 ${Math.round(selectedRecipe.baseRate * 100)}%`"
+              >
+                <span class="cw-rate-label">成功率</span>
+                <strong class="cw-rate-num"
+                  >{{ Math.round(selectedRecipe.baseRate * 100) }}<small>%</small></strong
+                >
+                <i class="craft-rate__gauge cw-rate-gauge" aria-hidden="true">
+                  <i
+                    class="craft-rate__gauge-fill"
+                    :class="{ low: selectedRecipe.baseRate < 0.5 }"
+                    :style="{ '--gauge': selectedRecipe.baseRate }"
+                  ></i>
+                </i>
+              </div>
+              <button
+                class="btn cw-craft-cta"
+                type="button"
+                :disabled="
+                  !canAct || !selectedRecipe.action || !!selectedRecipe.action?.disabledReason
+                "
+                :title="selectedRecipe.action?.disabledReason"
+                @click="emit('run', selectedRecipe.action)"
+              >
+                {{
+                  selectedRecipe.action?.disabledReason ??
+                  selectedRecipe.action?.label ??
+                  '开炉制作'
+                }}
+              </button>
+            </template>
+          </div>
+
+          <div class="cw-slot">
+            <span class="cw-slot-title">技艺与加成</span>
+            <p class="cw-slot-stat">
+              <b>{{ activeArt.statName || activeArt.name }}</b>
+              <span v-if="activeArt.statValue" class="wd-badge jade">{{
+                activeArt.statValue
+              }}</span>
+            </p>
+            <p class="note cw-slot-desc">
+              {{ selectedRecipe?.description || activeArt.description }}
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section class="gp-section wd-section">
         <header class="gp-section-head wd-section-head">
           <div class="wd-section-heading">
-            <h4>{{ activeArt.name }} · {{ activeArt.level }} 级</h4>
-            <span class="note"
-              >技艺 {{ activeArt.experience }} / {{ activeArt.nextNeed ?? '圆满' }}</span
-            >
+            <h4>配方库</h4>
+            <span class="wd-badge jade">{{ filteredRecipes.length }} 方</span>
           </div>
-          <div class="wd-section-head-right">
-            <span class="wd-badge jade">{{ activeArt.recipes.length }} 方</span>
+          <div class="cw-filter-bar">
+            <input
+              v-model="searchQuery"
+              class="cw-search"
+              type="search"
+              data-testid="craft-recipe-search"
+              placeholder="搜索配方…"
+              aria-label="搜索配方"
+            />
+            <button
+              type="button"
+              class="wd-chip"
+              :class="{ on: craftableOnly }"
+              data-testid="craft-filter-craftable"
+              :aria-pressed="craftableOnly"
+              @click="craftableOnly = !craftableOnly"
+            >
+              仅看可制
+            </button>
           </div>
         </header>
         <div class="wd-section-body">
-          <p class="note">
-            {{ activeArt.description }}
-            <span v-if="activeArt.statName">
-              · {{ activeArt.statName }} {{ activeArt.statValue }}
-            </span>
-          </p>
           <div
             v-if="activeArt.id === 'dan' && scarPill.count > 0 && scarPill.path"
             class="wd-item"
@@ -162,19 +311,17 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
             </div>
           </div>
 
-          <h5 class="gp-subtitle">
-            制作
-            <span class="wd-badge ink">{{ activeArt.recipes.length }}</span>
-          </h5>
           <div
-            v-if="activeArt.recipes.length"
+            v-if="filteredRecipes.length"
             :id="`gp-recipes-${activeArt.id}`"
             class="gp-recipe-list wd-itemgrid"
           >
             <article
-              v-for="recipe in visibleItems(activeArt.recipes, `craft-recipes-${activeArt.id}`)"
+              v-for="recipe in visibleItems(filteredRecipes, `craft-recipes-${activeArt.id}`)"
               :key="recipe.id"
-              class="gp-recipe wd-item"
+              class="gp-recipe wd-item cw-recipe-card"
+              :class="{ 'is-selected': selectedRecipe?.id === recipe.id }"
+              @click="selectedRecipeId = recipe.id"
             >
               <div class="wd-item-art" aria-hidden="true">
                 <SceneImage
@@ -192,7 +339,6 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
                   </span>
                 </div>
                 <p v-if="recipe.description" class="gp-desc note">{{ recipe.description }}</p>
-                <!-- S24 判定式成功率：数值放大 + 占比条（纸底工具页用 accent，非 ritual 深色）。 -->
                 <div
                   class="craft-rate"
                   role="img"
@@ -224,14 +370,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
                   type="button"
                   :disabled="!canAct || !recipe.action || !!recipe.action?.disabledReason"
                   :title="recipe.action?.disabledReason"
-                  @click="emit('run', recipe.action)"
+                  @click.stop="emit('run', recipe.action)"
                 >
                   {{ recipe.action?.disabledReason ?? recipe.action?.label ?? '暂不可用' }}
                 </button>
               </div>
             </article>
           </div>
-          <div v-if="activeArt.recipes.length > 8" class="gp-disclosure">
+          <div v-if="filteredRecipes.length > 8" class="gp-disclosure">
             <button
               class="gp-disclosure-button btn ghost sm"
               type="button"
@@ -242,7 +388,7 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               {{ isExpanded(`craft-recipes-${activeArt.id}`) ? '收起' : '展开全部' }}
             </button>
           </div>
-          <p v-if="!activeArt.recipes.length" class="gp-empty empty">此艺尚无配方。</p>
+          <p v-if="!filteredRecipes.length" class="gp-empty empty">未找到符合条件的配方。</p>
 
           <h5 class="gp-subtitle">
             研习
@@ -391,3 +537,174 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
     </template>
   </div>
 </template>
+
+<style scoped>
+.cw-art-bar {
+  display: grid;
+  gap: 8px;
+}
+.cw-art-tabs {
+  margin: 0;
+}
+.cw-xp-strip {
+  display: grid;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
+}
+.cw-xp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+.cw-xp-strip .wd-bar {
+  height: 5px;
+}
+.cw-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+}
+.cw-stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  opacity: 0.34;
+}
+.cw-stage-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--paper) 45%, transparent),
+    color-mix(in srgb, var(--paper) 82%, transparent)
+  );
+}
+.cw-stage-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.cw-slot {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 84%, transparent);
+  backdrop-filter: blur(4px);
+}
+.cw-slot-title {
+  color: var(--jade-deep);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.cw-slot-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cw-slot-product b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--strong);
+}
+.cw-slot-mats {
+  margin: 0;
+}
+.cw-slot-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.cw-slot-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cw-hero {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.cw-furnace-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.cw-rate-hero {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+}
+.cw-rate-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+.cw-rate-num {
+  color: var(--jade-deep);
+  font-family: var(--font-title);
+  font-size: 30px;
+  line-height: 1;
+}
+.cw-rate-num small {
+  font-size: 14px;
+}
+.cw-rate-gauge {
+  width: 100%;
+  max-width: 160px;
+}
+.cw-craft-cta {
+  width: 100%;
+  min-height: 38px;
+}
+.cw-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cw-search {
+  min-width: 140px;
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+.cw-recipe-card {
+  cursor: pointer;
+}
+.cw-recipe-card.is-selected {
+  border-color: var(--jade);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--jade) 18%, transparent);
+}
+@media (max-width: 720px) {
+  .cw-stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
