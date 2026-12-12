@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { getTrialInfo, toLegacyView, WORLD_ACTIONS, type TrialView } from '@wendao/core';
+import {
+  getTrialInfo,
+  getTrialMilestones,
+  toLegacyView,
+  WORLD_ACTIONS,
+  type TrialMilestoneView,
+  type TrialView,
+} from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
 import { regionSceneKey, sceneKey, type SceneAssetKey } from '../scene-assets';
@@ -33,6 +40,10 @@ function nodeState(trial: TrialView): 'cleared' | 'current' | 'locked' {
 const clearedCount = computed(() => regionTrials.value.filter((t) => t.cleared).length);
 const starSum = computed(() => regionTrials.value.reduce((sum, t) => sum + t.starRating, 0));
 const starMax = computed(() => regionTrials.value.reduce((sum, t) => sum + t.star, 0));
+const milestones = computed<TrialMilestoneView[]>(() =>
+  game.state ? getTrialMilestones(game.state, CONTENT) : [],
+);
+const totalStars = computed(() => trials.value.reduce((sum, trial) => sum + trial.starRating, 0));
 
 const selected = ref<TrialView | null>(null);
 function select(trial: TrialView): void {
@@ -67,6 +78,11 @@ function enter(trial: TrialView): void {
   if (!(WORLD_ACTIONS as readonly string[]).includes(name)) return;
   game.dispatch('world-action', { name, args: [trial.id] });
   selected.value = null;
+}
+function claim(milestone: TrialMilestoneView): void {
+  if (game.phase !== 'play') return;
+  if (!(WORLD_ACTIONS as readonly string[]).includes('do_trialclaim')) return;
+  game.dispatch('world-action', { name: 'do_trialclaim', args: [milestone.id] });
 }
 </script>
 
@@ -161,6 +177,13 @@ function enter(trial: TrialView): void {
             <dd v-if="selected.bossName">{{ selected.bossName }}</dd>
             <dt>星级</dt>
             <dd>{{ '★'.repeat(selected.starRating) || '未通关' }}</dd>
+            <dt>评星条件</dt>
+            <dd class="tp-star-conds">
+              <span v-for="cond in selected.starConds" :key="cond.stars">
+                {{ '★'.repeat(cond.stars) }} {{ cond.text }}
+              </span>
+              <small>{{ selected.nextStarHint }}</small>
+            </dd>
             <dt v-if="selected.clearCount">通关次数</dt>
             <dd v-if="selected.clearCount">{{ selected.clearCount }}</dd>
           </dl>
@@ -180,6 +203,40 @@ function enter(trial: TrialView): void {
         </div>
       </article>
     </Transition>
+
+    <section v-if="milestones.length" class="tp-milestones" aria-label="历练累计星数奖励">
+      <header class="tp-milestone-head">
+        <div>
+          <h3>累计历练所得</h3>
+          <p class="note">诸州星数合计 {{ totalStars }}★；达到门槛即可一键领取，不占历练次数。</p>
+        </div>
+      </header>
+      <div class="tp-milestone-row">
+        <article
+          v-for="milestone in milestones"
+          :key="milestone.id"
+          class="tp-milestone"
+          :class="{ claimed: milestone.claimed, claimable: milestone.claimable }"
+          :data-testid="`trial-milestone-${milestone.id}`"
+          :data-claimed="milestone.claimed"
+        >
+          <b>{{ milestone.stars }}★ · {{ milestone.name }}</b>
+          <span class="tp-milestone-reward">{{ milestone.rewardText }}</span>
+          <small>{{ milestone.desc }}</small>
+          <button
+            v-if="!milestone.claimed"
+            type="button"
+            class="btn sm"
+            :data-testid="`trial-milestone-claim-${milestone.id}`"
+            :disabled="game.phase !== 'play' || !milestone.claimable"
+            @click="claim(milestone)"
+          >
+            {{ milestone.claimable ? '领取' : `尚缺 ${milestone.stars - totalStars}★` }}
+          </button>
+          <span v-else class="tp-milestone-done">已领取</span>
+        </article>
+      </div>
+    </section>
   </section>
 </template>
 
@@ -360,6 +417,71 @@ function enter(trial: TrialView): void {
 .tp-lock {
   margin-top: 10px;
   color: var(--cinnabar) !important;
+}
+.tp-star-conds {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.tp-star-conds small {
+  color: var(--muted);
+}
+.tp-milestones {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge-faint);
+}
+.tp-milestone-head h3 {
+  margin: 0 0 2px;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 20px;
+  letter-spacing: 3px;
+}
+.tp-milestone-head p {
+  margin: 0;
+}
+.tp-milestone-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.tp-milestone {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.tp-milestone.claimable {
+  border-color: var(--gold);
+}
+.tp-milestone.claimed {
+  opacity: 0.6;
+}
+.tp-milestone b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.tp-milestone-reward {
+  color: var(--gold);
+  font-size: 12px;
+}
+.tp-milestone small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tp-milestone-done {
+  color: var(--jade);
+  font-size: 12px;
 }
 .tp-actions {
   display: flex;

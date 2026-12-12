@@ -4,7 +4,9 @@ import {
   clanMonthlyPreview,
   daoScarView,
   orthodoxyView,
+  shenxingMortalOf,
   shenxingPointsOf,
+  tianjiangDutyPerksFromView,
 } from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
 import { pillarSceneKey, type SceneAssetKey as AdvancedSceneKey } from '../scene-assets';
@@ -261,7 +263,12 @@ export function buildFamilyModel(
     0,
   );
 
-  const preview = clanMonthlyPreview(legacy, content);
+  const mortal = shenxingMortalOf(legacy, content);
+  const duty = tianjiangDutyPerksFromView(legacy, content);
+  const preview = clanMonthlyPreview(legacy, content, {
+    stonePct: mortal.clan - 1 + duty.clanStonePct,
+    luck: duty.clanLuck,
+  });
   const previewParts: string[] = [];
   if (preview) {
     if (preview.totalStones) previewParts.push(`灵石 +${format(preview.totalStones)}`);
@@ -283,6 +290,7 @@ export function buildFamilyModel(
     fact('族老', text(elder?.name, '未定')),
     fact('族老增益', preview?.elderEffect.summary ?? '—'),
     fact('预计月产', previewParts.join(' · ') || '暂无产出'),
+    fact('神性修正', mortal.mul < 0.999 ? `人间经营 ${Math.round(mortal.mul * 100)}%` : '神性未显'),
     fact(
       '五年族议',
       preview?.councilPending ? '待裁决' : `余 ${preview?.nextCouncilMonths ?? 60} 月`,

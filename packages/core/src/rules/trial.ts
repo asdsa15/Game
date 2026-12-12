@@ -27,6 +27,11 @@ export interface TrialDefinition {
   desc: string;
 }
 
+export interface TrialStarCond {
+  stars: number;
+  text: string;
+}
+
 export interface TrialView {
   id: string;
   name: string;
@@ -43,6 +48,31 @@ export interface TrialView {
   clearCount: number;
   locked: boolean;
   lockText: string;
+  starConds: TrialStarCond[];
+  nextStarHint: string;
+}
+
+/** 星级只认「通关时剩余气血」：1★ 破关，2★ 余血 ≥40%，3★ 余血 ≥70%。 */
+export function trialStarConds(maxStars: number): TrialStarCond[] {
+  const rows: TrialStarCond[] = [
+    { stars: 1, text: '破关即得' },
+    { stars: 2, text: '通关时余血 ≥ 40%' },
+    { stars: 3, text: '通关时余血 ≥ 70%' },
+  ];
+  return rows.filter((row) => row.stars <= Math.max(1, maxStars));
+}
+
+export function trialStarFor(hpRatio: number, maxStars: number): number {
+  const cap = Math.max(1, Math.min(3, Math.trunc(maxStars) || 3));
+  if (hpRatio >= 0.7) return cap;
+  if (hpRatio >= 0.4) return Math.min(2, cap);
+  return 1;
+}
+
+export function trialNextStarHint(rating: number, maxStars: number): string {
+  if (rating >= maxStars) return '已满星；再战只为刷新通关次数';
+  if (rating < 2) return '余血 ≥40% 可升至 2★';
+  return '余血 ≥70% 可升至 3★';
 }
 
 export function trialDefinitions(ctx: CmdCtx): TrialDefinition[] {
@@ -85,6 +115,8 @@ export function getTrialInfo(
       clearCount: n(tallyRec[`trial:${def.id}`]),
       locked,
       lockText: locked ? def.lock || '须先攻克前一关卡' : '',
+      starConds: trialStarConds(def.star),
+      nextStarHint: trialNextStarHint(n(flagsRec[`trial:star:${def.id}`]), def.star),
     };
   });
 }
@@ -138,6 +170,8 @@ export function listTrials(ctx: CmdCtx): TrialView[] {
       clearCount: clearCount(ctx, def.id),
       locked,
       lockText: locked ? def.lock || '须先攻克前一关卡' : '',
+      starConds: trialStarConds(def.star),
+      nextStarHint: trialNextStarHint(starRating(ctx, def.id), def.star),
     };
   });
 }
@@ -161,14 +195,18 @@ export function enterTrial(ctx: CmdCtx, id: string): TrialDefinition {
   return def;
 }
 
-export function grantTrialReward(ctx: CmdCtx, def: TrialDefinition): string[] {
+export function grantRewardRows(
+  ctx: CmdCtx,
+  rewards: Array<{ kind: string; refId: string; count: number }>,
+  label: string,
+): string[] {
   const lines: string[] = [];
-  for (const reward of def.reward) {
+  for (const reward of rewards) {
     const count = Math.max(1, Math.trunc(reward.count));
     switch (reward.kind) {
       case 'stones':
         set(ctx, 'stones', vn(ctx, 'stones') + count);
-        ledger(ctx, 'in', `历练·${def.name}`, count);
+        ledger(ctx, 'in', label, count);
         lines.push(`灵石 +${count}`);
         break;
       case 'material': {
@@ -212,7 +250,11 @@ export function grantTrialReward(ctx: CmdCtx, def: TrialDefinition): string[] {
   return lines;
 }
 
-/** 通关结算：写 flags + tally，发奖励。*/
+export function grantTrialReward(ctx: CmdCtx, def: TrialDefinition): string[] {
+  return grantRewardRows(ctx, def.reward, `历练·${def.name}`);
+}
+
+/** 通关结算：写 flags + tally，按余血评星（只升不降），发奖励。 */
 export function settleTrialVictory(ctx: CmdCtx, combat: Record<string, unknown>): boolean {
   const origin = rec(combat.origin);
   if (origin.kind !== 'trial') return false;
@@ -222,14 +264,110 @@ export function settleTrialVictory(ctx: CmdCtx, combat: Record<string, unknown>)
 
   bump(ctx, `trial:${trialId}`);
 
-  if (!wasCleared) {
+  const hpMax = Math.max(1, vn(ctx, 'hpMax'));
+  const hpRatio = Math.max(0, Math.min(1, vn(ctx, 'hp') / hpMax));
+  const rating = trialStarFor(hpRatio, def.star);
+  const previous = starRating(ctx, trialId);
+  const best = Math.max(previous, rating);
+
+  if (!wasCleared || best > previous) {
     const nextFlags = { ...flags(ctx) };
     nextFlags[`trial:${trialId}`] = true;
-    nextFlags[`trial:star:${trialId}`] = def.star;
+    nextFlags[`trial:star:${trialId}`] = best;
     set(ctx, 'flags', nextFlags);
   }
 
   const rewardLines = grantTrialReward(ctx, def);
-  log(ctx, `历练「${def.name}」通关！${rewardLines.join('，')}。`, 'good', 'story');
+  const starLine =
+    best > previous ? `评星 ${best}★（余血 ${Math.round(hpRatio * 100)}%）` : `评星 ${rating}★`;
+  log(ctx, `历练「${def.name}」通关，${starLine}！${rewardLines.join('，')}。`, 'good', 'story');
   return true;
+}
+
+/* ---------------- 累计星数里程碑（Feat-3） ---------------- */
+
+export interface TrialMilestoneRow {
+  id: string;
+  stars: number;
+  name: string;
+  rewards: Array<{ kind: string; refId: string; count: number }>;
+  desc: string;
+}
+
+export interface TrialMilestoneView extends TrialMilestoneRow {
+  claimed: boolean;
+  claimable: boolean;
+  rewardText: string;
+}
+
+function milestoneRows(content: Readonly<Record<string, unknown>>): TrialMilestoneRow[] {
+  return Array.isArray(content.TRIAL_MILESTONES)
+    ? (content.TRIAL_MILESTONES as TrialMilestoneRow[])
+    : [];
+}
+
+/** 全诸州累计星数（只统计已写回的 `trial:star:*`）。 */
+export function totalTrialStars(
+  state: GameState,
+  content: Readonly<Record<string, unknown>> = {},
+): number {
+  const flagsRec = rec(gameView(state).flags);
+  const trials = Array.isArray(content.TRIALS) ? (content.TRIALS as TrialDefinition[]) : [];
+  return trials.reduce((sum, def) => sum + n(flagsRec[`trial:star:${def.id}`]), 0);
+}
+
+function rewardTextOf(rewards: Array<{ kind: string; refId: string; count: number }>): string {
+  return rewards
+    .map((row) => {
+      const count = Math.max(1, Math.trunc(row.count));
+      if (row.kind === 'stones') return `灵石 ×${count}`;
+      if (row.kind === 'material') return `材料「${row.refId}」×${count}`;
+      if (row.kind === 'pill') return `丹药「${row.refId}」×${count}`;
+      if (row.kind === 'talisman') return `符箓「${row.refId}」×${count}`;
+      return `${row.kind}「${row.refId}」×${count}`;
+    })
+    .join('、');
+}
+
+export function getTrialMilestones(
+  state: GameState,
+  content: Readonly<Record<string, unknown>> = {},
+): TrialMilestoneView[] {
+  const flagsRec = rec(gameView(state).flags);
+  const total = totalTrialStars(state, content);
+  return milestoneRows(content)
+    .slice()
+    .sort((a, b) => n(a.stars) - n(b.stars))
+    .map((row) => {
+      const claimed = flagsRec[`trial:milestone:${row.id}`] === true;
+      return {
+        ...row,
+        claimed,
+        claimable: !claimed && total >= n(row.stars),
+        rewardText: rewardTextOf(row.rewards ?? []),
+      };
+    });
+}
+
+export function claimTrialMilestone(ctx: CmdCtx, id: string): string {
+  const row = milestoneRows(ctx.c).find((item) => item.id === id);
+  if (!row) throw new CoreError('COMMAND_PRECONDITION', '无此历练里程碑');
+  const flagsRec = rec(v(ctx).flags);
+  if (flagsRec[`trial:milestone:${row.id}`] === true)
+    throw new CoreError('COMMAND_PRECONDITION', '此里程碑已领取');
+  const total = milestoneRowsTotal(ctx);
+  if (total < n(row.stars))
+    throw new CoreError('COMMAND_PRECONDITION', `累计星数不足 ${n(row.stars)}（现 ${total}）`);
+  const lines = grantRewardRows(ctx, row.rewards ?? [], `历练累计·${row.name}`);
+  const nextFlags = { ...flagsRec };
+  nextFlags[`trial:milestone:${row.id}`] = true;
+  set(ctx, 'flags', nextFlags);
+  const text = `历练累计 ${n(row.stars)}★「${row.name}」领取：${lines.join('，')}。`;
+  log(ctx, text, 'good', 'story');
+  return text;
+}
+
+function milestoneRowsTotal(ctx: CmdCtx): number {
+  const flagsRec = rec(v(ctx).flags);
+  return trialDefinitions(ctx).reduce((sum, def) => sum + n(flagsRec[`trial:star:${def.id}`]), 0);
 }

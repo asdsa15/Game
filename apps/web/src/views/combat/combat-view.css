@@ -1299,3 +1299,115 @@
     display: none;
   }
 }
+
+/* Feat-3：战术时钟双游标 + 秘境房间进度（根类命名空间，禁止裸选择器） */
+.combat-shell .clock-strip {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
+}
+.combat-shell .clock-strip__head,
+.combat-shell .clock-strip__legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.combat-shell .clock-strip__head b {
+  color: var(--gold);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.combat-shell .clock-track {
+  position: relative;
+  height: 12px;
+  margin: 4px 2px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.combat-shell .clock-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px 0 0 999px;
+  background: linear-gradient(90deg, var(--jade-deep, var(--jade)), var(--gold));
+  opacity: 0.45;
+}
+.combat-shell .clock-cursor {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 1px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  color: var(--muted);
+}
+.combat-shell .clock-cursor b {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--panel-surface);
+  color: currentColor;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.combat-shell .clock-cursor.is-now {
+  color: var(--gold);
+}
+.combat-shell .clock-cursor.is-me {
+  color: var(--jade);
+}
+.combat-shell .clock-cursor.is-foe {
+  color: var(--cinnabar);
+}
+.combat-shell .dungeon-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge-faint));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
+  color: var(--muted);
+  font-size: 11px;
+}
+.combat-shell .dungeon-progress b {
+  color: var(--gold);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.combat-shell .dungeon-progress__bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.combat-shell .dungeon-progress__bar em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transform: scaleX(var(--bar-value, 0));
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat-shell .clock-fill,
+  .combat-shell .dungeon-progress__bar em {
+    transition: none;
+  }
+}

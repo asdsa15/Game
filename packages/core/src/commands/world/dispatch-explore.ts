@@ -18,7 +18,7 @@ import {
   cmdDungeonRetreat,
 } from './dungeon.ts';
 import { cmdCavePromote, cmdCaveUpgradeFacility } from './cave.ts';
-import { cmdTrialEnter, cmdTrialFight } from './trial.ts';
+import { cmdTrialClaim, cmdTrialEnter, cmdTrialFight } from './trial.ts';
 import { cmdQuestClaim } from './quest.ts';
 import { settleCaveDisaster } from '../../rules/cave.ts';
 import { rows, arg } from './handlers.ts';
@@ -76,6 +76,9 @@ export function dispatchExplore(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_trialfight':
       cmdTrialFight(ctx, { id: arg(values) });
+      return true;
+    case 'do_trialclaim':
+      cmdTrialClaim(ctx, { id: arg(values) });
       return true;
     case 'do_travel': {
       const id = arg(values);

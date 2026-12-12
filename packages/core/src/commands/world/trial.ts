@@ -1,7 +1,12 @@
 import type { Command } from '../../engine/ctx.ts';
 import { requirePlay } from '../cultivate/shared.ts';
 import { cmdStartCombat } from '../combat/index.ts';
-import { enterTrial, trialById, type TrialDefinition } from '../../rules/trial.ts';
+import {
+  enterTrial,
+  trialById,
+  claimTrialMilestone,
+  type TrialDefinition,
+} from '../../rules/trial.ts';
 import { CoreError } from '../../errors.ts';
 
 function bossFoe(def: TrialDefinition) {
@@ -25,7 +30,12 @@ export const cmdTrialEnter: Command<{ id: string }> = (ctx, args) => {
   });
 };
 
-/** 重复挑战已通关的历练 Boss（刷星/刷奖励）。 */
+/** 领取累计星数里程碑奖励（一键领取）：`do_trialclaim <id>`。 */
+export const cmdTrialClaim: Command<{ id: string }> = (ctx, args) => {
+  requirePlay(ctx);
+  claimTrialMilestone(ctx, args.id);
+};
+
 export const cmdTrialFight: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
   const def = trialById(ctx, args.id);

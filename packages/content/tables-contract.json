@@ -43,7 +43,9 @@
       "TIANJIANG_ROSTER",
       "CREATION_EXTRA",
       "SHEN_REALMS",
-      "XIESI_ACTS"
+      "XIESI_ACTS",
+      "TIANJIANG_DUTIES",
+      "TRIAL_MILESTONES"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],
@@ -93,6 +95,8 @@
     "CAVE_PLANTS": 4,
     "DISASTER": 4,
     "TIANJIANG_ROSTER": 22,
+    "TIANJIANG_DUTIES": 4,
+    "TRIAL_MILESTONES": 3,
     "CREATION_EXTRA": 3,
     "SHEN_REALMS": 8,
     "XIESI_ACTS": 2,

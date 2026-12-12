@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader.vue';
 import SectionCard from '../../components/ui/SectionCard.vue';
 import PlanBArt from '../../components/PlanBArt.vue';
 import SceneImage from '../../components/SceneImage.vue';
+import ShenxingMortalCard from '../../components/ShenxingMortalCard.vue';
 
 defineProps<{
   name: string;
@@ -115,6 +116,7 @@ defineProps<{
         <dd>{{ lingqiName }}</dd>
       </div>
     </section>
+    <ShenxingMortalCard />
     <SectionCard title="道基" :hint="pathHint">
       <dl class="facts-grid">
         <dt>主修功法</dt>

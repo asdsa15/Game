@@ -14,6 +14,7 @@ import type { InkIconName } from '../../components/InkIcon.vue';
 import { battleArtKey, combatIntentVisual, foePortraitKey } from '../../combat-art';
 import { shentongArtKey, skillArtKey } from '../../plan-b-art';
 import type { UiFxEvent } from '../../ui-art';
+import { combatClockView } from './clock-view';
 
 export interface ContentRow {
   id: string;
@@ -154,6 +155,30 @@ export function useCombatModel() {
     ];
   });
   const clock = computed(() => num(combat.value?.clock));
+  const clockBar = computed(() =>
+    combatClockView({
+      clock: clock.value,
+      playerNextAt: num(combat.value?.playerNextAt),
+      foeNextAt: typeof combat.value?.foeNextAt === 'number' ? combat.value.foeNextAt : null,
+      intentAt: intentQueue.value[0]?.at ?? null,
+    }),
+  );
+  /** 秘境战斗时保留极简房间进度（房间 n/总数），不让场景跳变切断探索感。 */
+  const dungeonProgress = computed(() => {
+    const origin = record(combat.value?.origin);
+    if (origin.kind !== 'dungeon') return null;
+    const run = record(record(game.state?.domains.encounter).dungeon);
+    const id = String(run.id ?? '');
+    if (!id) return null;
+    const dungeons = rows<ContentRow>('DUNGEONS');
+    const rooms = Array.isArray(CONTENT.DUNGEON_ROOMS)
+      ? (CONTENT.DUNGEON_ROOMS as Record<string, unknown>[])
+      : [];
+    const total = rooms.filter((room) => String(room.dungeonId ?? '') === id).length;
+    const current = Math.min(total, Math.max(0, num(run.room)) + 1);
+    const name = String(dungeons.find((row) => row.id === id)?.name ?? '秘境');
+    return { id, name, current, total, pct: total > 0 ? (current / total) * 100 : 0 };
+  });
   const phase = computed(() => String(combat.value?.phase ?? 'player'));
   const phaseLabels: Record<string, string> = {
     player: '玩家可行动',
@@ -601,6 +626,8 @@ export function useCombatModel() {
     foe,
     intentQueue,
     clock,
+    clockBar,
+    dungeonProgress,
     phase,
     phaseLabel,
     position,

@@ -1349,6 +1349,9 @@
         "incenseMul": {
           "t": "number"
         },
+        "mortalMul": {
+          "t": "number"
+        },
         "desc": {
           "t": "string"
         }
@@ -1580,6 +1583,97 @@
           "t": "string"
         },
         "log": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "TIANJIANG_DUTIES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "office": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "upkeep": {
+          "t": "object",
+          "fields": {
+            "xianghuo": {
+              "t": "integer"
+            }
+          }
+        },
+        "effect": {
+          "t": "string"
+        },
+        "mods": {
+          "t": "object",
+          "fields": {
+            "encounterCut": {
+              "t": "number"
+            },
+            "clanLuck": {
+              "t": "integer"
+            },
+            "clanStonePct": {
+              "t": "number"
+            },
+            "vowGrace": {
+              "t": "integer"
+            }
+          },
+          "optional": [
+            "encounterCut",
+            "clanLuck",
+            "clanStonePct",
+            "vowGrace"
+          ]
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "TRIAL_MILESTONES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "stars": {
+          "t": "integer"
+        },
+        "name": {
+          "t": "string"
+        },
+        "rewards": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "kind": {
+                "t": "string"
+              },
+              "refId": {
+                "t": "string"
+              },
+              "count": {
+                "t": "integer"
+              }
+            }
+          }
+        },
+        "desc": {
           "t": "string"
         }
       }

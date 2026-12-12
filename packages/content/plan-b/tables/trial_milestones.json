@@ -1,0 +1,51 @@
+[
+  {
+    "id": "stars_5",
+    "stars": 5,
+    "name": "初露锋芒",
+    "rewards": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 300
+      }
+    ],
+    "desc": "诸州历练累计五星：脚力已稳，可往更远处走。"
+  },
+  {
+    "id": "stars_15",
+    "stars": 15,
+    "name": "踏遍诸州",
+    "rewards": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 800
+      },
+      {
+        "kind": "material",
+        "refId": "buqiCao",
+        "count": 3
+      }
+    ],
+    "desc": "诸州历练累计十五星：五州风物已识大半，行囊里也有了底气。"
+  },
+  {
+    "id": "stars_30",
+    "stars": 30,
+    "name": "历练大成",
+    "rewards": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 2000
+      },
+      {
+        "kind": "pill",
+        "refId": "pillHp",
+        "count": 2
+      }
+    ],
+    "desc": "诸州历练累计三十星：关隘如掌纹，出手已不必再问路。"
+  }
+]

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { runtimeContent } from '@wendao/content';
-import { toLegacyView, WORLD_ACTIONS } from '@wendao/core';
+import { dutySlotsForRank, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { celestialArtKey } from '../plan-b-art';
 import { tianjiangSceneKey } from '../scene-assets';
 import { useGame } from '../stores/game';
@@ -72,8 +72,39 @@ const officeGroups = computed(() =>
   ['巡天司', '镇岳司', '司命司', '纠察司'].map((office) => ({
     office,
     rows: roster.value.filter((row) => row.office === office),
+    duty: dutyForOffice(office),
   })),
 );
+/** 四司差事：位阶 1/3/5 各开一席；存 meta.flags.tianjiangDuty（不新建域键）。 */
+const dutySlots = computed(() =>
+  dutySlotsForRank(Number(record(record(legacy.value.miaoUp).order).rank ?? 0)),
+);
+const activeDutyIds = computed<string[]>(() => {
+  const raw = record(legacy.value.flags).tianjiangDuty;
+  return Array.isArray(raw) ? raw.map(String) : [];
+});
+const duties = computed(() => {
+  const rows = Array.isArray(CONTENT.TIANJIANG_DUTIES) ? CONTENT.TIANJIANG_DUTIES : [];
+  return rows.map((row) => {
+    const item = record(row);
+    return {
+      id: String(item.id ?? ''),
+      office: String(item.office ?? ''),
+      name: String(item.name ?? ''),
+      effect: String(item.effect ?? ''),
+      upkeep: Number(record(item.upkeep).xianghuo ?? 0),
+    };
+  });
+});
+const rank = computed(() => Number(record(record(legacy.value.miaoUp).order).rank ?? 0));
+function dutyForOffice(office: string) {
+  return duties.value.find((row) => row.office === office) ?? null;
+}
+function officeOccupied(office: string): boolean {
+  return activeDutyIds.value.some((id) =>
+    roster.value.some((row) => row.id === id && row.office === office),
+  );
+}
 function can(action: string): boolean {
   return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
 }
@@ -154,16 +185,54 @@ const sections = computed(() => {
     <section class="cg-group" aria-label="四司僚属">
       <div class="cg-heading">
         <h4>四司僚属</h4>
-        <span>巡天、镇岳、司命、纠察；二十二员各领其职，诏词与立绘皆入表。</span>
+        <span
+          >巡天、镇岳、司命、纠察；二十二员各领其职。差事 {{ activeDutyIds.length }}/{{
+            dutySlots
+          }}
+          席 · 神廷位阶 {{ rank }}</span
+        >
       </div>
       <div v-for="group in officeGroups" :key="group.office" class="cg-sub">
-        <h5>{{ group.office }}（{{ group.rows.length }} 员）</h5>
+        <h5>
+          {{ group.office }}（{{ group.rows.length }} 员）
+          <small v-if="group.duty"
+            >差事「{{ group.duty.name }}」：{{ group.duty.effect }} · 月供
+            {{ group.duty.upkeep }}</small
+          >
+        </h5>
         <div class="cg-grid">
           <article v-for="row in group.rows" :key="row.id" class="cg-card">
             <SceneImage v-if="row.art" :asset-key="row.art" :alt="row.name" />
             <PlanBArt v-else :art-key="null" :label="row.name" shape="portrait" />
             <b>{{ row.name }}</b>
             <span class="cg-note">{{ row.edict }}</span>
+            <button
+              v-if="activeDutyIds.includes(row.id)"
+              type="button"
+              class="btn ghost sm"
+              :data-testid="`tianjiang-duty-${row.id}`"
+              data-duty="active"
+              :disabled="!can('do_tianjiang')"
+              @click="run('do_tianjiang', ['unduty', row.id])"
+            >
+              召回
+            </button>
+            <button
+              v-else
+              type="button"
+              class="btn ghost sm"
+              :data-testid="`tianjiang-duty-${row.id}`"
+              data-duty="idle"
+              :disabled="
+                !can('do_tianjiang') ||
+                dutySlots <= 0 ||
+                activeDutyIds.length >= dutySlots ||
+                officeOccupied(group.office)
+              "
+              @click="run('do_tianjiang', ['duty', row.id])"
+            >
+              {{ officeOccupied(group.office) ? '本司已有当值' : '遣此员当值' }}
+            </button>
           </article>
         </div>
       </div>

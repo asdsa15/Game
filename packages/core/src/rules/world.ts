@@ -14,7 +14,7 @@ import { deriveShenxing } from './shenxing.ts';
 import { settleSectMonth } from './sect.ts';
 import { settleClanMonth } from './clan.ts';
 import { shenOrderPerks, settleShenOrderMonth } from './shenorder.ts';
-import { settleTianjiangMonth } from './tianjiang.ts';
+import { settleTianjiangMonth, tianjiangDutyPerks } from './tianjiang.ts';
 import { settleShenDomainMonth } from './shendomain.ts';
 import { settleOrthodoxyMonth } from './orthodoxy.ts';
 
@@ -338,9 +338,11 @@ export function encOp(ctx: CmdCtx, op: unknown[]): void {
 export function settleVowMonth(ctx: CmdCtx): void {
   const debt = Math.max(0, n(v(ctx).vowDebt));
   if (debt <= 0) return;
-  const graced = shenOrderPerks(ctx).vowGrace > 0 && ctx.s.meta.month % 2 === 0;
+  const graced =
+    (shenOrderPerks(ctx).vowGrace > 0 || tianjiangDutyPerks(ctx).vowGrace > 0) &&
+    ctx.s.meta.month % 2 === 0;
   if (graced) {
-    log(ctx, '司录在阴籍上按住这一月的怨气，愿债暂不计息。', 'good', 'npc');
+    log(ctx, '司录与纠察司在阴籍上按住这一月的怨气，愿债暂不计息。', 'good', 'npc');
     return;
   }
   set(ctx, 'resentment', Math.max(0, n(v(ctx).resentment)) + Math.ceil(debt / 2));
@@ -437,6 +439,8 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     settleSectMonth(ctx);
     settleShenOrderMonth(ctx);
     settleShenDomainMonth(ctx);
+    // 黄金对照走 contentDraw:false；天将敕封/四司差事月供仅在真实局内结算。
+    if (ctx.contentDraw !== false) settleTianjiangMonth(ctx);
     // 黄金对照走 contentDraw:false；神性档位属于新行为，不在旧基线路径写状态。
     if (ctx.contentDraw !== false) deriveShenxing(ctx);
     if (ctx.contentDraw !== false) settleOrthodoxyMonth(ctx);

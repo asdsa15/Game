@@ -29,6 +29,8 @@ import tianjiangRoster from '../plan-b/tables/tianjiang_roster.json' with { type
 import creationExtra from '../plan-b/tables/creation_extra.json' with { type: 'json' };
 import shenRealms from '../plan-b/tables/shen_realms.json' with { type: 'json' };
 import xiesiActs from '../plan-b/tables/xiesi_acts.json' with { type: 'json' };
+import tianjiangDuties from '../plan-b/tables/tianjiang_duties.json' with { type: 'json' };
+import trialMilestones from '../plan-b/tables/trial_milestones.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
 import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
@@ -65,6 +67,8 @@ export const PLAN_B_TABLES = {
   CREATION_EXTRA: creationExtra,
   SHEN_REALMS: shenRealms,
   XIESI_ACTS: xiesiActs,
+  TIANJIANG_DUTIES: tianjiangDuties,
+  TRIAL_MILESTONES: trialMilestones,
 };
 export const PLAN_B_OVERLAYS = {
   realm: realmOverlay,
@@ -101,6 +105,8 @@ export const PLAN_B_TABLE_NAMES = [
   'CREATION_EXTRA',
   'SHEN_REALMS',
   'XIESI_ACTS',
+  'TIANJIANG_DUTIES',
+  'TRIAL_MILESTONES',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;
 export const PLAN_B_PATCH_TABLE_NAMES = [

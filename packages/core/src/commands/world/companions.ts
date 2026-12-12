@@ -16,6 +16,7 @@ import {
 import { advance, log, set, spend, v, vn } from '../../rules/world.ts';
 import { sectPerks } from '../../rules/sect.ts';
 import { shenOrderPerks } from '../../rules/shenorder.ts';
+import { shenxingMortal } from '../../rules/shenxing.ts';
 import { batchResult, type BatchResult } from '../../rules/batch.ts';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
@@ -140,7 +141,7 @@ export const cmdBeastTrain: Command = (ctx) => {
     ctx,
     'beastPower',
     clamp(
-      vn(ctx, 'beastPower', 1) * (1 + num(care.trainPower, 0.06)),
+      vn(ctx, 'beastPower', 1) * (1 + num(care.trainPower, 0.06) * shenxingMortal(ctx).train),
       0.5,
       num(care.powerCap, 1.8),
     ),
@@ -321,7 +322,12 @@ export const cmdBenmingTemper: Command = (ctx) => {
     throw new CoreError('COMMAND_PRECONDITION', `材料不足：${itemId} × ${count}`);
   bag[itemId] = num(bag[itemId]) - count;
   set(ctx, 'bagMat', bag);
-  const temper = clamp(num(benming.temper, 0) + num(row.gain, 12), 0, 100);
+  const temper = clamp(
+    num(benming.temper, 0) +
+      Math.max(1, Math.round(num(row.gain, 12) * shenxingMortal(ctx).temper)),
+    0,
+    100,
+  );
   benming.temper = temper;
   benming.quality = temper >= 70 ? 'fine' : temper >= 40 ? 'normal' : 'rough';
   set(ctx, 'benming', benming);

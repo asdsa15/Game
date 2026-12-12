@@ -1,5 +1,6 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { arr, clamp, log, n, rec, set, table, v, vn } from './base.ts';
+import { shenxingMortal } from './shenxing.ts';
 
 /** SECT_GROWTH 按 kind 取行（faction/hall/building/tier/tournament）。 */
 export function sectGrowth(ctx: CmdCtx, kind: string): Record<string, unknown>[] {
@@ -58,7 +59,8 @@ export function settleSectMonth(ctx: CmdCtx): void {
   const factionRow =
     sectGrowth(ctx, 'faction').find((row) => row.id === String(sect.faction ?? '')) ?? {};
   const perks = sectPerks(ctx);
-  const pay = n(rank.pay) + n(factionRow.pay);
+  const mortal = shenxingMortal(ctx);
+  const pay = Math.round((n(rank.pay) + n(factionRow.pay)) * mortal.sect);
   const due = n(rank.due);
   if (pay > 0) {
     set(ctx, 'stones', vn(ctx, 'stones') + pay);
@@ -127,7 +129,8 @@ export function sectPromotionGaps(ctx: CmdCtx): string[] {
       .map((item) => Math.trunc(n(rec(item).rank)))
       .filter((rank) => rank > 0)
       .reduce((min, rank) => Math.min(min, rank), 999);
-    if (best > n(tier.tournament)) gaps.push(`大比前 ${n(tier.tournament)}（现 ${best === 999 ? '未参赛' : `第 ${best}`}）`);
+    if (best > n(tier.tournament))
+      gaps.push(`大比前 ${n(tier.tournament)}（现 ${best === 999 ? '未参赛' : `第 ${best}`}）`);
   }
   if (tier.faction && !String(sect.faction ?? '')) gaps.push('择一派系');
   if (n(tier.building) > 0) {

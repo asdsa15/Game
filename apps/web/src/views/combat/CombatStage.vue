@@ -34,6 +34,8 @@ const {
   distanceSteps,
   distanceNames,
   intentQueue,
+  clockBar,
+  dungeonProgress,
 } = useCombatContext();
 </script>
 
@@ -53,6 +55,35 @@ const {
         </p>
       </div>
     </header>
+
+    <div v-if="dungeonProgress" class="dungeon-progress" data-testid="dungeon-progress">
+      <span>{{ dungeonProgress.name }}</span>
+      <b>房间 {{ dungeonProgress.current }}/{{ dungeonProgress.total }}</b>
+      <i class="dungeon-progress__bar" aria-hidden="true">
+        <em :style="{ '--bar-value': (dungeonProgress.pct / 100).toFixed(3) }"></em>
+      </i>
+    </div>
+
+    <section class="clock-strip" data-testid="combat-clock-bar" aria-label="战术时钟">
+      <div class="clock-strip__head">
+        <span>战术时钟</span>
+        <b>第 {{ clockBar.clock }} 拍</b>
+      </div>
+      <div class="clock-track">
+        <i class="clock-fill" :style="{ width: `${clockBar.clockPct}%` }"></i>
+        <span class="clock-cursor is-now" :style="{ left: `${clockBar.clockPct}%` }"
+          ><b>此刻</b></span
+        >
+        <span class="clock-cursor is-me" :style="{ left: `${clockBar.playerPct}%` }"
+          ><b>我</b></span
+        >
+        <span class="clock-cursor is-foe" :style="{ left: `${clockBar.foePct}%` }"><b>敌</b></span>
+      </div>
+      <div class="clock-strip__legend">
+        <span>我方就绪 {{ clockBar.playerAt }}</span>
+        <span>敌方意图 {{ clockBar.foeAt }}</span>
+      </div>
+    </section>
 
     <section class="combatant-stage" aria-label="敌我立牌对峙">
       <article

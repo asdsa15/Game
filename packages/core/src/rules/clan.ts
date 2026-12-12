@@ -1,5 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { table } from './base.ts';
+import { shenxingMortal } from './shenxing.ts';
+import { tianjiangDutyPerks } from './tianjiang.ts';
 import { addMat, arr, ledger, log, n, rec, set, v, vn } from './world.ts';
 
 export interface ClanIndustryPreview {
@@ -43,6 +45,8 @@ export interface ClanMonthlyPreview {
   facilityInsightXp: number;
   totalInsightXp: number;
   netLuck: number;
+  mortalStonePct: number;
+  mortalLuck: number;
   fame: number;
   merit: number;
   popGain: number;
@@ -72,9 +76,21 @@ export function clanPopCap(
  * 家族月度产出预览（单一真源：供 core 月结与前端实时预览共同消费）。
  * 纯函数，不写状态、不消耗随机数。
  */
+export interface ClanMonthlyMods {
+  /** 神性侵蚀 + 四司差事对家族月产的乘算系数（1 = 不变）。 */
+  stonePct: number;
+  /** 四司差事提供的固定族运/月。 */
+  luck: number;
+}
+
+/**
+ * 家族月度产出预览（单一真源：供 core 月结与前端实时预览共同消费）。
+ * 纯函数，不写状态、不消耗随机数。
+ */
 export function clanMonthlyPreview(
   view: Record<string, unknown>,
   content: Readonly<Record<string, unknown>>,
+  mods: ClanMonthlyMods = { stonePct: 0, luck: 0 },
 ): ClanMonthlyPreview | null {
   const clanRaw = view.clan;
   if (!clanRaw || typeof clanRaw !== 'object' || Array.isArray(clanRaw)) return null;
@@ -291,9 +307,12 @@ export function clanMonthlyPreview(
 
   const industryStones = baseStones + workStones + tradeStones;
   const industryInsightXp = studyInsight + ruleInsight;
-  const totalStones = industryStones + facilityStones;
+  const stonePct = Math.max(-0.5, n(mods.stonePct));
+  const mortalLuck = Math.trunc(n(mods.luck));
+  const mortalIndustryStones = Math.max(0, Math.round(industryStones * (1 + stonePct)));
+  const totalStones = mortalIndustryStones + facilityStones;
   const totalInsightXp = industryInsightXp + facilityInsightXp;
-  const netLuck = baseLuck + tradeLuckPenalty + elderLuck + ruleLuck;
+  const netLuck = baseLuck + tradeLuckPenalty + elderLuck + ruleLuck + mortalLuck;
 
   const currentTurn = Math.max(0, Math.trunc(n(view.turn)));
   const founded = Math.max(0, Math.trunc(n(clan.founded)));
@@ -311,6 +330,8 @@ export function clanMonthlyPreview(
     facilityInsightXp,
     totalInsightXp,
     netLuck,
+    mortalStonePct: stonePct,
+    mortalLuck,
     fame: elderFame + facilityFame,
     merit: ruleMerit,
     popGain: elderPop,
@@ -331,13 +352,22 @@ export function clanMonthlyPreview(
  */
 export function settleClanMonth(ctx: CmdCtx): void {
   const view = v(ctx);
-  const preview = clanMonthlyPreview({ ...view, turn: ctx.s.meta.turn }, ctx.c);
+  const mortal = shenxingMortal(ctx);
+  const duty = tianjiangDutyPerks(ctx);
+  const preview = clanMonthlyPreview({ ...view, turn: ctx.s.meta.turn }, ctx.c, {
+    stonePct: mortal.clan - 1 + duty.clanStonePct,
+    luck: duty.clanLuck,
+  });
   if (!preview) return;
 
   const clan = rec(view.clan);
-  if (preview.industryStones > 0) {
-    set(ctx, 'stones', vn(ctx, 'stones') + preview.industryStones);
-    ledger(ctx, 'in', '家族产业', preview.industryStones);
+  const industryStones = Math.max(
+    0,
+    Math.round(preview.industryStones * (1 + preview.mortalStonePct)),
+  );
+  if (industryStones > 0) {
+    set(ctx, 'stones', vn(ctx, 'stones') + industryStones);
+    ledger(ctx, 'in', '家族产业', industryStones);
   }
   if (preview.netLuck !== 0) {
     clan.luck = Math.max(0, n(clan.luck) + preview.netLuck);

@@ -166,7 +166,16 @@ export {
   type RuinChoice,
   type RuinSite,
 } from './rules/ruin.ts';
-export { listTrials, getTrialInfo, type TrialView } from './rules/trial.ts';
+export {
+  listTrials,
+  getTrialInfo,
+  getTrialMilestones,
+  totalTrialStars,
+  trialStarConds,
+  trialStarFor,
+  type TrialView,
+  type TrialMilestoneView,
+} from './rules/trial.ts';
 export {
   claimableQuests,
   getQuestInfo,
@@ -197,6 +206,7 @@ export {
   clanMonthlyPreview,
   clanPopCap,
   settleClanMonth,
+  type ClanMonthlyMods,
   type ClanElderEffect,
   type ClanIndustryPreview,
   type ClanMonthlyPreview,
@@ -566,7 +576,19 @@ export {
   type OrthodoxyStatus,
   type OrthodoxyView,
 } from './rules/orthodoxy.ts';
-export { addShenxingPoints, shenxingPointsOf, shenxingTier } from './rules/shenxing.ts';
+export {
+  addShenxingPoints,
+  shenxingPointsOf,
+  shenxingTier,
+  shenxingMortal,
+  shenxingMortalOf,
+  type ShenxingMortalView,
+} from './rules/shenxing.ts';
+export {
+  tianjiangDutyPerksFromView,
+  dutySlotsForRank,
+  type TianjiangDutyPerks,
+} from './rules/tianjiang.ts';
 export { removeDestinyScars } from './rules/destiny.ts';
 export type {
   ChronicleBook,
