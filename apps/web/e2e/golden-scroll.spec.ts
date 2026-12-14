@@ -40,10 +40,7 @@ for (const tab of ALL_TABS) {
       };
       if (el.scrollHeight > el.clientHeight + 2) return el;
       const inner = Array.from(el.querySelectorAll<HTMLElement>('*')).find(
-        (c) =>
-          c.scrollHeight > c.clientHeight + 2 &&
-          c.clientHeight > 0 &&
-          scrollable(c),
+        (c) => c.scrollHeight > c.clientHeight + 2 && c.clientHeight > 0 && scrollable(c),
       );
       return inner ?? el;
     });
