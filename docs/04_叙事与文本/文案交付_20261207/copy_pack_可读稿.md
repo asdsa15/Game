@@ -2,7 +2,7 @@
 
 > 机器稿：`copy_pack.json`（`version: 1`）；本稿由 JSON 自动渲染，**文案、键名、next/target 与 JSON 完全一致**，供人工评审。
 > 日期：2026-12-02（C 线）。语气：纸墨底、蛊道骨，冷峻惜字、半文半白，略存山水气；无 emoji、无开发痕迹词、无凭空数值。
-> 计数：empty 12 / micro 32 / btn 23 / chron 6 / ending 4 / flavor 10，共 87 条。
+> 计数：empty 17 / micro 51 / btn 58 / chron 6 / ending 4 / flavor 10，共 146 条。
 > 补丁批次：copy-v1.1（2026-12-02，依 Kimi 终审《C线文案包终审_Kimi_20261202》裁定修订）；JSON schema 保持 `version:1`，未新增条目。
 > 接线约定：`next` 为玩家可见按钮，`target` 为机器页签键（`play/<main>/<tab>`），二者不得混用；target 均取自总契约 §3.5 真实枚举。标注「内签」者，现有 `selectTab` 只能落外层页，面板内定位由 E/A 评估。
 
@@ -28,13 +28,13 @@
 
 ---
 
-## 一、空态十二页（empty.*）
+## 一、空态 17 页（empty.*）
 
 每条含三要素：缺什么／为何值得补齐／一个可执行下一步。
 
-### `empty.beastyard` · 兽苑空态：尚无灵虫
+### `empty.beastyard` · 兽苑空态：尚无灵兽
 
-> 兽苑虚寂，未收一虫。灵虫可助战、炼材、守福地，道途不孤。
+> 兽苑虚寂，未收一兽。灵兽可助战、炼化、守福地，道途不孤。
 
 - 按钮：**前往秘境**　→　`play/trial/dungeon`
 - 备注：契约 §3.5 示例键。秘境、坊市、炼化炉皆可结缘，主行动取秘境。
@@ -140,9 +140,9 @@
 | `micro.gather_empty` | 采集空手或遇险 | 山灵未许，此行空归。 | 10 |  |
 | `micro.craft_ok` | 炼丹制符成功 | 一炉功成，火候恰好。 | 10 |  |
 | `micro.craft_fail` | 炸炉/炼制失败 | 炉火一散，此炉未成。 | 10 | 通用炼制失败；「炉火反噬，丹毁身伤」仅用于真实炸炉且扣血场景。 |
-| `micro.feed_ok` | 喂养灵虫 | 灵虫得食，驯意渐生。 | 10 |  |
+| `micro.feed_ok` | 喂养灵兽 | 灵兽得食，驯意渐生。 | 10 |  |
 | `micro.feed_none` | 缺粮，无法喂养 | 食粮已尽，无从喂养。 | 10 |  |
-| `micro.starve` | 灵虫饥饿警告 | 灵虫久饥，战力减半。 | 10 | 出处：方案 B 规则 core/rules/spirits.ts（饥饿达上限六成，战力 ×0.5）＋素材包 13 饥饿词解；非 T08。 |
+| `micro.starve` | 灵兽饥饿警告 | 灵兽久饥，战力减半。 | 10 | 出处：方案 B 规则 core/rules/spirits.ts（饥饿达上限六成，战力 ×0.5）＋素材包 13 饥饿词解；非 T08。 |
 | `micro.refine_ok` | 炼化灵虫/材料 | 炼化已成，化为资材。 | 10 | 出处：方案 B 炼化规则（core world/spirits：炼化后置 refined、加灵虫资历，不可逆）；非方案 C T19 徽章表。 |
 | `micro.bid_ok` | 拍卖出价 | 出价已落，且待终场。 | 10 |  |
 | `micro.bid_win` | 竞拍成功 | 一槌定音，此物归汝。 | 10 |  |
@@ -294,7 +294,7 @@
 | `flavor.sp_32_white_weasel` | 灵虫文案建议·白白鼬 | 白裘轻软，身法灵巧；丹果滚落，能一一接取，爪不留痕。 |
 | `flavor.sp_35_jade_monkey` | 灵虫文案建议·银玉猴 | 玉肢银尾，便捷善猱；喜效炼器之术，得之速，忘之亦速。 |
 | `flavor.sp_36_black_crow` | 灵虫文案建议·绯墨鸦 | 墨羽映绯，能记曲折山路；唯好藏灵石，往往忘其处。 |
-| `flavor.sp_46_white_monkey` | 灵虫文案建议·绯白猴 | 白毛绯面，手足巧捷；能为同侪葺理虫巢，亦时窃藏丹果一枚。 |
+| `flavor.sp_46_white_monkey` | 灵兽文案建议·绯白猴 | 白毛绯面，手足巧捷；能为同侪葺理巢居，亦时窃藏丹果一枚。 |
 | `flavor.sp_55_copper_dog` | 灵虫文案建议·银铜犬 | 铜爪银耳，性忠而敏；能循主人余气，自觅归途。 |
 
 ---
@@ -302,8 +302,97 @@
 ## 七、自检结论
 
 - JSON 可解析，顶层仅 `version:1` 与 `entries`；键无重复，`key/scene/text/note` 齐全。
-- 12 页空态齐全，`next/target` 成对且 target 均属总契约 §3.5 枚举；无路由编造。
+- 17 页空态齐全，`next/target` 成对且 target 均属总契约 §3.5 枚举；无路由编造。
 - micro 全部 ≤18 字；其余短文案 ≤60 字；结局不受 60 字限制。
 - 结局仅 `sit/fall/ascend/modao` 四篇；flavor id 均存在于 `spirits_texts.json`。
 - 无开发痕迹词、无参考产品原文、无 emoji、无凭空数值；`[待核]` 条目为 0。
 - v1.1 终审补丁已全部落入：八处短文案、三处空态约束、首页续键措辞、四处出处 note 及占位符/场景映射备注；人物连招与兽苑灵虫「合击」分属两套系统，target 不混用（见 `empty.lianzhao` 备注）。
+
+---
+
+## 八、增量批次（素材 26 · 2026-12-12 接入）
+> 来源：`docs/04_叙事与文本/文本素材/26_新增文案_UI键汇总与溯源对账_20261207.md`；本次新增 59 条、改造 4 条，合计 146 条（empty 17 / micro 51 / btn 58 / chron 6 / ending 4 / flavor 10）。
+> 改造条目只改 scene/text/note，键名与 next/target 不动；`empty.guchao` 已改名 `empty.beastyard`，改造落在现键上。
+
+### empty.*（6 条）
+
+| 键 | 场景 | 文案 | 按钮 → target |
+| --- | --- | --- | --- |
+| `empty.sect` | 宗门空态：未入宗门 | 山门未进，名籍未挂。且修自艺，或投名帖自荐。 | **前往行事** → `play/trial/actions` |
+| `empty.clan` | 家族空态：未立家族 | 宗族未立，谱牒未开。积业置产，方可聚族而居。 | **前往行事** → `play/trial/actions` |
+| `empty.beast` | 灵兽苑空态：未收灵兽 | 兽苑虚寂，未收一兽。灵兽可出战、历练、守山门。 | **前往秘境** → `play/trial/dungeon` |
+| `empty.shinto` | 神道空态：未启 | 香火未沾，神道未启。立庙收众，方有香火可食。 | **前往行事** → `play/trial/actions` |
+| `empty.shenrealm` | 神域空态：未启 | 未至通天，难登神域。柱位既高，天门自开。 | **去修炼** → `play/trial/actions` |
+| `empty.beastyard`（改造） | 兽苑空态：尚无灵兽 | 兽苑虚寂，未收一兽。灵兽可助战、炼化、守福地，道途不孤。 | **前往秘境** → `play/trial/dungeon` |
+
+### btn.*（35 条）
+
+| 键 | 场景 | 文案 | 按钮 → target |
+| --- | --- | --- | --- |
+| `btn.pool_confirm` | 投胎帖选中确认 | 选此命 |  |
+| `btn.reroll` | 投胎帖重掷按钮 | 再掷一命 |  |
+| `btn.reroll_charm` | 以逆命符追加重掷 | 焚符再掷 |  |
+| `btn.grant_entry` | 创角页授权入口，仅授权态渲染 | 天官赐福 |  |
+| `btn.grant_verify` | 兑换码提交按钮 | 验符 |  |
+| `btn.grant_close` | 授权面板收起 | 收起 |  |
+| `btn.break_foundation` | 三关第一关按钮 | 立基 |  |
+| `btn.break_tribulation` | 三关第二关按钮 | 渡劫 |  |
+| `btn.break_settle` | 三关第三关按钮 | 定境 |  |
+| `btn.break_resist` | 渡劫硬抗 | 硬抗 |  |
+| `btn.break_borrow` | 渡劫借力 | 借力 |  |
+| `btn.break_trick` | 渡劫取巧 | 取巧 |  |
+| `btn.break_steady` | 道果择稳 | 择稳 |  |
+| `btn.break_risky` | 道果择险 | 择险 |  |
+| `btn.break_gamble` | 道果择博 | 择博 |  |
+| `btn.bmpath` | 本命择器路 | 择器路 |  |
+| `btn.bmtemper` | 本命淬炼 | 淬炼 |  |
+| `btn.bmdomain` | 本命开器域 | 开器域 |  |
+| `btn.bmtrial` | 本命渡器劫 | 渡器劫 |  |
+| `btn.sect_build` | 宗门建筑兴工 | 兴工 |  |
+| `btn.sect_assign` | 宗门弟子派差 | 派差 |  |
+| `btn.clan_project` | 家族立项 | 立项 |  |
+| `btn.clan_council` | 家族召族议 | 召族议 |  |
+| `btn.beast_explore` | 灵兽历练 | 历练 |  |
+| `btn.beast_groom` | 灵兽亲近 | 相守 |  |
+| `btn.beastevo` | 灵兽促变 | 促变 |  |
+| `btn.shen_reside` | 神祠驻锡 | 驻锡一庙 |  |
+| `btn.shen_ritual` | 主持科仪 | 主持科仪 |  |
+| `btn.shen_manifest` | 显圣 | 显圣 |  |
+| `btn.shen_vow` | 应愿入口 | 应愿 |  |
+| `btn.shen_ascend` | 登天入神域 | 登天 |  |
+| `btn.shen_descend` | 下界归庙 | 下界 |  |
+| `btn.vow_ying` | 应愿三选：应 | 应下此愿 |  |
+| `btn.vow_ju` | 应愿三选：拒 | 婉言谢却 |  |
+| `btn.vow_zhi` | 应愿三选：制 | 以愿制愿 |  |
+
+### micro.*（21 条）
+
+| 键 | 场景 | 文案 | 按钮 → target |
+| --- | --- | --- | --- |
+| `micro.reroll_ok` | 重掷成功 | 三帖俱换，命入新局。 |  |
+| `micro.reroll_none` | 重掷次数已尽 | 命数已定，再掷无门。 |  |
+| `micro.grant_ok` | 核销成功 | 符验既真，天官有谕。 |  |
+| `micro.grant_used` | 此码已核销 | 此符早有人验过。 |  |
+| `micro.grant_denied` | 本机无管理员授权 | 未奉天官之命，指定无效。 |  |
+| `micro.code_expired` | 兑换码过期 | 符上朱印已褪，过期不验。 |  |
+| `micro.code_used` | 兑换码已核销 | 此符早有人验过。 |  |
+| `micro.code_fake` | 签名校验失败 | 符文不真，拒而不受。 |  |
+| `micro.code_scope` | 越权 grant，池外项 | 符谕所赐，越了名籍。 |  |
+| `micro.code_offline` | 服务端不可达 | 天听未达，且候片刻。 |  |
+| `micro.break_scar` | 道伤加深 | 道伤又深一层。 |  |
+| `micro.incense_short` | 香火不足 | 香火不足，显圣不成。 |  |
+| `micro.vow_overdue` | 愿债逾期 | 愿债逾期，怨念暗生。 |  |
+| `micro.resent_up` | 怨念上升 | 怨念渐浓，香客渐少。 |  |
+| `micro.manifest_ok` | 显圣成功 | 显圣一次，香客相传。 |  |
+| `micro.pillar_down` | 柱位跌落 | 柱位动摇，跌落一柱。 |  |
+| `micro.shenwei_up` | 神威提升 | 神威加身，庙制升档。 |  |
+| `micro.exam_pass` | 考功通过 | 考功得过，神位坐稳。 |  |
+| `micro.arrest_come` | 祀部缉拿 | 祀部缉拿，已至门前。 |  |
+| `micro.feed_ok`（改造） | 喂养灵兽 | 灵兽得食，驯意渐生。 |  |
+| `micro.starve`（改造） | 灵兽饥饿警告 | 灵兽久饥，战力减半。 |  |
+
+### flavor.*（1 条）
+
+| 键 | 场景 | 文案 | 按钮 → target |
+| --- | --- | --- | --- |
+| `flavor.sp_46_white_monkey`（改造） | 灵兽文案建议·绯白猴 | 白毛绯面，手足巧捷；能为同侪葺理巢居，亦时窃藏丹果一枚。 |  |

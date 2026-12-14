@@ -3,11 +3,11 @@
   "entries": [
     {
       "key": "empty.beastyard",
-      "scene": "兽苑空态：尚无灵虫",
-      "text": "兽苑虚寂，未收一虫。灵虫可助战、炼材、守福地，道途不孤。",
+      "scene": "兽苑空态：尚无灵兽",
+      "text": "兽苑虚寂，未收一兽。灵兽可助战、炼化、守福地，道途不孤。",
       "next": "前往秘境",
       "target": "play/trial/dungeon",
-      "note": "契约 §3.5 示例键。秘境、坊市、炼化炉皆可结缘，主行动取秘境。"
+      "note": "键不变改词；旧稿蛊巢二字清零。"
     },
     {
       "key": "empty.xingnang",
@@ -107,7 +107,6 @@
       "target": "play/trial/actions",
       "note": "遗迹按境界、地点、线索与探尽状态派生锁定；行事「打听」可获线索，见方案 C T11。"
     },
-
     {
       "key": "micro.xinggong",
       "scene": "行功结算",
@@ -194,9 +193,9 @@
     },
     {
       "key": "micro.feed_ok",
-      "scene": "喂养灵虫",
-      "text": "灵虫得食，驯意渐生。",
-      "note": ""
+      "scene": "喂养灵兽",
+      "text": "灵兽得食，驯意渐生。",
+      "note": "键不变改词。"
     },
     {
       "key": "micro.feed_none",
@@ -206,9 +205,9 @@
     },
     {
       "key": "micro.starve",
-      "scene": "灵虫饥饿警告",
-      "text": "灵虫久饥，战力减半。",
-      "note": "出处：方案 B 规则 core/rules/spirits.ts（饥饿达上限六成，战力 ×0.5）＋素材包 13 饥饿词解；非 T08。"
+      "scene": "灵兽饥饿警告",
+      "text": "灵兽久饥，战力减半。",
+      "note": "键不变改词。"
     },
     {
       "key": "micro.refine_ok",
@@ -300,7 +299,6 @@
       "text": "已装配，术法随身。",
       "note": "「术法随身」仅用于术法装配；装备、称号等使用对应现有反馈，不泛化。"
     },
-
     {
       "key": "btn.start",
       "scene": "首页无存档主按钮",
@@ -439,7 +437,6 @@
       "text": "略过引导",
       "note": "沿用方案 C T09。"
     },
-
     {
       "key": "chron.gain",
       "scene": "纪事语义标签：获得",
@@ -476,7 +473,6 @@
       "text": "人事",
       "note": "语义色建议：中性墨/黛蓝（由施工线在纸墨令牌内定），用于 NPC、宗门、家族往来，不与获得、危险争色。"
     },
-
     {
       "key": "ending.sit",
       "scene": "结局·坐化（清寂）",
@@ -501,7 +497,6 @@
       "text": "登顶那夜，山上落着黑雪。汝穿过三千级石阶，两旁人影皆跪，无人抬头。殿门以兽骨为环，推开时发出沉闷一响。宝座上铺着新鲜虎皮，足边摆一只旧碗，碗中空空。\n\n左右奉上冠冕，请至尊吩咐。汝取下冠，放在碗旁，问：「东边的水引通了么？」众人面面相觑，无人敢答。汝走到殿外，看山下灯火，果然只亮着半座城，另一半浸在洪水里。\n\n汝抬手，命亲信开仓，又命术士筑坝。二人领命退下，衣摆扫过门槛。殿内重归安静。有人低声提醒，那些百姓昨日还骂过汝。汝曰：「去。」其人不敢再言，躬身退入暗处。\n\n夜半，呼声自山脚传来，一声高过一声，皆称至尊。汝独坐宝座，听那声音被宫墙切成碎片。旧碗里不知何时落进一片雪，汝伸手挡住檐上漏下的风，护住那一点白。\n\n白骨为阶黑水寒\n千灯照影上雕栏\n殿中呼声高似海\n一尊独对夜灯残",
       "note": "据 18 号文档〈modao 魔道至尊〉润色，情节、判定与题诗照旧，未新增事实；留白句「呼声如海，殿中一白」可作收束语备选。"
     },
-
     {
       "key": "flavor.sp_01_green_wood",
       "scene": "灵虫文案建议·青木雀",
@@ -552,15 +547,379 @@
     },
     {
       "key": "flavor.sp_46_white_monkey",
-      "scene": "灵虫文案建议·绯白猴",
-      "text": "白毛绯面，手足巧捷；能为同侪葺理虫巢，亦时窃藏丹果一枚。",
-      "note": "替换建议，未改内容表；待复审。"
+      "scene": "灵兽文案建议·绯白猴",
+      "text": "白毛绯面，手足巧捷；能为同侪葺理巢居，亦时窃藏丹果一枚。",
+      "note": "键不变改词；原稿虫巢二字清零，随灵兽迁移（27 号）。"
     },
     {
       "key": "flavor.sp_55_copper_dog",
       "scene": "灵虫文案建议·银铜犬",
       "text": "铜爪银耳，性忠而敏；能循主人余气，自觅归途。",
       "note": "替换建议，未改内容表；待复审。"
+    },
+    {
+      "key": "btn.pool_confirm",
+      "scene": "投胎帖选中确认",
+      "text": "选此命",
+      "note": "创角三选一确认；落 choiceIndex。"
+    },
+    {
+      "key": "btn.reroll",
+      "scene": "投胎帖重掷按钮",
+      "text": "再掷一命",
+      "note": "消耗 createRerolls；无次数不渲染。"
+    },
+    {
+      "key": "btn.reroll_charm",
+      "scene": "以逆命符追加重掷",
+      "text": "焚符再掷",
+      "note": "消耗 bagMat 逆命符，本局上限三次。"
+    },
+    {
+      "key": "micro.reroll_ok",
+      "scene": "重掷成功",
+      "text": "三帖俱换，命入新局。",
+      "note": ""
+    },
+    {
+      "key": "micro.reroll_none",
+      "scene": "重掷次数已尽",
+      "text": "命数已定，再掷无门。",
+      "note": ""
+    },
+    {
+      "key": "btn.grant_entry",
+      "scene": "创角页授权入口，仅授权态渲染",
+      "text": "天官赐福",
+      "note": "无授权不渲染；入口默认不存在。"
+    },
+    {
+      "key": "btn.grant_verify",
+      "scene": "兑换码提交按钮",
+      "text": "验符",
+      "note": "服务端核销前置。"
+    },
+    {
+      "key": "btn.grant_close",
+      "scene": "授权面板收起",
+      "text": "收起",
+      "note": ""
+    },
+    {
+      "key": "micro.grant_ok",
+      "scene": "核销成功",
+      "text": "符验既真，天官有谕。",
+      "note": "grants 入 domains.meta。"
+    },
+    {
+      "key": "micro.grant_used",
+      "scene": "此码已核销",
+      "text": "此符早有人验过。",
+      "note": "nonce 台账去重。"
+    },
+    {
+      "key": "micro.grant_denied",
+      "scene": "本机无管理员授权",
+      "text": "未奉天官之命，指定无效。",
+      "note": ""
+    },
+    {
+      "key": "micro.code_expired",
+      "scene": "兑换码过期",
+      "text": "符上朱印已褪，过期不验。",
+      "note": ""
+    },
+    {
+      "key": "micro.code_used",
+      "scene": "兑换码已核销",
+      "text": "此符早有人验过。",
+      "note": ""
+    },
+    {
+      "key": "micro.code_fake",
+      "scene": "签名校验失败",
+      "text": "符文不真，拒而不受。",
+      "note": ""
+    },
+    {
+      "key": "micro.code_scope",
+      "scene": "越权 grant，池外项",
+      "text": "符谕所赐，越了名籍。",
+      "note": "对应 §五·三 池成员约束。"
+    },
+    {
+      "key": "micro.code_offline",
+      "scene": "服务端不可达",
+      "text": "天听未达，且候片刻。",
+      "note": ""
+    },
+    {
+      "key": "btn.break_foundation",
+      "scene": "三关第一关按钮",
+      "text": "立基",
+      "note": ""
+    },
+    {
+      "key": "btn.break_tribulation",
+      "scene": "三关第二关按钮",
+      "text": "渡劫",
+      "note": ""
+    },
+    {
+      "key": "btn.break_settle",
+      "scene": "三关第三关按钮",
+      "text": "定境",
+      "note": ""
+    },
+    {
+      "key": "btn.break_resist",
+      "scene": "渡劫硬抗",
+      "text": "硬抗",
+      "note": ""
+    },
+    {
+      "key": "btn.break_borrow",
+      "scene": "渡劫借力",
+      "text": "借力",
+      "note": ""
+    },
+    {
+      "key": "btn.break_trick",
+      "scene": "渡劫取巧",
+      "text": "取巧",
+      "note": ""
+    },
+    {
+      "key": "btn.break_steady",
+      "scene": "道果择稳",
+      "text": "择稳",
+      "note": ""
+    },
+    {
+      "key": "btn.break_risky",
+      "scene": "道果择险",
+      "text": "择险",
+      "note": ""
+    },
+    {
+      "key": "btn.break_gamble",
+      "scene": "道果择博",
+      "text": "择博",
+      "note": ""
+    },
+    {
+      "key": "micro.break_scar",
+      "scene": "道伤加深",
+      "text": "道伤又深一层。",
+      "note": "breakScars 加一时提示。"
+    },
+    {
+      "key": "btn.bmpath",
+      "scene": "本命择器路",
+      "text": "择器路",
+      "note": "do_bmpath。"
+    },
+    {
+      "key": "btn.bmtemper",
+      "scene": "本命淬炼",
+      "text": "淬炼",
+      "note": "do_bmtemper。"
+    },
+    {
+      "key": "btn.bmdomain",
+      "scene": "本命开器域",
+      "text": "开器域",
+      "note": "do_bmdomain。"
+    },
+    {
+      "key": "btn.bmtrial",
+      "scene": "本命渡器劫",
+      "text": "渡器劫",
+      "note": "do_bmtrial。"
+    },
+    {
+      "key": "btn.sect_build",
+      "scene": "宗门建筑兴工",
+      "text": "兴工",
+      "note": "do_sectbuild。"
+    },
+    {
+      "key": "btn.sect_assign",
+      "scene": "宗门弟子派差",
+      "text": "派差",
+      "note": "do_sectassign。"
+    },
+    {
+      "key": "btn.clan_project",
+      "scene": "家族立项",
+      "text": "立项",
+      "note": "do_clanproject。"
+    },
+    {
+      "key": "btn.clan_council",
+      "scene": "家族召族议",
+      "text": "召族议",
+      "note": "do_clancouncil，五年一次。"
+    },
+    {
+      "key": "btn.beast_explore",
+      "scene": "灵兽历练",
+      "text": "历练",
+      "note": "do_beastexplore。"
+    },
+    {
+      "key": "btn.beast_groom",
+      "scene": "灵兽亲近",
+      "text": "相守",
+      "note": "do_beastgroom。"
+    },
+    {
+      "key": "btn.beastevo",
+      "scene": "灵兽促变",
+      "text": "促变",
+      "note": "do_beastevo，触发兽劫。"
+    },
+    {
+      "key": "empty.sect",
+      "scene": "宗门空态：未入宗门",
+      "text": "山门未进，名籍未挂。且修自艺，或投名帖自荐。",
+      "next": "前往行事",
+      "target": "play/trial/actions",
+      "note": "接入须同步 need 集合。"
+    },
+    {
+      "key": "empty.clan",
+      "scene": "家族空态：未立家族",
+      "text": "宗族未立，谱牒未开。积业置产，方可聚族而居。",
+      "next": "前往行事",
+      "target": "play/trial/actions",
+      "note": "同上。"
+    },
+    {
+      "key": "empty.beast",
+      "scene": "灵兽苑空态：未收灵兽",
+      "text": "兽苑虚寂，未收一兽。灵兽可出战、历练、守山门。",
+      "next": "前往秘境",
+      "target": "play/trial/dungeon",
+      "note": "同上；承接 empty.guchao 语义。"
+    },
+    {
+      "key": "empty.shinto",
+      "scene": "神道空态：未启",
+      "text": "香火未沾，神道未启。立庙收众，方有香火可食。",
+      "next": "前往行事",
+      "target": "play/trial/actions",
+      "note": "接入须同步 need 集合。"
+    },
+    {
+      "key": "empty.shenrealm",
+      "scene": "神域空态：未启",
+      "text": "未至通天，难登神域。柱位既高，天门自开。",
+      "next": "去修炼",
+      "target": "play/trial/actions",
+      "note": "同上。"
+    },
+    {
+      "key": "btn.shen_reside",
+      "scene": "神祠驻锡",
+      "text": "驻锡一庙",
+      "note": "world-action 子动作。"
+    },
+    {
+      "key": "btn.shen_ritual",
+      "scene": "主持科仪",
+      "text": "主持科仪",
+      "note": "RITUALS 复用。"
+    },
+    {
+      "key": "btn.shen_manifest",
+      "scene": "显圣",
+      "text": "显圣",
+      "note": ""
+    },
+    {
+      "key": "btn.shen_vow",
+      "scene": "应愿入口",
+      "text": "应愿",
+      "note": "VOWS 祈愿池入口。"
+    },
+    {
+      "key": "btn.shen_ascend",
+      "scene": "登天入神域",
+      "text": "登天",
+      "note": "七柱准入。"
+    },
+    {
+      "key": "btn.shen_descend",
+      "scene": "下界归庙",
+      "text": "下界",
+      "note": ""
+    },
+    {
+      "key": "btn.vow_ying",
+      "scene": "应愿三选：应",
+      "text": "应下此愿",
+      "note": "耗香火得功德信众。"
+    },
+    {
+      "key": "btn.vow_ju",
+      "scene": "应愿三选：拒",
+      "text": "婉言谢却",
+      "note": "信众流失怨念增。"
+    },
+    {
+      "key": "btn.vow_zhi",
+      "scene": "应愿三选：制",
+      "text": "以愿制愿",
+      "note": "邪选，香火大得业力涨。"
+    },
+    {
+      "key": "micro.incense_short",
+      "scene": "香火不足",
+      "text": "香火不足，显圣不成。",
+      "note": ""
+    },
+    {
+      "key": "micro.vow_overdue",
+      "scene": "愿债逾期",
+      "text": "愿债逾期，怨念暗生。",
+      "note": ""
+    },
+    {
+      "key": "micro.resent_up",
+      "scene": "怨念上升",
+      "text": "怨念渐浓，香客渐少。",
+      "note": ""
+    },
+    {
+      "key": "micro.manifest_ok",
+      "scene": "显圣成功",
+      "text": "显圣一次，香客相传。",
+      "note": ""
+    },
+    {
+      "key": "micro.pillar_down",
+      "scene": "柱位跌落",
+      "text": "柱位动摇，跌落一柱。",
+      "note": ""
+    },
+    {
+      "key": "micro.shenwei_up",
+      "scene": "神威提升",
+      "text": "神威加身，庙制升档。",
+      "note": ""
+    },
+    {
+      "key": "micro.exam_pass",
+      "scene": "考功通过",
+      "text": "考功得过，神位坐稳。",
+      "note": ""
+    },
+    {
+      "key": "micro.arrest_come",
+      "scene": "祀部缉拿",
+      "text": "祀部缉拿，已至门前。",
+      "note": ""
     }
   ]
 }
