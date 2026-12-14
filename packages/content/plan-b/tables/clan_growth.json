@@ -110,6 +110,25 @@
     }
   },
   {
+    "id": "dazhen",
+    "kind": "project",
+    "name": "重铸护族大阵",
+    "desc": "沿山脊重立护族大阵，御外敌、安山门。",
+    "art": "front_clan_project_armory",
+    "cost": 1300,
+    "months": 7,
+    "effect": "族兵战力 +0.1，族地灵气 +0.05",
+    "bonus": {
+      "beastPower": 0.1,
+      "lingqi": 0.05
+    },
+    "texts": {
+      "start": "沿山脊埋设十二面阵旗，熔寒铁铸阵盘，以防外敌窥伺与妖邪侵扰。",
+      "progress": "阵纹日夜温养，每逢月晦便有淡青光幕一闪而隐，山门益发安稳。",
+      "done": "大阵合拢，云雾自生。自此山门固若金汤，纵遇强敌亦可从容周旋。"
+    }
+  },
+  {
     "id": "cangjing",
     "kind": "facility",
     "name": "藏经阁",
@@ -187,6 +206,50 @@
     },
     "monthly": {
       "fame": 1
+    }
+  },
+  {
+    "id": "cangku",
+    "kind": "facility",
+    "name": "拓建族库",
+    "desc": "掘山腹砌石室，蓄百年资粮，族人凭牌支取。",
+    "art": "front_clan_project_store",
+    "cost": 1000,
+    "months": 6,
+    "effect": "竣工入库 100 灵石，此后每月 +6 灵石",
+    "bonus": {
+      "stones": 100
+    },
+    "monthly": {
+      "stones": 6
+    },
+    "texts": {
+      "start": "掘祠后青石山腹，砌辟火防潮石室，立双钥旧制，以蓄百年资粮。",
+      "progress": "铁门新铸，账册逐一造录；族中散落各处的灵材丹药渐次归仓。",
+      "done": "族库深固，藏珍有度。凡族人立功或疗伤，皆可凭牌按例支取。"
+    }
+  },
+  {
+    "id": "shanglu",
+    "kind": "facility",
+    "name": "开辟四方商路",
+    "desc": "领商队出山，与三州坊市订立长契，财货通流。",
+    "art": "front_clan_project_marriage",
+    "cost": 1200,
+    "months": 7,
+    "effect": "竣工得 150 灵石、族望 +5，此后每月 +7 灵石、族望 +1",
+    "bonus": {
+      "stones": 150,
+      "fame": 5
+    },
+    "monthly": {
+      "stones": 7,
+      "fame": 1
+    },
+    "texts": {
+      "start": "选精干子弟领商队出山，置车马、结镖局，与三州坊市订立长契。",
+      "progress": "驼铃往来不绝，外州灵药与矿石源源运回，族中用度日渐宽裕。",
+      "done": "商路畅达，财货通流。家族不必独守山门，四方消息与资粮尽归掌握。"
     }
   }
 ]
