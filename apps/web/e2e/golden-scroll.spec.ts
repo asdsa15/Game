@@ -31,10 +31,19 @@ for (const tab of ALL_TABS) {
 
     // 滚动容器通常是 .tab-page；但 PlanBPanel 页签（cave/expansion 等）在内部
     // 自建滚动容器，.tab-page 本身不滚。故滚动"tab-page 或其首个可滚后代"。
+    // 判定须排除 overflow-y: visible 的装饰容器（如 tp-node-map）：
+    // visible 不产生滚动盒，scrollTop 赋值恒无效，会把断言带进死巷（2026-12-14 实证）。
     const scrollTarget = await pageEl.evaluateHandle((el) => {
+      const scrollable = (c: HTMLElement) => {
+        const oy = getComputedStyle(c).overflowY;
+        return oy === 'auto' || oy === 'scroll' || oy === 'overlay';
+      };
       if (el.scrollHeight > el.clientHeight + 2) return el;
       const inner = Array.from(el.querySelectorAll<HTMLElement>('*')).find(
-        (c) => c.scrollHeight > c.clientHeight + 2 && c.clientHeight > 0,
+        (c) =>
+          c.scrollHeight > c.clientHeight + 2 &&
+          c.clientHeight > 0 &&
+          scrollable(c),
       );
       return inner ?? el;
     });
@@ -44,8 +53,15 @@ for (const tab of ALL_TABS) {
     await box.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
+    // 每轮重新赋值到底：页签内容（字体/图片/折叠区）可能在滚动赋值后继续增高，
+    // 单次赋值会被旧的 clamp 点卡住（2026-12-14 cave 页签实证）；“持续到底”语义对时序稳健。
     await expect
-      .poll(() => box.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 2))
+      .poll(async () =>
+        box.evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+          return el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+        }),
+      )
       .toBe(true);
 
     const last = pageEl.locator(':scope > *').last();
