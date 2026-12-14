@@ -116,6 +116,7 @@
 | CI visual job 红：6 屏全部 2%~5% 像素失配 | runner 镜像更换（windows-2025-vs2026）导致字体光栅化漂移；diff 图特征为布局零差异、文字边缘像素尘 | 用 `visual-baselines.yml` 手动工作流在 runner 环境重生成基线后提交；**不放宽容差** |
 | CI `format:check` 红（prettier 漂移） | 为凑体量预算**手工把多值 `background-size` / `linear-gradient` / 字体栈压成单行**——prettier 对这些强制竖排展开，手工压行是假省，本地没全量跑 `format:check` 就发现不了 | **别用压行躲预算**：正确做法是调高 `file-budget.json` 上限（见 §六）。已漂移时 `npx prettier --write` 全量修复。styles.css 手工压的行已全部还原为 prettier 规范格式 |
 | CI verify 红：`no-unused-vars`（`generate-world-ext.mjs`） | 脚本迭代留下未使用赋值 | ESLint 已拦；删掉未使用赋值即可。提交前本地 `npm run lint` 可提前发现 |
+| CI static-unit 偶发红：api 测试 503 `REPLAY_WORKER_ERROR`（失败文件逐轮漂移：runs/grants-leaderboard/replay） | api 重放 worker 线程在 runner 上偶发异常退出，`workerFailure` 吞掉了原始错误；本地全量 130/130 复现不了（2026-12-14 实证） | 重跑即绿则属 runner 资源 flaky，不锁产品结论；诊断改进方向：`workerFailure` 记入原始 `err.message`、评估 worker 超时/启动预算 |
 
 ---
 
