@@ -23,8 +23,7 @@ const rows = spiritDefinitions(ctx);
 /** 固定步长扫满 [0,1)：累加边界归下一行的实现也能被覆盖。 */
 function sweep(source: SpiritSource): string[] {
   // 与 drawSpirit 同口径：refine 只从「可炼制（有 recipe）或本命」的池子里抽。
-  const pool =
-    source === 'refine' ? rows.filter((row) => !!row.recipe || row.natal) : rows;
+  const pool = source === 'refine' ? rows.filter((row) => !!row.recipe || row.natal) : rows;
   const ids = new Set<string>();
   for (let i = 0; i < 2000; i += 1) {
     const picked = pickWeightedSpirit(pool, source, i / 2000);

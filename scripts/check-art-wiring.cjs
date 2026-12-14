@@ -25,6 +25,12 @@ const WEB_SRC = path.join(ROOT, 'apps/web/src');
 const E2E = path.join(ROOT, 'apps/web/e2e');
 const CONTENT = path.join(ROOT, 'packages/content');
 const REGISTRY = path.join(WEB_SRC, 'scene-assets.ts');
+/**
+ * 注册表延伸文件（P0 批次七/八解析器下沉，file-budget）：与 scene-assets.ts 同属
+ * 解析层，helpers 提取与「外部引用」排除都按同一组文件处理。
+ */
+const REGISTRY_EXTRA = [path.join(WEB_SRC, 'scene-art-front.ts')];
+const REGISTRY_FILES = [REGISTRY, ...REGISTRY_EXTRA];
 const GENERATED_REGISTRY = path.join(WEB_SRC, 'scene-assets.generated.ts');
 const REGISTRY_TEST = path.join(WEB_SRC, 'scene-assets.test.ts');
 
@@ -40,7 +46,7 @@ function walk(dir, out, pattern) {
   return acc;
 }
 
-const source = fs.readFileSync(REGISTRY, 'utf8');
+const source = REGISTRY_FILES.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const generatedSource = fs.readFileSync(GENERATED_REGISTRY, 'utf8');
 
 // 1) 注册键全集（从生成文件读取）
@@ -184,7 +190,8 @@ const unmounted = new Set(
 const external = new Map();
 const helperUsers = new Map();
 for (const file of [...walk(WEB_SRC, []), ...walk(E2E, [])]) {
-  if (file === REGISTRY || file === GENERATED_REGISTRY || file === REGISTRY_TEST) continue;
+  if (REGISTRY_FILES.includes(file) || file === GENERATED_REGISTRY || file === REGISTRY_TEST)
+    continue;
   const text = stripComments(fs.readFileSync(file, 'utf8'));
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   // 没被 main.ts 链到的文件（孤儿组件 / 死工具）不算接线依据。

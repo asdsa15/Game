@@ -79,6 +79,17 @@
   height: 100%;
   border: 0;
 }
+/* P0 批次七接线：四艺工作台主舞台（炉鼎/砧鼎/玉案/星盘居中，微俯视）。 */
+.game-panels .gp-workbench {
+  height: clamp(96px, 14vw, 150px);
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-soft);
+}
+.game-panels .gp-workbench .scene-image {
+  height: 100%;
+  border: 0;
+}
 .game-panels .gp-furnace-wrap {
   display: flex;
   align-items: center;
@@ -342,7 +353,24 @@
 .game-panels .gp-sect-empty {
   margin-top: 16px;
 }
+/* P0 批次八：宗门空态场景图（山门牌坊，左侧小图 + 右侧文案）。 */
+.game-panels .gp-sect-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.game-panels .gp-sect-empty .gp-sect-empty-art {
+  width: clamp(84px, 13vw, 108px);
+  height: auto;
+  border-radius: var(--radius-soft);
+  opacity: 0.92;
+}
+.game-panels .gp-sect-empty b {
+  flex-basis: 100%;
+}
 .game-panels .gp-sect-empty p {
+  flex-basis: 100%;
   margin-bottom: 0;
 }
 @media (max-width: 680px) {

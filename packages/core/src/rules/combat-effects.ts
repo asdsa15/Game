@@ -41,6 +41,8 @@ import {
 } from './combat-effect-state.ts';
 import { resolveDungeonVictory } from './dungeon.ts';
 import { settleTrialVictory } from './trial.ts';
+import { failEventChain, resolveEventChainVictory } from './event-chain.ts';
+import { resolveShadowVictory } from './shadow.ts';
 
 export {
   EFFECT_TICK_INTERVAL,
@@ -192,7 +194,7 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
     ensureIntentQueue(ctx, c);
     return true;
   }
-// W4-4 狐媚：战起首回合有一次 8% 闪避，一场只用一次。
+  // W4-4 狐媚：战起首回合有一次 8% 闪避，一场只用一次。
   // 黄金路径（contentDraw:false）不掷骰、不写标记，否则固定序列的 frames 会漂移。
   if (ctx.contentDraw !== false) {
     const dodgeRate = beastFirstTurnDodgeRate(ctx, c);
@@ -307,6 +309,13 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
     advanceCultivationTime(ctx, 1);
     return;
   }
+  if (resolveEventChainVictory(ctx, c as unknown as Record<string, unknown>)) {
+    log(ctx, `${foe.name}伏诛，因果线又收紧了一寸。`, 'good');
+    return;
+  }
+  if (resolveShadowVictory(ctx, c as unknown as Record<string, unknown>)) {
+    return;
+  }
   const loot = Math.round(
     (100 + foe.rank * 200) *
       fateMul(ctx, 'loot') *
@@ -392,6 +401,7 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
 
 export function settleLose(ctx: CmdCtx, c: CombatState): void {
   const dungeonOrigin = rec(c.origin).kind === 'dungeon';
+  if (rec(c.origin).kind === 'chain') failEventChain(ctx);
   // 所有败北出口都先清理战斗态；秘境单局进度与死亡处置各自保留。
   setv(ctx, 'combat', null);
   if (ctx.rng.next() < 0.4) {

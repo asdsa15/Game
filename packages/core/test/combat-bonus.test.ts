@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import { apply, cmdWorldAction, migrateState, type GameState } from '../src/index.ts';
+import { migrateState, type GameState } from '../src/index.ts';
 import { battleAtkBonus, battleDefGuard } from '../src/rules/combat-bonus.ts';
 import { computePower } from '../src/rules/combat-model.ts';
-
-const options = { content: CONTENT, now: () => 0 };
 
 const beast = (id: string, evol?: number): Record<string, unknown> =>
   evol ? { id, name: id, bond: 99, evol } : { id, name: id, bond: 99 };
 
-function fresh(barn: Record<string, unknown>[], overrides: Record<string, unknown> = {}): GameState {
+function fresh(
+  barn: Record<string, unknown>[],
+  overrides: Record<string, unknown> = {},
+): GameState {
   return migrateState(
     {
       ...(fixture.state as Record<string, unknown>),

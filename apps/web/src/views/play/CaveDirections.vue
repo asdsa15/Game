@@ -19,8 +19,7 @@ const LABELS: Record<Direction, string> = {
   north: '北',
 };
 
-const artKey = (dir: Direction): SceneAssetKey =>
-  caveCardinalSceneKey(dir) ?? 'front_cave_center';
+const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? 'front_cave_center';
 </script>
 
 <template>
@@ -103,7 +102,11 @@ const artKey = (dir: Direction): SceneAssetKey =>
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--ink) 55%, transparent));
+  background: linear-gradient(
+    180deg,
+    transparent 55%,
+    color-mix(in srgb, var(--ink) 55%, transparent)
+  );
 }
 .cave-directions__cell figcaption {
   position: absolute;

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "secluded",
+    "label": "闭关",
+    "tone": "muted",
+    "note": "{name}闭了门，说要参一部残卷；{role}的差事暂由旁人代领。",
+    "desc": "故人闭门参修，暂不见客。"
+  },
+  {
+    "id": "traveling",
+    "label": "远游",
+    "tone": "jade",
+    "note": "{name}押着一车旧物出了州界，归期未定；{role}的位子先空着。",
+    "desc": "故人远行，行踪不定。"
+  },
+  {
+    "id": "settled",
+    "label": "坐镇",
+    "tone": "gold",
+    "note": "{name}仍在{role}的位置上，灯火如常。",
+    "desc": "故人安坐原位，诸事如常。"
+  },
+  {
+    "id": "fallen",
+    "label": "坐化",
+    "tone": "cinnabar",
+    "note": "{name}的灯灭了。{role}的位子空着，没人急着去坐。",
+    "desc": "故人已逝，只剩一段可追忆的旧事。"
+  }
+]

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../../content/src/index.ts';
-import {
-  HIGH_COMBAT_MIN_REALM,
-  highCombatCategoryFor,
-} from '../src/rules/high-combat-text.ts';
+import { HIGH_COMBAT_MIN_REALM, highCombatCategoryFor } from '../src/rules/high-combat-text.ts';
 
 const rows = (): Record<string, unknown>[] => CONTENT.HIGH_COMBAT_TEXT as Record<string, unknown>[];
 

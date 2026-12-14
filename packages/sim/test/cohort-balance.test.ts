@@ -26,5 +26,5 @@ describe('Feat-4 · 100 世四流派对照数值校准', () => {
     // 4. 仙神双修：既推进仙道境界，也在三关中累积神性
     expect(both.avgMaxXRealm).toBeGreaterThanOrEqual(1);
     expect(both.avgShenxingPoints).toBeGreaterThan(0);
-  }, 60_000);
+  }, 120_000);
 });

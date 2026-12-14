@@ -16,6 +16,14 @@ export const CombatOriginSchema = z.union([
       boss: z.boolean(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal('chain'),
+      chainId: z.string().min(1),
+      step: z.number().int().positive(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('shadow') }).strict(),
 ]);
 
 export type CombatOrigin = z.infer<typeof CombatOriginSchema>;

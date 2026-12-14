@@ -26,6 +26,7 @@ import {
   cmdSchoolMove,
   cmdSchoolRule,
 } from './relations.ts';
+import { cmdNpcLife } from './npc-life.ts';
 
 export function dispatchRelations(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
@@ -86,6 +87,9 @@ export function dispatchRelations(ctx: CmdCtx, name: string, values: unknown[]):
       return true;
     case 'do_meetnp':
       doNpc(ctx, values, 'meet');
+      return true;
+    case 'do_npclife':
+      cmdNpcLife(ctx, { action: arg(values) || 'sync' });
       return true;
     case 'do_ask':
       return true;

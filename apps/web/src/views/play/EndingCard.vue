@@ -5,6 +5,7 @@
  * 只接收本世落幕所需的快照片段与三个动作，不读 store、不复制规则；
  * 上报/重开/观传记仍由 PlayView 决定。
  */
+import { ref } from 'vue';
 import SceneImage from '../../components/SceneImage.vue';
 import type { SceneAssetKey } from '../../scene-assets';
 
@@ -29,11 +30,18 @@ defineProps<{
   loggedIn: boolean;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   submit: [];
   restart: [];
   chronicle: [];
+  inherit: [];
 }>();
+
+const inherited = ref(false);
+function markInheritance(): void {
+  inherited.value = true;
+  emit('inherit');
+}
 </script>
 
 <template>
@@ -72,6 +80,14 @@ defineEmits<{
       </button>
       <button class="btn ghost" data-testid="chronicle-read" @click="$emit('chronicle')">
         观此生传记
+      </button>
+      <button
+        class="btn ghost"
+        data-testid="ending-inherit"
+        :disabled="inherited"
+        @click="markInheritance"
+      >
+        {{ inherited ? '道痕已刻' : '刻下道痕' }}
       </button>
       <button class="btn" @click="$emit('restart')">再入轮回</button>
     </div>

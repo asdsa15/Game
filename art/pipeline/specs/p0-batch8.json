@@ -1,0 +1,96 @@
+{
+  "format": "wendao-p0-batch8-spec",
+  "version": 1,
+  "batch": "p0_batch8_20261212",
+  "sourceDir": "p0_batch7_20261210",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch8.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "banner": { "width": 1320, "height": 570 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_event_shentrib_resent": {
+      "shape": "banner",
+      "category": "event_shentrib",
+      "alt": "怨念天劫·神殿阴云",
+      "mark": "怨"
+    },
+    "front_event_shentrib_cut": {
+      "shape": "banner",
+      "category": "event_shentrib",
+      "alt": "斩念天劫·金影执念",
+      "mark": "斩"
+    },
+    "front_event_shentrib_ascend": {
+      "shape": "banner",
+      "category": "event_shentrib",
+      "alt": "飞升天劫·天门金柱",
+      "mark": "飞"
+    },
+    "front_event_xiesi_1": {
+      "shape": "banner",
+      "category": "event_xiesi",
+      "alt": "邪祀第一幕·血香初燃",
+      "mark": "血"
+    },
+    "front_event_xiesi_2": {
+      "shape": "banner",
+      "category": "event_xiesi",
+      "sourceFile": "redo_front_event_xiesi_2.png",
+      "alt": "邪祀第二幕·以业代劫",
+      "mark": "业"
+    },
+    "front_event_xiesi_3": {
+      "shape": "banner",
+      "category": "event_xiesi",
+      "alt": "邪祀第三幕·香火成牢",
+      "mark": "牢"
+    },
+    "front_shen_office_xuntian": {
+      "shape": "square",
+      "category": "shen_office",
+      "alt": "巡天司司徽",
+      "mark": "巡"
+    },
+    "front_shen_office_zhenyue": {
+      "shape": "square",
+      "category": "shen_office",
+      "alt": "镇岳司司徽",
+      "mark": "镇"
+    },
+    "front_shen_office_siming": {
+      "shape": "square",
+      "category": "shen_office",
+      "alt": "司命司司徽",
+      "mark": "命"
+    },
+    "front_shen_office_jiucha": {
+      "shape": "square",
+      "category": "shen_office",
+      "alt": "纠察司司徽",
+      "mark": "纠"
+    },
+    "front_beast_formation_1": {
+      "shape": "banner",
+      "category": "beast_formation",
+      "alt": "兽阵阵纹·攻伐金线",
+      "mark": "攻"
+    },
+    "front_beast_formation_2": {
+      "shape": "banner",
+      "category": "beast_formation",
+      "alt": "兽阵阵纹·守御行军",
+      "mark": "守"
+    },
+    "front_beast_formation_3": {
+      "shape": "banner",
+      "category": "beast_formation",
+      "alt": "兽阵阵纹·聚灵涡流",
+      "mark": "聚"
+    }
+  },
+  "_notes": "P0 批次八（2026-12-12 生图，P1 玩法视觉闭环 13 张，源与批次七同目录 p0_batch7_20261210）：信仰天劫三型（怨念神殿/金影斩念/天门飞升）+ 邪祀三幕（血香祭台/以业代劫/香火成牢，幕二取 redo 重做版，暗红庙宇雷光更贴「以业代劫」叙事）+ 神廷四司印章式司徽（巡天青铜/镇岳明黄/司命玉白/纠察墨金）+ 兽阵阵纹三型（金线阵纹=攻伐/群兽行军=守御/紫黑涡流=聚灵）。banner 源 1568×730 裁条 56 后 cover 1320×570；square 源 1024×1086 裁条 62 后 1024×1024 cover 512×512（零损）。空态 2 张（ui_empty_sect/ui_empty_shinto）另走 prepare_ui_art.py 场景式空态通道。"
+}

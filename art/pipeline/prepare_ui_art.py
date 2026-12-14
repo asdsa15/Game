@@ -60,6 +60,19 @@ EMPTY_KEYS = [
     "ui_empty_relation",
     "ui_empty_ruin",
 ]
+
+# P0 批次八（2026-12-12）：宗门/神道空态 2 键。源为场景式整幅画（非白底孤立主体），
+# 不能走 cutout 抠图，改走「裁导出条 → cover 512」场景式衍生；源图与批次七同目录。
+SCENE_EMPTY_KEYS = {
+    "ui_empty_sect": {
+        "source": "art/generated/p0_batch7_20261210/ui_empty_sect.png",
+        "expectedCut": 1024,
+    },
+    "ui_empty_shinto": {
+        "source": "art/generated/p0_batch7_20261210/ui_empty_shinto.png",
+        "expectedCut": 1024,
+    },
+}
 FX_EVENTS = [
     "fx_hit",
     "fx_crit",
@@ -190,6 +203,33 @@ def derive_empty(key: str) -> dict:
                 format="webp", width=EMPTY_SIZE, height=EMPTY_SIZE)
 
 
+def derive_empty_scene(key: str, spec: dict) -> dict:
+    """场景式空态（P0 批次八）：裁导出条 → 居中 cover 到 512×512 → WebP。
+
+    与旧 empty 的「抠图贴纸面」不同：山门牌坊/神龛烛光是整幅水墨场景，
+    边缘即是画面构图，不做抠图与纸面合成，裁条后等比缩放。
+    """
+    source = spec["source"]
+    expected_cut = spec.get("expectedCut", 1024)
+    im = Image.open(os.path.join(ROOT, source))
+    cut = find_cut(gray(im))
+    if abs(cut - expected_cut) > 4:
+        raise SystemExit(f"{key}: 空态裁切线异常 cut={cut}（预期 {expected_cut}±4），须人工复核")
+    body = im.crop((0, 0, im.width, cut))
+    # cover：目标 1:1，源 1024×1024 时零损；非正方形源居中裁边。
+    side = min(body.width, body.height)
+    x0 = (body.width - side) // 2
+    y0 = (body.height - side) // 2
+    der = body.crop((x0, y0, x0 + side, y0 + side)).resize(
+        (EMPTY_SIZE, EMPTY_SIZE), Image.LANCZOS
+    )
+    rel = f"empty/{key}.webp"
+    path = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    der.save(path, "WEBP", quality=80, method=6)
+    return dict(key=key, source=source, file=rel, format="webp", width=EMPTY_SIZE, height=EMPTY_SIZE)
+
+
 def derive_icon(key: str) -> dict:
     """S56 单品图鉴：裁导出条（校验 =1024，正文恰为 1024×1024 正方形）→ 768×768 WebP。
 
@@ -283,6 +323,8 @@ def build_all() -> list[dict]:
         assets.append(derive_banner(key, spec))
     for key in EMPTY_KEYS:
         assets.append(derive_empty(key))
+    for key, spec in SCENE_EMPTY_KEYS.items():
+        assets.append(derive_empty_scene(key, spec))
     for event in FX_EVENTS:
         assets.extend(derive_fx(event))
     for key in ICON_KEYS:

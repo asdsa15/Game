@@ -9,6 +9,15 @@ import {
 
 export { SCENE_ASSETS, hasSceneSource, resolveSceneAsset };
 export type { ResolvedSceneAsset, SceneAsset, SceneAssetKey, SceneDefinition, SceneShape };
+// P0 批次七/八的布局与玩法解析器下沉至 scene-art-front.ts（file-budget），此处再导出保持消费方 import 不变。
+export {
+  beastFormationSceneKey,
+  mapCanvasSceneKey,
+  shenOfficeSceneKey,
+  shenTribSceneKey,
+  workbenchSceneKey,
+  xiesiActArtKey,
+} from './scene-art-front';
 
 const byKey = (k: string): SceneAssetKey | null =>
   Object.hasOwn(SCENE_ASSETS, k) ? (k as SceneAssetKey) : null;

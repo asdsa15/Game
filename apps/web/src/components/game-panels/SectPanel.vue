@@ -6,6 +6,7 @@ import InkIcon from '../InkIcon.vue';
 import SceneImage from '../SceneImage.vue';
 import type { PanelAction, SectModel } from '../panel-model';
 import { sectDirectionSceneKey, sectEmblemSceneKey, type SceneAssetKey } from '../../scene-assets';
+import { resolveUiEmpty } from '../../ui-art';
 import { formatCount, useExpandable } from './panel-utils';
 
 const props = defineProps<{
@@ -16,6 +17,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   run: [action: PanelAction | null];
 }>();
+
+/** P0 批次八接线：宗门空态场景图（山门牌坊，配合 26 号空态文案键后续接入）。 */
+const sectEmptyArt = resolveUiEmpty('ui_empty_sect');
 
 const { isExpanded, toggleExpanded, visibleItems } = useExpandable();
 
@@ -264,6 +268,14 @@ const sectEmblem = computed<SceneAssetKey>(() =>
       </section>
     </template>
     <div v-else class="gp-empty empty gp-sect-empty">
+      <img
+        v-if="sectEmptyArt"
+        :src="sectEmptyArt"
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        class="gp-sect-empty-art"
+      />
       <b>尚未加入宗门</b>
       <p>当前以散修身份行走，宗门差事与藏经阁尚未开放。</p>
     </div>

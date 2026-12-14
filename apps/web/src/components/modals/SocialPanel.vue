@@ -43,6 +43,17 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       <button
         type="button"
         class="btn ghost sm"
+        data-testid="npc-life-sync"
+        :disabled="!canAct"
+        @click="
+          run({ kind: 'world', command: 'do_npclife', args: ['sync'], label: '探听故人近况' })
+        "
+      >
+        探听故人近况
+      </button>
+      <button
+        type="button"
+        class="btn ghost sm"
         :disabled="!canAct || !model.meetAction"
         :title="model.meetAction?.disabledReason"
         @click="run(model.meetAction)"
@@ -68,6 +79,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
             :key="npc.id"
             class="wd-item npc-card"
             :title="`npc.id: ${npc.id}`"
+            :data-testid="`npc-${npc.id}`"
+            :data-life="npc.lifeState"
+            :data-life-saved="npc.lifeSaved"
           >
             <div class="wd-item-art">
               <PlanBArt
@@ -79,10 +93,14 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
             <div class="wd-item-copy">
               <div class="npc-card-title">
                 <b class="wd-item-name">{{ npc.name }}</b>
+                <span class="wd-badge" :class="npc.lifeTone">{{ npc.lifeLabel }}</span>
                 <span class="wd-badge gold">好感 {{ npc.favor }}</span>
               </div>
               <p class="wd-item-sub">
                 {{ npc.role }}<template v-if="npc.realmName"> · {{ npc.realmName }}</template>
+              </p>
+              <p v-if="npc.lifeState !== 'settled'" class="wd-item-sub muted">
+                {{ npc.lifeNote }}
               </p>
               <div v-if="npc.asks.length" class="npc-asks">
                 <p class="modal-eyebrow">问心</p>
@@ -220,6 +238,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
               <div class="npc-card-title">
                 <b class="wd-item-name">{{ person.name }}</b>
                 <span v-if="person.met" class="wd-badge jade">已识</span>
+                <span v-if="person.met" class="wd-badge" :class="person.lifeTone">
+                  {{ person.lifeLabel }}
+                </span>
               </div>
               <p class="wd-item-sub">{{ person.role }}</p>
               <p v-if="person.locationName" class="wd-item-sub muted">

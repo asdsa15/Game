@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   beastEvolSceneKey,
+  beastFormationSceneKey,
   CORE_ARTIFACT_IDS,
   SCENE_ASSETS,
   artifactSceneKey,
@@ -9,15 +10,20 @@ import {
   dungeonSceneKey,
   endingSceneKey,
   hasSceneSource,
+  mapCanvasSceneKey,
   natalSceneKey,
   npcExtSceneKey,
   pillarSceneKey,
   regionSceneKey,
   resolveSceneAsset,
+  shenOfficeSceneKey,
+  shenTribSceneKey,
   tianjiangSceneKey,
   transmissionSceneKey,
   tribSceneKey,
   wuxingSceneKey,
+  workbenchSceneKey,
+  xiesiActArtKey,
   type SceneAssetKey,
 } from './scene-assets';
 
@@ -45,7 +51,9 @@ describe('scene asset registry', () => {
     // 2026-12-10 P0 批次三：灵兽进化 12 + 天将 6 + 结局横幅 3，342 → 363。
     // 2026-12-10 P0 批次四：神廷二十二员僚属立绘，363 → 385。
     // 2026-12-10 P0 批次五/六：真君临世 + 神格飞升结局横幅，385 → 387。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(387);
+    // 2026-12-12 P0 批次七：五州舆图画布 5 + 四艺工作台 4 + 灵窍意象 1，387 → 397。
+    // 2026-12-12 P0 批次八：信仰天劫 3 + 邪祀三幕 3 + 四司司徽 4 + 兽阵阵纹 3，397 → 410。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(410);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -88,6 +96,31 @@ describe('scene asset registry', () => {
     expect(dungeonSceneKey('guixu')).toBe('front_dungeon_guixu');
     expect(dungeonBossSceneKey('guixu')).toBe('front_dungeon_guixu_boss');
     expect(dungeonSceneKey('unknown')).toBeNull();
+    expect(mapCanvasSceneKey('qingyue')).toBe('front_map_canvas_qingyue');
+    expect(mapCanvasSceneKey('zhongzhou')).toBe('front_map_canvas_zhongzhou');
+    expect(mapCanvasSceneKey('nowhere')).toBeNull();
+    expect(workbenchSceneKey('dan')).toBe('front_workbench_dan');
+    expect(workbenchSceneKey('zhen')).toBe('front_workbench_zhen');
+    expect(workbenchSceneKey('herb')).toBeNull();
+    // P0 批次八：天劫 kind 映射 / 邪祀幕次 / 四司中文名 / 兽阵族分组。
+    expect(shenTribSceneKey('resentment')).toBe('front_event_shentrib_resent');
+    expect(shenTribSceneKey('heart')).toBe('front_event_shentrib_cut');
+    expect(shenTribSceneKey('ascend')).toBe('front_event_shentrib_ascend');
+    expect(shenTribSceneKey('drought')).toBeNull();
+    expect(xiesiActArtKey(1)).toBe('front_event_xiesi_1');
+    expect(xiesiActArtKey(2)).toBe('front_event_xiesi_2');
+    // 幕三图已入库，解析器放开到 3；XIESI_ACTS 表行待文案接入批。
+    expect(xiesiActArtKey(3)).toBe('front_event_xiesi_3');
+    expect(xiesiActArtKey(4)).toBeNull();
+    expect(xiesiActArtKey(null)).toBeNull();
+    expect(shenOfficeSceneKey('巡天司')).toBe('front_shen_office_xuntian');
+    expect(shenOfficeSceneKey('纠察司')).toBe('front_shen_office_jiucha');
+    expect(shenOfficeSceneKey('斗部')).toBeNull();
+    expect(beastFormationSceneKey('formation_dou_1')).toBe('front_beast_formation_1');
+    expect(beastFormationSceneKey('formation_cang_4')).toBe('front_beast_formation_2');
+    expect(beastFormationSceneKey('formation_hun_2')).toBe('front_beast_formation_3');
+    expect(beastFormationSceneKey('formation_unknown_1')).toBeNull();
+    expect(beastFormationSceneKey('natal_sword')).toBeNull();
   }, 20_000);
 
   it('resolves a scene independently without requiring every image to exist', async () => {

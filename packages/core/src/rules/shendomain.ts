@@ -117,12 +117,7 @@ export function settleShenDomainMonth(ctx: CmdCtx): void {
       state.struck = 0;
     } else {
       state.struck += 1;
-      log(
-        ctx,
-        `殿中香火断了第 ${state.struck} 个月，位子开始不稳。`,
-        'danger',
-        'trade',
-      );
+      log(ctx, `殿中香火断了第 ${state.struck} 个月，位子开始不稳。`, 'danger', 'trade');
       if (state.struck >= 3) {
         state.claim = 'struck';
         state.months = 0;

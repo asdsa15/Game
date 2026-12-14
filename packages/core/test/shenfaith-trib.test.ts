@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 

@@ -32,7 +32,9 @@ export function shenTribMul(ctx: CmdCtx): number {
   const resentment = Math.max(0, n(v(ctx).resentment));
   const piety = vn(ctx, 'piety', 1);
   const relief = piety >= SHEN_TRIB.pietyLine ? SHEN_TRIB.orthodoxRelief : 0;
-  return (1 + Math.min(SHEN_TRIB.resentmentFull, resentment) * SHEN_TRIB.resentmentStep) * (1 - relief);
+  return (
+    (1 + Math.min(SHEN_TRIB.resentmentFull, resentment) * SHEN_TRIB.resentmentStep) * (1 - relief)
+  );
 }
 
 /** 神性是否已满档（SHENXING_TIERS 末档，旧档按 0 视为未满）。 */
@@ -125,29 +127,19 @@ export function faceShenTrib(ctx: CmdCtx, kind: ShenTribKind): ShenTribResult {
   }
 
   // 飞升天劫
-  if (!shenxingFull(ctx))
-    throw new CoreError('COMMAND_PRECONDITION', '神性未满，飞升之劫不降');
+  if (!shenxingFull(ctx)) throw new CoreError('COMMAND_PRECONDITION', '神性未满，飞升之劫不降');
   const chance = clamp(SHEN_TRIB.ascendBase - (mul - 1) * SHEN_TRIB.ascendSlope, 0.15, 0.85);
   if (ctx.rng.next() < chance) {
     set(ctx, 'endingId', 'shenge');
     ctx.s.meta.phase = 'over';
     set(ctx, 'combat', null);
-    set(
-      ctx,
-      'deathReason',
-      '神性满百，飞升天劫渡过。你不再坐于庙中，而化为这一界的天光。',
-    );
+    set(ctx, 'deathReason', '神性满百，飞升天劫渡过。你不再坐于庙中，而化为这一界的天光。');
     log(ctx, '飞升天劫渡过——神格飞升。', 'good', 'story');
     return { kind, ok: true, lines: ['神格飞升'] };
   }
   set(ctx, 'shenxing', 0);
   set(ctx, 'xianghuo', Math.max(0, Math.round(incense * 0.7)));
   set(ctx, 'resentment', n(v(ctx).resentment) + 2);
-  log(
-    ctx,
-    '飞升天劫未过：神性清空重计，香火散了三成，庙中灯火暗了一夜。',
-    'danger',
-    'story',
-  );
+  log(ctx, '飞升天劫未过：神性清空重计，香火散了三成，庙中灯火暗了一夜。', 'danger', 'story');
   return { kind, ok: false, lines: ['神性清空'] };
 }

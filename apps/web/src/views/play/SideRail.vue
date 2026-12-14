@@ -20,6 +20,7 @@ interface RailNpc {
   id: string;
   name: string;
   fav: string;
+  life?: string;
   artKey: string | null;
 }
 
@@ -165,7 +166,8 @@ defineEmits<{
           </div>
           <p v-for="n in npcs" :key="n.id" class="relation" :title="`npc.id: ${n.id}`">
             <PlanBArt :art-key="n.artKey" :label="n.name" size="sm" class="relation-avatar" />
-            {{ n.name }} <span>好感 {{ n.fav }}</span>
+            {{ n.name }} <span v-if="n.life" class="relation-life">{{ n.life }}</span>
+            <span>好感 {{ n.fav }}</span>
           </p>
         </div>
       </div>
@@ -395,6 +397,15 @@ defineEmits<{
   margin-left: auto;
   color: var(--muted);
   font-size: 12px;
+}
+.relation-life {
+  margin-left: 0;
+  padding: 0 5px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
 }
 .alert-line {
   display: flex;

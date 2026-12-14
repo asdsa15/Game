@@ -1,5 +1,6 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
+import { npcLifeViewOf } from '@wendao/core';
 import {
   equippedShentongLabel,
   equippedSkillLabel,
@@ -128,6 +129,12 @@ export interface NpcModel {
   alive: boolean;
   /** 当前境界名（NPC 自主生命线，随月推进自行破境） */
   realmName: string;
+  /** 自主生命线：闭关 / 远游 / 坐镇 / 坐化（Feat-5 · 方向四） */
+  lifeState: string;
+  lifeSaved: string;
+  lifeLabel: string;
+  lifeTone: string;
+  lifeNote: string;
   /** 结局标记（寿终等），存续中为空 */
   fate: string;
   asks: NpcAskModel[];
@@ -149,6 +156,8 @@ export interface NpcExtModel {
   art: SceneAssetKey | null;
   met: boolean;
   alive: boolean;
+  lifeLabel: string;
+  lifeTone: string;
 }
 
 export interface SocialTodoModel {
@@ -571,10 +580,12 @@ export function buildSocialModel(
   content: ContentSource = CONTENT,
 ): SocialModel {
   const npcRows = new Map(rows(content, 'NPC_POOL').map((row) => [text(row.id), row]));
+  const turn = Math.max(0, num(legacy.turn));
   const npcs: NpcModel[] = Object.entries(record(legacy.npcs)).map(([id, value]) => {
     const npc = record(value);
     const row = npcRows.get(id) ?? {};
     const ask = record(row.ask);
+    const life = npcLifeViewOf(content, id, turn, npc);
     const asks = rows({ opts: ask.opts }, 'opts').map((option, index): NpcAskModel => ({
       index,
       label: text(option.t, `回应 ${index + 1}`),
@@ -588,8 +599,13 @@ export function buildSocialModel(
       role: text(row.role) || text(npc.role, '故人'),
       favor: Math.max(0, num(npc.fav)),
       met: npc.met !== false,
-      alive: npc.alive !== false,
+      alive: npc.alive !== false && life.alive,
       realmName: npcRealmName(content, npc, row),
+      lifeState: life.state,
+      lifeSaved: String(record(npc.life).state ?? ''),
+      lifeLabel: life.label,
+      lifeTone: life.tone,
+      lifeNote: life.note,
       fate: text(npc.fate),
       asks,
     };
@@ -689,6 +705,7 @@ export function buildSocialModel(
   const npcExt: NpcExtModel[] = npcExtRows.map((row) => {
     const id = text(row.id);
     const saved = record(record(legacy.npcs)[id]);
+    const life = npcLifeViewOf(content, id, turn, saved);
     return {
       id,
       name: npcDisplayName(text(row.name) || id),
@@ -698,7 +715,9 @@ export function buildSocialModel(
       look: text(row.look),
       art: npcExtSceneKey(id),
       met: saved.met === true,
-      alive: saved.alive !== false,
+      alive: saved.alive !== false && life.alive,
+      lifeLabel: life.label,
+      lifeTone: life.tone,
     };
   });
 

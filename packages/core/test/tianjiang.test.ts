@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 import { settleTianjiangMonth } from '../src/rules/tianjiang.ts';
 
 const options = { content: CONTENT, now: () => 0 };
@@ -76,13 +70,23 @@ describe('W6-3 天将敕封', () => {
   it('月结按位扣供养，香火不足者当月经不起而自归天界', () => {
     // dou 28 + shui 22；香火 800 扣完仍有余额，两位都在
     const rich = fresh({ xianghuo: 800, flags: { tianjiang: ['dou', 'shui'] } });
-    settleTianjiangMonth({ s: rich, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    settleTianjiangMonth({
+      s: rich,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     expect(granted(rich)).toEqual(['dou', 'shui']);
     expect(Number(view(rich).xianghuo)).toBe(800 - 50);
 
     // 香火 30：先供 dou(28)，余 2 不够 shui(22)，shui 自归
     const poor = fresh({ xianghuo: 30, flags: { tianjiang: ['dou', 'shui'] } });
-    settleTianjiangMonth({ s: poor, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    settleTianjiangMonth({
+      s: poor,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     expect(granted(poor)).toEqual(['dou']);
     expect(Number(view(poor).xianghuo)).toBe(2);
   });

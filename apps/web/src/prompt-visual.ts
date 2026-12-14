@@ -6,7 +6,7 @@
  */
 import { computed, type ComputedRef } from 'vue';
 import type { CultivateState } from '@wendao/core';
-import { breakSceneKey, tribSceneKey, type SceneAssetKey } from './scene-assets';
+import { breakSceneKey, tribSceneKey, xiesiActArtKey, type SceneAssetKey } from './scene-assets';
 import { useGame } from './stores/game';
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -47,7 +47,10 @@ export function usePromptVisual(cultivate: ComputedRef<CultivateState | null>): 
       return tribSceneKey(record(promptPayload('tribulation').tribulation).id) ?? fallback;
     }
     if (prompt.promptId.startsWith('after-break:')) return fallback;
-    if (prompt.promptId === 'xiesi-act') return 'front_ending_xieju';
+    if (prompt.promptId === 'xiesi-act') {
+      // P0 批次八：邪祀幕横幅按幕次取图（payload 是 XIESI_ACTS 行，act 1/2）；缺键回邪居横幅。
+      return xiesiActArtKey(promptPayload('xiesi-act').act) ?? 'front_ending_xieju';
+    }
     if (prompt.promptId === 'break-result') {
       if (record(promptPayload('break-result')).fail === true) return fallback;
       // L11：成功破境/飞升走 moment 主视觉（道胎=飞升，其余=破境），缺键回 breakSceneKey。

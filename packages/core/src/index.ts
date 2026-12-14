@@ -596,6 +596,14 @@ export {
   dutySlotsForRank,
   type TianjiangDutyPerks,
 } from './rules/tianjiang.ts';
+export {
+  npcLifeViewOf,
+  npcLifeStateOf,
+  type NpcLifeView,
+  type NpcLifeState,
+} from './rules/npc-life.ts';
+export { eventChainView, type EventChainView } from './rules/event-chain.ts';
+export { pastShadowOf, shadowDraftOf, type PastShadow, type ShadowDraft } from './rules/shadow.ts';
 export { removeDestinyScars } from './rules/destiny.ts';
 export type {
   ChronicleBook,

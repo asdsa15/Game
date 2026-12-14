@@ -2,7 +2,7 @@
  "format": "wendao-ui-art",
  "version": 1,
  "pipelineVersion": 1,
- "count": 92,
+ "count": 94,
  "assets": [
   {
    "key": "ui_banner_xingshi",
@@ -143,6 +143,26 @@
    "height": 512,
    "sourceSha256": "5605305377240960695ff9aa98c413c2778d7e68c09092675c111dcaedda6703",
    "outputSha256": "e9266519c6f5aa1b111c31659b820319cfb1129eb97f5a83f93d6c910d9fa1f2"
+  },
+  {
+   "key": "ui_empty_sect",
+   "source": "art/generated/p0_batch7_20261210/ui_empty_sect.png",
+   "file": "empty/ui_empty_sect.webp",
+   "format": "webp",
+   "width": 512,
+   "height": 512,
+   "sourceSha256": "397470b8a12d47289d7f83ac34157c988fe417261ccbe1c892e5ac55cc852054",
+   "outputSha256": "fd56d83d28e7250e628b4efc57de691c3d3fcedc2cba776ea16b32ccf0ff8e70"
+  },
+  {
+   "key": "ui_empty_shinto",
+   "source": "art/generated/p0_batch7_20261210/ui_empty_shinto.png",
+   "file": "empty/ui_empty_shinto.webp",
+   "format": "webp",
+   "width": 512,
+   "height": 512,
+   "sourceSha256": "bbbb8f7fe736136d0315e660e895eca315fb98688bce468ede9c303b1eefbd55",
+   "outputSha256": "c7cf4276edb02baed8e934f358e1e8dd397bb07ff7dbcc7b682531ae38dd2e08"
   },
   {
    "key": "fx_hit_01",

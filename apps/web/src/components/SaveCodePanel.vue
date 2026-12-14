@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { importSave, shadowDraftOf, toLegacyView } from '@wendao/core';
+import { decodeSaveCode } from '../save-code';
 import { useGame } from '../stores/game';
 import { btnLabel, microText } from '../copy';
 
@@ -63,6 +66,35 @@ function clear(): void {
   message.value = '';
   error.value = '';
 }
+
+/** 从前世 WDS2 存档码提取姓名/境界/战力，录为本世的前世留影。 */
+async function recordShadow(): Promise<void> {
+  clear();
+  if (!code.value.trim()) {
+    error.value = '请先粘贴或导出一份 WDS2 存档文本码。';
+    return;
+  }
+  if (game.phase !== 'play') {
+    error.value = '须在游戏中才能录下前世留影。';
+    return;
+  }
+  busy.value = true;
+  try {
+    const envelope = await decodeSaveCode(code.value);
+    const { state } = importSave(envelope, { now: 0 });
+    const draft = shadowDraftOf(toLegacyView(state) as Record<string, unknown>, CONTENT);
+    const ok = game.dispatch('world-action', {
+      name: 'do_shadow',
+      args: ['record', draft.name, draft.realmName, draft.power],
+    });
+    if (!ok) throw new Error(game.error || '留影录入失败');
+    message.value = `已录下 ${draft.name} 的前世留影，可往人物页切磋。`;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '留影录入失败';
+  } finally {
+    busy.value = false;
+  }
+}
 </script>
 
 <template>
@@ -103,6 +135,16 @@ function clear(): void {
         @click="importCode"
       >
         导入文本码
+      </button>
+      <button
+        v-if="game.phase === 'play'"
+        class="btn ghost"
+        type="button"
+        :disabled="busy || !code"
+        data-testid="save-shadow"
+        @click="recordShadow"
+      >
+        录为前世留影
       </button>
     </div>
     <p v-if="error" class="err" role="alert">{{ error }}</p>

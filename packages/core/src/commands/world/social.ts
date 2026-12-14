@@ -23,6 +23,7 @@ import {
 } from '../../rules/world.ts';
 import { cmdStartCombat } from '../combat/index.ts';
 import { sectGrowth, sectPromotionGaps } from '../../rules/sect.ts';
+import { npcLifeBlockReason } from '../../rules/npc-life.ts';
 import { clanPopCap } from '../../rules/clan.ts';
 import { rows, arg, integer, learnGongfa } from './shared.ts';
 import type { Rows } from './shared.ts';
@@ -373,6 +374,13 @@ export function doNpc(ctx: CmdCtx, args: unknown[], action: string): void {
   const id = arg(args);
   const npcs = rec(v(ctx).npcs);
   const npc = rec(npcs[id]);
+  if (action !== 'meet') {
+    const blocked = npcLifeBlockReason(ctx, id);
+    if (blocked) {
+      notice(ctx, blocked);
+      return;
+    }
+  }
   if (action === 'meet') {
     const unknown = rows<Rows[number]>(ctx, 'NPC_POOL').filter(
       (row) => !rec(npcs[String(row.id)]).met,

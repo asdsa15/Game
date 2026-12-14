@@ -3,7 +3,12 @@ import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView, warBeast, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
-import { beastEvolSceneKey, beastSceneKey, type SceneAssetKey } from '../scene-assets';
+import {
+  beastEvolSceneKey,
+  beastFormationSceneKey,
+  beastSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 import { spiritArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
 import SceneImage from './SceneImage.vue';
@@ -49,6 +54,9 @@ const beastNextEvol = (beast: Record<string, unknown>): Record<string, unknown> 
 };
 const beastEvolScene = (beast: Record<string, unknown>): SceneAssetKey | null =>
   beastEvolSceneKey(beast.id, beastNextEvol(beast)?.stage);
+/** P0 批次八接线：兽阵阵纹底图（族语义分组：斗/疾攻伐、护/藏守御、聚/混聚灵）。 */
+const formationArt = (row: Record<string, unknown>): SceneAssetKey | null =>
+  beastFormationSceneKey(row.id);
 
 const formationRows = computed<Record<string, unknown>[]>(() =>
   Array.isArray(CONTENT.BEAST_FORMATION)
@@ -183,9 +191,16 @@ function run(action: string, args: unknown[] = []): void {
         <article
           v-for="row in formationRowsNow"
           :key="String(row.id)"
-          class="acard cp-beast-card"
+          class="acard cp-beast-card cp-formation-card"
           :class="{ on: String(row.id) === currentFormation }"
         >
+          <!-- P0 批次八接线：阵纹横幅替代纯文字卡片（方案 04 §3.2 兽阵阵图底纹）。 -->
+          <SceneImage
+            v-if="formationArt(row)"
+            :asset-key="formationArt(row)!"
+            alt=""
+            class="cp-formation-art"
+          />
           <div class="acard-body">
             <header class="acard-head">
               <strong class="acard-name">{{ row.name }}</strong>
@@ -381,6 +396,18 @@ function run(action: string, args: unknown[] = []): void {
 }
 .cp-beast-grid {
   margin-top: 12px;
+}
+/* P0 批次八：布阵卡顶部阵纹横幅（替代纯文字卡，方案 205404 阵纹风格）。 */
+.cp-formation-card {
+  overflow: hidden;
+}
+.cp-formation-art {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.cp-formation-art :deep(img) {
+  object-position: center;
 }
 .cp-class-grid {
   display: grid;

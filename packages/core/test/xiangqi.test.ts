@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
-import {
-  apply,
-  cmdWorldAction,
-  migrateState,
-  toLegacyView,
-  type GameState,
-} from '../src/index.ts';
+import { apply, cmdWorldAction, migrateState, toLegacyView, type GameState } from '../src/index.ts';
 
 const options = { content: CONTENT, now: () => 0 };
 
@@ -56,13 +50,17 @@ describe('W5-1 化香为气', () => {
     expect(Number(toLegacyView(result.state).xianghuo)).toBe(5000);
     expect(result.events.some((event) => event.type === 'log')).toBe(true);
   });
-
 });
 describe('W5-2 柱位折抵口径', () => {
   it('神道门槛里出现柱位折抵行，且标明三关不可免', async () => {
     const { breakGate } = await import('../src/rules/break.ts');
     const state = fresh({ ...shenBase, pillar: 1, xianghuo: 3000 });
-    const gate = breakGate({ s: state, c: CONTENT, rng: { next: () => 0.5 }, emit: () => undefined } as never);
+    const gate = breakGate({
+      s: state,
+      c: CONTENT,
+      rng: { next: () => 0.5 },
+      emit: () => undefined,
+    } as never);
     const row = gate.rows.find((item) => item.id === 'pillar');
     expect(row).toBeDefined();
     expect(row?.ok).toBe(true);

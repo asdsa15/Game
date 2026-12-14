@@ -15,9 +15,12 @@ import SceneImage from '../../components/SceneImage.vue';
 import { sceneKey, wuxingSceneKey, type SceneAssetKey } from '../../scene-assets';
 import { useGame } from '../../stores/game';
 import { useSession } from '../../stores/session';
+import { clearInheritanceMark, loadInheritanceMark, type InheritanceMark } from '../../inheritance';
 
 const game = useGame();
 const session = useSession();
+const inheritance = ref<InheritanceMark | null>(null);
+const inheritChecked = ref(true);
 
 interface ContentRow {
   id: string;
@@ -148,6 +151,7 @@ const emit = defineEmits<{ submitted: [] }>();
 
 onMounted(() => {
   game.previewCreation();
+  inheritance.value = loadInheritanceMark();
 });
 
 function reroll(): void {
@@ -240,6 +244,16 @@ function submitCreate(): void {
     choiceIndex: selected.value,
   });
   if (!ok) return;
+  if (inheritance.value && inheritChecked.value) {
+    const claimed = game.dispatch('world-action', {
+      name: 'do_inherit',
+      args: ['claim', inheritance.value.ending, inheritance.value.name],
+    });
+    if (claimed) {
+      clearInheritanceMark();
+      inheritance.value = null;
+    }
+  }
   // `game.create()` 内部已经 dispatch('start')（见 stores/game.ts），这里再发一次会撞
   // cmdStart 的阶段校验，把「cmdStart 只能在 create 阶段调用」顶成红条。
   emit('submitted');
@@ -262,6 +276,14 @@ function submitCreate(): void {
       <RouterLink v-else class="btn ghost" to="/login">登录 / 立册</RouterLink>
     </div>
     <p class="note">进度保存在当前浏览器；登录后可上报结局，未登录也能完整游玩。</p>
+  </section>
+
+  <section v-if="inheritance" class="panel inherit-card" data-testid="inherit-card">
+    <label class="inherit-toggle">
+      <input v-model="inheritChecked" type="checkbox" data-testid="inherit-accept" />
+      <b>承此道痕</b><span>悟性 +10 · 声望 +5</span>
+    </label>
+    <p class="note">前世：{{ inheritance.name }} · {{ inheritance.ending }}</p>
   </section>
 
   <form class="panel create-panel" @submit.prevent="submitCreate">
@@ -407,6 +429,33 @@ function submitCreate(): void {
 </template>
 
 <style scoped>
+.inherit-card {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-color: color-mix(in srgb, var(--gold) 35%, var(--edge-faint));
+}
+.inherit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--strong);
+  font-size: 13px;
+  cursor: pointer;
+}
+.inherit-toggle input {
+  accent-color: var(--gold);
+}
+.inherit-toggle b {
+  font-family: var(--font-title);
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.inherit-toggle span {
+  color: var(--muted);
+  font-size: 12px;
+}
 /* 创角段样式随组件迁移（原 PlayView.vue <style scoped> 内的 .create-* / .element-* 段）。
    令牌（--gold/--jade/--panel-surface 等）来自全局 styles.css，此处不重复定义。 */
 .create-intro {

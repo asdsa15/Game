@@ -1,0 +1,80 @@
+{
+  "format": "wendao-p0-batch7-spec",
+  "version": 1,
+  "batch": "p0_batch7_20261210",
+  "sourceDir": "p0_batch7_20261210",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch7.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "canvas": { "width": 1200, "height": 900 },
+    "stage": { "width": 1024, "height": 640 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_map_canvas_qingyue": {
+      "shape": "canvas",
+      "category": "map_canvas",
+      "sourceFile": "sample_front_map_canvas_qingyue.png",
+      "alt": "青月州舆图画布",
+      "mark": "青"
+    },
+    "front_map_canvas_nanyue": {
+      "shape": "canvas",
+      "category": "map_canvas",
+      "alt": "南岳州舆图画布",
+      "mark": "南"
+    },
+    "front_map_canvas_xisha": {
+      "shape": "canvas",
+      "category": "map_canvas",
+      "alt": "西煞州舆图画布",
+      "mark": "西"
+    },
+    "front_map_canvas_beiyuan": {
+      "shape": "canvas",
+      "category": "map_canvas",
+      "alt": "北原州舆图画布",
+      "mark": "北"
+    },
+    "front_map_canvas_zhongzhou": {
+      "shape": "canvas",
+      "category": "map_canvas",
+      "alt": "中州舆图画布",
+      "mark": "中"
+    },
+    "front_workbench_dan": {
+      "shape": "stage",
+      "category": "workbench",
+      "sourceFile": "redo_front_workbench_dan.png",
+      "alt": "炼丹工作台",
+      "mark": "丹"
+    },
+    "front_workbench_qi": {
+      "shape": "stage",
+      "category": "workbench",
+      "alt": "铸器工作台",
+      "mark": "器"
+    },
+    "front_workbench_fu": {
+      "shape": "stage",
+      "category": "workbench",
+      "alt": "制符工作台",
+      "mark": "符"
+    },
+    "front_workbench_zhen": {
+      "shape": "stage",
+      "category": "workbench",
+      "alt": "布阵工作台",
+      "mark": "阵"
+    },
+    "front_ritual_dantian": {
+      "shape": "square",
+      "category": "ritual",
+      "alt": "灵窍意象",
+      "mark": "窍"
+    }
+  },
+  "_notes": "P0 批次七（2026-12-12 落源仓，11 PNG 中 10 键入 spec）：前端布局方案 03 三处画面缺口——五州节点地图画布 5（1200×900，淡雅米宣纸水墨舆图，中部留白供节点叠放）、四艺工作台主舞台 4（1024×640，炉鼎/砧鼎/玉案/星盘居中微俯视，左右留白供辅料浮槽）、仪式页大圆意象 1（512×512，深墨青底玉质灵窍，供 CSS 裁圆+双金圈）。sourceFile 两处取舍：front_map_canvas_qingyue 以 12-11 已审样张 sample_* 为正式版（后续未再生成）；front_workbench_dan 用 12-12 重做版 redo_*（与样张哈希不同，取代 sample）。源图均带 49/56/62px 底部导出白条（水印在条内），自动裁条后 cover：画布 1216×912→1200×900 零损、灵窍 1024×1024→512×512 零损、工作台 1296×816→1024×640 仅上下各裁约 2px。P1（15 张 front_event_shentrib_*/xiesi_*/shen_office_*/beast_formation_* 与 2 张 ui_empty_sect/shinto）源图未到，p0-batch8 spec 与 ui 空态登记待源图落地后另起。"
+}

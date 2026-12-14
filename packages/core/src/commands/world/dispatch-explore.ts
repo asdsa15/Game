@@ -19,6 +19,9 @@ import {
 } from './dungeon.ts';
 import { cmdCavePromote, cmdCaveUpgradeFacility } from './cave.ts';
 import { cmdTrialClaim, cmdTrialEnter, cmdTrialFight } from './trial.ts';
+import { cmdChain } from './event-chain.ts';
+import { cmdShadow } from './shadow.ts';
+import { cmdInherit } from './inheritance.ts';
 import { cmdQuestClaim } from './quest.ts';
 import { settleCaveDisaster } from '../../rules/cave.ts';
 import { rows, arg } from './handlers.ts';
@@ -79,6 +82,28 @@ export function dispatchExplore(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_trialclaim':
       cmdTrialClaim(ctx, { id: arg(values) });
+      return true;
+    case 'do_chain':
+      cmdChain(ctx, {
+        action: arg(values) || 'advance',
+        id: arg(values, 1),
+        choice: arg(values, 2),
+      });
+      return true;
+    case 'do_shadow':
+      cmdShadow(ctx, {
+        action: arg(values) || 'spar',
+        name: arg(values, 1),
+        realmName: arg(values, 2),
+        power: Number(values[3] ?? 10),
+      });
+      return true;
+    case 'do_inherit':
+      cmdInherit(ctx, {
+        action: arg(values) || 'claim',
+        ending: arg(values, 1),
+        name: arg(values, 2),
+      });
       return true;
     case 'do_travel': {
       const id = arg(values);

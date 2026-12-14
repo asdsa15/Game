@@ -14,10 +14,12 @@ import {
   alignmentLabel,
   claimableQuests,
   deriveGoal,
+  npcLifeViewOf,
   seasonOf,
   toLegacyView,
 } from '@wendao/core';
 import { api, ApiError } from '../../api';
+import { saveInheritanceMark } from '../../inheritance';
 import { endingName } from '../../endings';
 import { npcDisplayName } from '../../content-name';
 import { btnLabel, chronTag, microNotice, parseTarget } from '../../copy';
@@ -243,14 +245,16 @@ export function usePlayModel() {
   );
   /** 右栏关系段只留摘要，余量走「查看全部」跳人事（方案 §2.2 / B4）。 */
   const railRelationLimit = 4;
-  const railNpcs = computed(() =>
-    npcs.value.slice(0, railRelationLimit).map((n) => ({
+  const railNpcs = computed(() => {
+    const turn = Math.max(0, Number(legacy.value.turn) || 0);
+    return npcs.value.slice(0, railRelationLimit).map((n) => ({
       id: String(n.id),
       name: npcDisplayName(n.name),
       fav: round(n.fav),
+      life: npcLifeViewOf(CONTENT, String(n.id), turn, n).label,
       artKey: npcArtKey(String(n.id)),
-    })),
-  );
+    }));
+  });
   const railLingqiName = computed(() => {
     const row = record(CONTENT.LINGQI)[String(legacy.value.lingqi)];
     return row ? String(record(row).name ?? legacy.value.lingqi) : String(legacy.value.lingqi);
@@ -457,6 +461,14 @@ export function usePlayModel() {
     void nextTick(() => resetScroll());
   }
   const { promptVariant, promptArtKey } = usePromptVisual(cultivate);
+  /** 结局卡“刻下道痕”：只把结局、姓名与时间写入本机，不复制旧档。 */
+  function markInheritance(): void {
+    saveInheritanceMark({
+      ending: String(ending.value ?? ''),
+      name: String(legacy.value.name ?? '无名'),
+      at: Date.now(),
+    });
+  }
   function restart(): void {
     if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
     game.reset();
@@ -547,6 +559,7 @@ export function usePlayModel() {
     submitEnding,
     restart,
     onCreated,
+    markInheritance,
     promptVariant,
     promptArtKey,
     roots,

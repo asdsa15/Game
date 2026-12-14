@@ -37,8 +37,9 @@ export function highCombatLine(
     (row) => String(row.category ?? '') === category && n(row.realm, 99) <= realm,
   );
   if (!rows.length) return null;
-  const text = String(rows[Math.min(rows.length - 1, Math.floor(ctx.rng.next() * rows.length))]
-    ?.text ?? '');
+  const text = String(
+    rows[Math.min(rows.length - 1, Math.floor(ctx.rng.next() * rows.length))]?.text ?? '',
+  );
   return text || null;
 }
 

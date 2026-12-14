@@ -90,6 +90,7 @@ const {
   submitEnding,
   restart,
   onCreated,
+  markInheritance,
   promptVariant,
   promptArtKey,
   currentSeason,
@@ -185,6 +186,7 @@ if (!game.hasGame) game.loadLocal();
               @submit="submitEnding"
               @restart="restart"
               @chronicle="modals.open('chronicle')"
+              @inherit="markInheritance"
             />
             <template v-else>
               <div v-if="currentSubTabs.length > 1" class="play-topline">

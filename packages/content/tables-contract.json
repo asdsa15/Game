@@ -46,7 +46,9 @@
       "XIESI_ACTS",
       "TIANJIANG_DUTIES",
       "TRIAL_MILESTONES",
-      "COMBAT_BALANCE"
+      "COMBAT_BALANCE",
+      "NPC_LIFE",
+      "EVENT_CHAINS"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],
@@ -98,6 +100,8 @@
     "TIANJIANG_ROSTER": 22,
     "TIANJIANG_DUTIES": 4,
     "TRIAL_MILESTONES": 3,
+    "NPC_LIFE": 4,
+    "EVENT_CHAINS": 1,
     "CREATION_EXTRA": 3,
     "SHEN_REALMS": 8,
     "XIESI_ACTS": 2,

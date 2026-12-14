@@ -52,7 +52,9 @@ const EMPTY: BeastPassiveFlags = {
 };
 
 /** 纯函数：给定兽栏行，返回该形态的被动数值（未进化/无该兽全 0）。 */
-export function beastPassiveFlags(beast: Record<string, unknown> | null | undefined): BeastPassiveFlags {
+export function beastPassiveFlags(
+  beast: Record<string, unknown> | null | undefined,
+): BeastPassiveFlags {
   if (!beast || !beast.id) return EMPTY;
   const id = String(beast.id);
   const stage = beastEvolStage(beast);

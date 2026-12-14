@@ -27,8 +27,8 @@ export const COPY_SOURCE = 'docs/04_叙事与文本/文案交付_20261207/copy_p
 
 export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
   'empty.beastyard': {
-    scene: '兽苑空态：尚无灵虫',
-    text: '兽苑虚寂，未收一虫。灵虫可助战、炼材、守福地，道途不孤。',
+    scene: '兽苑空态：尚无灵兽',
+    text: '兽苑虚寂，未收一兽。灵兽可助战、炼化、守福地，道途不孤。',
     next: '前往秘境',
     target: 'play/trial/dungeon',
   },
@@ -164,16 +164,16 @@ export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
     text: '炉火一散，此炉未成。',
   },
   'micro.feed_ok': {
-    scene: '喂养灵虫',
-    text: '灵虫得食，驯意渐生。',
+    scene: '喂养灵兽',
+    text: '灵兽得食，驯意渐生。',
   },
   'micro.feed_none': {
     scene: '缺粮，无法喂养',
     text: '食粮已尽，无从喂养。',
   },
   'micro.starve': {
-    scene: '灵虫饥饿警告',
-    text: '灵虫久饥，战力减半。',
+    scene: '灵兽饥饿警告',
+    text: '灵兽久饥，战力减半。',
   },
   'micro.refine_ok': {
     scene: '炼化灵虫/材料',
@@ -400,11 +400,257 @@ export const COPY_ENTRIES: Readonly<Record<string, CopyEntry>> = {
     text: '墨羽映绯，能记曲折山路；唯好藏灵石，往往忘其处。',
   },
   'flavor.sp_46_white_monkey': {
-    scene: '灵虫文案建议·绯白猴',
-    text: '白毛绯面，手足巧捷；能为同侪葺理虫巢，亦时窃藏丹果一枚。',
+    scene: '灵兽文案建议·绯白猴',
+    text: '白毛绯面，手足巧捷；能为同侪葺理巢居，亦时窃藏丹果一枚。',
   },
   'flavor.sp_55_copper_dog': {
     scene: '灵虫文案建议·银铜犬',
     text: '铜爪银耳，性忠而敏；能循主人余气，自觅归途。',
+  },
+  'btn.pool_confirm': {
+    scene: '投胎帖选中确认',
+    text: '选此命',
+  },
+  'btn.reroll': {
+    scene: '投胎帖重掷按钮',
+    text: '再掷一命',
+  },
+  'btn.reroll_charm': {
+    scene: '以逆命符追加重掷',
+    text: '焚符再掷',
+  },
+  'micro.reroll_ok': {
+    scene: '重掷成功',
+    text: '三帖俱换，命入新局。',
+  },
+  'micro.reroll_none': {
+    scene: '重掷次数已尽',
+    text: '命数已定，再掷无门。',
+  },
+  'btn.grant_entry': {
+    scene: '创角页授权入口，仅授权态渲染',
+    text: '天官赐福',
+  },
+  'btn.grant_verify': {
+    scene: '兑换码提交按钮',
+    text: '验符',
+  },
+  'btn.grant_close': {
+    scene: '授权面板收起',
+    text: '收起',
+  },
+  'micro.grant_ok': {
+    scene: '核销成功',
+    text: '符验既真，天官有谕。',
+  },
+  'micro.grant_used': {
+    scene: '此码已核销',
+    text: '此符早有人验过。',
+  },
+  'micro.grant_denied': {
+    scene: '本机无管理员授权',
+    text: '未奉天官之命，指定无效。',
+  },
+  'micro.code_expired': {
+    scene: '兑换码过期',
+    text: '符上朱印已褪，过期不验。',
+  },
+  'micro.code_used': {
+    scene: '兑换码已核销',
+    text: '此符早有人验过。',
+  },
+  'micro.code_fake': {
+    scene: '签名校验失败',
+    text: '符文不真，拒而不受。',
+  },
+  'micro.code_scope': {
+    scene: '越权 grant，池外项',
+    text: '符谕所赐，越了名籍。',
+  },
+  'micro.code_offline': {
+    scene: '服务端不可达',
+    text: '天听未达，且候片刻。',
+  },
+  'btn.break_foundation': {
+    scene: '三关第一关按钮',
+    text: '立基',
+  },
+  'btn.break_tribulation': {
+    scene: '三关第二关按钮',
+    text: '渡劫',
+  },
+  'btn.break_settle': {
+    scene: '三关第三关按钮',
+    text: '定境',
+  },
+  'btn.break_resist': {
+    scene: '渡劫硬抗',
+    text: '硬抗',
+  },
+  'btn.break_borrow': {
+    scene: '渡劫借力',
+    text: '借力',
+  },
+  'btn.break_trick': {
+    scene: '渡劫取巧',
+    text: '取巧',
+  },
+  'btn.break_steady': {
+    scene: '道果择稳',
+    text: '择稳',
+  },
+  'btn.break_risky': {
+    scene: '道果择险',
+    text: '择险',
+  },
+  'btn.break_gamble': {
+    scene: '道果择博',
+    text: '择博',
+  },
+  'micro.break_scar': {
+    scene: '道伤加深',
+    text: '道伤又深一层。',
+  },
+  'btn.bmpath': {
+    scene: '本命择器路',
+    text: '择器路',
+  },
+  'btn.bmtemper': {
+    scene: '本命淬炼',
+    text: '淬炼',
+  },
+  'btn.bmdomain': {
+    scene: '本命开器域',
+    text: '开器域',
+  },
+  'btn.bmtrial': {
+    scene: '本命渡器劫',
+    text: '渡器劫',
+  },
+  'btn.sect_build': {
+    scene: '宗门建筑兴工',
+    text: '兴工',
+  },
+  'btn.sect_assign': {
+    scene: '宗门弟子派差',
+    text: '派差',
+  },
+  'btn.clan_project': {
+    scene: '家族立项',
+    text: '立项',
+  },
+  'btn.clan_council': {
+    scene: '家族召族议',
+    text: '召族议',
+  },
+  'btn.beast_explore': {
+    scene: '灵兽历练',
+    text: '历练',
+  },
+  'btn.beast_groom': {
+    scene: '灵兽亲近',
+    text: '相守',
+  },
+  'btn.beastevo': {
+    scene: '灵兽促变',
+    text: '促变',
+  },
+  'empty.sect': {
+    scene: '宗门空态：未入宗门',
+    text: '山门未进，名籍未挂。且修自艺，或投名帖自荐。',
+    next: '前往行事',
+    target: 'play/trial/actions',
+  },
+  'empty.clan': {
+    scene: '家族空态：未立家族',
+    text: '宗族未立，谱牒未开。积业置产，方可聚族而居。',
+    next: '前往行事',
+    target: 'play/trial/actions',
+  },
+  'empty.beast': {
+    scene: '灵兽苑空态：未收灵兽',
+    text: '兽苑虚寂，未收一兽。灵兽可出战、历练、守山门。',
+    next: '前往秘境',
+    target: 'play/trial/dungeon',
+  },
+  'empty.shinto': {
+    scene: '神道空态：未启',
+    text: '香火未沾，神道未启。立庙收众，方有香火可食。',
+    next: '前往行事',
+    target: 'play/trial/actions',
+  },
+  'empty.shenrealm': {
+    scene: '神域空态：未启',
+    text: '未至通天，难登神域。柱位既高，天门自开。',
+    next: '去修炼',
+    target: 'play/trial/actions',
+  },
+  'btn.shen_reside': {
+    scene: '神祠驻锡',
+    text: '驻锡一庙',
+  },
+  'btn.shen_ritual': {
+    scene: '主持科仪',
+    text: '主持科仪',
+  },
+  'btn.shen_manifest': {
+    scene: '显圣',
+    text: '显圣',
+  },
+  'btn.shen_vow': {
+    scene: '应愿入口',
+    text: '应愿',
+  },
+  'btn.shen_ascend': {
+    scene: '登天入神域',
+    text: '登天',
+  },
+  'btn.shen_descend': {
+    scene: '下界归庙',
+    text: '下界',
+  },
+  'btn.vow_ying': {
+    scene: '应愿三选：应',
+    text: '应下此愿',
+  },
+  'btn.vow_ju': {
+    scene: '应愿三选：拒',
+    text: '婉言谢却',
+  },
+  'btn.vow_zhi': {
+    scene: '应愿三选：制',
+    text: '以愿制愿',
+  },
+  'micro.incense_short': {
+    scene: '香火不足',
+    text: '香火不足，显圣不成。',
+  },
+  'micro.vow_overdue': {
+    scene: '愿债逾期',
+    text: '愿债逾期，怨念暗生。',
+  },
+  'micro.resent_up': {
+    scene: '怨念上升',
+    text: '怨念渐浓，香客渐少。',
+  },
+  'micro.manifest_ok': {
+    scene: '显圣成功',
+    text: '显圣一次，香客相传。',
+  },
+  'micro.pillar_down': {
+    scene: '柱位跌落',
+    text: '柱位动摇，跌落一柱。',
+  },
+  'micro.shenwei_up': {
+    scene: '神威提升',
+    text: '神威加身，庙制升档。',
+  },
+  'micro.exam_pass': {
+    scene: '考功通过',
+    text: '考功得过，神位坐稳。',
+  },
+  'micro.arrest_come': {
+    scene: '祀部缉拿',
+    text: '祀部缉拿，已至门前。',
   },
 };

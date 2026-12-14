@@ -27,6 +27,9 @@ export const UI_EMPTY_KEYS = [
   'ui_empty_gu',
   'ui_empty_relation',
   'ui_empty_ruin',
+  /* P0 批次八：宗门/神道空态（场景式衍生，prepare_ui_art.py SCENE_EMPTY_KEYS 通道）。 */
+  'ui_empty_sect',
+  'ui_empty_shinto',
 ] as const;
 export type UiEmptyKey = (typeof UI_EMPTY_KEYS)[number];
 

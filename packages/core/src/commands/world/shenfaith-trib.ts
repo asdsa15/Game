@@ -8,7 +8,10 @@ const KINDS: readonly ShenTribKind[] = ['ascend', 'resentment', 'heart'];
 
 function parseKind(arg: string): ShenTribKind {
   if (!KINDS.includes(arg as ShenTribKind))
-    throw new CoreError('COMMAND_PRECONDITION', `未知天劫：${arg || '空'}（ascend/resentment/heart）`);
+    throw new CoreError(
+      'COMMAND_PRECONDITION',
+      `未知天劫：${arg || '空'}（ascend/resentment/heart）`,
+    );
   return arg as ShenTribKind;
 }
 

@@ -1833,6 +1833,144 @@
       }
     }
   },
+  "NPC_LIFE": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "label": {
+          "t": "string"
+        },
+        "tone": {
+          "t": "string"
+        },
+        "note": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "EVENT_CHAINS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "title": {
+          "t": "string"
+        },
+        "intro": {
+          "t": "string"
+        },
+        "steps": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "integer"
+              },
+              "title": {
+                "t": "string"
+              },
+              "text": {
+                "t": "string"
+              },
+              "action": {
+                "t": "string"
+              },
+              "cost": {
+                "t": "object",
+                "fields": {
+                  "stones": {
+                    "t": "integer"
+                  }
+                }
+              },
+              "hint": {
+                "t": "string"
+              },
+              "logText": {
+                "t": "string"
+              },
+              "foe": {
+                "t": "object",
+                "fields": {
+                  "name": {
+                    "t": "string"
+                  },
+                  "power": {
+                    "t": "integer"
+                  },
+                  "hp": {
+                    "t": "integer"
+                  },
+                  "rank": {
+                    "t": "integer"
+                  }
+                }
+              },
+              "choices": {
+                "t": "array",
+                "of": {
+                  "t": "object",
+                  "fields": {
+                    "id": {
+                      "t": "string"
+                    },
+                    "label": {
+                      "t": "string"
+                    },
+                    "hint": {
+                      "t": "string"
+                    },
+                    "merit": {
+                      "t": "integer"
+                    },
+                    "stones": {
+                      "t": "integer"
+                    },
+                    "karma": {
+                      "t": "integer"
+                    },
+                    "insightXp": {
+                      "t": "integer"
+                    }
+                  }
+                }
+              }
+            },
+            "optional": [
+              "cost",
+              "logText",
+              "foe",
+              "choices"
+            ]
+          }
+        },
+        "doneText": {
+          "t": "string"
+        },
+        "winText": {
+          "t": "string"
+        },
+        "loseText": {
+          "t": "string"
+        },
+        "abandonText": {
+          "t": "string"
+        }
+      }
+    }
+  },
   "DAOTRACE_CAP": {
     "t": "object",
     "fields": {

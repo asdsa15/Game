@@ -26,8 +26,6 @@ function run(state: GameState, name: string, args: unknown[] = []) {
 const domainOf = (state: GameState): Record<string, unknown> =>
   toLegacyView(state).shenDomain as Record<string, unknown>;
 
-const inDongtian = (state: GameState): boolean => Boolean(toLegacyView(state).inDongtian);
-
 const rank = (value: number) => ({ miaoUp: { order: { rank: value } } });
 
 describe('W7-1 神域进出节点', () => {

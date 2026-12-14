@@ -48,7 +48,7 @@ describe.skipIf(!hasManifest)('art/ui 产物与前端注册表', () => {
     }
   });
 
-  it('空态 6 键：前端声明与产物一一对应', () => {
+  it('空态 8 键：前端声明与产物一一对应（P0 批次八 +2 场景式）', () => {
     const files = manifest!.assets.filter((asset) => asset.file.startsWith('empty/'));
     expect(files.map((asset) => asset.key).sort()).toEqual([...UI_EMPTY_KEYS].sort());
     for (const asset of files) {

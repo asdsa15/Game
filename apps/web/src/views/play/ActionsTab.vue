@@ -7,6 +7,7 @@
  */
 import PageHeader from '../../components/ui/PageHeader.vue';
 import CultivateCard from './CultivateCard.vue';
+import EventChainCard from '../../components/EventChainCard.vue';
 import { microNotice } from '../../copy';
 import { useGame } from '../../stores/game';
 import { useModals } from '../../stores/modals';
@@ -60,6 +61,7 @@ const modals = useModals();
     </PageHeader>
     <p v-if="error" class="err">{{ error }}</p>
     <p v-else-if="notice" class="ok" role="status">{{ microNotice(notice) }}</p>
+    <EventChainCard />
     <CultivateCard
       :realm-name="realmName"
       :xiuwei="xiuwei"

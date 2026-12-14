@@ -1,4 +1,3 @@
-import { isDomainRecord } from '../state/domains.ts';
 import type { Migration } from './index.ts';
 
 /**

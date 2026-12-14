@@ -23,7 +23,9 @@
     "combat": "banner",
     "wide": "banner",
     "portrait": "portrait",
-    "square": "square"
+    "square": "square",
+    "canvas": "banner",
+    "stage": "banner"
   },
   "staticAssets": {
     "artifact_jiuzhuan": [

@@ -27,9 +27,7 @@ export interface ShenPerks {
 
 export function shenOrderPerks(ctx: CmdCtx): ShenPerks {
   const order = shenOrderOf(ctx);
-  const office = shenOrderRows(ctx, 'office').find(
-    (row) => row.id === String(order.office ?? ''),
-  );
+  const office = shenOrderRows(ctx, 'office').find((row) => row.id === String(order.office ?? ''));
   return {
     temperDiscount: n(office?.temperDiscount),
     incenseMul: n(office?.incenseMul),
@@ -70,6 +68,5 @@ export function settleShenOrderMonth(ctx: CmdCtx): void {
   const dutied = n(order.dutyTurn) > 0 && n(order.dutyTurn) === turn;
   if (due > 0 && !dutied) arrears += 1;
   setShenOrder(ctx, { ...order, arrears: clamp(arrears, 0, 99) });
-  if (due > 0 && !dutied)
-    log(ctx, `本月职守未领，记一欠（累计 ${arrears}）。`, 'danger', 'npc');
+  if (due > 0 && !dutied) log(ctx, `本月职守未领，记一欠（累计 ${arrears}）。`, 'danger', 'npc');
 }

@@ -24,13 +24,13 @@ const charCount = (text: string): number => [...text].length;
 describe('copy pack 结构', () => {
   it('版本与条目数与 C 线交付一致', () => {
     expect(COPY_VERSION).toBe(1);
-    expect(keysOf('empty.')).toHaveLength(12);
-    expect(keysOf('micro.')).toHaveLength(32);
-    expect(keysOf('btn.')).toHaveLength(23);
+    expect(keysOf('empty.')).toHaveLength(17);
+    expect(keysOf('micro.')).toHaveLength(51);
+    expect(keysOf('btn.')).toHaveLength(58);
     expect(keysOf('chron.')).toHaveLength(6);
     expect(keysOf('ending.')).toHaveLength(4);
     expect(keysOf('flavor.')).toHaveLength(10);
-    expect(Object.keys(COPY_ENTRIES)).toHaveLength(87);
+    expect(Object.keys(COPY_ENTRIES)).toHaveLength(146);
   });
 
   it('每条都有非空正文，且没有待核或开发痕迹', () => {
@@ -42,7 +42,7 @@ describe('copy pack 结构', () => {
     }
   });
 
-  it('空态 twelve 条的 next/target 成对且落在契约 §3.5 枚举内', () => {
+  it('空态各条的 next/target 成对且落在契约 §3.5 枚举内', () => {
     for (const key of keysOf('empty.')) {
       const entry = COPY_ENTRIES[key]!;
       expect(entry.next, key).toBeTruthy();
