@@ -8,11 +8,18 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView, type CombatState, type FoeState, type GameEvent } from '@wendao/core';
+import {
+  toLegacyView,
+  warBeast,
+  type CombatState,
+  type FoeState,
+  type GameEvent,
+} from '@wendao/core';
 import { useGame } from '../../stores/game';
 import type { InkIconName } from '../../components/InkIcon.vue';
 import { battleArtKey, combatIntentVisual, foePortraitKey } from '../../combat-art';
-import { shentongArtKey, skillArtKey } from '../../plan-b-art';
+import { shentongArtKey, skillArtKey, spiritArtKey } from '../../plan-b-art';
+import { beastEvolSceneKey, beastSceneKey } from '../../scene-assets';
 import type { UiFxEvent } from '../../ui-art';
 import { combatClockView } from './clock-view';
 
@@ -113,6 +120,8 @@ export function useCombatModel() {
       ? (value as CombatState)
       : null;
   });
+  const isPractice = computed(() => record(combat.value?.origin).kind === 'practice');
+  const bossPhase2 = computed(() => combat.value?.bossPhase2 === true);
   const foe = computed<FoeState | null>(() => {
     const value = combat.value?.foe;
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as FoeState) : null;
@@ -374,6 +383,58 @@ export function useCombatModel() {
     normal: '寻常',
   };
   const shiLayers = computed(() => num(combat.value?.shiLayers));
+  const combatLoadout = computed(() => {
+    const beast = warBeast(legacy.value);
+    const evol = Number(beast?.evol ?? 1);
+    const beastScene = beast
+      ? ((evol >= 2 ? beastEvolSceneKey(beast.id, evol) : null) ?? beastSceneKey(beast.id))
+      : null;
+    const benming = record(legacy.value.benming);
+    const benmingName = typeof benming.name === 'string' && benming.name ? benming.name : '';
+    const talCount = Object.values(record(legacy.value.talismans)).reduce<number>(
+      (sum, val) => sum + Math.max(0, Math.trunc(num(val))),
+      0,
+    );
+    const pillCount = Object.values(record(legacy.value.bag)).reduce<number>(
+      (sum, val) => sum + Math.max(0, Math.trunc(num(val))),
+      0,
+    );
+    return {
+      beast: beast
+        ? {
+            name: String(beast.name ?? '灵兽'),
+            evol,
+            scene: beastScene,
+            artKey: spiritArtKey(String(beast.id ?? '')),
+          }
+        : null,
+      benmingName,
+      talCount,
+      pillCount,
+    };
+  });
+  const buildTactic = computed<{ label: string; tip: string } | null>(() => {
+    const cult = record(game.state?.domains.cultivate);
+    const daogong = String(cult.daogong ?? '');
+    const body = String(cult.body ?? '');
+    const isShenPath = cult.cultivation !== 'xian';
+    if (['jinguang', 'jujing', 'jindian', 'minghua', 'baishou'].includes(daogong)) {
+      return { label: '流派 · 护体蓄势', tip: '防御开启守势时额外蓄势（势 +1），衔接满势反打' };
+    }
+    if (['changchun', 'xumai', 'yueHu'].includes(daogong)) {
+      return { label: '流派 · 生生回春', tip: '术法或神通命中后回复 4% 最大气血（冷却 12 拍）' };
+    }
+    if (daogong === 'tunhai') {
+      return { label: '流派 · 吞海连招', tip: '触发术法连招时返还 12% 最大灵力' };
+    }
+    if (daogong === 'xianghuo' || isShenPath) {
+      return { label: '流派 · 香火神威', tip: '权柄或神通命中标记/破甲目标时追加 15% 伤害并压制' };
+    }
+    if (body === 'sword') {
+      return { label: '流派 · 剑心破甲', tip: '普攻或术法命中破甲目标时额外造成 12% 贯甲伤害' };
+    }
+    return null;
+  });
   const actionKeys: Record<string, string> = {
     '1': 'attack',
     '2': 'defend',
@@ -559,6 +620,109 @@ export function useCombatModel() {
   }
   const meStatus = computed(() => effectItems('me'));
   const foeStatus = computed(() => effectItems('foe'));
+  const foeEffectTypes = computed(() => {
+    const list = record(combat.value?.effects).foe;
+    const out = new Set<string>();
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        const t = String(record(item).type ?? '');
+        if (t) out.add(t);
+      }
+    }
+    if (num(combat.value?.foeGuard) > 0) out.add('guard');
+    return out;
+  });
+  const rawNextIntent = computed(() => {
+    const q = combat.value?.intentQueue;
+    if (!Array.isArray(q) || !q.length) return null;
+    return record([...q].sort((a, b) => num(record(a).at) - num(record(b).at))[0]);
+  });
+  const tacticalCounter = computed<{ label: string; tone: 'gold' | 'jade' | 'cinnabar' } | null>(
+    () => {
+      const next = rawNextIntent.value;
+      const nextType = String(next?.type ?? '');
+      const isHeavy = nextType === 'burst' || num(next?.mul) >= 1.2 || num(next?.hits) >= 2;
+      if (nextType === 'charge') {
+        return {
+          label: '敌正蓄力 · 可打断 / 拉远避锋 / 防御卸力',
+          tone: 'cinnabar',
+        };
+      }
+      if (nextType === 'burst') {
+        return {
+          label: '重击将至 · 防御可卸力回灵，拉远可避锋减伤',
+          tone: 'cinnabar',
+        };
+      }
+      if (foeEffectTypes.value.has('counter') || nextType === 'counter') {
+        return {
+          label: '敌摆反击架势 · 慎用普攻，改用术法或观察',
+          tone: 'gold',
+        };
+      }
+      if (foeEffectTypes.value.has('guard')) {
+        return {
+          label: '敌有护体 · 用术法或神通击破可触发破甲',
+          tone: 'jade',
+        };
+      }
+      if (isHeavy) {
+        return {
+          label: '敌将猛攻 · 防御可触发卸力回灵并看破破绽',
+          tone: 'gold',
+        };
+      }
+      return null;
+    },
+  );
+  const comboMatchMap = computed(() => {
+    const c = combat.value;
+    const map = new Map<string, string>();
+    const prevName = typeof c?.prevSkillName === 'string' ? c.prevSkillName : '';
+    const prevAt = typeof c?.prevSkillAt === 'number' ? c.prevSkillAt : Number.NaN;
+    if (!prevName || !Number.isFinite(prevAt) || clock.value - prevAt > 10 || clock.value < prevAt)
+      return map;
+    const combos = rows<ContentRow>('COMBOS');
+    for (const action of dynamicActions.value) {
+      if (action.source !== 'skill') continue;
+      const name = String(action.arg ?? action.label);
+      const kind = action.tags?.[0] ?? '';
+      const hit = combos.find((row) => {
+        const prevOk = row.prev ? row.prev === prevName : row.prevKind === kind;
+        const curOk = row.cur ? row.cur === name : row.curKind === kind;
+        return prevOk && curOk;
+      });
+      if (hit?.name) map.set(action.id, String(hit.name));
+    }
+    return map;
+  });
+  function actionTag(
+    action: CombatActionInstance,
+  ): { text: string; tone: 'combo' | 'counter' } | null {
+    if (!action.ready) return null;
+    const comboName = comboMatchMap.value.get(action.id);
+    if (comboName) return { text: `连招·${comboName}`, tone: 'combo' };
+    const next = rawNextIntent.value;
+    const nextType = String(next?.type ?? '');
+    const isHeavy = nextType === 'burst' || num(next?.mul) >= 1.2 || num(next?.hits) >= 2;
+    if (action.sub === 'defend' && isHeavy) return { text: '卸力', tone: 'counter' };
+    if (
+      action.sub === 'move' &&
+      action.arg === 'far' &&
+      (nextType === 'charge' || nextType === 'burst') &&
+      next?.targetPosition === 'near'
+    ) {
+      return { text: '避锋', tone: 'counter' };
+    }
+    if (
+      foeEffectTypes.value.has('guard') &&
+      (action.source === 'skill' || action.source === 'shentong')
+    ) {
+      return { text: '破防', tone: 'counter' };
+    }
+    if (action.source === 'shi' && shiLayers.value >= 3) return { text: '满势', tone: 'counter' };
+    return null;
+  }
   const interruptNotice = computed(() => {
     const item = combatLogs.value.find((entry) => String(entry.txt ?? '').includes('打断'));
     if (!item) return null;
@@ -597,10 +761,19 @@ export function useCombatModel() {
     if (game.phase !== 'combat') return;
     game.dispatch('combat-wait');
   }
+  function exitPractice(): void {
+    if (game.phase !== 'combat' || !isPractice.value) return;
+    game.dispatch('combat-action', { sub: 'exit-practice' });
+  }
   function onKeydown(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, select, textarea, [role="dialog"]')) return;
+    if (event.key === 'Escape' && isPractice.value) {
+      event.preventDefault();
+      exitPractice();
+      return;
+    }
     if (event.code === 'Space') {
       event.preventDefault();
       wait();
@@ -623,6 +796,10 @@ export function useCombatModel() {
   return {
     game,
     combat,
+    isPractice,
+    bossPhase2,
+    buildTactic,
+    combatLoadout,
     foe,
     intentQueue,
     clock,
@@ -657,12 +834,15 @@ export function useCombatModel() {
     actionGroups,
     meStatus,
     foeStatus,
+    tacticalCounter,
+    actionTag,
     interruptNotice,
     keyLogTones,
     actionKey,
     actionHint,
     act,
     wait,
+    exitPractice,
     round,
     num,
   };

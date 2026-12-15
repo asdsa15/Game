@@ -34,7 +34,7 @@ import {
 import { npcArtKey, realmArtKey } from '../../plan-b-art';
 import { usePromptVisual } from '../../prompt-visual';
 import { endingSceneKey, type SceneAssetKey } from '../../scene-assets';
-import { resolveUiBanner } from '../../ui-art';
+import { resolveUiBanner, type UiBannerKey } from '../../ui-art';
 import { endingText as endingTextOf } from '../../ending-texts';
 import { useGame, type GameCommand } from '../../stores/game';
 import { useModals } from '../../stores/modals';
@@ -145,8 +145,15 @@ export function usePlayModel() {
       ...record(value),
     })),
   );
-  const bodies = computed(() => rows<ContentRow>('BODIES'));
-  const gongfas = computed(() => rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'));
+  const extraRows = computed(() => rows<ContentRow>('CREATION_EXTRA'));
+  const bodies = computed(() => [
+    ...rows<ContentRow>('BODIES'),
+    ...extraRows.value.filter((row) => row.kind === 'body'),
+  ]);
+  const gongfas = computed(() => [
+    ...rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'),
+    ...extraRows.value.filter((row) => row.kind === 'gongfa'),
+  ]);
   const realms = computed(() => rows<Realm>('XIAN_REALMS'));
 
   const cultivate = computed<CultivateState | null>(() => {
@@ -523,13 +530,38 @@ export function usePlayModel() {
     },
     { immediate: true },
   );
+  const MAIN_TAB_BANNERS: Record<MainTab, UiBannerKey> = {
+    base: 'ui_banner_xingshi',
+    trial: 'ui_banner_xingshi',
+    aperture: 'ui_banner_daozang',
+    craft: 'ui_banner_fangshi',
+    bag: 'ui_banner_xingnang',
+    person: 'ui_banner_renwu',
+  };
+  watch(
+    () => [game.hasGame, game.phase, mainTab.value] as const,
+    ([hasGame, phase, group]) => {
+      const root = document.documentElement;
+      if (!hasGame || phase === 'create') {
+        root.style.removeProperty('--play-bg-image');
+        return;
+      }
+      const url = resolveUiBanner(MAIN_TAB_BANNERS[group]);
+      if (url) root.style.setProperty('--play-bg-image', `url('${url}')`);
+      else root.style.removeProperty('--play-bg-image');
+    },
+    { immediate: true },
+  );
   watch(
     () => game.phase,
     (phase) => {
       if (phase === 'combat') railOpen.value = false;
     },
   );
-  onBeforeUnmount(() => window.clearTimeout(highlightTimer));
+  onBeforeUnmount(() => {
+    window.clearTimeout(highlightTimer);
+    document.documentElement.style.removeProperty('--play-bg-image');
+  });
 
   return {
     game,

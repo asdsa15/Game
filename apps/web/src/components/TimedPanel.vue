@@ -3,8 +3,9 @@ import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { timedEventInfo, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
-import InkIcon from './InkIcon.vue';
 import SceneImage from './SceneImage.vue';
+
+const eventCues = ['故人生辰', '宗门大比', '遗迹开启', '旧仇约期', '疫病济世'] as const;
 
 const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
@@ -23,79 +24,96 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
 </script>
 
 <template>
-  <section class="timed-panel" aria-label="时限事件面板">
-    <header class="tp-anchor panel">
-      <span class="tp-anchor-mark" aria-hidden="true">
-        <InkIcon name="season" :size="26" />
-      </span>
-      <div>
-        <h2>时限 · 有约在即</h2>
-        <p class="note">故人生辰、宗门大比、遗迹开启、旧仇约期与疫病济世，各有月份与条件。</p>
+  <section class="timed-panel play-split" aria-label="时限事件面板">
+    <aside class="play-split-stage tm-stage">
+      <SceneImage
+        asset-key="front_ui_timed"
+        alt="时限事件"
+        class="play-stage-bg tm-stage-bg"
+        eager
+      />
+      <div class="play-stage-scrim tm-stage-scrim" aria-hidden="true"></div>
+      <div class="play-stage-top">
+        <span class="play-frosted tm-stage-pill">
+          {{ event ? '本月有约' : '暂无急事' }}
+        </span>
       </div>
-    </header>
-    <SceneImage asset-key="front_ui_timed" alt="时限事件" class="tp-banner" eager />
-    <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
-    <template v-if="event">
-      <section class="tp-card wd-section">
-        <header class="tp-title wd-section-head">
-          <div class="wd-section-heading">
-            <h3>{{ event.name }}</h3>
-          </div>
-          <div class="wd-section-head-right">
-            <span class="wd-badge gold">本月之内</span>
-          </div>
-        </header>
-        <div class="wd-section-body">
-          <p>{{ event.description }}</p>
-          <p v-if="Number(stats.sense ?? 0) >= 13 && event.secret" class="tp-secret note">
-            {{ event.secret }}
-          </p>
-          <p v-if="Number(stats.insight ?? 0) >= 13 && event.insightHint" class="tp-warning err">
-            {{ event.insightHint }}
-          </p>
-          <div class="tp-actions wd-actionbar-actions">
-            <button
-              type="button"
-              class="btn"
-              :disabled="game.phase !== 'play' || stones < event.cost"
-              @click="run('do_tmgo')"
-            >
-              赴约 · {{ event.cost ? `${event.cost} 石 · ` : '' }}占一旬
-            </button>
-            <button
-              v-if="event.canRush"
-              type="button"
-              class="btn ghost"
-              :disabled="game.phase !== 'play' || stones < event.cost"
-              @click="run('do_tmrush')"
-            >
-              连夜赶路 · 不占旬 · 气血 −8
-            </button>
-            <button
-              v-if="event.canFate"
-              type="button"
-              class="btn ghost"
-              :disabled="game.phase !== 'play' || stones < (event.fateCost ?? 0)"
-              @click="run('do_tmfate')"
-            >
-              {{ event.fateLabel }} · {{ event.fateCost ?? 0 }} 石 · 占一旬
-            </button>
-            <button
-              type="button"
-              class="btn danger"
-              :disabled="game.phase !== 'play'"
-              @click="run('do_tmskip')"
-            >
-              不去
-            </button>
-          </div>
-          <small class="note">{{ event.missNote }}</small>
+      <div class="play-stage-bottom tm-stage-foot">
+        <h2>时限 · 有约在即</h2>
+        <p>故人生辰、宗门大比、遗迹开启、旧仇约期与疫病济世，各有月份与条件。</p>
+      </div>
+    </aside>
+
+    <div class="play-split-pane">
+      <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
+
+      <section v-if="event" class="play-card tm-card">
+        <div class="play-kicker">
+          <h3>{{ event.name }}</h3>
+          <span class="wd-badge gold">本月之内</span>
+        </div>
+        <p class="tm-desc">{{ event.description }}</p>
+        <p v-if="Number(stats.sense ?? 0) >= 13 && event.secret" class="tm-secret note">
+          {{ event.secret }}
+        </p>
+        <p v-if="Number(stats.insight ?? 0) >= 13 && event.insightHint" class="tm-warning err">
+          {{ event.insightHint }}
+        </p>
+        <div class="tm-actions">
+          <button
+            type="button"
+            class="btn tm-btn"
+            :disabled="game.phase !== 'play' || stones < event.cost"
+            @click="run('do_tmgo')"
+          >
+            赴约 · {{ event.cost ? `${event.cost} 石 · ` : '' }}占一旬
+          </button>
+          <button
+            v-if="event.canRush"
+            type="button"
+            class="btn ghost tm-btn"
+            :disabled="game.phase !== 'play' || stones < event.cost"
+            @click="run('do_tmrush')"
+          >
+            连夜赶路 · 不占旬 · 气血 −8
+          </button>
+          <button
+            v-if="event.canFate"
+            type="button"
+            class="btn ghost tm-btn"
+            :disabled="game.phase !== 'play' || stones < (event.fateCost ?? 0)"
+            @click="run('do_tmfate')"
+          >
+            {{ event.fateLabel }} · {{ event.fateCost ?? 0 }} 石 · 占一旬
+          </button>
+          <button
+            type="button"
+            class="btn danger tm-btn"
+            :disabled="game.phase !== 'play'"
+            @click="run('do_tmskip')"
+          >
+            不去
+          </button>
+        </div>
+        <small class="note">{{ event.missNote }}</small>
+      </section>
+
+      <section v-else class="play-card tm-calm">
+        <div class="play-kicker">
+          <h3>当月无约</h3>
+          <span class="wd-badge ink">时序平稳</span>
+        </div>
+        <div class="tm-empty-copy">
+          <b>眼下无事催逼</b>
+          <p>且按自己的步调修行。</p>
+        </div>
+        <div class="tm-cue-block">
+          <span class="tm-cue-label">月令约期</span>
+          <ul class="tm-cue-grid">
+            <li v-for="cue in eventCues" :key="cue" class="tm-cue-pill">{{ cue }}</li>
+          </ul>
         </div>
       </section>
-    </template>
-    <div v-else class="tp-empty empty">
-      <b>眼下无事催逼</b>
-      <p>且按自己的步调修行。</p>
     </div>
   </section>
 </template>
@@ -104,82 +122,120 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
 .timed-panel {
   min-width: 0;
 }
-.tp-banner {
-  margin-top: 12px;
+.tm-stage {
+  min-height: 220px;
 }
-.tp-anchor {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+.tm-stage-bg {
+  border: 0;
+  border-radius: 0;
 }
-.tp-anchor-mark {
+.tm-stage-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 20, 18, 0.42) 0%,
+    rgba(16, 20, 18, 0.08) 38%,
+    rgba(16, 20, 18, 0.24) 58%,
+    rgba(16, 20, 18, 0.84) 100%
+  );
+}
+.tm-stage-pill {
+  padding: 3px 10px;
+  font-weight: 500;
+}
+.tm-stage-foot {
   display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-}
-.tp-anchor h2,
-.tp-card h3 {
-  margin: 0;
-}
-.tp-anchor p,
-.tp-card p,
-.tp-empty p {
-  margin: 4px 0 0;
-}
-.tp-card {
-  margin-top: 16px;
-}
-.wd-section-head {
-  align-items: center;
-  flex-wrap: wrap;
-}
-.wd-section-heading {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-.wd-section-head-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
-  margin-left: auto;
+  padding: 14px;
+  color: #fff6e6;
 }
-.wd-section-body {
-  padding: 14px 16px 16px;
+.tm-stage-foot h2 {
+  margin: 0;
+  color: #fff6e6;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 3px;
 }
-.tp-actions {
+.tm-stage-foot p {
+  margin: 0;
+  color: rgba(255, 246, 230, 0.84);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.tm-card,
+.tm-calm {
+  display: grid;
+  gap: 10px;
+}
+.tm-desc {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.tm-secret,
+.tm-warning {
+  margin: 0;
+  font-size: 12.5px;
+}
+.tm-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 12px 0;
 }
-.tp-empty {
-  margin-top: 16px;
+.tm-btn {
+  border-radius: 999px;
 }
-.tp-empty p {
-  margin-bottom: 0;
+.tm-empty-copy {
+  padding: 12px 14px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
 }
-@media (max-width: 560px) {
-  .tp-anchor {
-    align-items: flex-start;
-    padding: 12px;
-  }
-  .wd-section-body {
-    padding: 12px;
-  }
+.tm-empty-copy b {
+  display: block;
+  color: var(--strong);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.tm-empty-copy p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tm-cue-block {
+  display: grid;
+  gap: 6px;
+}
+.tm-cue-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.tm-cue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tm-cue-pill {
+  padding: 6px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  background: var(--paper2);
+  color: var(--ink);
+  font-size: 12px;
+  text-align: center;
 }
 @media (pointer: coarse) {
-  .tp-actions button {
+  .tm-actions button {
     min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .timed-panel,
-  .timed-panel .panel,
   .timed-panel .btn {
     animation: none;
     transition: none;

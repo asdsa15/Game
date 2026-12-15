@@ -47,7 +47,7 @@ const totalStars = computed(() => trials.value.reduce((sum, trial) => sum + tria
 const claimableMilestonesCount = computed(
   () => milestones.value.filter((m) => m.claimable && !m.claimed).length,
 );
-const milestonesOpen = ref(true);
+const milestonesOpen = ref(false);
 
 const selected = ref<TrialView | null>(null);
 function select(trial: TrialView): void {
@@ -336,11 +336,15 @@ function claim(milestone: TrialMilestoneView): void {
 /* 历练山水路径舞台 */
 .tp-path-stage {
   position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 252px;
   overflow: hidden;
-  padding: 20px 14px;
-  border: 1px solid var(--edge-faint);
+  padding: 18px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
   border-radius: var(--radius-card);
   background: var(--paper2);
+  box-shadow: var(--shadow-1);
 }
 .tp-region-art {
   position: absolute;
@@ -349,7 +353,12 @@ function claim(milestone: TrialMilestoneView): void {
   height: 100%;
   border: 0;
   border-radius: inherit;
-  opacity: 0.26;
+  opacity: 0.62;
+}
+.tp-region-art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .tp-stage-veil {
   position: absolute;
@@ -357,9 +366,9 @@ function claim(milestone: TrialMilestoneView): void {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--paper) 65%, transparent),
-    color-mix(in srgb, var(--paper) 45%, transparent) 50%,
-    color-mix(in srgb, var(--paper) 75%, transparent)
+    color-mix(in srgb, var(--paper) 54%, transparent),
+    color-mix(in srgb, var(--paper) 28%, transparent) 50%,
+    color-mix(in srgb, var(--paper) 66%, transparent)
   );
 }
 .tp-node-map {

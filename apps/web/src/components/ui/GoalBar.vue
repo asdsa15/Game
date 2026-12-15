@@ -78,17 +78,20 @@ const expanded = ref(false);
 
 <style scoped>
 /* 吸底暖宣黄单行条：文案单行截断，点击右侧 ∨ 向上展开详情抽屉。 */
-.wd-goalbar {
+.wd-goal.wd-goalbar {
   position: relative;
   display: flex;
   flex: none;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 5px 12px;
-  border-top: 1px solid var(--gold-dim);
-  background: color-mix(in srgb, var(--gold) 14%, var(--paper));
+  width: 100%;
+  max-width: none;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gold) 15%, var(--paper));
   box-shadow: 0 -2px 10px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 

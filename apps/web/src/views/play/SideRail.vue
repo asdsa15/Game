@@ -177,21 +177,28 @@ defineEmits<{
 
 <style scoped>
 .status-head {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
+  padding-inline: 10px;
+  overflow: hidden;
 }
 .status-panel {
   position: relative;
+  overflow: hidden;
 }
 .rail-corner {
   position: absolute;
-  top: 2px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
-  opacity: 0.5;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  width: 18px;
+  height: 18px;
+  opacity: 0.2;
+  pointer-events: none;
 }
 .status-head h2 {
   margin-right: auto;
@@ -215,23 +222,31 @@ defineEmits<{
   color: var(--strong);
   border-color: var(--edge);
 }
-@media (min-width: 721px) and (max-width: 1360px) {
+@media (min-width: 721px) and (max-width: 1120px) {
   .rail-close {
     display: inline-flex;
   }
 }
-.status-head :deep(.season-weather__season) {
-  width: 24px;
-  height: 24px;
+.status-head :deep(.season-weather) {
+  gap: 3px;
+  font-size: 11px;
 }
-.status-head :deep(.season-weather__weather .svg-ornament) {
+.status-head :deep(.season-weather__season) {
   width: 18px;
   height: 18px;
 }
+.status-head :deep(.season-weather__weather) {
+  gap: 1px;
+  margin-left: 2px;
+}
+.status-head :deep(.season-weather__weather .svg-ornament) {
+  width: 13px;
+  height: 13px;
+}
 .rail-body {
   display: grid;
-  gap: 10px;
-  padding: 10px 12px 12px;
+  gap: 8px;
+  padding: 8px 10px 10px;
 }
 .rail-block {
   display: grid;
@@ -431,9 +446,27 @@ defineEmits<{
 }
 .relation-empty {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+}
+.relation-empty :deep(.wd-empty) {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px;
+  text-align: left;
+}
+.relation-empty :deep(.wd-empty-art) {
+  grid-row: 1 / span 2;
+  width: 44px;
+}
+.relation-empty :deep(.wd-empty-text) {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 .relation-empty :deep(.wd-empty-cta) {
+  justify-self: start;
   min-height: 24px;
   padding: 2px 10px;
   font-size: var(--fs-caption);

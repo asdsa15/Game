@@ -66,20 +66,23 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="game-panels" aria-label="玩法面板">
-    <nav v-if="tabs.length > 1" class="gp-tabs wd-chips" aria-label="玩法分类">
-      <button
-        v-for="item in tabs"
-        :key="item.id"
-        :data-testid="'panel-tab-' + item.id"
-        type="button"
-        class="tab wd-chip"
-        :class="{ on: tab === item.id }"
-        :aria-pressed="tab === item.id"
-        @click="tab = item.id"
-      >
-        {{ item.label }}
-      </button>
-    </nav>
+    <div v-if="tabs.length > 1 || $slots.toolbar" class="gp-toolbar">
+      <nav v-if="tabs.length > 1" class="gp-tabs wd-chips" aria-label="玩法分类">
+        <button
+          v-for="item in tabs"
+          :key="item.id"
+          :data-testid="'panel-tab-' + item.id"
+          type="button"
+          class="tab wd-chip"
+          :class="{ on: tab === item.id }"
+          :aria-pressed="tab === item.id"
+          @click="tab = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
+      <slot name="toolbar" />
+    </div>
 
     <p v-if="game.error" class="gp-message err" role="alert">{{ game.error }}</p>
     <p v-else-if="game.notice" class="gp-message ok" role="status">

@@ -125,16 +125,16 @@ const activeTab = computed(
 .codex-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 6px;
+  gap: 5px;
   padding: 4px;
   border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-soft);
+  border-radius: 999px;
   background: var(--paper2);
 }
 .codex-tab {
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid transparent;
-  border-radius: calc(var(--radius-soft) - 2px);
+  border-radius: 999px;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -142,9 +142,9 @@ const activeTab = computed(
   cursor: pointer;
 }
 .codex-tab.on {
-  border-color: var(--jade);
-  background: var(--panel-surface);
-  color: var(--jade-deep);
+  border-color: var(--jade-deep);
+  background: var(--jade-deep);
+  color: var(--button-ink, #fff);
   font-weight: 600;
 }
 .codex-grid {
@@ -233,7 +233,13 @@ const activeTab = computed(
 }
 @media (max-width: 680px) {
   .codex-summary {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .codex-summary-cell {
+    padding: 6px 6px;
+  }
+  .codex-summary-cell dd {
+    font-size: 14px;
   }
 }
 </style>

@@ -281,9 +281,9 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
 .ap-card-facts {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
-  gap: 6px 12px;
-  margin: 0 0 14px;
-  padding: 12px;
+  gap: 5px 12px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
   font-variant-numeric: tabular-nums;
 }
 .ap-facts dt,
@@ -325,11 +325,11 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
   margin-bottom: 10px;
 }
 .ap-scene :deep(.scene-image) {
-  height: clamp(90px, 14vw, 140px);
+  height: clamp(72px, 11vh, 108px);
 }
 .ap-section {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: 10px;
 }
 .wd-section-head {
   align-items: center;
@@ -354,6 +354,10 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  max-height: clamp(220px, 42vh, 360px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .ap-card-grid > .panel {
   margin-top: 0;

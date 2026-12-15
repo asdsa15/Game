@@ -1,0 +1,308 @@
+/**
+ * 主循环桌面端紧凑画框与跨子页签共享样式。
+ *
+ * 遵循 AGENTS.md §3.1 约定（同 combat-view.css）：采用 `.play` 根类命名空间而非 scoped，
+ * 避免 PlayView 拆出 TabHost / 子页签后 `.tab-page`、`.page-link` 等规则跨层级失效。
+ */
+
+.play {
+  position: relative;
+  isolation: isolate;
+  --wd-col-left: 72px;
+  --wd-col-right: 268px;
+  --wd-col-gap: 10px;
+  --wd-pane-scroll-sm: clamp(220px, 42vh, 360px);
+  --wd-pane-scroll-md: clamp(250px, 48vh, 430px);
+  --wd-pane-scroll-lg: clamp(280px, 56vh, 490px);
+}
+
+.play .wd-scroll-pane {
+  max-height: var(--wd-pane-scroll-md);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
+.play .wd-scroll-pane.is-sm {
+  max-height: var(--wd-pane-scroll-sm);
+}
+
+.play .wd-scroll-pane.is-lg {
+  max-height: var(--wd-pane-scroll-lg);
+}
+
+/* 跨子页签共享滚动容器与轻链（修复 Arch-1 拆分后 scoped 失效）。 */
+.play .tab-page {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 14px 14px;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+
+.play .page-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 8px;
+}
+
+.play .page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--jade) 36%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-surface) 90%, transparent);
+  color: var(--jade-deep);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.play .page-link:hover {
+  color: var(--strong);
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+}
+
+.play .section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--edge-faint);
+}
+
+.play .section-title h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+/* 轻量节标题：左侧 3px 翡翠竖线，对齐紧凑卡片节奏。 */
+.play .play-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.play .play-kicker h3,
+.play .play-kicker h4 {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--jade-deep);
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  line-height: 1.3;
+}
+
+/* 满屏淡雅画境衬底（仅桌面游戏态生效，消除 1920 宽屏两侧空白感）。 */
+@media (min-width: 721px) {
+  .play:not(.is-create)::before {
+    content: '';
+    position: fixed;
+    inset: -28px;
+    z-index: -2;
+    background-color: var(--paper);
+    background-image: var(--play-bg-image, none);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(20px) saturate(0.95);
+    opacity: 0.42;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+
+  .play:not(.is-create)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 35%,
+      color-mix(in srgb, var(--paper) 60%, transparent),
+      color-mix(in srgb, var(--paper) 84%, transparent) 78%
+    );
+  }
+
+  .play:not(.is-create) {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 8px 10px 10px;
+  }
+
+  .play:not(.is-create) .game-shell {
+    border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--paper) 93%, transparent);
+    box-shadow: var(--shadow-2);
+    overflow: hidden;
+  }
+}
+
+html[data-theme='dark'] .play:not(.is-create)::before {
+  opacity: 0.24;
+}
+
+html[data-theme='dark'] .play:not(.is-create)::after {
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    color-mix(in srgb, var(--paper) 74%, transparent),
+    color-mix(in srgb, var(--paper) 92%, transparent) 80%
+  );
+}
+
+/* 桌面「左画右卷」双舱布局：左舱常驻视觉舞台，右舱锁定参考图紧凑竖卷宽度。 */
+.play .play-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.play .play-split-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--edge));
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+  box-shadow: var(--shadow-1);
+}
+
+.play .play-split-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.play .play-stage-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.play .play-stage-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.play .play-stage-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 24, 21, 0.36) 0%,
+    rgba(20, 24, 21, 0.06) 36%,
+    rgba(20, 24, 21, 0.14) 60%,
+    rgba(20, 24, 21, 0.68) 100%
+  );
+}
+
+.play .play-stage-top,
+.play .play-stage-bottom {
+  position: relative;
+  z-index: 1;
+  padding: 10px 12px;
+}
+
+.play .play-frosted {
+  border: 1px solid color-mix(in srgb, var(--panel-surface) 42%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--strong);
+  font-size: 11.5px;
+}
+
+.play .play-card {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 880px) {
+  .play .play-split {
+    grid-template-columns: minmax(268px, 304px) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    min-height: 100%;
+  }
+
+  .play .play-split.is-wide-stage {
+    grid-template-columns: minmax(308px, 344px) minmax(0, 1fr);
+  }
+
+  .play .play-split-stage {
+    position: sticky;
+    top: 0;
+    min-height: min(520px, calc(100dvh - 156px));
+    max-height: calc(100dvh - 156px);
+  }
+}
+
+/* 桌面主区场景页头压薄，避免无交互大图把操作区挤出首屏。 */
+@media (min-width: 721px) {
+  .play .wd-pagehead.is-scene {
+    min-height: 82px;
+    margin: -10px -14px 12px;
+    padding: 10px 14px;
+  }
+
+  .play .wd-pagehead.is-scene .wd-pagehead-copy {
+    min-height: 60px;
+  }
+
+  .play .wd-pagehead.is-scene h2 {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play:not(.is-create)::before {
+    filter: blur(12px);
+    transform: none;
+  }
+
+  .play .page-link {
+    transition: none;
+  }
+}

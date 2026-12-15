@@ -815,7 +815,7 @@ const daotraceRing = computed(() => {
 }
 .pb-anchor--banner {
   grid-template-columns: minmax(0, 1fr);
-  min-height: clamp(190px, 28vh, 300px);
+  min-height: clamp(140px, 20vh, 210px);
   isolation: isolate;
 }
 .pb-anchor--banner .pb-anchor__art {
@@ -932,9 +932,10 @@ const daotraceRing = computed(() => {
   min-width: 0;
 }
 .pb-cards.is-collapsed {
-  max-height: 560px;
-  overflow: hidden;
-  mask-image: linear-gradient(#000 0 82%, transparent 100%);
+  max-height: clamp(280px, 52vh, 460px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .pb-card {
   position: relative;

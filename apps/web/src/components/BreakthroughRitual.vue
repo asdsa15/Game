@@ -83,14 +83,17 @@ const pathLabel = computed(() =>
 
 <template>
   <div class="ritual-body">
-    <!-- P0 批次七接线：灵窍大圆意象（深墨青底玉窍，CSS 裁圆 + 双金圈，对标 200336）。 -->
-    <div class="ritual-body__dantian" aria-hidden="true">
-      <SceneImage asset-key="front_ritual_dantian" alt="" eager />
+    <!-- 灵窍大圆叠印于暗调破境景图之上，避免圆框与横图纵向堆叠。 -->
+    <div class="ritual-hero">
+      <SceneImage :asset-key="breakScene" alt="" class="ritual-body__art" />
+      <div class="ritual-hero__veil" aria-hidden="true" />
+      <div class="ritual-body__dantian" aria-hidden="true">
+        <SceneImage asset-key="front_ritual_dantian" alt="" eager />
+      </div>
+      <span class="ritual-body__eyebrow">
+        {{ isAscend ? '飞升' : isShenSettle ? '受敕' : '破境' }}
+      </span>
     </div>
-    <SceneImage :asset-key="breakScene" alt="" class="ritual-body__art" />
-    <span class="ritual-body__eyebrow">
-      {{ isAscend ? '飞升' : isShenSettle ? '受敕' : '破境' }}
-    </span>
 
     <p v-if="subtitle" class="ritual-body__subtitle">{{ subtitle }}</p>
     <p v-if="poem" class="ritual-body__poem">{{ poem }}</p>
@@ -184,24 +187,46 @@ const pathLabel = computed(() =>
   padding: 6px 4px 2px;
   text-align: center;
 }
+.ritual-hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 22px 12px 14px;
+  overflow: hidden;
+  border: 1px solid var(--ritual-edge);
+  border-radius: 10px;
+  background: var(--ritual-surface);
+}
+.ritual-hero__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 44%,
+    color-mix(in srgb, var(--ritual-bg) 28%, transparent),
+    color-mix(in srgb, var(--ritual-bg) 88%, transparent) 82%
+  );
+}
 .ritual-body__dantian {
   position: relative;
-  width: clamp(96px, 20vw, 132px);
+  z-index: 1;
+  width: clamp(148px, 34vw, 184px);
   aspect-ratio: 1;
   border-radius: 50%;
   overflow: hidden;
-  /* 双金圈：外圈描边 + 内圈细线；颜色一律用 --ritual-* 固定深色组令牌（S23） */
-  border: 1px solid color-mix(in srgb, var(--ritual-num) 62%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ritual-num) 72%, transparent);
   box-shadow:
-    0 0 0 5px color-mix(in srgb, var(--ritual-num) 13%, transparent),
-    0 0 26px color-mix(in srgb, var(--ritual-num) 16%, transparent);
+    0 0 0 6px color-mix(in srgb, var(--ritual-num) 15%, transparent),
+    0 0 36px color-mix(in srgb, var(--ritual-num) 22%, transparent);
 }
 .ritual-body__dantian::before {
   content: '';
   position: absolute;
-  inset: 4px;
+  inset: 5px;
   z-index: 2;
-  border: 1px solid color-mix(in srgb, var(--ritual-num) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ritual-num) 38%, transparent);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -211,19 +236,29 @@ const pathLabel = computed(() =>
   background: var(--ritual-bg);
 }
 .ritual-body__art {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 170px;
+  height: 100%;
   overflow: hidden;
-  border: 1px solid var(--ritual-edge);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 0;
+  opacity: 0.28;
+  pointer-events: none;
 }
 .ritual-body__art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   object-position: center 42%;
 }
 .ritual-body__eyebrow {
-  padding: 4px 12px;
+  position: relative;
+  z-index: 1;
+  padding: 3px 14px;
   border: 1px solid var(--ritual-edge);
   border-radius: 999px;
+  background: color-mix(in srgb, var(--ritual-bg) 76%, transparent);
   color: var(--ritual-num);
   font-size: 11px;
   letter-spacing: 4px;

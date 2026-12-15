@@ -30,6 +30,7 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { nextIntent } from './combat-intent.ts';
+import { finishPracticeCombat, isPracticeCombat } from './combat-practice.ts';
 import { COMBAT_PILL_LIMIT, combatPillReuseBlockReason } from './combat-clock.ts';
 import type { CombatActionContext, CombatActionResult } from './combat-action-skills.ts';
 
@@ -89,6 +90,10 @@ export function executeTalisman(ac: CombatActionContext, arg: unknown): CombatAc
   });
   const effect = resolved.effect;
   if (resolved.kind === 'escape') {
+    if (isPracticeCombat(c)) {
+      finishPracticeCombat(ctx, c, 'exit', `试用了「${row.name}」脱身`);
+      return { damage: 0, note: '', accepted: true, ended: true };
+    }
     setv(ctx, 'combat', null);
     ctx.s.meta.phase = 'play';
     log(ctx, `贴上「${row.name}」，身形一晃便不见了。`, 'good');
@@ -315,6 +320,10 @@ export function executeBluff(ac: CombatActionContext): CombatActionResult {
     0.7,
   );
   if (ctx.rng.next() < odds) {
+    if (isPracticeCombat(c)) {
+      finishPracticeCombat(ctx, c, 'exit', `虚张声势奏效，${foe.name}收手退去`);
+      return { damage: 0, note: '', accepted: true, ended: true };
+    }
     setv(ctx, 'combat', null);
     ctx.s.meta.phase = 'play';
     setv(ctx, 'fame', vnum(ctx, 'fame') + 3);
@@ -327,6 +336,10 @@ export function executeBluff(ac: CombatActionContext): CombatActionResult {
 
 export function executeFlee(ac: CombatActionContext): CombatActionResult {
   const { ctx, c, foe, gap } = ac;
+  if (isPracticeCombat(c)) {
+    finishPracticeCombat(ctx, c, 'exit');
+    return { damage: 0, note: '', accepted: true, ended: true };
+  }
   const pre = rec(view(ctx).preBuff);
   if (pre.escape) {
     pre.escape = false;
@@ -371,6 +384,10 @@ export function executeTalk(ac: CombatActionContext): CombatActionResult {
     0.6,
   );
   if (ctx.rng.next() < odds) {
+    if (isPracticeCombat(c)) {
+      finishPracticeCombat(ctx, c, 'exit', `以言周旋奏效，${foe.name}收势作罢`);
+      return { damage: 0, note: '', accepted: true, ended: true };
+    }
     setv(ctx, 'combat', null);
     ctx.s.meta.phase = 'play';
     log(ctx, `以言周旋，${foe.name}杀意遂敛。`, 'good');

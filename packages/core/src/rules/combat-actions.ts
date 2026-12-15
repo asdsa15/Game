@@ -130,14 +130,25 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   const data = view(ctx);
   const drafts: ActionDraft[] = [
     { source: 'base', label: '普攻', sub: 'attack', group: '基础', hint: '稳妥一击，不耗灵力' },
-    { source: 'base', label: '防御', sub: 'defend', group: '基础', hint: '维持守势，降低受击伤害' },
+    {
+      source: 'base',
+      label: '防御',
+      sub: 'defend',
+      group: '基础',
+      hint: '守势减伤且不断连招；接重击/连击触发卸力回灵并看破破绽',
+    },
     ...(['near', 'mid', 'far'] as const).map((target) => ({
       source: 'base' as const,
       label: `移至${target === 'near' ? '近' : target === 'mid' ? '中' : '远'}距离`,
       sub: 'move',
       arg: target,
       group: '基础',
-      hint: '调整三档距离，每个敌方意图周期一次',
+      hint:
+        target === 'near'
+          ? '贴近蓄势（势 +1），解锁近战招式'
+          : target === 'far'
+            ? '拉远调息（回灵力），可避近身蓄力重击'
+            : '收步居中（可解迟滞），兼顾进退',
       targetPosition: target,
       reason: hasEffect(combat, 'me', 'moveUsed')
         ? '本轮意图已移动过'

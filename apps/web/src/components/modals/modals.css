@@ -381,10 +381,11 @@
 
 .modal-empty {
   margin: 0;
-  padding: 18px 14px;
+  padding: 12px;
   border: 1px dashed var(--edge);
   border-radius: 8px;
   color: var(--muted);
+  font-size: 12.5px;
   text-align: center;
 }
 

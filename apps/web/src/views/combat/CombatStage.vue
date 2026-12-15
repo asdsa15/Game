@@ -1,19 +1,24 @@
 <script setup lang="ts">
 /**
- * 斗法战场（Arch-1 · A3-1）：背景、敌我立牌、距离条、敌方意图时间轴。
+ * 斗法战场（Arch-1 · A3-1）：背景、敌我立牌、战术时钟、距离条与敌方意图时间轴。
  * 只读模型、不发命令——行动全在 CombatCommandRail。
  */
 import SceneImage from '../../components/SceneImage.vue';
+import PlanBArt from '../../components/PlanBArt.vue';
 import FxSprite from '../../components/FxSprite.vue';
 import InkIcon from '../../components/InkIcon.vue';
 import { useCombatContext } from './combat-context';
 
 const {
   battleArt,
+  isPractice,
+  bossPhase2,
+  buildTactic,
+  combatLoadout,
   foe,
-  combat,
   hitCue,
   phaseLabel,
+  canAct,
   styleName,
   elementName,
   traitNames,
@@ -34,6 +39,7 @@ const {
   distanceSteps,
   distanceNames,
   intentQueue,
+  tacticalCounter,
   clockBar,
   dungeonProgress,
 } = useCombatContext();
@@ -46,13 +52,36 @@ const {
     </div>
     <div v-if="hitCue" :key="`hit-${hitCue.id}`" class="wd-vignette" aria-hidden="true"></div>
     <div class="wd-cutscene" data-cutscene-slot="breakthrough-settlement" aria-hidden="true"></div>
-    <header class="panel combat-header">
-      <div>
-        <span class="eyebrow">斗法 · {{ phaseLabel }}</span>
+
+    <header class="combat-header">
+      <div class="combat-header__main">
+        <span class="eyebrow combat-phase-pill" :class="{ 'is-ready': canAct }"
+          >斗法 · {{ phaseLabel }}</span
+        >
         <h1>{{ foe?.name || '无名敌手' }}</h1>
-        <p class="note">
+        <p class="combat-header__meta">
           {{ styleName }} · {{ elementName }} · {{ traitNames[String(foe?.trait)] || '寻常' }}
         </p>
+      </div>
+      <div class="combat-header__tags">
+        <span v-if="buildTactic" class="combat-build-pill" :title="buildTactic.tip">
+          {{ buildTactic.label }}
+        </span>
+        <span
+          v-if="isPractice"
+          class="combat-risk-tag is-practice"
+          title="当前为无损演武：可随时退出，战后自动复原气血、灵力、丹符、人情与寿元"
+        >
+          演武模拟 · 无损
+        </span>
+        <span
+          v-else
+          class="combat-risk-tag"
+          title="当前为真实生死斗：败北有 40% 概率垂死，60% 概率重伤并损失半数灵石"
+        >
+          实战 · 非切磋
+        </span>
+        <span class="combat-beat-pill tnum">第 {{ clockBar.clock }} 拍</span>
       </div>
     </header>
 
@@ -63,27 +92,6 @@ const {
         <em :style="{ '--bar-value': (dungeonProgress.pct / 100).toFixed(3) }"></em>
       </i>
     </div>
-
-    <section class="clock-strip" data-testid="combat-clock-bar" aria-label="战术时钟">
-      <div class="clock-strip__head">
-        <span>战术时钟</span>
-        <b>第 {{ clockBar.clock }} 拍</b>
-      </div>
-      <div class="clock-track">
-        <i class="clock-fill" :style="{ width: `${clockBar.clockPct}%` }"></i>
-        <span class="clock-cursor is-now" :style="{ left: `${clockBar.clockPct}%` }"
-          ><b>此刻</b></span
-        >
-        <span class="clock-cursor is-me" :style="{ left: `${clockBar.playerPct}%` }"
-          ><b>我</b></span
-        >
-        <span class="clock-cursor is-foe" :style="{ left: `${clockBar.foePct}%` }"><b>敌</b></span>
-      </div>
-      <div class="clock-strip__legend">
-        <span>我方就绪 {{ clockBar.playerAt }}</span>
-        <span>敌方意图 {{ clockBar.foeAt }}</span>
-      </div>
-    </section>
 
     <section class="combatant-stage" aria-label="敌我立牌对峙">
       <article
@@ -107,6 +115,50 @@ const {
         />
         <div class="combatant__shade" aria-hidden="true"></div>
         <span class="combatant__banner">我方</span>
+        <div
+          v-if="
+            combatLoadout.beast ||
+            combatLoadout.benmingName ||
+            combatLoadout.talCount + combatLoadout.pillCount > 0
+          "
+          class="combatant-loadout"
+          aria-label="随行护持"
+        >
+          <span
+            v-if="combatLoadout.beast"
+            class="loadout-chip is-beast"
+            :title="`主战灵兽 ${combatLoadout.beast.name}（第 ${combatLoadout.beast.evol} 阶）`"
+          >
+            <span class="loadout-beast-art">
+              <SceneImage
+                v-if="combatLoadout.beast.scene"
+                :asset-key="combatLoadout.beast.scene"
+                :alt="combatLoadout.beast.name"
+              />
+              <PlanBArt
+                v-else
+                :art-key="combatLoadout.beast.artKey"
+                :label="combatLoadout.beast.name"
+                size="sm"
+              />
+            </span>
+            <b>{{ combatLoadout.beast.name }}</b>
+          </span>
+          <span
+            v-if="combatLoadout.benmingName"
+            class="loadout-chip is-natal"
+            :title="`本命法器 · ${combatLoadout.benmingName}`"
+          >
+            {{ combatLoadout.benmingName }}
+          </span>
+          <span
+            v-if="combatLoadout.talCount + combatLoadout.pillCount > 0"
+            class="loadout-chip tnum"
+            :title="`随身符箓 ${combatLoadout.talCount} · 丹药 ${combatLoadout.pillCount}`"
+          >
+            符 {{ combatLoadout.talCount }} · 丹 {{ combatLoadout.pillCount }}
+          </span>
+        </div>
         <div class="combatant__veil">
           <div class="combatant__identity">
             <b>{{ playerName }}</b>
@@ -162,6 +214,7 @@ const {
         :class="{
           'is-hit': (latestVitalCue('foe', 'hp')?.delta ?? 0) < 0,
           'is-heal': (latestVitalCue('foe', 'hp')?.delta ?? 0) > 0,
+          'is-phase2': bossPhase2,
         }"
       >
         <SceneImage
@@ -177,12 +230,16 @@ const {
           class="combatant-fx"
         />
         <div class="combatant__shade" aria-hidden="true"></div>
-        <span class="combatant__banner">敌方</span>
+        <span class="combatant__banner" :class="{ 'is-phase2': bossPhase2 }">
+          {{ bossPhase2 ? '二阶 · 绝境' : '敌方' }}
+        </span>
         <div class="combatant__veil">
           <div class="combatant__identity">
             <b>{{ foe?.name || '无名敌手' }}</b>
-            <small>位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }}</small>
-            <small class="combatant__power">战力 {{ round(foe?.power) }}</small>
+            <small
+              >位阶 {{ foe?.rank ?? 0 }} · {{ styleName }} · {{ elementName }} · 战力
+              {{ round(foe?.power) }}</small
+            >
           </div>
           <div class="wd-meter meter--portrait">
             <span>气血</span><b>{{ round(foe?.hp) }} / {{ round(foe?.hpMax) }}</b>
@@ -215,24 +272,70 @@ const {
       </article>
     </section>
 
-    <div class="distance-strip" aria-label="敌我距离">
-      <span>距离</span>
-      <div class="distance-track">
-        <i
-          v-for="step in distanceSteps"
-          :key="step"
-          :class="{ active: position.me === step, foe: position.foe === step }"
-        >
-          <b>{{ distanceNames[step] }}</b><small>我</small><em>敌</em>
-        </i>
-      </div>
-      <small>我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small>
+    <div class="combat-telemetry">
+      <section class="clock-strip" data-testid="combat-clock-bar" aria-label="战术时钟">
+        <div class="clock-strip__head">
+          <span>战术时钟</span>
+          <span class="clock-strip__nums tnum">
+            <em class="is-me">我 {{ clockBar.playerAt }}</em>
+            <i>·</i>
+            <em class="is-foe">敌 {{ clockBar.foeAt }}</em>
+          </span>
+        </div>
+        <div class="clock-track">
+          <i class="clock-fill" :style="{ width: `${clockBar.clockPct}%` }"></i>
+          <span
+            class="clock-cursor is-now"
+            :style="{ left: `${clockBar.clockPct}%` }"
+            :title="`当前第 ${clockBar.clock} 拍`"
+            aria-hidden="true"
+          ></span>
+          <span class="clock-cursor is-me" :style="{ left: `${clockBar.playerPct}%` }"
+            ><b>我</b></span
+          >
+          <span class="clock-cursor is-foe" :style="{ left: `${clockBar.foePct}%` }"
+            ><b>敌</b></span
+          >
+        </div>
+      </section>
+
+      <section class="distance-strip" aria-label="敌我距离">
+        <div class="distance-strip__head">
+          <span>身位距离</span>
+          <small
+            >我方{{ distanceNames[position.me] }} · 敌方{{ distanceNames[position.foe] }}</small
+          >
+        </div>
+        <div class="distance-track">
+          <i
+            v-for="step in distanceSteps"
+            :key="step"
+            :class="{
+              active: position.me === step,
+              foe: position.foe === step,
+              both: position.me === step && position.foe === step,
+            }"
+          >
+            <small v-if="position.me === step">我</small>
+            <b>{{ distanceNames[step] }}</b>
+            <em v-if="position.foe === step">敌</em>
+          </i>
+        </div>
+      </section>
     </div>
 
     <section class="intent-card intent-card--stage" aria-label="敌方意图横滑时间轴">
       <div class="intent-card__head">
-        <span class="note">敌方意图</span>
-        <span class="hint">下一拍最要紧 · 横滑看后续</span>
+        <span class="intent-card__title">敌方意图</span>
+        <span
+          v-if="tacticalCounter"
+          class="intent-counter-tip"
+          :class="`is-${tacticalCounter.tone}`"
+          data-testid="combat-tactical-tip"
+        >
+          {{ tacticalCounter.label }}
+        </span>
+        <span v-else class="hint">下一拍最要紧 · 横滑看后续</span>
       </div>
       <ol class="intent-timeline">
         <li
@@ -244,7 +347,7 @@ const {
             interruptible: beat.interruptible,
           }"
         >
-          <span class="intent-icon"><InkIcon :name="beat.icon" :size="18" /></span>
+          <span class="intent-icon"><InkIcon :name="beat.icon" :size="16" /></span>
           <div class="intent-chip__body">
             <span class="intent-chip__top">
               <b>{{ beat.name }}</b>

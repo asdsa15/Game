@@ -8,7 +8,7 @@ import { useCombatContext } from './combat-context';
 
 const { combatLogs, interruptNotice, keyLogTones, game } = useCombatContext();
 
-const STRIP_SIZE = 3;
+const STRIP_SIZE = 2;
 const open = ref(false);
 const stripLogs = computed(() => combatLogs.value.slice(0, STRIP_SIZE));
 const hasMore = computed(() => combatLogs.value.length > STRIP_SIZE);

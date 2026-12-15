@@ -93,12 +93,14 @@ function run(action: string, arg?: string): void {
     </template>
 
     <template v-else>
-      <p class="ec-text">{{ view.intro }}</p>
-      <p class="ec-hint">一段跨旬的因果正等人接住；每一步都会留下纪事。</p>
-      <div class="ec-actions">
+      <div class="ec-idle-row">
+        <div class="ec-idle-copy">
+          <p class="ec-text">{{ view.intro }}</p>
+          <p class="ec-hint">一段跨旬的因果正等人接住；每一步都会留下纪事。</p>
+        </div>
         <button
           type="button"
-          class="btn sm"
+          class="btn sm ec-start-btn"
           data-testid="chain-start"
           :disabled="!canAct"
           @click="run('start', view.id)"
@@ -113,26 +115,46 @@ function run(action: string, arg?: string): void {
 <style scoped>
 .event-chain {
   display: grid;
-  gap: 6px;
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--jade) 38%, var(--edge-faint));
-  border-radius: var(--radius-soft);
-  background: color-mix(in srgb, var(--jade) 6%, var(--panel-surface));
+  gap: 4px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--edge-faint));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--gold) 8%, var(--panel-surface));
 }
 .ec-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ec-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.ec-head h3 {
+  margin: 0;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+.ec-idle-row {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.ec-head h3 {
-  margin: 2px 0 0;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 2px;
+.ec-idle-copy {
+  min-width: 0;
+}
+.ec-start-btn {
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 .ec-progress {
   padding: 1px 8px;
@@ -152,14 +174,20 @@ function run(action: string, arg?: string): void {
 .ec-text {
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 .ec-hint {
-  margin: 0;
+  margin: 1px 0 0;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 11px;
+  line-height: 1.4;
+}
+@media (max-width: 520px) {
+  .ec-idle-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 .ec-actions {
   display: flex;

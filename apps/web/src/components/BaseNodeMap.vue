@@ -1,13 +1,8 @@
 <script setup lang="ts">
 /**
- * 据点节点图（L3）：「我在此州 → 这里有哪几处 → 这里能做什么」。
+ * 据点节点图（L3）：全景州境头图 + 当前州地点链 + 快捷动作胶囊。
  *
- * 与 `WorldMapPanel.vue` 的分工（写进方案的拍板结论，避免两个组件抢同一职责）：
- * - 舆图弹层：跨州、迁州、看全图连线——仍然是唯一的移动入口；
- * - 本组件：只画当前所在州的地点链与动作 chips，**不提供迁州、不重画全图**。
- *
- * "你在此处"只标在**州**上：core 的 `state.place` 是 REGIONS.id，没有地点粒度的位置，
- * 不能把某处地点标成"你在此处"。
+ * 与 `WorldMapPanel.vue` 分工不变：跨州迁徙仅经舆图弹层，「你在此处」只标在州级。
  */
 import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
@@ -15,7 +10,12 @@ import { WORLD_ACTIONS, toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
-import { locationSceneKey, mapCanvasSceneKey, type SceneAssetKey } from '../scene-assets';
+import {
+  locationSceneKey,
+  mapCanvasSceneKey,
+  regionSceneKey,
+  type SceneAssetKey,
+} from '../scene-assets';
 import {
   actionChips,
   buildNodes,
@@ -35,15 +35,14 @@ const regions = computed(() =>
 );
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 
-/** P0 批次七接线：本州舆图画布作节点区水墨底图（与据点页方案 205404 同一资产）。 */
-const canvasKey = computed<SceneAssetKey | null>(() => mapCanvasSceneKey(currentRegion.value));
-
 const currentRegion = computed(() => {
   const place = String(legacy.value.place ?? '');
   return regions.value.some((row) => row.id === place)
     ? place
     : (regions.value[0]?.id ?? 'qingyue');
 });
+const heroKey = computed<SceneAssetKey>(() => regionSceneKey(currentRegion.value) ?? 'dongtian');
+const canvasKey = computed<SceneAssetKey | null>(() => mapCanvasSceneKey(currentRegion.value));
 const regionRow = computed(
   () => regions.value.find((row) => row.id === currentRegion.value) ?? null,
 );
@@ -62,13 +61,11 @@ const kindLabels: Record<string, string> = {
   spirit_land: '灵地',
 };
 
-/** 专图优先，无专图回退地点类型图（宗门/坊市/村落…），都没有才不出图。 */
 const artOf = (place: { id: string; kind: string; art: string }): SceneAssetKey | null =>
   locationSceneKey(place);
 
 const canAct = computed(() => game.phase === 'play');
 
-/** 动作 → 既有 core 命令；命令不在白名单内不出按钮（不猜）。 */
 function runKind(kind: string): void {
   if (!canAct.value) return;
   const command = commandOf(kind);
@@ -91,27 +88,31 @@ const availableChips = computed(() =>
 
 <template>
   <section class="base-map" aria-label="据点节点图" data-testid="base-node-map">
-    <header class="bm-head">
-      <div class="bm-head-main">
-        <span class="eyebrow">据点</span>
+    <header class="bm-hero">
+      <SceneImage :asset-key="heroKey" alt="" class="bm-hero-bg" aria-hidden="true" eager />
+      <div class="bm-hero-scrim" aria-hidden="true" />
+      <div class="bm-hero-main">
+        <span class="bm-eyebrow">据点 · 洞府所在</span>
         <div class="bm-title-row">
           <h3 data-testid="base-node-map-region">{{ regionRow?.name ?? currentRegion }}</h3>
           <span class="bm-here" data-testid="base-node-map-here">
             你在：{{ regionRow?.name ?? currentRegion }}
           </span>
         </div>
+        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
         <p class="bm-meta">
-          危险度 {{ regionRow?.danger ?? 0 }} · 建议 {{ regionRow?.suggest ?? '—' }} ·
-          {{ places.length }} 处节点
+          <span>危险度 {{ regionRow?.danger ?? 0 }}</span>
+          <span>建议 {{ regionRow?.suggest ?? '—' }}</span>
+          <span>{{ places.length }} 处节点</span>
         </p>
       </div>
       <button
         type="button"
-        class="btn ghost sm bm-map-btn"
+        class="btn sm bm-map-btn"
         data-testid="base-open-worldmap"
         @click="modals.open('map')"
       >
-        舆图切换
+        舆图切换 →
       </button>
     </header>
 
@@ -164,10 +165,7 @@ const availableChips = computed(() =>
     </div>
 
     <div class="bm-chips-block">
-      <div class="bm-chips-head">
-        <h4 class="bm-chips-title">此处可做</h4>
-        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
-      </div>
+      <h4 class="bm-chips-title">此处可做</h4>
       <div v-if="availableChips.length" class="bm-chips" data-testid="base-node-actions">
         <button
           v-for="chip in availableChips"
@@ -193,14 +191,63 @@ const availableChips = computed(() =>
   gap: 10px;
   padding: 0 0 8px;
 }
-.bm-head {
+.bm-hero {
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: 14px;
+  width: 100%;
+  min-height: 144px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
+  border-radius: var(--radius-card);
+  background: #1f2722;
+  box-shadow: var(--shadow-1);
 }
-.bm-head-main {
+.bm-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.bm-hero-bg :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+  opacity: 0.96;
+}
+.bm-hero-bg::after {
+  display: none;
+}
+.bm-hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    96deg,
+    rgba(16, 22, 19, 0.84) 0%,
+    rgba(16, 22, 19, 0.58) 44%,
+    rgba(16, 22, 19, 0.14) 76%,
+    rgba(16, 22, 19, 0.36) 100%
+  );
+}
+.bm-hero-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 5px;
   min-width: 0;
+  max-width: 560px;
+}
+.bm-eyebrow {
+  color: rgba(240, 224, 186, 0.9);
+  font-size: 11px;
+  letter-spacing: 2px;
 }
 .bm-title-row {
   display: flex;
@@ -208,34 +255,69 @@ const availableChips = computed(() =>
   align-items: center;
   gap: 8px;
 }
-.bm-head h3 {
+.bm-hero h3 {
   margin: 0;
-  font-size: var(--fs-card);
-  color: var(--strong);
-  letter-spacing: 2px;
+  color: #f8f3e8;
+  font-family: var(--font-title);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1.15;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 .bm-here {
-  padding: 1px 8px;
+  padding: 2px 9px;
   font-size: 11px;
   letter-spacing: 1px;
   color: var(--jade-deep);
-  background: color-mix(in srgb, var(--jade) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--jade) 42%, transparent);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--jade) 48%, transparent);
   border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+.bm-region-desc {
+  margin: 0;
+  color: rgba(248, 243, 232, 0.88);
+  font-size: 12px;
+  line-height: 1.45;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 .bm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 2px 0 0;
-  font-size: var(--fs-aux);
-  color: var(--muted);
+}
+.bm-meta span {
+  padding: 1px 8px;
+  border: 1px solid rgba(248, 243, 232, 0.28);
+  border-radius: 999px;
+  background: rgba(16, 22, 19, 0.42);
+  color: rgba(248, 243, 232, 0.92);
+  font-size: 11px;
+  backdrop-filter: blur(4px);
 }
 .bm-map-btn {
+  position: relative;
+  z-index: 1;
   flex: none;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 58%, rgba(255, 255, 255, 0.4));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  color: var(--strong);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
 }
-/* 淡墨州画布 + 宣纸柔光遮罩，保证节点印记在桌面与移动端均清晰可读 */
+.bm-map-btn:hover {
+  border-color: var(--gold-bright, var(--gold));
+  color: var(--jade-deep);
+}
 .bm-canvas-wrap {
   position: relative;
   overflow: hidden;
-  padding: 12px;
+  padding: 10px;
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-card);
   background: var(--paper2);
@@ -247,9 +329,12 @@ const availableChips = computed(() =>
   height: 100%;
   border: 0;
   border-radius: inherit;
-  opacity: 0.34;
+  opacity: 0.48;
 }
 .bm-canvas :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   object-position: center center;
 }
 .bm-canvas-veil {
@@ -258,17 +343,17 @@ const availableChips = computed(() =>
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 45%,
-    color-mix(in srgb, var(--paper) 45%, transparent),
-    color-mix(in srgb, var(--paper) 78%, transparent)
+    color-mix(in srgb, var(--paper) 34%, transparent),
+    color-mix(in srgb, var(--paper) 70%, transparent)
   );
 }
 .bm-nodes {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
   grid-auto-rows: 1fr;
-  gap: 12px 18px;
+  gap: 10px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -276,22 +361,22 @@ const availableChips = computed(() =>
 .bm-node {
   position: relative;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 46px minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
-  padding: 10px;
-  min-height: 104px;
+  gap: 9px;
+  padding: 9px 10px;
+  min-height: 92px;
   border: 1px solid color-mix(in srgb, var(--jade) 24%, var(--edge));
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
   backdrop-filter: blur(4px);
 }
 .bm-node.has-next::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: -18px;
-  width: 18px;
+  right: -14px;
+  width: 14px;
   border-top: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
   pointer-events: none;
 }
@@ -299,13 +384,13 @@ const availableChips = computed(() =>
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   overflow: hidden;
   border: 1.5px solid color-mix(in srgb, var(--jade) 55%, transparent);
   background: var(--paper2);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--jade) 10%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--jade) 10%, transparent);
 }
 .bm-node-seal :deep(.scene-image) {
   width: 100%;
@@ -320,7 +405,7 @@ const availableChips = computed(() =>
 .bm-node-seal-char {
   color: var(--jade-deep);
   font-family: var(--font-title);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
 }
 .bm-node-index {
@@ -329,12 +414,12 @@ const availableChips = computed(() =>
   bottom: -2px;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   background: var(--jade-deep);
   color: var(--paper);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
 }
 .bm-node-body {
@@ -347,90 +432,94 @@ const availableChips = computed(() =>
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--strong);
 }
 .bm-node-name {
   min-width: 0;
 }
 .bm-node-kind {
-  padding: 1px 7px;
+  padding: 0 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--jade) 12%, transparent);
   color: var(--jade-deep);
-  font-size: 11px;
-  letter-spacing: 1px;
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
 }
 .bm-node-desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin: 4px 0 0;
-  font-size: 12px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 .bm-node-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
+}
+.bm-node-actions .btn {
+  min-height: 25px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
 }
 .bm-chips-block {
-  display: grid;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--paper2) 65%, transparent);
-}
-.bm-chips-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 12px;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--paper2) 72%, transparent);
 }
 .bm-chips-title {
   margin: 0;
+  flex: none;
   font-size: 12px;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
   color: var(--jade-deep);
-}
-.bm-region-desc {
-  margin: 0;
-  max-width: 60ch;
-  font-size: 12px;
-  color: var(--muted);
 }
 .bm-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .bm-chip {
+  min-height: 27px;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 2px 11px;
+  font-size: 12px;
 }
 @media (max-width: 720px) {
+  .bm-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 132px;
+    padding: 12px;
+  }
   .bm-canvas-wrap {
     padding: 8px;
   }
   .bm-nodes {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
   .bm-node.has-next::after {
     top: auto;
     right: auto;
-    bottom: -10px;
-    left: 34px;
+    bottom: -8px;
+    left: 31px;
     width: 0;
-    height: 10px;
+    height: 8px;
     border-top: 0;
     border-left: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
   }

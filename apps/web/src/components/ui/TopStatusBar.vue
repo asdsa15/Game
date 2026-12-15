@@ -122,8 +122,15 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
 .wd-statusbar {
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding: 5px 12px;
+  gap: 4px;
+  padding: 6px 14px 7px;
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel-surface) 96%, transparent),
+    color-mix(in srgb, var(--paper2) 86%, transparent)
+  );
+  box-shadow: none;
 }
 
 .wd-statusbar-row {
@@ -159,12 +166,34 @@ const mpMax = computed(() => Math.max(1, finite(props.mp[1])));
 }
 
 .wd-vitals {
-  flex: 1 1 320px;
+  display: flex;
+  flex: 1 1 380px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.wd-vitals :deep(.wd-meter),
+.wd-meter {
+  flex: 1 1 148px;
+  max-width: 215px;
+}
+
+.wd-bar {
+  height: 6px;
 }
 
 .wd-facts {
   flex: 0 1 auto;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.wd-facts > div {
+  padding: 1px 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-surface) 82%, transparent);
 }
 
 .wd-facts .fact-stones {

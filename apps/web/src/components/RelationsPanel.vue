@@ -15,6 +15,9 @@ import { npcDisplayName } from '../content-name';
 import { npcArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
 import EmptyState from './ui/EmptyState.vue';
+import SegmentedTabs, { type SegmentedTabItem } from './ui/SegmentedTabs.vue';
+
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
 
 const game = useGame();
 const tab = ref<'disciples' | 'school'>('disciples');
@@ -62,6 +65,11 @@ function can(name: string): boolean {
 function run(name: string, args: unknown[] = []): void {
   if (can(name)) game.dispatch('world-action', { name, args });
 }
+const panelTabs = computed<SegmentedTabItem[]>(() => [
+  { id: 'disciples', label: '师徒', badge: disciples.value.length },
+  { id: 'school', label: '道统', badge: rule.value ? rule.value.name : undefined },
+]);
+
 function stageName(value: Record<string, unknown>): string {
   const stage = discipleStage(legacy.value, value, CONTENT);
   return stage.name;
@@ -70,142 +78,134 @@ function stageName(value: Record<string, unknown>): string {
 
 <template>
   <section class="relations-panel" aria-label="师徒与道统面板">
-    <header>
+    <header v-if="!embedded" class="rp-intro">
       <h2>人事 · 师徒与道统</h2>
       <p>授业、出师、留山与历练各有出路；道统声望只能做出来，不能买来。</p>
     </header>
-    <nav class="wd-chips rp-tabs" aria-label="人事分类">
-      <button
-        type="button"
-        class="wd-chip"
-        :class="{ on: tab === 'disciples' }"
-        :aria-pressed="tab === 'disciples'"
-        @click="tab = 'disciples'"
-      >
-        师徒
-      </button>
-      <button
-        type="button"
-        class="wd-chip"
-        :class="{ on: tab === 'school' }"
-        :aria-pressed="tab === 'school'"
-        @click="tab = 'school'"
-      >
-        道统
-      </button>
-    </nav>
+    <SegmentedTabs
+      :model-value="tab"
+      :items="panelTabs"
+      aria-label="人事分类"
+      @update:model-value="(v) => (tab = v as 'disciples' | 'school')"
+    />
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
 
     <template v-if="tab === 'disciples'">
-      <section
-        v-for="(disciple, index) in disciples"
-        :key="String(disciple.id)"
-        class="panel rp-card"
-      >
-        <div class="rp-head">
-          <span class="wd-collect-art rp-avatar">
-            <PlanBArt
-              :art-key="discipleArtKey(disciple)"
-              :label="String(disciple.name ?? `弟子 ${index + 1}`)"
-            />
-          </span>
-          <div class="rp-title">
-            <h3>{{ disciple.name ?? `弟子 ${index + 1}` }}</h3>
-            <span class="wd-badge gold">{{ stageName(disciple) }}</span>
+      <div v-if="disciples.length" class="rp-list">
+        <section
+          v-for="(disciple, index) in disciples"
+          :key="String(disciple.id)"
+          class="panel rp-card"
+        >
+          <div class="rp-head">
+            <span class="wd-collect-art rp-avatar">
+              <PlanBArt
+                :art-key="discipleArtKey(disciple)"
+                :label="String(disciple.name ?? `弟子 ${index + 1}`)"
+              />
+            </span>
+            <div class="rp-title">
+              <h3>{{ disciple.name ?? `弟子 ${index + 1}` }}</h3>
+              <span class="wd-badge gold">{{ stageName(disciple) }}</span>
+            </div>
           </div>
-        </div>
-        <div class="wd-progress rp-bond">
-          <div class="wd-progress-head">
-            <span class="wd-progress-label">好感</span>
-            <strong class="wd-progress-value">{{ disciple.bond ?? 0 }} / 100</strong>
+          <div class="wd-progress rp-bond">
+            <div class="wd-progress-head">
+              <span class="wd-progress-label">好感</span>
+              <strong class="wd-progress-value">{{ disciple.bond ?? 0 }} / 100</strong>
+            </div>
+            <div
+              class="wd-bar"
+              role="progressbar"
+              aria-label="好感"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="Math.round(bondPercent(disciple.bond))"
+              :aria-valuetext="`${disciple.bond ?? 0} / 100`"
+            >
+              <i
+                class="wd-bar-fill"
+                :style="{ '--bar-value': bondPercent(disciple.bond) / 100 }"
+              ></i>
+            </div>
           </div>
-          <div
-            class="wd-bar"
-            role="progressbar"
-            aria-label="好感"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="Math.round(bondPercent(disciple.bond))"
-            :aria-valuetext="`${disciple.bond ?? 0} / 100`"
-          >
-            <i class="wd-bar-fill" :style="{ '--bar-value': bondPercent(disciple.bond) / 100 }"></i>
+          <dl class="rp-facts">
+            <dt>修行日数</dt>
+            <dd>{{ disciple.days ?? 0 }}</dd>
+            <dt>历练折损</dt>
+            <dd>{{ Math.round(discipleSendRisk(legacy, disciple) * 100) }}%</dd>
+            <dt>差事</dt>
+            <dd>{{ disciple.stay ? '留山执事' : '不在门中任职' }}</dd>
+          </dl>
+          <div class="rp-actions">
+            <button
+              type="button"
+              class="btn sm"
+              :disabled="!can('do_dpteach')"
+              @click="run('do_dpteach', [disciple.id])"
+            >
+              授业一旬
+            </button>
+            <button
+              type="button"
+              class="btn ghost sm"
+              :disabled="!can('do_dpgrad') || stageName(disciple) !== '出师'"
+              @click="run('do_dpgrad', [disciple.id])"
+            >
+              出师
+            </button>
+            <button
+              v-if="disciple.stay"
+              type="button"
+              class="btn ghost sm"
+              :disabled="!can('do_dpunstay')"
+              @click="run('do_dpunstay', [disciple.id])"
+            >
+              免去执事
+            </button>
+            <button
+              v-else
+              type="button"
+              class="btn ghost sm"
+              :disabled="!can('do_dpstay') || stageName(disciple) === '入门'"
+              @click="run('do_dpstay', [disciple.id])"
+            >
+              留山任执事
+            </button>
+            <button
+              type="button"
+              class="btn ghost sm"
+              :disabled="!can('do_dpsend') || stageName(disciple) === '入门'"
+              @click="run('do_dpsend', [disciple.id])"
+            >
+              遣出历练
+            </button>
+            <button
+              type="button"
+              class="btn danger sm"
+              :disabled="!can('do_dpbetray')"
+              @click="run('do_dpbetray', [disciple.id])"
+            >
+              逐出门墙
+            </button>
           </div>
-        </div>
-        <dl class="rp-facts">
-          <dt>修行日数</dt>
-          <dd>{{ disciple.days ?? 0 }}</dd>
-          <dt>历练折损</dt>
-          <dd>{{ Math.round(discipleSendRisk(legacy, disciple) * 100) }}%</dd>
-          <dt>差事</dt>
-          <dd>{{ disciple.stay ? '留山执事' : '不在门中任职' }}</dd>
-        </dl>
-        <div class="rp-actions">
-          <button
-            type="button"
-            class="btn sm"
-            :disabled="!can('do_dpteach')"
-            @click="run('do_dpteach', [disciple.id])"
-          >
-            授业一旬
-          </button>
-          <button
-            type="button"
-            class="btn ghost sm"
-            :disabled="!can('do_dpgrad') || stageName(disciple) !== '出师'"
-            @click="run('do_dpgrad', [disciple.id])"
-          >
-            出师
-          </button>
-          <button
-            v-if="disciple.stay"
-            type="button"
-            class="btn ghost sm"
-            :disabled="!can('do_dpunstay')"
-            @click="run('do_dpunstay', [disciple.id])"
-          >
-            免去执事
-          </button>
-          <button
-            v-else
-            type="button"
-            class="btn ghost sm"
-            :disabled="!can('do_dpstay') || stageName(disciple) === '入门'"
-            @click="run('do_dpstay', [disciple.id])"
-          >
-            留山任执事
-          </button>
-          <button
-            type="button"
-            class="btn ghost sm"
-            :disabled="!can('do_dpsend') || stageName(disciple) === '入门'"
-            @click="run('do_dpsend', [disciple.id])"
-          >
-            遣出历练
-          </button>
-          <button
-            type="button"
-            class="btn danger sm"
-            :disabled="!can('do_dpbetray')"
-            @click="run('do_dpbetray', [disciple.id])"
-          >
-            逐出门墙
-          </button>
-        </div>
-      </section>
-      <EmptyState
-        v-if="!disciples.length"
-        copy-key="empty.renshi"
-        title="门下尚无弟子"
-        art="ui_empty_relation"
-      >
+        </section>
+      </div>
+      <EmptyState v-else copy-key="empty.renshi" title="门下尚无弟子" art="ui_empty_relation">
         <p>门下尚无弟子。</p>
       </EmptyState>
-      <section class="panel rp-card">
-        <h3>收徒</h3>
+      <details
+        class="play-card rp-card rp-recruit"
+        :open="!disciples.length || candidates.length > 0"
+      >
+        <summary class="rp-recruit-head">
+          <span class="rp-recruit-title">收徒</span>
+          <span class="wd-badge ink">好感 ≥ {{ admit }} · 可收 {{ candidates.length }}</span>
+        </summary>
         <p class="note">
           当前门槛：好感 {{ admit }}。弟子与 NPC 共享身份，留山、先亡与叛师会回写关系。
         </p>
-        <div class="rp-actions">
+        <div v-if="candidates.length" class="rp-actions">
           <button
             v-for="npc in candidates"
             :key="npc.id"
@@ -218,8 +218,8 @@ function stageName(value: Record<string, unknown>): string {
             收 {{ npcDisplayName(npc.name) }} · 好感 {{ npc.fav }}
           </button>
         </div>
-        <p v-if="!candidates.length" class="note">暂无好感足够的人选。</p>
-      </section>
+        <p v-else class="note">暂无好感足够的人选。</p>
+      </details>
     </template>
 
     <template v-else>
@@ -272,8 +272,11 @@ function stageName(value: Record<string, unknown>): string {
           </div>
         </section>
       </template>
-      <section v-else class="panel rp-card">
-        <h3>立道统</h3>
+      <section v-else class="play-card rp-card">
+        <div class="play-kicker">
+          <h3>立道统</h3>
+          <span class="wd-badge gold">需 800 石</span>
+        </div>
         <p>需 800 灵石，且门下已有人。开宗后每月收取山门维护费。</p>
         <label>道号 <input v-model="schoolName" maxlength="8" /></label>
         <div class="rp-actions">
@@ -296,22 +299,63 @@ function stageName(value: Record<string, unknown>): string {
 
 <style scoped>
 .relations-panel {
+  display: grid;
+  gap: 10px;
   min-width: 0;
 }
 .relations-panel h2,
 .relations-panel h3 {
   margin: 0;
 }
-.rp-tabs,
+.rp-intro p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rp-list {
+  display: grid;
+  gap: 8px;
+  max-height: var(--wd-pane-scroll-md, clamp(250px, 48vh, 430px));
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+.rp-recruit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.rp-recruit-head::-webkit-details-marker {
+  display: none;
+}
+.rp-recruit-title {
+  padding-left: 8px;
+  border-left: 3px solid var(--jade-deep);
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
 .rp-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0;
+  gap: 6px;
+  margin: 6px 0 0;
 }
 .rp-card {
-  margin-top: 12px;
-  padding: 12px;
+  display: grid;
+  gap: 6px;
+  margin-top: 0;
+  padding: 10px 12px;
+}
+.rp-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
 }
 .rp-head {
   display: flex;
@@ -328,12 +372,13 @@ function stageName(value: Record<string, unknown>): string {
   min-width: 0;
 }
 .rp-bond {
-  margin: 12px 0;
+  margin: 6px 0;
 }
 .rp-facts {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 6px 12px;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
 }
 .rp-facts dd {
   margin: 0;
