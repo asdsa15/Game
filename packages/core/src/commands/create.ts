@@ -425,7 +425,7 @@ export const cmdCreate: Command<CreateGameArgs> = (ctx, args) => {
     combat: null,
     enemy: null,
     enemySect: null,
-    skillsEquip: ['zhiquan'],
+    skillsEquip: [],
     skillsKnown: [],
     ownedArts: [],
     learnedArts: [],

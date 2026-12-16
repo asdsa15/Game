@@ -22,6 +22,7 @@ import {
   ensureCombatClock,
 } from './combat-clock.ts';
 import { hasEffect } from './combat-effects.ts';
+import { BASIC_STRIKE_ID, equippedFreeSkills } from './skill-loadout.ts';
 import {
   combatRangeOk,
   currentCombatRange,
@@ -186,6 +187,7 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
       hint: '施展当前道基功法',
       mp: 30,
       tags: ['dao'],
+      reason: vnum(ctx, 'mp') < 30 ? '灵力不足（需 30）' : null,
     },
     {
       source: 'authority',
@@ -207,78 +209,35 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
     },
   ];
 
-  const equippedSkills = new Set(arr(data.skillsEquip).map(String));
-  /**
-   * 术法每场次数上限（路线图第 3 周 `SKILLS.uses`）。
-   *
-   * 此前术法只受灵力约束：灵力够就能一直放，强招与普招的区别只有 `mul`。
-   * `uses` 让强招变成"每场有限次"，与神通的"每场一次"同构——计数复用 `stUsed`，
-   * 键加 `skill:` 前缀，避免与神通同名时互相覆盖。
-   * 表里不写 `uses` 即不限次，保持旧内容包行为不变。
-   */
-  const skillUsedOf = (name: string): number => n(rec(combat.stUsed)[`skill:${name}`], 0);
-  const skillUsesLeft = (row: Record<string, unknown>, name: string): number | undefined => {
-    const cap = n(row.uses, 0);
-    if (cap <= 0) return undefined;
-    return Math.max(0, cap - skillUsedOf(name));
-  };
-  for (const row of table<Record<string, unknown>[]>(ctx, 'SKILLS')) {
-    const name = String(row.name ?? '');
-    if (!name || (!equippedSkills.has(String(row.id)) && !equippedSkills.has(name))) continue;
+  const skillRows = table<Record<string, unknown>[]>(ctx, 'SKILLS');
+  const usesRows = table<Record<string, unknown>[]>(ctx, 'SKILL_USES');
+  const seenSkills = new Set<string>();
+  for (const id of [BASIC_STRIKE_ID, ...equippedFreeSkills(data)]) {
+    const fromGongfa = id.startsWith('fa:');
+    const row = skillRows.find((item) => item.id === id || item.name === id);
+    const name = fromGongfa ? id.slice(3) : String(row?.name ?? '');
+    if (!name || seenSkills.has(name)) continue;
     const skill = skillSpec(ctx, name);
     if (!skill) continue;
+    seenSkills.add(name);
+    const basic = id === BASIC_STRIKE_ID;
     const mp = skillCost(combat, skill.cost);
-    const left = skillUsesLeft(row, name);
+    const cap = n(usesRows.find((item) => item.name === name)?.uses);
+    const left = cap > 0 ? Math.max(0, cap - n(rec(combat.stUsed)['skill:' + name])) : undefined;
     drafts.push({
       source: 'skill',
       label: skill.name,
       sub: 'skill',
       arg: skill.name,
-      group: '术法',
-      hint: left === undefined ? String(skill.desc ?? `耗灵力 ${mp}`) : `本场余 ${left} 次`,
+      group: basic ? '基础' : '术法',
+      hint: left === undefined ? String(skill.desc ?? '耗灵力 ' + mp) : '本场余 ' + left + ' 次',
       mp,
-      tags: [skill.kind, equippedSkills.has(String(skill.id)) ? 'equipped' : 'gongfa'],
+      tags: [skill.kind, basic ? 'basic' : fromGongfa ? 'gongfa' : 'equipped'],
       kind: skill.kind,
       ...(left === undefined ? {} : { usesLeft: left }),
-      reason: left === 0 ? '本场次数已尽' : vnum(ctx, 'mp') < mp ? `灵力不足（需 ${mp}）` : null,
+      reason:
+        left === 0 ? '本场次数已尽' : vnum(ctx, 'mp') < mp ? '灵力不足（需 ' + mp + '）' : null,
     });
-  }
-  for (const id of equippedSkills) {
-    if (id.startsWith('fa:')) {
-      const skill = skillSpec(ctx, id.slice(3));
-      if (skill) {
-        const mp = skillCost(combat, skill.cost);
-        // 功法术法（fa: 前缀）从 GONGFA 派生，没有 SKILLS 行的 uses；
-        // 若要限次，需要它的 SKILLS 同名行，此处按不限处理。
-        const gongfaLeft = (() => {
-          const row = table<Record<string, unknown>[]>(ctx, 'SKILLS').find(
-            (item) => String(item.name) === skill.name,
-          );
-          return row ? skillUsesLeft(row, skill.name) : undefined;
-        })();
-        drafts.push({
-          source: 'skill',
-          label: skill.name,
-          sub: 'skill',
-          arg: skill.name,
-          group: '术法',
-          hint:
-            gongfaLeft === undefined
-              ? String(skill.desc ?? `耗灵力 ${mp}`)
-              : `本场余 ${gongfaLeft} 次`,
-          mp,
-          tags: [skill.kind, 'gongfa'],
-          kind: skill.kind,
-          ...(gongfaLeft === undefined ? {} : { usesLeft: gongfaLeft }),
-          reason:
-            gongfaLeft === 0
-              ? '本场次数已尽'
-              : vnum(ctx, 'mp') < mp
-                ? `灵力不足（需 ${mp}）`
-                : null,
-        });
-      }
-    }
   }
 
   const stUsed = rec(combat.stUsed);

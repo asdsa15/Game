@@ -32,6 +32,12 @@ import {
   isPracticeCombat,
 } from '../../rules/combat-practice.ts';
 import { refreshCombatActions } from '../../rules/combat-actions.ts';
+import {
+  BASIC_STRIKE_ID,
+  BASIC_STRIKE_NAME,
+  equippedFreeSkills,
+  skillSlotLimit,
+} from '../../rules/skill-loadout.ts';
 import { ensureIntentQueue } from '../../rules/combat-intent.ts';
 import { combatRangeBlockReason } from '../../rules/combat-position.ts';
 import {
@@ -389,26 +395,23 @@ export const cmdCombatPill: Command<{ id: string }> = (ctx, args) => {
 
 export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
+  if (args.id === BASIC_STRIKE_ID || args.id === 'fa:' + BASIC_STRIKE_NAME) {
+    notice(ctx, '直取是基础行动，不占招式格');
+    return;
+  }
   if (
     !table<Record<string, unknown>[]>(ctx, 'SKILLS').some((s) => s.id === args.id) &&
     !args.id.startsWith('fa:')
   )
     return;
-  const equipped = arr(view(ctx).skillsEquip).map(String);
+  const data = view(ctx);
+  const equipped = equippedFreeSkills(data);
   const index = equipped.indexOf(args.id);
   if (index >= 0) {
-    if (args.id === 'zhiquan') {
-      notice(ctx, '直取是最后的退路，卸不得');
-      return;
-    }
     equipped.splice(index, 1);
     log(ctx, `卸下「${args.id}」。`);
   } else {
-    const cult = requireCultivate(ctx.s);
-    const rankRows = arr(table<Record<string, unknown>>(ctx, 'SECT').ranks).map(rec);
-    const limit = view(ctx).sect
-      ? n(rankRows[n(rec(view(ctx).sect).rank)]?.equip, 2)
-      : Math.min(4, 2 + Math.floor(cult.xRealm / 2));
+    const limit = skillSlotLimit(data);
     if (equipped.length >= limit) {
       notice(ctx, '装配已满');
       return;

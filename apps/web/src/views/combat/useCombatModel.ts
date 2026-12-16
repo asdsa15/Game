@@ -9,6 +9,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
+  BASIC_STRIKE_NAME,
   toLegacyView,
   warBeast,
   type CombatState,
@@ -442,6 +443,7 @@ export function useCombatModel() {
     '4': 'observe',
     '5': 'talk',
     '6': 'flee',
+    D: 'cast',
   };
   const dynamicActions = computed<CombatActionInstance[]>(() => {
     const value = combat.value?.actions;
@@ -495,6 +497,7 @@ export function useCombatModel() {
 
   /* §6.7 行动分组：普攻 / 术法 / 防御 / 道具，周旋承载移距、观察、交涉、遁走与求助。 */
   function actionGroupOf(action: CombatActionInstance): ActionGroupId {
+    if (action.source === 'skill' && action.arg === BASIC_STRIKE_NAME) return 'attack';
     if (action.source === 'talisman' || action.source === 'pill') return 'item';
     if (
       action.source === 'skill' ||
@@ -526,7 +529,7 @@ export function useCombatModel() {
       ...meta,
       items: dynamicActions.value
         .filter((action) => actionGroupOf(action) === meta.id)
-        .sort((a, b) => Number(b.ready) - Number(a.ready)),
+        .sort((a, b) => (meta.id === 'arts' ? 0 : Number(b.ready) - Number(a.ready))),
     })).filter((group) => group.items.length > 0),
   );
 
@@ -779,7 +782,7 @@ export function useCombatModel() {
       wait();
       return;
     }
-    const sub = actionKeys[event.key];
+    const sub = actionKeys[event.key.toUpperCase()];
     const action = dynamicActions.value.find((item) => item.sub === sub);
     if (!action) return;
     event.preventDefault();

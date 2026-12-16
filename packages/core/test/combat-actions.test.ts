@@ -5,6 +5,7 @@ import {
   apply,
   cmdCombatAction,
   cmdCombatPrepare,
+  cmdEquipSkill,
   cmdStartCombat,
   cmdCombatWait,
   generateCombatActions,
@@ -12,6 +13,7 @@ import {
   hasEffect,
   makeRng,
   migrateState,
+  toLegacyView,
   type CombatActionInstance,
   type CombatState,
   type GameState,
@@ -120,10 +122,48 @@ describe('P1 动态行动实例', () => {
     expect(action(state, 'ext', 'bm_pre').reason).toBe('本命尚未阶成（需三阶）');
 
     const lean = start({ skillsEquip: [], shenTong: [], bag: {}, talismans: {} });
-    expect(actionsOf(lean).some((item) => item.sub === 'skill')).toBe(false);
+    expect(actionsOf(lean).filter((item) => item.sub === 'skill')).toEqual([
+      expect.objectContaining({
+        arg: '直取',
+        group: '基础',
+        cost: { mp: 0, ticks: expect.any(Number) },
+      }),
+    ]);
     expect(actionsOf(lean).some((item) => item.sub === 'pill')).toBe(false);
     expect(action(lean, 'ext', 'bm_skill').reason).toBe('本命尚未铸成');
     expect(action(lean, 'ext', 'beast_atk').reason).toBe('尚无灵兽');
+  });
+
+  it.each([
+    [{}, 4],
+    [{ flags: { 'trial:trial01': true } }, 5],
+    [{ flags: { 'trial:milestone:star3': true } }, 4],
+    [{ quench: 4 }, 6],
+    [{ sect: { rank: 1 } }, 6],
+    [{ dungeonCleared: { yaowang: { count: 1, firstClearTurn: 0 } } }, 6],
+  ] as const)('按进度开放自由槽且不丢旧档配招（%j，%i 格）', (milestone, limit) => {
+    const oldSkills = ['liehuo', 'luoshi', 'leiming'];
+    const available = (CONTENT.SKILLS as readonly { id: string }[])
+      .map((row) => row.id)
+      .filter((id) => id !== 'zhiquan' && !oldSkills.includes(id));
+    let state = fresh({
+      flags: {},
+      quench: 0,
+      sect: null,
+      dungeonCleared: {},
+      ...milestone,
+      skillsEquip: ['zhiquan', ...oldSkills],
+    });
+    for (const id of available.slice(0, 4)) {
+      state = apply(state, cmdEquipSkill, { id }, options).state;
+    }
+    expect(toLegacyView(state).skillsEquip).toEqual([
+      ...oldSkills,
+      ...available.slice(0, limit - oldSkills.length),
+    ]);
+    const battle = apply(state, cmdStartCombat, undefined, options).state;
+    expect(actionsOf(battle).filter((item) => item.arg === '直取')).toHaveLength(1);
+    expect(combatOf(act(battle, 'skill', '直取')).clock).toBeGreaterThan(0);
   });
 
   it('不可用实例保留并给出灵力、库存次数、条件与冷却原因', () => {
