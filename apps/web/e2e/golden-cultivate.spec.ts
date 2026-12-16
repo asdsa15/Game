@@ -20,13 +20,14 @@ test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => 
   await seedGame(page, {
     shenTong: ['郁仪文'],
     stEquip: ['郁仪文'],
-    domains: { combat: { skillsEquip: ['zhiquan'], skillsKnown: ['zhiquan'] } },
+    domains: { combat: { skillsEquip: ['zhiquan', 'jianqi'], skillsKnown: ['jianqi'] } },
   });
   await page.goto('/play');
   await openArtsPanel(page);
   const dialog = page.getByRole('dialog', { name: '术法与神通', exact: true });
+  await expect(dialog.getByTestId('skill-loadout').getByRole('listitem')).toHaveCount(6);
   await expect(dialog.locator('.art-row img')).toHaveCount(1);
-  await dialog.getByRole('button', { name: /^神通/ }).click();
+  await dialog.getByTestId('seg-tab-shentong').click();
   const art = dialog.locator('.art-row img');
   await expect(art).toHaveCount(1);
   await expect
@@ -94,7 +95,7 @@ test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) =>
     await preparation.getByTestId('modal-close').click();
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  await expect(page.getByTestId('cultivate-meditate')).toBeVisible();
 });
 
 test('破境准备后的失败结果可刷新恢复并一次点击继续游戏', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { BASIC_STRIKE_ID, equippedFreeSkills, skillSlotLimit } from '@wendao/core';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS } from '@wendao/core';
 import { npcLifeViewOf } from '@wendao/core';
@@ -68,6 +69,7 @@ export interface ArtModel {
 }
 
 export interface ArtsModel {
+  freeSlots: { limit: number; equipped: string[] };
   skills: ArtModel[];
   shentong: ArtModel[];
 }
@@ -338,7 +340,7 @@ export function buildBagModel(legacy: LegacyView, content: ContentSource = CONTE
     stones: Math.max(0, num(legacy.stones)),
     items,
     equipped,
-    skillsEquip: stringList(legacy.skillsEquip).map((id) => ({
+    skillsEquip: equippedFreeSkills(legacy).map((id) => ({
       id,
       name: skillDisplayName(id, content),
       kind: '术法' as const,
@@ -367,10 +369,15 @@ function displayArtLevel(row: Record<string, unknown>, content: ContentSource): 
 }
 
 export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONTENT): ArtsModel {
+  const equipped = equippedFreeSkills(legacy);
+  const freeSlots = {
+    limit: skillSlotLimit(legacy),
+    equipped: equipped.map((id) => skillDisplayName(id, content)),
+  };
   const learned = new Set([
     ...stringList(legacy.skillsKnown),
     ...stringList(legacy.skills),
-    ...stringList(legacy.skillsEquip),
+    ...equipped,
   ]);
   const skillRows = rows(content, 'SKILLS');
   const skillMap = new Map(skillRows.map((row) => [text(row.id), row]));
@@ -379,12 +386,13 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
       skillMap.set(id, { id, name: id.startsWith('fa:') ? id.slice(3) : id });
     }
   }
-  const equippedSkills = new Set(stringList(legacy.skillsEquip));
+  const equippedSkills = new Set(equipped);
   const skills: ArtModel[] = [];
   for (const [id, row] of skillMap) {
-    if (!learned.has(id)) continue;
+    if (!learned.has(id) || id === BASIC_STRIKE_ID) continue;
     const equipped = equippedSkills.has(id);
-    const disabledReason = equipped && id === 'zhiquan' ? '直取是最后的退路，不可卸下' : undefined;
+    const disabledReason =
+      !equipped && equippedSkills.size >= freeSlots.limit ? '自由招式格已满' : undefined;
     skills.push({
       id,
       name: skillDisplayName(id, content),
@@ -421,7 +429,7 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
       artKey: shentongArtKey(id) ?? undefined,
     };
   });
-  return { skills, shentong };
+  return { skills, shentong, freeSlots };
 }
 
 export function buildBreakModel(legacy: LegacyView, content: ContentSource = CONTENT): BreakModel {

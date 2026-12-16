@@ -254,6 +254,12 @@ export {
 } from './commands/combat/index.ts';
 export { computePower as combatPower, combatGap, positionRank } from './rules/combat-model.ts';
 export {
+  BASIC_STRIKE_ID,
+  BASIC_STRIKE_NAME,
+  equippedFreeSkills,
+  skillSlotLimit,
+} from './rules/skill-loadout.ts';
+export {
   generateCombatActions,
   refreshCombatActions,
   type CombatActionInstance,

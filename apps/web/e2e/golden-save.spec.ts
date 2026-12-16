@@ -119,7 +119,7 @@ test('@smoke 重开先确认，取消保留本地档，确认后才删除并回�
   await restart.click();
   await savePanel.getByRole('button', { name: '关闭弹窗', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  await expect(page.getByTestId('cultivate-meditate')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wendao.play.v1'))).toBe(before);
 
   const savePanelAgain = await openSavePanel(page);

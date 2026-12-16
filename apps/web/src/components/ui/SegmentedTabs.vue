@@ -26,6 +26,7 @@ defineEmits<{ 'update:modelValue': [id: string] }>();
       :key="item.id"
       type="button"
       role="tab"
+      :data-testid="'seg-tab-' + item.id"
       class="seg-tab"
       :class="{ 'is-active': modelValue === item.id }"
       :aria-selected="modelValue === item.id"

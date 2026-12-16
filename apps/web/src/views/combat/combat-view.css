@@ -263,15 +263,8 @@
   pointer-events: none;
 }
 
-.combat-shell .battlefield > .wd-cutscene {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
-
 /* 统一抬升所有前景模块，彻底避免雾层遮灰 */
-.combat-shell .battlefield > :not(.battlefield__backdrop):not(.wd-vignette):not(.wd-cutscene) {
+.combat-shell .battlefield > :not(.battlefield__backdrop):not(.wd-vignette) {
   position: relative;
   z-index: 2;
 }

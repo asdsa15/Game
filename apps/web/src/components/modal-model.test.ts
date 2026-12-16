@@ -82,7 +82,6 @@ describe('modal model', () => {
     );
     expect(model.equipped[0]).toMatchObject({ slot: 'move', id: 'qingyezhou', name: '青叶舟' });
     expect(model.skillsEquip).toEqual([
-      { id: 'zhiquan', name: '直取', kind: '术法', label: '直取 · 术法' },
       { id: 'fa:liuhuo', name: '流火剑诀', kind: '术法', label: '流火剑诀 · 术法' },
     ]);
     expect(model.stEquip).toEqual([
@@ -91,7 +90,7 @@ describe('modal model', () => {
     ]);
   });
 
-  it('术法与神通生成可逆装卸动作，直取不可卸下', () => {
+  it('术法与神通生成可逆装卸动作，直取归入基础行动', () => {
     const model = buildArtsModel({
       ...startedLegacy(),
       skillsKnown: ['jianqi'],
@@ -107,9 +106,8 @@ describe('modal model', () => {
       command: 'equip-skill',
       args: ['jianqi'],
     });
-    expect(model.skills.find((art) => art.id === 'zhiquan')?.action?.disabledReason).toContain(
-      '不可卸下',
-    );
+    expect(model.skills.some((art) => art.id === 'zhiquan')).toBe(false);
+    expect(model.freeSlots).toEqual({ limit: 4, equipped: ['剑气纵横'] });
     expect(model.shentong.find((art) => art.id === '郁仪文')?.action).toMatchObject({
       command: 'equip-shentong',
       args: ['郁仪文'],

@@ -51,7 +51,6 @@ const {
       <SceneImage :asset-key="battleArt" eager class="battlefield__art" />
     </div>
     <div v-if="hitCue" :key="`hit-${hitCue.id}`" class="wd-vignette" aria-hidden="true"></div>
-    <div class="wd-cutscene" data-cutscene-slot="breakthrough-settlement" aria-hidden="true"></div>
 
     <header class="combat-header">
       <div class="combat-header__main">

@@ -1,3 +1,4 @@
+import { BASIC_STRIKE_ID } from './skill-loadout.ts';
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, FoeState } from '../state/combat.ts';
 import { requireCultivate } from '../state/cultivate.ts';
@@ -73,7 +74,7 @@ export interface CombatActionContext {
 const REJECTED: CombatActionResult = { damage: 0, note: '', accepted: false };
 
 function skillAllowlistBlockReason(ctx: CmdCtx, skill: Record<string, unknown>): string | null {
-  if (ctx.isolateWorld) return null;
+  if (ctx.isolateWorld || skill.id === BASIC_STRIKE_ID) return null;
   const raw = ctx.c.SKILL_ALLOWLIST;
   const allowlist = Array.isArray(raw) ? raw : [];
   if (!allowlist.length) return null;

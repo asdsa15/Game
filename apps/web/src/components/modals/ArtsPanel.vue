@@ -4,6 +4,7 @@ import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { buildArtsModel } from '../modal-model';
 import { runModalAction } from './useModalActions';
+import SkillLoadoutSlots from './SkillLoadoutSlots.vue';
 import PlanBArt from '../PlanBArt.vue';
 import ItemIcon from '../ItemIcon.vue';
 import SegmentedTabs, { type SegmentedTabItem } from '../ui/SegmentedTabs.vue';
@@ -68,6 +69,8 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
         @update:model-value="(v) => (equipFilter = v as EquipFilter)"
       />
     </div>
+
+    <SkillLoadoutSlots v-if="tab === 'skills'" v-bind="arts.freeSlots" />
 
     <section class="wd-section arts-section">
       <header class="wd-section-head">

@@ -246,6 +246,7 @@ function claim(milestone: TrialMilestoneView): void {
         <button
           type="button"
           class="btn ghost sm"
+          data-testid="trial-milestones-toggle"
           :aria-expanded="milestonesOpen"
           @click="milestonesOpen = !milestonesOpen"
         >

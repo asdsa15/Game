@@ -229,16 +229,13 @@ test('@smoke 百工坊市购买回春丹后灵石减少', async ({ page }) => {
   const buy = page.getByTestId(`buy-${id}`);
   await expect(buy).toBeEnabled();
   const card = page.getByTestId(`buy-card-${id}`);
-  const owned = card.getByText(/^持有 \d+$/);
-  await expect(owned).toBeVisible();
-  const before = Number((await owned.textContent())?.replaceAll(/\D/g, ''));
+  await expect(card).toHaveAttribute('data-owned', /^\d+$/);
+  const before = Number(await card.getAttribute('data-owned'));
   const bundle = Number(row?.bundle ?? 1);
   await buy.click();
 
   await expect(statusValue(page, 'stones')).toHaveText('150');
-  await expect
-    .poll(async () => Number((await owned.textContent())?.replaceAll(/\D/g, '')))
-    .toBe(before + bundle);
+  await expect(card).toHaveAttribute('data-owned', String(before + bundle));
 });
 
 test('拍卖年可寄存物品并看到底价', async ({ page }) => {

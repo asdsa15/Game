@@ -323,6 +323,7 @@ function sellAction(item: SellItem): PanelAction {
             class="gp-card wd-item mk-item-card"
             :class="{ 'is-active': activeBuyPreview?.id === item.id }"
             :data-testid="'buy-card-' + item.id"
+            :data-owned="item.owned"
             @mouseenter="selectedPreview = { kind: 'buy', id: item.id }"
             @click="selectedPreview = { kind: 'buy', id: item.id }"
           >
