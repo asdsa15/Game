@@ -263,8 +263,9 @@ export function usePlayModel() {
     }));
   });
   const railLingqiName = computed(() => {
-    const row = record(CONTENT.LINGQI)[String(legacy.value.lingqi)];
-    return row ? String(record(row).name ?? legacy.value.lingqi) : String(legacy.value.lingqi);
+    const lingqi = String(legacy.value.lingqi ?? '—');
+    const row = record(CONTENT.LINGQI)[lingqi];
+    return String(record(row).name ?? lingqi);
   });
   const railTribName = computed(() =>
     cultivate.value?.trib ? String(record(cultivate.value.trib).name ?? '') : '',
