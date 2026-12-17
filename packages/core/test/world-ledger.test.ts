@@ -5,14 +5,18 @@ import {
   apply,
   cmdAdvanceXun,
   foldLedger,
+  ledgerBytes,
   ledgerSize,
   ledgerYearLines,
+  ledgerGraphView,
   migrateState,
   readFocus,
   readLedger,
   toLegacyView,
+  worldChronicleView,
   worldFocusView,
   worldLedgerView,
+  cmdWorldAction,
   type GameState,
 } from '../src/index.ts';
 
@@ -23,8 +27,25 @@ function fresh(overrides: Record<string, unknown> = {}): GameState {
   );
 }
 
-function advance(state: GameState, n: number, contentDraw = true): GameState {
-  return apply(state, cmdAdvanceXun, { n }, { content: CONTENT, now: () => 0, contentDraw }).state;
+function advance(state: GameState, xun: number, contentDraw = true): GameState {
+  // cmdAdvanceXun 单次最多 12 旬，超过要分段调用。
+  let next = state;
+  let left = xun;
+  while (left > 0) {
+    const step = Math.min(12, left);
+    next = apply(
+      next,
+      cmdAdvanceXun,
+      { n: step },
+      { content: CONTENT, now: () => 0, contentDraw },
+    ).state;
+    left -= step;
+  }
+  return next;
+}
+
+function advanceTurns(state: GameState, turns: number): GameState {
+  return advance(state, turns * 3);
 }
 
 describe('C1 焦点层：无玩家参与也能收束', () => {
@@ -141,33 +162,102 @@ describe('M2 因果簿有界：明细窗口 + 年度折叠', () => {
         yunqi: { met: true, alive: true, fav: 40, name: '云栖' },
       },
     });
-    const samples: { turns: number; bytes: number; detail: number; summaryLines: number }[] = [];
+    const samples: {
+      turns: number;
+      bytes: number;
+      ledgerBytes: number;
+      detail: number;
+      summaryLines: number;
+    }[] = [];
     for (let step = 0; step < 20; step += 1) {
-      state = advance(state, 36); // 36 旬 = 12 月 = 1 年
+      state = advanceTurns(state, 12); // 一年 12 月
       const view = toLegacyView(state);
       const size = ledgerSize(view);
       samples.push({
         turns: state.meta.turn,
         bytes: JSON.stringify(state).length,
+        ledgerBytes: ledgerBytes(view),
         detail: size.detail,
         summaryLines: size.summaryLines,
       });
     }
     const last = samples[samples.length - 1]!;
     const view = toLegacyView(state);
-    const ledger = readLedger(view);
     // 明细窗口 ≤ 3 年：每年至多「缺药 + 大比」两条地区事件（+少量剧情），远小于上限。
     expect(last.detail).toBeLessThanOrEqual(40);
     // 折叠后的年度摘要永久保留，且 20 年后仍能在年谱里读到第一年的事。
     expect(last.summaryLines).toBeGreaterThan(0);
     expect(ledgerYearLines(view, 388).join('')).toContain('青岳缺药');
-    // 增长收敛：最后一年的存档体积不超过首年的 2 倍（摘要行数线性但很小）。
-    expect(last.bytes).toBeLessThan(samples[0]!.bytes * 2 + 20000);
+    // 增长收敛：因果簿本身体积受明细窗口约束，不随年数线性膨胀。
+    expect(last.ledgerBytes).toBeLessThan(samples[0]!.ledgerBytes * 3 + 2000);
+    expect(last.ledgerBytes).toBeLessThan(20000);
+    // 整个存档体积也不会失控（日志/年谱另有 200 / 4000 条上限）。
+    expect(last.bytes).toBeLessThan(300000);
     // 背景层人口不空城。
     expect(
       Object.values(view.npcs as Record<string, { alive?: boolean }>).filter(
         (npc) => npc.alive !== false,
       ).length,
     ).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('F1/F2 只读模型：恩怨簿与年谱', () => {
+  it('恩怨簿只从真实因果明细生成边，不虚构未发生的往来', () => {
+    const state = fresh({ year: 388, month: 1, turn: 0, xun: 0, timed: null, timedDone: {} });
+    const empty = ledgerGraphView(toLegacyView(state), CONTENT);
+    expect(empty.nodes).toEqual([]);
+    expect(empty.edges).toEqual([]);
+    expect(empty.empty).toBe(true);
+
+    // 走完 1 年：青岳缺药成交（buyer ↔ supplier）+ 大比交手（champion ↔ roster）。
+    const advanced = toLegacyView(advance(state, 36));
+    const graph = ledgerGraphView(advanced, CONTENT);
+    const trade = graph.edges.find((edge) => edge.kind === 'trade');
+    expect(trade).toBeDefined();
+    expect(trade?.from).toBe('yaochenzi');
+    expect(trade?.summary).toContain('药价回落');
+    expect(graph.edges.some((edge) => edge.kind === 'competition')).toBe(true);
+    // 没有 actorId 的已结识 NPC 只作节点，不会凭空多出一条边。
+    for (const edge of graph.edges) {
+      expect(edge.summary.length).toBeGreaterThan(0);
+      expect(['self', ...graph.nodes.map((node) => node.id)]).toContain(edge.from);
+    }
+  });
+
+  it('故人生辰赴约/失约在恩怨簿里形成真实的相助/失约边', () => {
+    const state = fresh({
+      year: 388,
+      month: 7,
+      stones: 100,
+      npcs: {
+        guqingxuan: { met: true, alive: true, fav: 50, name: '顾清玄' },
+      },
+      timed: { id: 'birthday', name: '故人生辰', exp: 0, actorId: 'guqingxuan' },
+    });
+    const result = apply(
+      state,
+      cmdWorldAction,
+      { name: 'do_tmgo', args: [] },
+      {
+        content: CONTENT,
+        now: () => 0,
+      },
+    ).state;
+    const graph = ledgerGraphView(toLegacyView(result), CONTENT);
+    expect(graph.edges).toEqual([
+      expect.objectContaining({ from: 'guqingxuan', to: 'self', kind: 'aid', label: '相助' }),
+    ]);
+    expect(graph.nodes[0]).toMatchObject({ id: 'guqingxuan', name: '顾清玄', alive: true });
+  });
+
+  it('年谱按年给出事实，无记录年份为空态；已折叠年份仍可读', () => {
+    const state = fresh({ year: 388, month: 1, turn: 0, xun: 0, timed: null, timedDone: {} });
+    const view = toLegacyView(advance(state, 12)); // 到 389 年 1 月
+    const chronicle = worldChronicleView(view, 388);
+    expect(chronicle.current.lines.join('')).toContain('青岳缺药');
+    expect(chronicle.current.empty).toBe(false);
+    expect(chronicle.years.map((row) => row.year)).toContain(388);
+    expect(worldChronicleView(view, 300).current.empty).toBe(true);
   });
 });

@@ -93,6 +93,7 @@ export const DOMAIN_KEYS = {
     'worldLedger',
     'worldFocus',
     'recentEventIds',
+    'eventDrawStats',
   ],
   npc: [
     'npcs',

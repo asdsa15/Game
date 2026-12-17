@@ -195,7 +195,27 @@ export {
   type FocusMarker,
   type WorldFocus,
 } from './rules/world-focus.ts';
+export {
+  RECENT_EVENT_WINDOW,
+  SEEN_EVENT_CAP,
+  NO_NEW_PREFER_AFTER,
+  eventDrawStatsView,
+  type EventDrawStats,
+} from './rules/event-draw.ts';
 export { settleNpcLedgerYear } from './rules/npc-life.ts';
+export { readOnlyClues, type ReadOnlyClue } from './rules/story-clues.ts';
+export {
+  ledgerGraphView,
+  ledgerEntriesForActor,
+  type LedgerGraphNode,
+  type LedgerGraphEdge,
+  type LedgerGraphView,
+} from './rules/ledger-graph.ts';
+export {
+  worldChronicleView,
+  type ChronicleYearRow,
+  type WorldChronicleView,
+} from './rules/world-chronicle.ts';
 export { applyFruit, captureFruit } from './rules/fruit.ts';
 export {
   creationPool,

@@ -9,6 +9,7 @@
 import { computed, ref } from 'vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import InkSelect, { type InkSelectOption } from '../../components/ui/InkSelect.vue';
+import WorldChroniclePanel from '../../components/WorldChroniclePanel.vue';
 
 interface Category {
   id: string;
@@ -125,6 +126,8 @@ function onSelect(id: string): void {
       </div>
       <span v-if="visibleRows.length" class="chron-tip">点按条目展开全文</span>
     </div>
+
+    <WorldChroniclePanel />
 
     <ol v-if="visibleRows.length" class="chronicle wd-prose">
       <li

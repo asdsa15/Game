@@ -5,7 +5,13 @@
  */
 import { computed, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS, getQuestInfo, toLegacyView } from '@wendao/core';
+import {
+  WORLD_ACTIONS,
+  getQuestInfo,
+  toLegacyView,
+  worldFocusView,
+  worldLedgerView,
+} from '@wendao/core';
 import { useGame } from '../stores/game';
 import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
@@ -113,11 +119,33 @@ const pendingQuests = computed(() => {
   return getQuestInfo(game.state, CONTENT).filter((quest) => !quest.claimed && !quest.done);
 });
 
+const focusMarkers = computed(() => (game.state ? worldFocusView(legacy.value).markers : []));
+const regionLedger = computed(() => {
+  if (!game.state) return { lines: [] as string[], lastYear: 0, lastMonth: 0 };
+  return (
+    worldLedgerView(legacy.value).regions[currentRegion.value] ?? {
+      lines: [],
+      lastYear: 0,
+      lastMonth: 0,
+    }
+  );
+});
+const nodeMarkers = computed(() =>
+  focusMarkers.value.filter((marker) => marker.region === currentRegion.value),
+);
+const selectedMarkers = computed(() =>
+  nodeMarkers.value.filter(
+    (marker) => !selectedNode.value || marker.place === selectedNode.value.id,
+  ),
+);
+
 function eventBadgeOf(node: { id: string; name: string }): string | null {
   const hit = pendingQuests.value.find(
     (quest) => quest.giver && (quest.giver === node.name || quest.giver === node.id),
   );
-  return hit ? hit.name : null;
+  if (hit) return hit.name;
+  const marker = nodeMarkers.value.find((item) => item.place === node.id);
+  return marker ? marker.title : null;
 }
 
 const canAct = computed(() => game.phase === 'play');
@@ -200,6 +228,28 @@ const detailActions = computed(() => {
             }}</span>
           </div>
           <p class="bm-detail-desc">{{ selectedNode.desc }}</p>
+          <div
+            v-if="selectedMarkers.length || regionLedger.lines.length"
+            class="bm-world-note"
+            data-testid="base-world-note"
+          >
+            <span class="bm-chips-title">州域异动</span>
+            <p
+              v-for="marker in selectedMarkers"
+              :key="marker.kind + marker.place"
+              class="bm-world-line is-live"
+              :title="marker.note"
+            >
+              <b>{{ marker.title }}</b> · {{ marker.note }}
+            </p>
+            <p
+              v-if="regionLedger.lines.length"
+              class="bm-world-line"
+              :title="regionLedger.lines[regionLedger.lines.length - 1]"
+            >
+              近闻：{{ regionLedger.lines[regionLedger.lines.length - 1] }}
+            </p>
+          </div>
           <div class="bm-chips-block">
             <span class="bm-chips-title">此处可做</span>
             <div v-if="detailActions.length" class="bm-chips" data-testid="base-node-actions">
@@ -400,6 +450,23 @@ const detailActions = computed(() => {
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 12px;
+}
+.bm-world-note {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed color-mix(in srgb, var(--gold) 42%, var(--edge-faint));
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 7%, var(--paper2));
+}
+.bm-world-line {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bm-world-line.is-live b {
+  color: var(--strong);
 }
 @media (max-width: 820px) {
   .bm-split {

@@ -32,7 +32,7 @@ defineEmits<{ 'open-social': [] }>();
       </aside>
 
       <div class="play-split-pane rel-pane">
-        <RelationsPanel embedded />
+        <RelationsPanel embedded @open-social="$emit('open-social')" />
       </div>
     </div>
   </section>

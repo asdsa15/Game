@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { timedEventInfo, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
+import {
+  ledgerEntriesForActor,
+  readOnlyClues,
+  timedEventInfo,
+  timedStoryClues,
+  toLegacyView,
+  WORLD_ACTIONS,
+} from '@wendao/core';
 import { useGame } from '../stores/game';
+import { sceneKey } from '../scene-assets';
 import SceneImage from './SceneImage.vue';
+import StoryCard from './story/StoryCard.vue';
+import { calendarTextOf, type StoryCardModel, type StoryOption } from './story/story-card';
 
 const eventCues = ['故人生辰', '宗门大比', '遗迹开启', '旧仇约期', '疫病济世'] as const;
 
@@ -17,14 +27,131 @@ const stats = computed(() =>
 );
 const stones = computed(() => Number(legacy.value.stones ?? 0));
 
+const ACTION_OF: Record<string, 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'> = {
+  go: 'do_tmgo',
+  rush: 'do_tmrush',
+  fate: 'do_tmfate',
+  skip: 'do_tmskip',
+};
+
 function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
   if (game.phase !== 'play' || !(WORLD_ACTIONS as readonly string[]).includes(name)) return;
   game.dispatch('world-action', { name, args: [] });
 }
+
+function onSelect(optionId: string): void {
+  const action = ACTION_OF[optionId];
+  if (action) run(action);
+}
+
+const storyModel = computed<StoryCardModel | null>(() => {
+  const info = event.value;
+  if (!info) return null;
+  const clues = timedStoryClues(legacy.value, CONTENT).map((clue) => ({
+    source: clue.source,
+    text: clue.text,
+  }));
+  if (Number(stats.value.sense ?? 0) >= 13 && info.secret) {
+    clues.push({ source: 'sense', text: info.secret });
+  }
+  if (Number(stats.value.insight ?? 0) >= 13 && info.insightHint) {
+    clues.push({ source: 'insight', text: info.insightHint });
+  }
+  // C2 全域只读线索：灵兽 / 体质 / 道伤 / 道统 / 拍行 / 季节（纯展示，零 RNG）。
+  for (const clue of readOnlyClues(legacy.value, CONTENT)) {
+    if (!clues.some((item) => item.text === clue.text)) clues.push(clue);
+  }
+  const branch = (kind: string) => info.branches?.find((item) => item.kind === kind);
+  const options: StoryOption[] = [];
+  options.push({
+    id: 'go',
+    label: branch('go')?.label ?? '赴约',
+    effect: `占一旬${info.cost ? ` · ${info.cost} 石` : ''}`,
+    tone: 'primary',
+    disabled: stones.value < info.cost,
+    disabledReason: stones.value < info.cost ? `灵石不足（需 ${info.cost}）` : undefined,
+  });
+  if (info.canRush) {
+    options.push({
+      id: 'rush',
+      label: branch('rush')?.label ?? '连夜赶路',
+      effect: `不占旬 · 气血 −8${info.cost ? ` · ${info.cost} 石` : ''}`,
+      disabled: stones.value < info.cost,
+      disabledReason: stones.value < info.cost ? `灵石不足（需 ${info.cost}）` : undefined,
+    });
+  }
+  if (info.canFate) {
+    options.push({
+      id: 'fate',
+      label: info.fateLabel ?? branch('fate')?.label ?? '以仙缘行事',
+      effect: `占一旬${info.fateCost ? ` · ${info.fateCost} 石` : ''} · ${info.fateNote ?? ''}`,
+      disabled: stones.value < (info.fateCost ?? 0),
+      disabledReason:
+        stones.value < (info.fateCost ?? 0) ? `灵石不足（需 ${info.fateCost}）` : undefined,
+    });
+  }
+  options.push({
+    id: 'skip',
+    label: branch('skip')?.label ?? '不去',
+    tone: 'danger',
+  });
+
+  const actors = info.actorId
+    ? [
+        {
+          id: info.actorId,
+          name: info.actorName ?? info.actorId,
+          note: '邀约之人',
+          entries: ledgerEntriesForActor(legacy.value, info.actorId).map((entry) => ({
+            year: entry.year,
+            month: entry.month,
+            summary: entry.summary,
+          })),
+        },
+      ]
+    : [];
+  const barn = Array.isArray(legacy.value.barn) ? legacy.value.barn : [];
+  const rawBeast = barn[Math.trunc(Number(legacy.value.warBeast ?? 0))] as
+    Record<string, unknown> | undefined;
+  const beasts = rawBeast
+    ? [
+        {
+          id: String(rawBeast.id ?? ''),
+          name: String(rawBeast.name ?? rawBeast.id ?? '随行灵兽'),
+          note: '随行在侧',
+        },
+      ]
+    : [];
+
+  return {
+    id: `timed-${info.id}`,
+    eyebrow: '时限 · 有约在即',
+    title: info.name,
+    calendar: calendarTextOf(game.state?.meta),
+    artKey: sceneKey(info.artKey) ?? 'front_ui_timed',
+    prose: info.description,
+    clues,
+    options,
+    note: info.missNote,
+    actors,
+    beasts,
+    wide: info.id === 'birthday' || info.id === 'ruin_open',
+    testId: 'timed-story-card',
+  };
+});
 </script>
 
 <template>
-  <section class="timed-panel play-split" aria-label="时限事件面板">
+  <section
+    v-if="event && storyModel"
+    class="timed-panel timed-panel--card"
+    aria-label="时限事件面板"
+  >
+    <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
+    <StoryCard :model="storyModel" :can-act="game.phase === 'play'" @select="onSelect" />
+  </section>
+
+  <section v-else class="timed-panel play-split" aria-label="时限事件面板">
     <aside class="play-split-stage tm-stage">
       <SceneImage
         asset-key="front_ui_timed"
@@ -34,9 +161,7 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
       />
       <div class="play-stage-scrim tm-stage-scrim" aria-hidden="true"></div>
       <div class="play-stage-top">
-        <span class="play-frosted tm-stage-pill">
-          {{ event ? '本月有约' : '暂无急事' }}
-        </span>
+        <span class="play-frosted tm-stage-pill">暂无急事</span>
       </div>
       <div class="play-stage-bottom tm-stage-foot">
         <h2>时限 · 有约在即</h2>
@@ -47,58 +172,7 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
     <div class="play-split-pane">
       <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
 
-      <section v-if="event" class="play-card tm-card">
-        <div class="play-kicker">
-          <h3>{{ event.name }}</h3>
-          <span class="wd-badge gold">本月之内</span>
-        </div>
-        <p class="tm-desc">{{ event.description }}</p>
-        <p v-if="Number(stats.sense ?? 0) >= 13 && event.secret" class="tm-secret note">
-          {{ event.secret }}
-        </p>
-        <p v-if="Number(stats.insight ?? 0) >= 13 && event.insightHint" class="tm-warning err">
-          {{ event.insightHint }}
-        </p>
-        <div class="tm-actions">
-          <button
-            type="button"
-            class="btn tm-btn"
-            :disabled="game.phase !== 'play' || stones < event.cost"
-            @click="run('do_tmgo')"
-          >
-            赴约 · {{ event.cost ? `${event.cost} 石 · ` : '' }}占一旬
-          </button>
-          <button
-            v-if="event.canRush"
-            type="button"
-            class="btn ghost tm-btn"
-            :disabled="game.phase !== 'play' || stones < event.cost"
-            @click="run('do_tmrush')"
-          >
-            连夜赶路 · 不占旬 · 气血 −8
-          </button>
-          <button
-            v-if="event.canFate"
-            type="button"
-            class="btn ghost tm-btn"
-            :disabled="game.phase !== 'play' || stones < (event.fateCost ?? 0)"
-            @click="run('do_tmfate')"
-          >
-            {{ event.fateLabel }} · {{ event.fateCost ?? 0 }} 石 · 占一旬
-          </button>
-          <button
-            type="button"
-            class="btn danger tm-btn"
-            :disabled="game.phase !== 'play'"
-            @click="run('do_tmskip')"
-          >
-            不去
-          </button>
-        </div>
-        <small class="note">{{ event.missNote }}</small>
-      </section>
-
-      <section v-else class="play-card tm-calm">
+      <section class="play-card tm-calm">
         <div class="play-kicker">
           <h3>当月无约</h3>
           <span class="wd-badge ink">时序平稳</span>
@@ -121,6 +195,11 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
 <style scoped>
 .timed-panel {
   min-width: 0;
+}
+.timed-panel--card {
+  display: grid;
+  gap: 10px;
+  padding: 6px 0 18px;
 }
 .tm-stage {
   min-height: 220px;
@@ -162,29 +241,9 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
   font-size: 12px;
   line-height: 1.55;
 }
-.tm-card,
 .tm-calm {
   display: grid;
   gap: 10px;
-}
-.tm-desc {
-  margin: 0;
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.75;
-}
-.tm-secret,
-.tm-warning {
-  margin: 0;
-  font-size: 12.5px;
-}
-.tm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tm-btn {
-  border-radius: 999px;
 }
 .tm-empty-copy {
   padding: 12px 14px;
@@ -228,11 +287,6 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
   color: var(--ink);
   font-size: 12px;
   text-align: center;
-}
-@media (pointer: coarse) {
-  .tm-actions button {
-    min-height: 44px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .timed-panel,

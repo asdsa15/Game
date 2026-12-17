@@ -16,11 +16,13 @@ import { npcArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
 import EmptyState from './ui/EmptyState.vue';
 import SegmentedTabs, { type SegmentedTabItem } from './ui/SegmentedTabs.vue';
+import LedgerGraph from './LedgerGraph.vue';
 
 withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
+const emit = defineEmits<{ 'open-social': [] }>();
 
 const game = useGame();
-const tab = ref<'disciples' | 'school'>('disciples');
+const tab = ref<'disciples' | 'school' | 'ledger'>('disciples');
 const schoolName = ref('青庐');
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const record = (value: unknown): Record<string, unknown> =>
@@ -68,6 +70,7 @@ function run(name: string, args: unknown[] = []): void {
 const panelTabs = computed<SegmentedTabItem[]>(() => [
   { id: 'disciples', label: '师徒', badge: disciples.value.length },
   { id: 'school', label: '道统', badge: rule.value ? rule.value.name : undefined },
+  { id: 'ledger', label: '恩怨簿' },
 ]);
 
 function stageName(value: Record<string, unknown>): string {
@@ -86,7 +89,7 @@ function stageName(value: Record<string, unknown>): string {
       :model-value="tab"
       :items="panelTabs"
       aria-label="人事分类"
-      @update:model-value="(v) => (tab = v as 'disciples' | 'school')"
+      @update:model-value="(v) => (tab = v as 'disciples' | 'school' | 'ledger')"
     />
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
 
@@ -220,6 +223,10 @@ function stageName(value: Record<string, unknown>): string {
         </div>
         <p v-else class="note">暂无好感足够的人选。</p>
       </details>
+    </template>
+
+    <template v-else-if="tab === 'ledger'">
+      <LedgerGraph @open-social="emit('open-social')" />
     </template>
 
     <template v-else>
