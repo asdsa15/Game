@@ -9,6 +9,7 @@ import eventThemes from '../world-ext/tables/event-themes.json' with { type: 'js
 import quests from '../world-ext/tables/quests.json' with { type: 'json' };
 import tribLayers from '../world-ext/tables/trib-layers.json' with { type: 'json' };
 import npcExt from '../world-ext/tables/npc-ext.json' with { type: 'json' };
+import timedStories from '../world-ext/tables/timed-stories.json' with { type: 'json' };
 
 export const WORLD_EXT_MANIFEST = manifest;
 export const WORLD_EXT_TABLE_SHAPES = shapes;
@@ -20,6 +21,7 @@ export const WORLD_EXT_TABLES = {
   QUESTS: quests,
   TRIB_LAYERS: tribLayers,
   NPC_EXT: npcExt,
+  TIMED_STORIES: timedStories,
 };
 export const WORLD_EXT_TABLE_NAMES = [
   'LOCATIONS',
@@ -29,4 +31,5 @@ export const WORLD_EXT_TABLE_NAMES = [
   'QUESTS',
   'TRIB_LAYERS',
   'NPC_EXT',
+  'TIMED_STORIES',
 ] as const;

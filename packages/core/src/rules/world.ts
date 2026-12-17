@@ -17,6 +17,9 @@ import { shenOrderPerks, settleShenOrderMonth } from './shenorder.ts';
 import { settleTianjiangMonth, tianjiangDutyPerks } from './tianjiang.ts';
 import { settleShenDomainMonth } from './shendomain.ts';
 import { settleOrthodoxyMonth } from './orthodoxy.ts';
+import { settleNpcLedgerYear } from './npc-life.ts';
+import { settleWorldFocus } from './world-focus.ts';
+import { foldWorldLedger } from './world-ledger.ts';
 
 export { arr, log, n, notice, rec, set, v, vn } from './base.ts';
 export function pick<T>(rows: T[], rng: () => number): T {
@@ -444,6 +447,12 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     // 黄金对照走 contentDraw:false；神性档位属于新行为，不在旧基线路径写状态。
     if (ctx.contentDraw !== false) deriveShenxing(ctx);
     if (ctx.contentDraw !== false) settleOrthodoxyMonth(ctx);
+    // v1.2 C1：焦点层供需/日程 + 因果簿年结与折叠（零 RNG，黄金对照不写）。
+    if (ctx.contentDraw !== false) {
+      settleWorldFocus(ctx);
+      settleNpcLedgerYear(ctx);
+      foldWorldLedger(ctx);
+    }
     // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。
     // 抽取器内部已用季节系数/候选非空调制，未触发则返回 null、不改状态。
     drawEvent(ctx);

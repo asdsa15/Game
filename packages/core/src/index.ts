@@ -154,7 +154,48 @@ export {
   type FatePickArgs,
 } from './commands/world/fate.ts';
 export { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './commands/world/timed.ts';
-export { timedEventInfo, type TimedChoice, type TimedEventInfo } from './rules/timed.ts';
+export {
+  timedEventInfo,
+  timedStoryClues,
+  hasTimedStories,
+  type TimedChoice,
+  type TimedEventInfo,
+  type TimedStoryBranch,
+  type TimedStoryClue,
+  type TimedStoryRow,
+  type TimedStoryShot,
+  type StoryOutcome,
+} from './rules/timed.ts';
+export {
+  LEDGER_VERSION,
+  DETAIL_WINDOW_YEARS,
+  readLedger,
+  appendLedger,
+  foldLedger,
+  foldWorldLedger,
+  worldLedgerView,
+  ledgerYearLines,
+  ledgerOf,
+  activePopulation,
+  ledgerBytes,
+  ledgerSize,
+  type LedgerEntry,
+  type LedgerYearSummary,
+  type WorldLedger,
+  type WorldLedgerView,
+} from './rules/world-ledger.ts';
+export {
+  FOCUS_REGION,
+  readFocus,
+  settleWorldFocus,
+  worldFocusView,
+  focusSlotsOfRegion,
+  qingyueNpcs,
+  type FocusSlot,
+  type FocusMarker,
+  type WorldFocus,
+} from './rules/world-focus.ts';
+export { settleNpcLedgerYear } from './rules/npc-life.ts';
 export { applyFruit, captureFruit } from './rules/fruit.ts';
 export {
   creationPool,

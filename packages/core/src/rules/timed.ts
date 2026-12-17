@@ -2,8 +2,44 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import { gameView } from '../state/view.ts';
 import { alignedNpcFavor } from './alignment.ts';
 import { clamp, num, sharedNum, stat, table } from './base.ts';
+import { appendLedger } from './world-ledger.ts';
 
 export type TimedChoice = 'go' | 'rush' | 'fate' | 'skip';
+
+export interface TimedStoryBranch {
+  id: string;
+  kind: string;
+  label: string;
+  artKey: string;
+  hint: string;
+}
+
+export interface TimedStoryShot {
+  id: string;
+  stage: string;
+  desc: string;
+  artKey: string;
+}
+
+export interface TimedStoryClue {
+  source: string;
+  text: string;
+}
+
+/** `TIMED_STORIES` 内容表行（静态文案 / 分支 / 图键 / 只读线索位，A1b 迁移自 core 常量）。 */
+export interface TimedStoryRow {
+  id: string;
+  name: string;
+  desc: string;
+  secret?: string;
+  insightHint?: string;
+  missNote: string;
+  deadline?: string;
+  artKey?: string;
+  branches?: TimedStoryBranch[];
+  shots?: TimedStoryShot[];
+  clues?: TimedStoryClue[];
+}
 
 export interface TimedEventInfo {
   id: string;
@@ -18,6 +54,20 @@ export interface TimedEventInfo {
   fateCost?: number;
   canRush: boolean;
   canFate: boolean;
+  /** 统一期限口径（内容表提供，缺省「本月之内」）。 */
+  deadline?: string;
+  artKey?: string;
+  branches?: TimedStoryBranch[];
+  shots?: TimedStoryShot[];
+  clues?: TimedStoryClue[];
+  /** 邀约对象在挂起时固化（A1b）；旧档无此键时由前端/core 按现状回落。 */
+  actorId?: string;
+  actorName?: string;
+}
+
+interface TimedResult {
+  text: string;
+  branchId?: string;
 }
 
 interface TimedDefinition {
@@ -25,19 +75,30 @@ interface TimedDefinition {
   name: string;
   month: number;
   yearMod?: number;
+  /** 兜底文案：内容表 `TIMED_STORIES` 缺失时使用（旧内容包 / 精简测试桩）。 */
   desc: string;
   secret?: string;
   insightHint?: string;
   missNote: string;
   cond: (view: Record<string, unknown>, content: Readonly<Record<string, unknown>>) => boolean;
   cost?: number;
-  attend: (ctx: CmdCtx) => string;
+  attend: (ctx: CmdCtx) => string | TimedResult;
   miss: (ctx: CmdCtx) => string;
   fate?: {
     label: string;
     cost?: number;
-    effect: (ctx: CmdCtx) => string;
+    effect: (ctx: CmdCtx) => string | TimedResult;
   };
+}
+
+/** 最近一次图文机缘的结构化结果（M4：新动作分支必须先有结果载体）。 */
+export interface StoryOutcome {
+  id: string;
+  branchId: string;
+  actorId?: string;
+  text: string;
+  deltas: Record<string, number>;
+  turn: number;
 }
 
 function rec(value: unknown): Record<string, unknown> {
@@ -99,6 +160,30 @@ function bestSoul(ctx: CmdCtx): { id: string; name: string; rec: Record<string, 
   return best;
 }
 
+type SoulLookup =
+  | { ok: true; soul: { id: string; name: string; rec: Record<string, unknown> } }
+  | { ok: false; reason: string };
+
+/**
+ * 取本次时限事件的邀约对象：挂起时已固化 `actorId` 就只认它（T02 防漂移），
+ * 旧档没有 `actorId` 时才回落到结算时重算。
+ */
+function soulFor(ctx: CmdCtx, pending: Record<string, unknown>): SoulLookup {
+  const fixedId = typeof pending.actorId === 'string' ? pending.actorId : '';
+  if (!fixedId) {
+    const soul = bestSoul(ctx);
+    return soul ? { ok: true, soul } : { ok: false, reason: '你赶到时，席已经散了。' };
+  }
+  const npcs = rec(gameView(ctx.s).npcs);
+  const record = rec(npcs[fixedId]);
+  const pool = table<Record<string, unknown>[]>(ctx, 'NPC_POOL');
+  const row = pool.find((npc) => rec(npc).id === fixedId);
+  const name = String(row?.name ?? record.name ?? pending.actorName ?? fixedId);
+  if (!record.met || !row) return { ok: false, reason: `${name}已不在原处，这趟约赴不成了。` };
+  if (record.alive === false) return { ok: false, reason: `${name}已经坐化，此约无人可赴。` };
+  return { ok: true, soul: { id: fixedId, name, rec: record } };
+}
+
 const DEFINITIONS: TimedDefinition[] = [
   {
     id: 'birthday',
@@ -121,8 +206,10 @@ const DEFINITIONS: TimedDefinition[] = [
     },
     cost: 50,
     attend: (ctx) => {
-      const soul = bestSoul(ctx);
-      if (!soul) return '你赶到时，席已经散了。';
+      const pending = rec(gameView(ctx.s).timed);
+      const lookup = soulFor(ctx, pending);
+      if (!lookup.ok) return lookup.reason;
+      const { soul } = lookup;
       const npcs = rec(gameView(ctx.s).npcs);
       const npc = rec(npcs[soul.id]);
       npc.fav = clamp(num(npc.fav) + alignedNpcFavor(ctx, soul.id, 8), 0, 120);
@@ -131,8 +218,10 @@ const DEFINITIONS: TimedDefinition[] = [
       return `你把礼物放下。${soul.name}看了一眼，没说什么，给你满了一杯。`;
     },
     miss: (ctx) => {
-      const soul = bestSoul(ctx);
-      if (!soul) return '故人生辰，你没有去。';
+      const pending = rec(gameView(ctx.s).timed);
+      const lookup = soulFor(ctx, pending);
+      if (!lookup.ok) return lookup.reason;
+      const { soul } = lookup;
       const npcs = rec(gameView(ctx.s).npcs);
       const npc = rec(npcs[soul.id]);
       npc.fav = clamp(num(npc.fav) + alignedNpcFavor(ctx, soul.id, -3), 0, 120);
@@ -166,7 +255,7 @@ const DEFINITIONS: TimedDefinition[] = [
     name: '遗迹开启',
     month: 9,
     yearMod: 1,
-    desc: '西边的山壁裂了一道门。有人说是上古洞府，三日后合上。',
+    desc: '西边的山壁裂了一道门。有人说是上古洞府，本月内合上。',
     secret: '你看出山壁上的符纹是新的——这一处，才被人动过。',
     insightHint: '你看这开启的时辰，像是有人预先算过。里面未必只有机缘。',
     missNote: '错过就是错过，遗迹不等人。',
@@ -183,11 +272,17 @@ const DEFINITIONS: TimedDefinition[] = [
       effect: (ctx) => {
         if (ctx.rng.next() < 0.5) {
           add(ctx, 'stones', 800);
-          return '你没有走正路。仙缘引你穿过一道不该存在的门，里面静得像另一个人的梦。灵石 +800。';
+          return {
+            branchId: 'fate_enter',
+            text: '你没有走正路。仙缘引你穿过一道不该存在的门，里面静得像另一个人的梦。灵石 +800。',
+          };
         }
         set(ctx, 'hp', Math.max(1, get(ctx, 'hp') - 40));
         add(ctx, 'stones', 100);
-        return '门后不是宝库。你退出来时，气血逆冲，只带出一块温热的石头。';
+        return {
+          branchId: 'fate_warm',
+          text: '门后不是宝库。你退出来时，气血逆冲，只带出一块温热的石头。',
+        };
       },
     },
   },
@@ -244,32 +339,161 @@ function definitionOf(id: string): TimedDefinition | undefined {
   return DEFINITIONS.find((event) => event.id === id);
 }
 
+/** 内容表优先、core 常量兜底：旧内容包没有 TIMED_STORIES 时照常可跑。 */
+function storyRow(
+  content: Readonly<Record<string, unknown>>,
+  id: string,
+): TimedStoryRow | undefined {
+  const rows = content.TIMED_STORIES;
+  if (!Array.isArray(rows)) return undefined;
+  const row = rows.find((item) => rec(item).id === id);
+  return row ? (rec(row) as unknown as TimedStoryRow) : undefined;
+}
+
+function textOr(fallback: string | undefined, preferred: string | undefined): string | undefined {
+  return typeof preferred === 'string' && preferred.trim() ? preferred : fallback;
+}
+
 export function timedEventInfo(
   view: Record<string, unknown>,
-  _content: Readonly<Record<string, unknown>>,
+  content: Readonly<Record<string, unknown>>,
 ): TimedEventInfo | null {
   const pending = rec(view.timed);
   const def = definitionOf(String(pending.id ?? ''));
   if (!def) return null;
+  const story = storyRow(content, def.id);
+  const secret = textOr(def.secret, story?.secret);
+  const insightHint = textOr(def.insightHint, story?.insightHint);
+  const actorId = typeof pending.actorId === 'string' ? pending.actorId : undefined;
+  const actorName = typeof pending.actorName === 'string' ? pending.actorName : undefined;
   return {
     id: def.id,
-    name: def.name,
-    description: def.desc,
-    ...(def.secret ? { secret: def.secret } : {}),
-    ...(def.insightHint ? { insightHint: def.insightHint } : {}),
-    missNote: def.missNote,
+    name: textOr(def.name, story?.name) ?? def.name,
+    description: textOr(def.desc, story?.desc) ?? def.desc,
+    ...(secret ? { secret } : {}),
+    ...(insightHint ? { insightHint } : {}),
+    missNote: textOr(def.missNote, story?.missNote) ?? def.missNote,
     cost: def.cost ?? 0,
     ...(def.fate
-      ? { fateLabel: def.fate.label, fateNote: '仙缘 ≥ 13', fateCost: def.fate.cost ?? 0 }
+      ? {
+          fateLabel: story?.branches?.find((b) => b.kind === 'fate')?.label ?? def.fate.label,
+          fateNote: '仙缘 ≥ 13',
+          fateCost: def.fate.cost ?? 0,
+        }
       : {}),
     canRush: num(rec(view.stats).speed) >= 13,
     canFate: !!def.fate && num(rec(view.stats).fate) >= 13,
+    deadline: textOr('本月之内', story?.deadline),
+    ...(story?.artKey ? { artKey: story.artKey } : {}),
+    ...(story?.branches ? { branches: story.branches } : {}),
+    ...(story?.shots ? { shots: story.shots } : {}),
+    ...(story?.clues ? { clues: story.clues } : {}),
+    ...(actorId ? { actorId } : {}),
+    ...(actorName ? { actorName } : {}),
   };
 }
 
-function miss(ctx: CmdCtx, pending: Record<string, unknown>): void {
+/** 只读线索位：按玩家当前随行灵兽 / 体质 / 道伤 / 道统过滤，纯展示、零 RNG。 */
+export function timedStoryClues(
+  view: Record<string, unknown>,
+  content: Readonly<Record<string, unknown>>,
+): { source: string; text: string }[] {
+  const pending = rec(view.timed);
+  const story = storyRow(content, String(pending.id ?? ''));
+  const rows = story?.clues ?? [];
+  if (!rows.length) return [];
+  const beast = rec(view.warBeast);
+  const beastId = typeof beast.id === 'string' ? beast.id : '';
+  const beastName = String(beast.name ?? beastId ?? '');
+  const body = rec(rec(view.flags).bodyRoot);
+  const hasBody = typeof body.activeBodyId === 'string' && body.activeBodyId.length > 0;
+  const scar = rec(view.daoScar);
+  const hasScar = num(scar.severity ?? scar.level ?? scar.count ?? view.daoScarSeverity) > 0;
+  const hasOrthodoxy = !!view.school && Object.keys(rec(view.school)).length > 0;
+  const available: Record<string, boolean> = {
+    beast: !!beastId,
+    body: hasBody,
+    scar: hasScar,
+    orthodoxy: hasOrthodoxy,
+  };
+  return rows
+    .filter((clue) => available[clue.source])
+    .map((clue) => ({
+      source: clue.source,
+      text: clue.text
+        .replaceAll('{beast}', beastName || '随行灵兽')
+        .replaceAll('{name}', String(pending.actorName ?? '故人')),
+    }));
+}
+
+function normalizeResult(result: string | TimedResult): TimedResult {
+  return typeof result === 'string' ? { text: result } : result;
+}
+
+function snapshot(ctx: CmdCtx): Record<string, number> {
+  const view = gameView(ctx.s);
+  const sect = rec(view.sect);
+  return {
+    stones: get(ctx, 'stones'),
+    hp: get(ctx, 'hp'),
+    fame: get(ctx, 'fame'),
+    karma: get(ctx, 'karma'),
+    merit: get(ctx, 'merit'),
+    contrib: num(sect.contrib),
+  };
+}
+
+function diffOf(
+  before: Record<string, number>,
+  after: Record<string, number>,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const key of Object.keys(before)) {
+    const delta = (after[key] ?? 0) - (before[key] ?? 0);
+    if (delta !== 0) out[key] = delta;
+  }
+  return out;
+}
+
+function recordOutcome(
+  ctx: CmdCtx,
+  outcome: {
+    id: string;
+    branchId: string;
+    actorId?: string;
+    text: string;
+    deltas: Record<string, number>;
+  },
+): void {
+  // 黄金对照走 contentDraw:false，不写新键（M3 声明：预期差异 0）。
+  if (ctx.contentDraw === false) return;
+  const row: StoryOutcome = { ...outcome, turn: ctx.s.meta.turn };
+  set(ctx, 'lastStoryOutcome', row);
+  // 同时记入世界因果簿，供恩怨簿 / 年谱 / 舆图回看（幂等，按事件+分支+回合定 ID）。
+  const storyName = storyRow(ctx.c, outcome.id)?.name ?? outcome.id;
+  appendLedger(ctx, {
+    id: `ledger:story:${outcome.id}:${outcome.branchId}:${ctx.s.meta.year}:${ctx.s.meta.month}`,
+    kind: 'story',
+    ...(outcome.actorId ? { actorIds: [outcome.actorId] } : {}),
+    summary: `${storyName}：${outcome.text}`,
+    data: { storyId: outcome.id, branchId: outcome.branchId, deltas: outcome.deltas },
+  });
+}
+
+function miss(ctx: CmdCtx, pending: Record<string, unknown>, branchId = 'miss'): void {
   const def = definitionOf(String(pending.id ?? ''));
-  if (def) log(ctx, def.miss(ctx), 'danger');
+  if (!def) return;
+  const before = snapshot(ctx);
+  const text = def.miss(ctx);
+  const after = snapshot(ctx);
+  log(ctx, text, 'danger');
+  recordOutcome(ctx, {
+    id: def.id,
+    branchId,
+    ...(typeof pending.actorId === 'string' ? { actorId: pending.actorId } : {}),
+    text,
+    deltas: diffOf(before, after),
+  });
 }
 
 export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
@@ -278,21 +502,48 @@ export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
   if (!def) return false;
   if (choice === 'skip') {
     set(ctx, 'timed', null);
-    miss(ctx, pending);
+    miss(ctx, pending, 'skip');
     return true;
   }
   if (choice === 'rush' && stat(ctx, 'speed') < 13) return false;
   if (choice === 'fate' && (!def.fate || stat(ctx, 'fate') < 13)) return false;
+  // T02：邀约对象已失联/坐化时明确终止，不扣费、不漂移。
+  if (def.id === 'birthday') {
+    const lookup = soulFor(ctx, pending);
+    if (!lookup.ok) {
+      set(ctx, 'timed', null);
+      log(ctx, lookup.reason, 'danger');
+      recordOutcome(ctx, {
+        id: def.id,
+        branchId: 'aborted',
+        ...(typeof pending.actorId === 'string' ? { actorId: pending.actorId } : {}),
+        text: lookup.reason,
+        deltas: {},
+      });
+      return true;
+    }
+  }
   const cost = choice === 'fate' ? (def.fate?.cost ?? 0) : (def.cost ?? 0);
   const label = choice === 'fate' ? def.fate?.label : undefined;
+  const before = snapshot(ctx);
   if (!pay(ctx, cost, `${label ?? def.name}（赴约）`)) return false;
-  const text = choice === 'fate' && def.fate ? def.fate.effect(ctx) : def.attend(ctx);
+  const result = normalizeResult(
+    choice === 'fate' && def.fate ? def.fate.effect(ctx) : def.attend(ctx),
+  );
+  const after = snapshot(ctx);
   set(ctx, 'timed', null);
   if (choice === 'rush') {
     set(ctx, 'hp', Math.max(1, get(ctx, 'hp') - 8));
     log(ctx, '你连夜赶路，鞋底磨穿了。事情办完，人还在喘。', 'good');
   }
-  log(ctx, text, 'good');
+  log(ctx, result.text, 'good');
+  recordOutcome(ctx, {
+    id: def.id,
+    branchId: result.branchId ?? choice,
+    ...(typeof pending.actorId === 'string' ? { actorId: pending.actorId } : {}),
+    text: result.text,
+    deltas: diffOf(before, after),
+  });
   return true;
 }
 
@@ -300,7 +551,7 @@ export function settleTimedMonth(ctx: CmdCtx): void {
   const view = gameView(ctx.s);
   const pending = rec(view.timed);
   if (pending.id && ctx.s.meta.turn > num(pending.exp)) {
-    miss(ctx, pending);
+    miss(ctx, pending, 'expired');
     view.timed = null;
   }
   if (view.timed) return;
@@ -311,7 +562,19 @@ export function settleTimedMonth(ctx: CmdCtx): void {
     const key = `${def.id}:${ctx.s.meta.year}`;
     if (done[key]) continue;
     if (!def.cond(view, ctx.c)) continue;
-    view.timed = { id: def.id, name: def.name, exp: ctx.s.meta.turn };
+    const story = storyRow(ctx.c, def.id);
+    const name = textOr(def.name, story?.name) ?? def.name;
+    const next: Record<string, unknown> = { id: def.id, name, exp: ctx.s.meta.turn };
+    // A1b：挂起时固化邀约对象，后续 attend/miss 不再重算 bestSoul。
+    // 黄金对照（contentDraw:false）不写该键，保证基线零漂移（M3 声明）。
+    if (ctx.contentDraw !== false) {
+      const actor = bestSoul(ctx);
+      if (actor) {
+        next.actorId = actor.id;
+        next.actorName = actor.name;
+      }
+    }
+    view.timed = next;
     done[key] = 1;
     const keys = Object.keys(done);
     if (keys.length > 80) {
@@ -322,7 +585,12 @@ export function settleTimedMonth(ctx: CmdCtx): void {
       }
     }
     view.timedDone = done;
-    log(ctx, `有约在即：${def.name}。本月之内可赴。`);
+    log(ctx, `有约在即：${name}。本月之内可赴。`);
     break;
   }
+}
+
+/** 内容表里是否登记了该表（测试/巡检用）。 */
+export function hasTimedStories(content: Readonly<Record<string, unknown>>): boolean {
+  return Array.isArray(content.TIMED_STORIES) && content.TIMED_STORIES.length > 0;
 }
