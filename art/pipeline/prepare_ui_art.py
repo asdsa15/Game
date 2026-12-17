@@ -95,6 +95,22 @@ ICON_KEYS = [
     "sample_jingjie",
 ]
 
+# 画卷·玉简单屏批（20261216）：鉴物玉盘 / 立轴画框 / 坊市顶带。
+STAGE_KEYS = {
+    "ui_stage_bag_tray": {
+        "source": "art/generated/p0_batchS1_sample_20261216/redo5_ui_stage_bag_tray.png",
+        "size": (640, 480),
+    },
+    "ui_stage_portrait_scroll": {
+        "source": "art/generated/p0_batchS1_sample_20261216/ui_stage_portrait_scroll.png",
+        "size": (640, 896),
+    },
+    "ui_header_market_strip": {
+        "source": "art/generated/p0_batchS1_sample_20261216/ui_header_market_strip.png",
+        "size": (960, 200),
+    },
+}
+
 
 def sha256(path: str) -> str:
     h = hashlib.sha256()
@@ -317,6 +333,30 @@ def derive_fx(event: str) -> list[dict]:
     return out
 
 
+def derive_stage(key: str, spec: dict) -> dict:
+    """居中 cover 裁切并缩放到目标尺寸，输出 art/ui/stage/<key>.webp。"""
+    source = spec["source"]
+    tw, th = spec["size"]
+    im = Image.open(os.path.join(ROOT, source)).convert("RGB")
+    sw, sh = im.size
+    target_ratio = tw / th
+    src_ratio = sw / sh
+    if src_ratio > target_ratio:
+        crop_w = round(sh * target_ratio)
+        left = max(0, (sw - crop_w) // 2)
+        box = (left, 0, left + crop_w, sh)
+    else:
+        crop_h = round(sw / target_ratio)
+        top = max(0, (sh - crop_h) // 2)
+        box = (0, top, sw, top + crop_h)
+    der = im.crop(box).resize((tw, th), Image.LANCZOS)
+    rel = f"stage/{key}.webp"
+    path = os.path.join(OUT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    der.save(path, "WEBP", quality=82, method=6)
+    return dict(key=key, source=source, file=rel, format="webp", width=tw, height=th)
+
+
 def build_all() -> list[dict]:
     assets: list[dict] = []
     for key, spec in BANNER_KEYS.items():
@@ -329,6 +369,8 @@ def build_all() -> list[dict]:
         assets.extend(derive_fx(event))
     for key in ICON_KEYS:
         assets.append(derive_icon(key))
+    for key, spec in STAGE_KEYS.items():
+        assets.append(derive_stage(key, spec))
     for asset in assets:
         path = os.path.join(OUT, asset["file"])
         asset["sourceSha256"] = sha256(os.path.join(ROOT, asset["source"]))

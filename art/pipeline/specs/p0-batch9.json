@@ -1,0 +1,37 @@
+{
+  "format": "wendao-p0-batch9-spec",
+  "version": 1,
+  "batch": "p0_batchS1_sample_20261216",
+  "sourceDir": "p0_batchS1_sample_20261216",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.p0-batch9.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "canvas": { "width": 1024, "height": 768 },
+    "stage": { "width": 1024, "height": 640 }
+  },
+  "assets": {
+    "front_cave_compass": {
+      "shape": "canvas",
+      "category": "cave",
+      "sourceFile": "redo4_front_cave_compass.png",
+      "alt": "洞天福地四方罗盘",
+      "mark": "福"
+    },
+    "front_shen_incense": {
+      "shape": "stage",
+      "category": "shinto",
+      "sourceFile": "redo9_front_shen_incense.png",
+      "alt": "古庙香火神案",
+      "mark": "香"
+    },
+    "front_shen_domain": {
+      "shape": "stage",
+      "category": "shinto",
+      "sourceFile": "front_shen_domain.png",
+      "alt": "青玉朱漆神域灵门",
+      "mark": "域"
+    }
+  }
+}

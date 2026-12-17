@@ -53,7 +53,8 @@ describe('scene asset registry', () => {
     // 2026-12-10 P0 批次五/六：真君临世 + 神格飞升结局横幅，385 → 387。
     // 2026-12-12 P0 批次七：五州舆图画布 5 + 四艺工作台 4 + 灵窍意象 1，387 → 397。
     // 2026-12-12 P0 批次八：信仰天劫 3 + 邪祀三幕 3 + 四司司徽 4 + 兽阵阵纹 3，397 → 410。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(410);
+    // 2026-12-17 P0 批次九：洞府罗盘 1 + 神道香火/神域 2，410 → 413。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(413);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);

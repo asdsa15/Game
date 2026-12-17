@@ -201,6 +201,7 @@ export const SCENE_ASSET_DEFINITIONS = {
   front_boss_gate: def('front_boss_gate', '山门守卫', '卫', 512, 768, 'portrait'),
   front_boss_secret: def('front_boss_secret', '秘境古妖王', '王', 512, 768, 'portrait'),
   front_cave_center: def('front_cave_center', '福地·中枢', '枢', 1320, 570, 'banner'),
+  front_cave_compass: def('front_cave_compass', '洞天福地四方罗盘', '福', 1024, 768, 'banner'),
   front_cave_disaster_1: def('front_cave_disaster_1', '福地灾变·其一', '灾', 1320, 570, 'banner'),
   front_cave_disaster_2: def('front_cave_disaster_2', '福地灾变·其二', '灾', 1320, 570, 'banner'),
   front_cave_disaster_3: def('front_cave_disaster_3', '福地灾变·其三', '灾', 1320, 570, 'banner'),
@@ -1121,6 +1122,8 @@ export const SCENE_ASSET_DEFINITIONS = {
   front_sect_south: def('front_sect_south', '宗门·南', '南', 1320, 570, 'banner'),
   front_sect_trial: def('front_sect_trial', '宗门小比', '比', 1320, 570, 'banner'),
   front_sect_west: def('front_sect_west', '宗门·西', '西', 1320, 570, 'banner'),
+  front_shen_domain: def('front_shen_domain', '青玉朱漆神域灵门', '域', 1024, 640, 'banner'),
+  front_shen_incense: def('front_shen_incense', '古庙香火神案', '香', 1024, 640, 'banner'),
   front_shen_office_jiucha: def('front_shen_office_jiucha', '纠察司司徽', '纠', 512, 512, 'square'),
   front_shen_office_siming: def('front_shen_office_siming', '司命司司徽', '命', 512, 512, 'square'),
   front_shen_office_xuntian: def(

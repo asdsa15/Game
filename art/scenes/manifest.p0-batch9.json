@@ -1,0 +1,59 @@
+{
+  "format": "wendao-scenes-art",
+  "version": 1,
+  "pipelineVersion": 3,
+  "spec": "p0-batch9",
+  "imageFormat": "webp",
+  "quality": 82,
+  "count": 3,
+  "assets": {
+    "front_cave_compass": {
+      "category": "cave",
+      "source": "art/generated/p0_batchS1_sample_20261216/redo4_front_cave_compass.png",
+      "sourceSha256": "2be7f7fa68993852472729860fd071e575c6f2ef900cf691d117b6427df330d7",
+      "file": "front_cave_compass.webp",
+      "width": 1024,
+      "height": 768,
+      "shape": "canvas",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "08c1dbfe2569204a7740c50ece1aab6940f9a44a0ff13eefcbff97a518359784",
+      "bytes": 175096,
+      "barCropped": 0,
+      "trim": 0,
+      "compose": "crop"
+    },
+    "front_shen_incense": {
+      "category": "shinto",
+      "source": "art/generated/p0_batchS1_sample_20261216/redo9_front_shen_incense.png",
+      "sourceSha256": "411a6276cfe2026d15706f30d76301fa52c6dd2ca0563dbd44d325e8b22db321",
+      "file": "front_shen_incense.webp",
+      "width": 1024,
+      "height": 640,
+      "shape": "stage",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "f66c371f975b983d20055f0b943c93f466ef8db2e4cbe56ffc3ab0f428b55c4c",
+      "bytes": 172354,
+      "barCropped": 0,
+      "trim": 0,
+      "compose": "crop"
+    },
+    "front_shen_domain": {
+      "category": "shinto",
+      "source": "art/generated/p0_batchS1_sample_20261216/front_shen_domain.png",
+      "sourceSha256": "3499857dbd615248d1ac209e6dc19dd004daf8d7199617804751b3774b12b619",
+      "file": "front_shen_domain.webp",
+      "width": 1024,
+      "height": 640,
+      "shape": "stage",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "3e7dc52133736e29e74cd3476e2a373556fb52443e3a1be142ab9a0aaf9b267a",
+      "bytes": 111946,
+      "barCropped": 0,
+      "trim": 0,
+      "compose": "crop"
+    }
+  }
+}
