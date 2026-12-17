@@ -5,6 +5,7 @@ import { table } from './cultivate.ts';
 import { effectTicks, effectValue, hasEffect } from './combat-effects.ts';
 import { COMBO_WINDOW_TICKS, GUARD_WINDOW_TICKS, withinClockWindow } from './combat-clock.ts';
 import { DEFAULT_COMBAT_CAPS, clampGuard, clampShred, type CombatCaps } from './combat-caps.ts';
+import { bodyCombatModifiers } from './body-root.ts';
 import {
   artBonus,
   computePower,
@@ -316,8 +317,11 @@ export function resolveSkill(input: AttackContext, skill: SkillSpec, preFireMul 
         (skill.kind === 'thunder' ? 0.5 : 1);
   const cult = requireCultivate(ctx.s);
   const body = table<Row[]>(ctx, 'BODIES').find((r) => r.id === cult.body) ?? {};
+  const bodyMods = bodyCombatModifiers(ctx);
   let bodyMul = 1;
   if (skill.kind === 'fire') bodyMul = n(body.fire, 1);
+  if (skill.kind === 'water') bodyMul *= bodyMods.waterFirstMul;
+  if (skill.kind === 'sword') bodyMul *= bodyMods.swordMul;
   if (body.keFloor) bodyMul *= 1.05;
   const g = table<Row[]>(ctx, 'GONGFA').find((r) => r.id === rec(ctx.s.domains.cultivate).daogong);
   const tiers: Record<string, number> = { huang: 1, xuan: 1.1, di: 1.22, tian: 1.36, xian: 1.55 };

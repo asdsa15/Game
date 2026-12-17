@@ -3,6 +3,8 @@ import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState } from '../state/combat.ts';
 import { table } from './cultivate.ts';
 import { beastPower, warBeast } from './companions.ts';
+import { activeBodyNatalSpec } from './body-root.ts';
+import { beastOrderFor } from './beast-orders.ts';
 import {
   arr,
   isShen,
@@ -132,6 +134,14 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
     { source: 'base', label: '普攻', sub: 'attack', group: '基础', hint: '稳妥一击，不耗灵力' },
     {
       source: 'base',
+      label: '直取',
+      sub: 'zhiquan',
+      group: '基础',
+      hint: '基础搏杀之招，不占招式格（镇压八方后可连携）',
+      tags: ['base', 'zhiquan'],
+    },
+    {
+      source: 'base',
       label: '防御',
       sub: 'defend',
       group: '基础',
@@ -224,6 +234,7 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   };
   for (const row of table<Record<string, unknown>[]>(ctx, 'SKILLS')) {
     const name = String(row.name ?? '');
+    if (row.id === 'zhiquan' || name === '直取') continue;
     if (!name || (!equippedSkills.has(String(row.id)) && !equippedSkills.has(name))) continue;
     const skill = skillSpec(ctx, name);
     if (!skill) continue;
@@ -397,6 +408,63 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
           : null),
     },
   );
+
+  const orderSpec = beastOrderFor(beast.id ?? activeBeast?.id);
+  if (orderSpec) {
+    drafts.push({
+      source: 'beast',
+      label: `${beastName}·${orderSpec.orderName}`,
+      sub: 'beast_order',
+      arg: orderSpec.beastId,
+      group: '灵兽',
+      hint: orderSpec.desc,
+      mp: orderSpec.mpCost,
+      tags: ['beast', 'beast_order'],
+      reason:
+        beastReason ??
+        (vnum(ctx, 'mp') < orderSpec.mpCost ? `灵力不足（需 ${orderSpec.mpCost}）` : null),
+    });
+  }
+  drafts.push({
+    source: 'beast',
+    label: '人兽协击',
+    sub: 'beast_combo',
+    group: '灵兽',
+    hint: '与主战灵兽合力夹击（每战限 1 次，需亲密 30、灵力 12）',
+    mp: 12,
+    tags: ['beast', 'beast_combo'],
+    usesLeft: combat.beastComboUsed ? 0 : 1,
+    reason:
+      beastReason ??
+      (combat.beastComboUsed
+        ? '本场已施展过协击'
+        : n(activeBeast?.bond) < 30
+          ? '亲密不足（需 30）'
+          : vnum(ctx, 'mp') < 12
+            ? '灵力不足（需 12）'
+            : null),
+  });
+
+  const bodyNatal = activeBodyNatalSpec(ctx);
+  if (bodyNatal) {
+    const cd = n(rec(combat.cooldowns)[`body_natal:${bodyNatal.natalSkillId}`]);
+    drafts.push({
+      source: 'natal',
+      label: bodyNatal.natalSkillName,
+      sub: 'body_natal',
+      arg: bodyNatal.natalSkillId,
+      group: '本命',
+      hint: `${bodyNatal.desc}（耗灵 ${bodyNatal.mpCost} · 冷却 ${bodyNatal.cooldown} 拍）`,
+      mp: bodyNatal.mpCost,
+      tags: ['natal', 'body_natal', bodyNatal.id],
+      reason:
+        cd > n(combat.clock)
+          ? `尚需 ${cd - n(combat.clock)} 拍恢复`
+          : vnum(ctx, 'mp') < bodyNatal.mpCost
+            ? `灵力不足（需 ${bodyNatal.mpCost}）`
+            : null,
+    });
+  }
 
   const benming = rec(data.benming);
   const natalForm = rec(

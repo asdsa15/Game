@@ -14,6 +14,7 @@ import { syncTitleLifeBonus } from './bonus.ts';
 import { settleSpiritsXun } from './spirits.ts';
 import { clamp, emitLog, num, sharedNum, stat, table } from './base.ts';
 import { destinyBonusOf } from './destiny.ts';
+import { bodyCombatModifiers } from './body-root.ts';
 
 export { legacyOf, requireCultivate, type CultivateState };
 export {
@@ -359,7 +360,8 @@ export function quenchNext(ctx: CmdCtx, c = requireCultivate(ctx.s)) {
   const level = clamp(c.quench, 0, list.length);
   const def = list[level];
   if (!def) return null;
-  const mul = bodyDef(ctx, c).quenchMul ?? 1;
+  const override = bodyCombatModifiers(ctx).quenchMulOverride;
+  const mul = override ?? bodyDef(ctx, c).quenchMul ?? 1;
   return {
     lv: level + 1,
     def,

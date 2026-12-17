@@ -21,6 +21,13 @@ import {
   feedSpiritBatch,
 } from './spirits.ts';
 import { spiritDefinition } from '../../rules/spirits.ts';
+import {
+  setBeastBranch,
+  setBeastStance,
+  setSupportBeast,
+  type BeastStance,
+} from '../../rules/beast-orders.ts';
+import { notice } from '../../rules/world.ts';
 import { arg, integer, emitBatchNotice } from './handlers.ts';
 
 export function dispatchCreatures(ctx: CmdCtx, name: string, values: unknown[]): boolean {
@@ -78,6 +85,23 @@ export function dispatchCreatures(ctx: CmdCtx, name: string, values: unknown[]):
     case 'do_beastformation':
       cmdBeastFormation(ctx, { id: arg(values) });
       return true;
+    case 'do_beast_stance': {
+      const raw = String(values[0] ?? 'assist');
+      const stance: BeastStance = raw === 'guard' || raw === 'standby' ? raw : 'assist';
+      const res = setBeastStance(ctx, stance);
+      if (!res.ok && res.reason) notice(ctx, res.reason);
+      return true;
+    }
+    case 'do_beast_branch': {
+      const res = setBeastBranch(ctx, arg(values));
+      if (!res.ok && res.reason) notice(ctx, res.reason);
+      return true;
+    }
+    case 'do_beast_support': {
+      const res = setSupportBeast(ctx, Number(values[0] ?? -1));
+      if (!res.ok && res.reason) notice(ctx, res.reason);
+      return true;
+    }
   }
   return false;
 }

@@ -17,6 +17,12 @@ export const WORLD_ACTIONS = [
   'do_beastgroom',
   'do_beastevo',
   'do_beastformation',
+  'do_beast_stance',
+  'do_beast_branch',
+  'do_beast_support',
+  'do_body_switch',
+  'do_body_forge',
+  'do_body_track',
   'do_vow',
   'do_xiangqi',
   'do_vowpick',
@@ -197,6 +203,7 @@ import { dispatchSocial } from './dispatch-social.ts';
 import { dispatchFate } from './dispatch-fate.ts';
 import { dispatchExplore } from './dispatch-explore.ts';
 import { dispatchMisc } from './dispatch-misc.ts';
+import { dispatchBodyRoot } from './dispatch-body.ts';
 
 export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (!args?.name) throw new CoreError('COMMAND_PRECONDITION', '世界动作缺少 name');
@@ -227,6 +234,7 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (dispatchSocial(ctx, name, values)) return;
   if (dispatchFate(ctx, name, values)) return;
   if (dispatchExplore(ctx, name, values)) return;
+  if (dispatchBodyRoot(ctx, name, values)) return;
   if (dispatchMisc(ctx, name, values)) return;
   throw new CoreError('COMMAND_PRECONDITION', `未知世界动作：${name}`);
 };

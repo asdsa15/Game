@@ -513,7 +513,19 @@ export {
   type BatchFailure,
   type BatchResult,
 } from './rules/batch.ts';
-export { deriveGoal, type Goal, type GoalCta } from './rules/goal.ts';
+export {
+  shintoVowPreview,
+  type ShintoGraceSource,
+  type ShintoVowPreview,
+} from './rules/shinto-vow.ts';
+export {
+  deriveGoal,
+  deriveGoalOverview,
+  type Goal,
+  type GoalCta,
+  type GoalOverview,
+  type UrgentReminder,
+} from './rules/goal.ts';
 export {
   CAVE_FACILITY_MAX_LEVEL,
   CAVE_PLANT_MAX_COUNT,
@@ -530,6 +542,8 @@ export {
   plantCave,
   promoteCave,
   refreshCaveDisaster,
+  caveDisasterPreview,
+  type CaveDisasterPreview,
   settleCaveDisaster,
   settleCaveMonth,
   settleCaveYear,
@@ -572,6 +586,7 @@ export { buildChronicle } from './chronicle/index.ts';
 export {
   clearDaoScar,
   daoScarView,
+  sortDaoScarPaths,
   type DaoScarClearPathId,
   type DaoScarClearPathView,
   type DaoScarView,
@@ -605,6 +620,41 @@ export {
 export { eventChainView, type EventChainView } from './rules/event-chain.ts';
 export { pastShadowOf, shadowDraftOf, type PastShadow, type ShadowDraft } from './rules/shadow.ts';
 export { removeDestinyScars } from './rules/destiny.ts';
+export { skillEquipLimit } from './commands/combat/index.ts';
+export {
+  BODY_NATAL_SPECS,
+  ELEMENT_STARTER_SOURCES,
+  ROOT_COMBO_SPECS,
+  activeBodyNatalSpec,
+  advanceRootCombo,
+  bodyCombatModifiers,
+  bodySpecById,
+  executeBodyNatalSkill,
+  forgeAcquiredBody,
+  readBodyRootState,
+  rootComboSpecOf,
+  switchActiveBody,
+  type AcquiredBodyId,
+  type BodyNatalSpec,
+  type BodyRootState,
+  type RootComboSpec,
+} from './rules/body-root.ts';
+export {
+  BEAST_ORDER_SPECS,
+  BEAST_STAGE2_BRANCHES,
+  beastOrderFor,
+  beastStanceLabel,
+  beastStanceOf,
+  executeBeastOrderAction,
+  setBeastBranch,
+  setBeastStance,
+  setSupportBeast,
+  supportBeastIndexOf,
+  swapCombatBeast,
+  type BeastBranchSpec,
+  type BeastOrderSpec,
+  type BeastStance,
+} from './rules/beast-orders.ts';
 export type {
   ChronicleBook,
   ChronicleChapter,

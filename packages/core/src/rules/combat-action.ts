@@ -30,6 +30,8 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { companionAction } from './companions.ts';
+import { executeCombatBodyNatal } from './body-root.ts';
+import { executeCombatBeastOrder } from './beast-orders.ts';
 import {
   combatRangeBlockReason,
   nextCombatPosition,
@@ -172,8 +174,15 @@ export function executeCombatAction(
       return result;
     }
     result = { damage: companion.damage, note: companion.note, accepted: true };
+  } else if (sub === 'body_natal') {
+    result = executeCombatBodyNatal(ctx, c);
+    if (!result.accepted) notice(ctx, '本命技此刻不可用（灵力不足或冷却中）');
+  } else if (sub === 'beast_order' || sub === 'beast_combo') {
+    result = executeCombatBeastOrder(ctx, c, sub);
+    if (!result.accepted) notice(ctx, '灵兽此刻无法响应');
   } else if (sub === 'attack') result = executeAttack(ac);
-  else if (sub === 'skill') result = executeSkill(ac, arg);
+  else if (sub === 'skill' || sub === 'zhiquan')
+    result = executeSkill(ac, sub === 'zhiquan' ? '直取' : arg);
   else if (sub === 'shentong') result = executeShentong(ac, arg);
   else if (sub === 'cast') result = executeCast(ac);
   else if (sub === 'quanbing') result = executeQuanbing(ac);

@@ -387,6 +387,17 @@ export const cmdCombatPill: Command<{ id: string }> = (ctx, args) => {
   doCbt(ctx, { sub: 'pill', arg: args.id });
 };
 
+export function skillEquipLimit(ctx: CmdCtx): number {
+  const cult = requireCultivate(ctx.s);
+  const v = view(ctx);
+  const cleared = rec(v.dungeonCleared);
+  const hasDungeonClear = Object.values(cleared).some((row) => n(rec(row).count) > 0);
+  const inSect = !!v.sect && n(rec(v.sect).rank) >= 1;
+  if (cult.xRealm >= 1 || cult.quench >= 1 || inSect) return 6;
+  if (hasDungeonClear) return 5;
+  return 4;
+}
+
 export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
   if (
@@ -397,20 +408,13 @@ export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {
   const equipped = arr(view(ctx).skillsEquip).map(String);
   const index = equipped.indexOf(args.id);
   if (index >= 0) {
-    if (args.id === 'zhiquan') {
-      notice(ctx, '直取是最后的退路，卸不得');
-      return;
-    }
     equipped.splice(index, 1);
     log(ctx, `卸下「${args.id}」。`);
   } else {
-    const cult = requireCultivate(ctx.s);
-    const rankRows = arr(table<Record<string, unknown>>(ctx, 'SECT').ranks).map(rec);
-    const limit = view(ctx).sect
-      ? n(rankRows[n(rec(view(ctx).sect).rank)]?.equip, 2)
-      : Math.min(4, 2 + Math.floor(cult.xRealm / 2));
-    if (equipped.length >= limit) {
-      notice(ctx, '装配已满');
+    const limit = skillEquipLimit(ctx);
+    const usedSlots = equipped.filter((id) => id !== 'zhiquan').length;
+    if (args.id !== 'zhiquan' && usedSlots >= limit) {
+      notice(ctx, `装配已满（当前上限 ${limit} 格）`);
       return;
     }
     equipped.push(args.id);

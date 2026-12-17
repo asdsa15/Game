@@ -35,9 +35,11 @@ export function dispatchExplore(ctx: CmdCtx, name: string, values: unknown[]): b
     case 'do_cave_upgrade':
       cmdCaveUpgradeFacility(ctx, { id: arg(values) });
       return true;
-    case 'do_cave_disaster':
-      settleCaveDisaster(ctx);
+    case 'do_cave_disaster': {
+      const dispatch = arg(values) === 'clan' ? 'clan' : 'normal';
+      settleCaveDisaster(ctx, { dispatch });
       return true;
+    }
     case 'do_ruinsearch':
       searchRuin(ctx);
       return true;

@@ -23,6 +23,7 @@ import {
 import { gainSkillDaotrace } from './combat-daotrace.ts';
 import { clampHealBonus, combatCaps } from './combat-caps.ts';
 import { beastSurgeBonus } from './beast-passive.ts';
+import { advanceRootCombo } from './body-root.ts';
 import { resolveDamage, resolveShentong, resolveSkill } from './combat-resolvers.ts';
 import {
   applyEffect,
@@ -232,6 +233,10 @@ export function executeSkill(ac: CombatActionContext, arg: unknown): CombatActio
   }
   if (usesCap > 0) c.stUsed = { ...rec(c.stUsed), [usedKey]: usedCount + 1 };
   const resolved = resolveSkill(common, skill, fireMul);
+  const rootCombo = advanceRootCombo(ctx, c, skill.kind);
+  if (rootCombo.extraMul !== 1) {
+    resolved.damage = Math.round(resolved.damage * rootCombo.extraMul);
+  }
   const fx = rec(resolved.combo?.fx);
   if (fx.shredV)
     applyEffect(ctx, c, 'foe', { type: 'shred', turns: n(fx.shredTurns, 3), v: n(fx.shredV) });
@@ -255,7 +260,11 @@ export function executeSkill(ac: CombatActionContext, arg: unknown): CombatActio
   if (!ctx.isolateWorld) gainSkillDaotrace(ctx, c, name);
   return {
     damage: resolved.damage,
-    note: resolved.note + fireNote + (brokeGuard ? '；击破敌方护体，对方门户大开（破甲）' : ''),
+    note:
+      resolved.note +
+      fireNote +
+      (rootCombo.note ? `；${rootCombo.note}` : '') +
+      (brokeGuard ? '；击破敌方护体，对方门户大开（破甲）' : ''),
     skillName: skill.name,
     combo: !!resolved.combo,
     accepted: true,
