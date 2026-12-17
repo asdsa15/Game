@@ -22,7 +22,7 @@ describe('内容包结构', () => {
     expect(Object.keys(CONTENT).length).toBe(TOTAL_TABLE_COUNT);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
     expect(CONTENT_MANIFEST.tables).toBe(TOTAL_TABLE_COUNT);
-    expect(CONTENT_MANIFEST.records).toBe(2005);
+    expect(CONTENT_MANIFEST.records).toBe(2015);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(TABLES_CONTRACT.dungeonTables.length);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(TABLES_CONTRACT.planB.tables.length);
@@ -52,9 +52,9 @@ describe('内容包结构', () => {
 
   it('汇总指纹是实际 167 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('b782d7452418a038');
+    expect(CONTENT_DIGEST).toBe('19bfd67d4a3b490d');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('74be78d66334754e');
+    expect(CONTENT_MANIFEST.baseDigest).toBe('5a25c53a332a4d8f');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -354,7 +354,11 @@ describe('方案 B 内容契约', () => {
       expect(members.every((id) => spiritById.get(id)?.turn === combo.turn)).toBe(true);
     }
 
-    const skillIds = new Set(asArray(CONTENT.SKILLS).map((row) => row.id));
+    // 白名单可覆盖 legacy SKILLS 与扩展表 SKILL_EXT（P1 新增流派招）。
+    const skillIds = new Set([
+      ...asArray(CONTENT.SKILLS).map((row) => row.id),
+      ...asArray(CONTENT.SKILL_EXT).map((row) => row.id),
+    ]);
     const allowlist = asArray(CONTENT.SKILL_ALLOWLIST);
     expect(allowlist).toHaveLength(TABLES_CONTRACT.rows.SKILL_ALLOWLIST);
     expect(new Set(allowlist.map((row) => `${row.skill}:${row.turn}`)).size).toBe(

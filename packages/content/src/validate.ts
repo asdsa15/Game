@@ -745,7 +745,9 @@ function checkPlanB(content: Dict, issues: Issue[]): void {
   const spiritTexts = asArray(content.SPIRITS_TEXTS);
   const spiritCombos = asArray(content.SPIRIT_COMBOS);
   const skillAllowlist = asArray(content.SKILL_ALLOWLIST);
-  const skillIds = idsOf(content, 'SKILLS');
+  // 白名单可覆盖 legacy SKILLS 与扩展表 SKILL_EXT（P1 新增流派招）——
+  // 新招不在 legacy 基线里，但同样要走「转数·道脉」门禁，故一并纳入。
+  const skillIds = new Set([...idsOf(content, 'SKILLS'), ...idsOf(content, 'SKILL_EXT')]);
   const daotongIds = new Set(Object.keys(asDict(content.DAOTONG)));
   const originIds = idsOf(content, 'ORIGINS');
   const achievements = idsOf(content, 'ACHIEVEMENTS');

@@ -418,5 +418,75 @@
     "turn": 6,
     "daotong": 840,
     "art": "skill_shenying"
+  },
+  {
+    "id": "allow_tafeng_t1",
+    "skill": "tafeng",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_tafeng"
+  },
+  {
+    "id": "allow_tiaoxi_t1",
+    "skill": "tiaoxi",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_tiaoxi"
+  },
+  {
+    "id": "allow_chenjian_t1",
+    "skill": "chenjian",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_chenjian"
+  },
+  {
+    "id": "allow_xujin_t1",
+    "skill": "xujin",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_xujin"
+  },
+  {
+    "id": "allow_zhendi_t1",
+    "skill": "zhendi",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_zhendi"
+  },
+  {
+    "id": "allow_yinwu_t1",
+    "skill": "yinwu",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_yinwu"
+  },
+  {
+    "id": "allow_zhengchao_t1",
+    "skill": "zhengchao",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_zhengchao"
+  },
+  {
+    "id": "allow_huanying_t1",
+    "skill": "huanying",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_huanying"
+  },
+  {
+    "id": "allow_bingjian_t1",
+    "skill": "bingjian",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_bingjian"
+  },
+  {
+    "id": "allow_huihu_t1",
+    "skill": "huihu",
+    "turn": 1,
+    "daotong": 120,
+    "art": "skill_huihu"
   }
 ]
