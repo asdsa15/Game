@@ -3,7 +3,7 @@
   "fixture": "combat-tactical-clock",
   "seed": 20261133,
   "contentVersion": "0.3.0",
-  "contentDigest": "e35ea04748e70b00",
+  "contentDigest": "bb778f6ae68210f6",
   "generation": {
     "command": "node packages/sim/src/generate-golden.ts combat-tactical-clock",
     "format": "npm exec prettier -- --write packages/sim/golden/combat-tactical-clock.json",

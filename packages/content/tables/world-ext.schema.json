@@ -373,5 +373,28 @@
         }
       }
     }
+  },
+  "STORY_NEWS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
   }
 }

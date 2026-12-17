@@ -220,6 +220,13 @@ export {
   type PlayerOrder,
 } from './rules/supply.ts';
 export {
+  storyNewsRows,
+  localNewsOf,
+  localNewsCountOf,
+  type LocalNewsRow,
+  type LocalNewsView,
+} from './rules/local-news.ts';
+export {
   LETTER_QUEUE_LIMIT,
   LETTER_EXPIRE_TURNS,
   LETTER_TRANSIT_TURNS,

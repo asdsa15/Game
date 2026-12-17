@@ -8,6 +8,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   WORLD_ACTIONS,
   getQuestInfo,
+  localNewsOf,
   toLegacyView,
   worldFocusView,
   worldLedgerView,
@@ -133,6 +134,11 @@ const regionLedger = computed(() => {
 const nodeMarkers = computed(() =>
   focusMarkers.value.filter((marker) => marker.region === currentRegion.value),
 );
+const localNews = computed(() =>
+  game.state && selectedNode.value
+    ? localNewsOf(legacy.value, CONTENT, selectedNode.value.id)
+    : null,
+);
 const selectedMarkers = computed(() =>
   nodeMarkers.value.filter(
     (marker) => !selectedNode.value || marker.place === selectedNode.value.id,
@@ -228,6 +234,9 @@ const detailActions = computed(() => {
             }}</span>
           </div>
           <p class="bm-detail-desc">{{ selectedNode.desc }}</p>
+          <p v-if="localNews" class="bm-local-news" data-testid="base-local-news">
+            <span>当地见闻</span>{{ localNews.text }}
+          </p>
           <div
             v-if="selectedMarkers.length || regionLedger.lines.length"
             class="bm-world-note"
@@ -450,6 +459,20 @@ const detailActions = computed(() => {
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 12px;
+}
+.bm-local-news {
+  margin: 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--jade);
+  background: color-mix(in srgb, var(--jade) 7%, var(--paper2));
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.bm-local-news span {
+  margin-right: 6px;
+  color: var(--jade-deep, var(--jade));
+  font-weight: 600;
 }
 .bm-world-note {
   display: grid;

@@ -69,7 +69,8 @@
       "QUESTS",
       "TRIB_LAYERS",
       "NPC_EXT",
-      "TIMED_STORIES"
+      "TIMED_STORIES",
+      "STORY_NEWS"
     ]
   },
   "enums": {
@@ -137,6 +138,7 @@
     "QUESTS": 17,
     "TRIB_LAYERS": 10,
     "NPC_EXT": 26,
-    "TIMED_STORIES": 5
+    "TIMED_STORIES": 5,
+    "STORY_NEWS": 12
   }
 }
