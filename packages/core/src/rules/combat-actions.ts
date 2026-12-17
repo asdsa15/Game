@@ -5,6 +5,7 @@ import { table } from './cultivate.ts';
 import { beastPower, warBeast } from './companions.ts';
 import { activeBodyNatalSpec } from './body-root.ts';
 import { beastOrderForWithContent } from './beast-orders.ts';
+import { optionalTable } from './base.ts';
 import {
   arr,
   isShen,
@@ -232,7 +233,13 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
     if (cap <= 0) return undefined;
     return Math.max(0, cap - skillUsedOf(name));
   };
-  for (const row of table<Record<string, unknown>[]>(ctx, 'SKILLS')) {
+  // 术法来源两张表：legacy SKILLS（深冻结基线）+ 扩展表 SKILL_EXT（P1 新增流派招）。
+  // 扩展表优先，缺失时只剩基线表（旧内容包 / 精简测试桩仍能跑）。
+  const skillRows: Record<string, unknown>[] = [
+    ...(optionalTable<Record<string, unknown>[]>(ctx, 'SKILL_EXT') ?? []),
+    ...table<Record<string, unknown>[]>(ctx, 'SKILLS'),
+  ];
+  for (const row of skillRows) {
     const name = String(row.name ?? '');
     if (row.id === 'zhiquan' || name === '直取') continue;
     if (!name || (!equippedSkills.has(String(row.id)) && !equippedSkills.has(name))) continue;

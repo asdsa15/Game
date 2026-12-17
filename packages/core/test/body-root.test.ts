@@ -33,6 +33,23 @@ function startPlay(seed = 'body-root-test', body?: string, root?: string) {
   return state;
 }
 
+describe('P1 扩展表术法可施放', () => {
+  it('SKILL_EXT 的入门新招进入战斗行动栏（扩展表不是惰性数据）', () => {
+    const state = startPlay('skill-ext-cast');
+    const ctx = { s: state, c: CONTENT } as unknown as CmdCtx;
+    const combat: CombatState = {};
+    // 装配一个扩展表新招（踏锋 = 剑修入门招）。
+    (state.domains.combat as Record<string, unknown>).skillsEquip = ['tafeng'];
+    (state.domains.combat as Record<string, unknown>).skillsKnown = ['tafeng'];
+
+    const actions = generateCombatActions(ctx, combat);
+    const labels = actions.map((a) => a.label);
+    expect(labels).toContain('踏锋');
+    // legacy 基线招不应因此丢失。
+    expect(labels.length).toBeGreaterThan(1);
+  });
+});
+
 describe('P1 内容层扩展表真源', () => {
   it('体质与根型规格优先取内容表，缺失时回退 core 常量', () => {
     const state = startPlay('content-table-test', 'sword', 'earth');
