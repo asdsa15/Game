@@ -384,7 +384,7 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
   for (const [id, row] of skillMap) {
     if (!learned.has(id)) continue;
     const equipped = equippedSkills.has(id);
-    const disabledReason = equipped && id === 'zhiquan' ? '直取是最后的退路，不可卸下' : undefined;
+    const disabledReason = undefined;
     skills.push({
       id,
       name: skillDisplayName(id, content),

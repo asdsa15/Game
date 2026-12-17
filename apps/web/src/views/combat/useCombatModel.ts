@@ -383,6 +383,18 @@ export function useCombatModel() {
     normal: '寻常',
   };
   const shiLayers = computed(() => num(combat.value?.shiLayers));
+  const rootChain = computed(() => {
+    const raw = record(combat.value?.rootChain);
+    const step = num(raw.step);
+    const label = String(raw.label ?? '');
+    return step > 0 && label ? { label, step } : null;
+  });
+  const combatBeast = computed(() => {
+    const raw = record(combat.value?.beast);
+    const hpMax = num(raw.hpMax);
+    const name = String(raw.name ?? '');
+    return hpMax > 0 && name ? { name, hp: num(raw.hp), hpMax } : null;
+  });
   const combatLoadout = computed(() => {
     const beast = warBeast(legacy.value);
     const evol = Number(beast?.evol ?? 1);
@@ -620,6 +632,18 @@ export function useCombatModel() {
   }
   const meStatus = computed(() => effectItems('me'));
   const foeStatus = computed(() => effectItems('foe'));
+  const meEffectTypes = computed(() => {
+    const list = record(combat.value?.effects).me;
+    const out = new Set<string>();
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        const t = String(record(item).type ?? '');
+        if (t) out.add(t);
+      }
+    }
+    if (combat.value?.defending) out.add('defending');
+    return out;
+  });
   const foeEffectTypes = computed(() => {
     const list = record(combat.value?.effects).foe;
     const out = new Set<string>();
@@ -630,6 +654,10 @@ export function useCombatModel() {
       }
     }
     if (num(combat.value?.foeGuard) > 0) out.add('guard');
+    if (num(combat.value?.foeBurn) > 0) out.add('burn');
+    if (num(combat.value?.foeWeaken) > 0) out.add('weaken');
+    if (num(combat.value?.foeShred) > 0) out.add('shred');
+    if (num(combat.value?.foeCalm) > 0) out.add('calm');
     return out;
   });
   const rawNextIntent = computed(() => {
@@ -680,8 +708,9 @@ export function useCombatModel() {
     const map = new Map<string, string>();
     const prevName = typeof c?.prevSkillName === 'string' ? c.prevSkillName : '';
     const prevAt = typeof c?.prevSkillAt === 'number' ? c.prevSkillAt : Number.NaN;
-    if (!prevName || !Number.isFinite(prevAt) || clock.value - prevAt > 10 || clock.value < prevAt)
-      return map;
+    if (!Number.isFinite(prevAt) || clock.value - prevAt > 10 || clock.value < prevAt) return map;
+    const lastGuardAt = typeof c?.lastGuardAt === 'number' ? c.lastGuardAt : Number.NaN;
+    const hpRatioVal = meHpPercent.value / 100;
     const combos = rows<ContentRow>('COMBOS');
     for (const action of dynamicActions.value) {
       if (action.source !== 'skill') continue;
@@ -690,7 +719,26 @@ export function useCombatModel() {
       const hit = combos.find((row) => {
         const prevOk = row.prev ? row.prev === prevName : row.prevKind === kind;
         const curOk = row.cur ? row.cur === name : row.curKind === kind;
-        return prevOk && curOk;
+        if (!prevOk || !curOk) return false;
+        const cond = row.cond;
+        return cond === 'foeBurn'
+          ? foeEffectTypes.value.has('burn')
+          : cond === 'foeWeaken'
+            ? foeEffectTypes.value.has('weaken')
+            : cond === 'foeShred'
+              ? foeEffectTypes.value.has('shred')
+              : cond === 'foeCalm'
+                ? foeEffectTypes.value.has('calm')
+                : cond === 'hpHigh'
+                  ? hpRatioVal > 0.7
+                  : cond === 'hpLow'
+                    ? hpRatioVal < 0.5
+                    : cond === 'wasGuard'
+                      ? Number.isFinite(lastGuardAt) &&
+                        clock.value >= lastGuardAt &&
+                        clock.value - lastGuardAt <= 10 &&
+                        meEffectTypes.value.has('defending')
+                      : cond === 'seq';
       });
       if (hit?.name) map.set(action.id, String(hit.name));
     }
@@ -720,7 +768,7 @@ export function useCombatModel() {
     ) {
       return { text: '破防', tone: 'counter' };
     }
-    if (action.source === 'shi' && shiLayers.value >= 3) return { text: '满势', tone: 'counter' };
+    if (action.source === 'shi' && shiLayers.value >= 4) return { text: '满势', tone: 'counter' };
     return null;
   }
   const interruptNotice = computed(() => {
@@ -830,6 +878,8 @@ export function useCombatModel() {
     elementName,
     traitNames,
     shiLayers,
+    rootChain,
+    combatBeast,
     dynamicActions,
     actionGroups,
     meStatus,

@@ -9,6 +9,7 @@ import PlanBArt from '../../components/PlanBArt.vue';
 import SceneImage from '../../components/SceneImage.vue';
 import ShenxingMortalCard from '../../components/ShenxingMortalCard.vue';
 import PastShadowCard from '../../components/PastShadowCard.vue';
+import BodyRootDrawer from '../../components/BodyRootDrawer.vue';
 
 const props = defineProps<{
   name: string;
@@ -38,6 +39,7 @@ const props = defineProps<{
 }>();
 
 const showDaoTip = ref(false);
+const showBodyRoot = ref(false);
 
 function pairRatio(pair: readonly (number | string)[]): number {
   const now = Number(String(pair[0] ?? 0).replace(/,/g, ''));
@@ -131,11 +133,33 @@ const lifeRatio = computed(() => pairRatio(props.life));
             </div>
             <div class="combat-chip tone-spirit">
               <dt>体质</dt>
-              <dd :title="bodyName">{{ bodyName }}</dd>
+              <dd>
+                <button
+                  type="button"
+                  class="combat-chip-link"
+                  data-testid="person-body-toggle"
+                  :aria-expanded="showBodyRoot"
+                  :title="bodyName"
+                  @click="showBodyRoot = !showBodyRoot"
+                >
+                  {{ bodyName }} ▾
+                </button>
+              </dd>
             </div>
             <div class="combat-chip tone-jade">
               <dt>灵根</dt>
-              <dd :title="rootName">{{ rootName }}</dd>
+              <dd>
+                <button
+                  type="button"
+                  class="combat-chip-link"
+                  data-testid="person-root-toggle"
+                  :aria-expanded="showBodyRoot"
+                  :title="rootName"
+                  @click="showBodyRoot = !showBodyRoot"
+                >
+                  {{ rootName }} ▾
+                </button>
+              </dd>
             </div>
             <div class="combat-chip tone-gold">
               <dt>声望</dt>
@@ -143,6 +167,8 @@ const lifeRatio = computed(() => pairRatio(props.life));
             </div>
           </dl>
         </section>
+
+        <BodyRootDrawer v-if="showBodyRoot" @close="showBodyRoot = false" />
 
         <section class="play-card person-dao-card" aria-label="道基与正魔">
           <div class="play-kicker">
@@ -377,6 +403,17 @@ const lifeRatio = computed(() => pairRatio(props.life));
   border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--edge-faint));
   border-radius: 999px;
   background: color-mix(in srgb, var(--tone) 7%, var(--paper));
+}
+.combat-chip-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.combat-chip-link:hover {
+  text-decoration: underline;
 }
 .combat-chip.tone-jade {
   --tone: var(--jade-deep);

@@ -184,6 +184,9 @@ const sections = computed(() => {
 
 <template>
   <section class="celestial-gallery" aria-label="天将地煞图鉴">
+    <div class="cg-shen-banner" aria-hidden="true">
+      <SceneImage asset-key="front_shen_incense" alt="神道香火祈愿" />
+    </div>
     <header>
       <h3>天将地煞</h3>
       <p>道印与星煞立绘，按内容表顺序陈列。</p>
@@ -215,6 +218,9 @@ const sections = computed(() => {
       </div>
     </section>
     <section class="cg-group" aria-label="神域">
+      <div class="cg-shen-banner" aria-hidden="true">
+        <SceneImage asset-key="front_shen_domain" alt="神域云海" />
+      </div>
       <div class="cg-heading">
         <h4>神域门</h4>
         <span>{{ shenStatus }}；门后云海无声，与洞天不可并立。</span>
@@ -482,6 +488,19 @@ const sections = computed(() => {
   font-size: 12px;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+.cg-shen-banner {
+  width: 100%;
+  height: 120px;
+  overflow: hidden;
+  border-radius: var(--radius-soft);
+  border: 1px solid var(--edge-faint);
+}
+.cg-shen-banner :deep(.scene-image),
+.cg-shen-banner :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 @media (max-width: 640px) {
   .cg-grid {

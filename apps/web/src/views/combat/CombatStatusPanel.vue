@@ -4,7 +4,7 @@
  */
 import { useCombatContext } from './combat-context';
 
-const { shiLayers, meStatus, foeStatus } = useCombatContext();
+const { shiLayers, rootChain, combatBeast, meStatus, foeStatus } = useCombatContext();
 </script>
 
 <template>
@@ -13,6 +13,12 @@ const { shiLayers, meStatus, foeStatus } = useCombatContext();
       <h3 class="is-me">我方</h3>
       <div class="chips">
         <span v-if="shiLayers" class="good">势 · {{ shiLayers }} 层</span>
+        <span v-if="rootChain" class="good" data-testid="combat-root-chain">
+          {{ rootChain.label }} · {{ rootChain.step }}
+        </span>
+        <span v-if="combatBeast" class="good" data-testid="combat-beast-status">
+          {{ combatBeast.name }} {{ combatBeast.hp }}/{{ combatBeast.hpMax }}
+        </span>
         <span
           v-for="item in meStatus"
           :key="item.id"
@@ -20,7 +26,9 @@ const { shiLayers, meStatus, foeStatus } = useCombatContext();
           :title="item.debug ? `effect.type: ${item.debug}` : undefined"
           >{{ item.label }}</span
         >
-        <span v-if="!shiLayers && !meStatus.length" class="is-empty">无异状</span>
+        <span v-if="!shiLayers && !rootChain && !combatBeast && !meStatus.length" class="is-empty">
+          无异状
+        </span>
       </div>
     </div>
     <div class="status-group">

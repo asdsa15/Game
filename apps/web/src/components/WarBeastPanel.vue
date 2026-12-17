@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView, warBeast, WORLD_ACTIONS } from '@wendao/core';
+import {
+  beastOrderFor,
+  beastStanceLabel,
+  beastStanceOf,
+  toLegacyView,
+  warBeast,
+  WORLD_ACTIONS,
+} from '@wendao/core';
 import { useGame } from '../stores/game';
 import {
   beastEvolSceneKey,
@@ -104,7 +111,10 @@ function run(action: string, args: unknown[] = []): void {
         @update:model-value="(id) => (activeTab = id as BeastTab)"
       />
       <span class="note tnum wb-summary">
-        主战 <b>{{ war?.name ?? '无' }}</b> · 妖力 ×{{ legacy.beastPower ?? 1 }}
+        随行 <b>{{ war?.name ?? '无' }}</b> · 妖力 ×{{ legacy.beastPower ?? 1 }}
+        <template v-if="hungryMonths >= 1 && war?.name">
+          · <b style="color: var(--cinnabar)">快饿了</b></template
+        >
       </span>
     </header>
     <div v-if="beasts.length && activeTab === 'beasts'" class="cp-beast-grid wb-scroll">
@@ -144,6 +154,22 @@ function run(action: string, args: unknown[] = []): void {
               <dd>{{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}</dd>
             </div>
           </dl>
+          <p v-if="beastOrderFor(beast.id)" class="note">
+            兽令「{{ beastOrderFor(beast.id)?.orderName }}」：{{ beastOrderFor(beast.id)?.desc }}
+          </p>
+          <div v-if="war?.name === beast.name" class="acard-actions" aria-label="出战姿态">
+            <button
+              v-for="stance in ['assist', 'guard', 'standby'] as const"
+              :key="stance"
+              type="button"
+              class="wd-chip"
+              :class="{ on: beastStanceOf(beast) === stance }"
+              :disabled="!can('do_beast_stance')"
+              @click="run('do_beast_stance', [stance])"
+            >
+              {{ beastStanceLabel(stance) }}
+            </button>
+          </div>
           <p v-if="beastNextEvol(beast)" class="note">
             下一形态：{{ beastNextEvol(beast)?.name }}
             <span v-if="beastNextEvol(beast)?.epithet"

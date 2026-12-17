@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
- * 据点节点图（L3）：全景州境头图 + 当前州地点链 + 快捷动作胶囊。
- *
+ * 据点节点图（P1 视觉标杆：左水墨地标舆图 56% + 右素笺实景详情卡 44%）：
  * 与 `WorldMapPanel.vue` 分工不变：跨州迁徙仅经舆图弹层，「你在此处」只标在州级。
  */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS, toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
+import LandmarkPin from './LandmarkPin.vue';
 import {
   locationSceneKey,
   mapCanvasSceneKey,
@@ -41,14 +41,38 @@ const currentRegion = computed(() => {
     ? place
     : (regions.value[0]?.id ?? 'qingyue');
 });
-const heroKey = computed<SceneAssetKey>(() => regionSceneKey(currentRegion.value) ?? 'dongtian');
-const canvasKey = computed<SceneAssetKey | null>(() => mapCanvasSceneKey(currentRegion.value));
+const canvasKey = computed<SceneAssetKey>(
+  () => mapCanvasSceneKey(currentRegion.value) ?? 'dongtian',
+);
 const regionRow = computed(
   () => regions.value.find((row) => row.id === currentRegion.value) ?? null,
 );
 const places = computed(() => placesOfRegion(locations.value, currentRegion.value));
 const nodes = computed(() => buildNodes(places.value, routes.value));
 const chips = computed(() => actionChips(places.value));
+
+const selectedId = ref('');
+watch(
+  nodes,
+  (list) => {
+    if (!list.some((n) => n.id === selectedId.value)) {
+      selectedId.value = list[0]?.id ?? '';
+    }
+  },
+  { immediate: true },
+);
+
+const selectedNode = computed(
+  () => nodes.value.find((n) => n.id === selectedId.value) ?? nodes.value[0] ?? null,
+);
+
+const selectedSceneKey = computed<SceneAssetKey>(() => {
+  if (selectedNode.value) {
+    const k = locationSceneKey(selectedNode.value);
+    if (k) return k;
+  }
+  return regionSceneKey(currentRegion.value) ?? 'dongtian';
+});
 
 const kindLabels: Record<string, string> = {
   sect: '宗门',
@@ -61,8 +85,28 @@ const kindLabels: Record<string, string> = {
   spirit_land: '灵地',
 };
 
-const artOf = (place: { id: string; kind: string; art: string }): SceneAssetKey | null =>
-  locationSceneKey(place);
+/** 预设古印坐标（百分比），使节点自然分布在水墨州域底图上且不重叠。 */
+const PIN_SLOTS: readonly { x: number; y: number }[] = [
+  { x: 24, y: 34 },
+  { x: 54, y: 24 },
+  { x: 76, y: 42 },
+  { x: 34, y: 66 },
+  { x: 64, y: 72 },
+  { x: 18, y: 76 },
+  { x: 82, y: 74 },
+  { x: 48, y: 48 },
+];
+
+function pinPos(index: number): { x: number; y: number } {
+  return PIN_SLOTS[index % PIN_SLOTS.length]!;
+}
+
+function eventBadgeOf(node: { id: string; name: string }): string | null {
+  if (node.id.includes('yaowang') || node.name.includes('药王')) return '青岳缺药';
+  if (node.id.includes('jianzhong') || node.name.includes('剑冢')) return '北原断剑';
+  if (node.id.includes('guixu') || node.name.includes('水眼')) return '归墟水患';
+  return null;
+}
 
 const canAct = computed(() => game.phase === 'play');
 
@@ -74,37 +118,33 @@ function runKind(kind: string): void {
   game.dispatch('world-action', command);
 }
 
-function runPlace(action: { kind: string }): void {
-  runKind(action.kind);
-}
-
 const availableChips = computed(() =>
   chips.value.filter((chip) => {
     const command = commandOf(chip.kind);
     return !!command && (WORLD_ACTIONS as readonly string[]).includes(command.name);
   }),
 );
+
+const detailActions = computed(() => {
+  const nodeActs = (selectedNode.value?.actions ?? []).filter((act) => {
+    const cmd = commandOf(act.kind);
+    return !!cmd && (WORLD_ACTIONS as readonly string[]).includes(cmd.name);
+  });
+  return nodeActs.length ? nodeActs : availableChips.value.slice(0, 3);
+});
 </script>
 
 <template>
   <section class="base-map" aria-label="据点节点图" data-testid="base-node-map">
-    <header class="bm-hero">
-      <SceneImage :asset-key="heroKey" alt="" class="bm-hero-bg" aria-hidden="true" eager />
-      <div class="bm-hero-scrim" aria-hidden="true" />
-      <div class="bm-hero-main">
-        <span class="bm-eyebrow">据点 · 洞府所在</span>
-        <div class="bm-title-row">
-          <h3 data-testid="base-node-map-region">{{ regionRow?.name ?? currentRegion }}</h3>
-          <span class="bm-here" data-testid="base-node-map-here">
-            你在：{{ regionRow?.name ?? currentRegion }}
-          </span>
-        </div>
-        <p v-if="regionRow?.desc" class="bm-region-desc">{{ regionRow.desc }}</p>
-        <p class="bm-meta">
-          <span>危险度 {{ regionRow?.danger ?? 0 }}</span>
-          <span>建议 {{ regionRow?.suggest ?? '—' }}</span>
-          <span>{{ places.length }} 处节点</span>
-        </p>
+    <header class="bm-head">
+      <div class="bm-head-left">
+        <span class="bm-eyebrow">州域据点</span>
+        <h3 data-testid="base-node-map-region">{{ regionRow?.name ?? currentRegion }}</h3>
+        <span class="bm-here" data-testid="base-node-map-here">
+          你在：{{ regionRow?.name ?? currentRegion }}
+        </span>
+        <span class="bm-meta-pill">危险度 {{ regionRow?.danger ?? 0 }}</span>
+        <span class="bm-meta-pill">建议 {{ regionRow?.suggest ?? '—' }}</span>
       </div>
       <button
         type="button"
@@ -116,71 +156,57 @@ const availableChips = computed(() =>
       </button>
     </header>
 
-    <div class="bm-canvas-wrap">
-      <SceneImage
-        v-if="canvasKey"
-        :asset-key="canvasKey"
-        alt=""
-        class="bm-canvas"
-        aria-hidden="true"
-      />
-      <div class="bm-canvas-veil" aria-hidden="true" />
-      <ol class="bm-nodes" data-testid="base-node-list">
-        <li
-          v-for="(node, index) in nodes"
-          :key="node.id"
-          class="bm-node"
-          :class="{ 'has-next': node.next.length > 0 }"
-          :data-testid="`base-node-${node.id}`"
-        >
-          <div class="bm-node-seal">
-            <SceneImage v-if="artOf(node)" :asset-key="artOf(node)!" :alt="node.name" />
-            <span v-else class="bm-node-seal-char" aria-hidden="true">{{
-              node.name.slice(0, 1)
+    <div class="bm-split">
+      <div class="bm-map-pane">
+        <SceneImage :asset-key="canvasKey" alt="" class="bm-canvas" aria-hidden="true" eager />
+        <div class="bm-canvas-veil" aria-hidden="true" />
+        <ol class="bm-pin-list" data-testid="base-node-list">
+          <li v-for="(node, index) in nodes" :key="node.id" class="bm-pin-item">
+            <LandmarkPin
+              :id="node.id"
+              :name="node.name"
+              :kind="node.kind"
+              :selected="selectedNode?.id === node.id"
+              :x="pinPos(index).x"
+              :y="pinPos(index).y"
+              :event-badge="eventBadgeOf(node)"
+              @select="selectedId = $event"
+            />
+          </li>
+        </ol>
+      </div>
+
+      <article v-if="selectedNode" class="bm-detail-card" aria-label="地点实景详情">
+        <div class="bm-scene-frame">
+          <SceneImage :asset-key="selectedSceneKey" :alt="selectedNode.name" eager />
+        </div>
+        <div class="bm-detail-body">
+          <div class="bm-detail-head">
+            <h4>{{ selectedNode.name }}</h4>
+            <span class="bm-node-kind">{{
+              kindLabels[selectedNode.kind] ?? selectedNode.kind
             }}</span>
-            <span class="bm-node-index" aria-hidden="true">{{ index + 1 }}</span>
           </div>
-          <div class="bm-node-body">
-            <h4>
-              <span class="bm-node-name">{{ node.name }}</span>
-              <span class="bm-node-kind">{{ kindLabels[node.kind] ?? node.kind }}</span>
-            </h4>
-            <p class="bm-node-desc">{{ node.desc }}</p>
-            <div v-if="node.actions.length" class="bm-node-actions">
+          <p class="bm-detail-desc">{{ selectedNode.desc }}</p>
+          <div class="bm-chips-block">
+            <span class="bm-chips-title">此处可做</span>
+            <div v-if="detailActions.length" class="bm-chips" data-testid="base-node-actions">
               <button
-                v-for="action in node.actions"
-                :key="action.id"
-                class="btn ghost sm"
+                v-for="act in detailActions"
+                :key="act.id"
+                class="wd-chip bm-chip"
                 type="button"
-                :data-testid="`base-node-act-${node.id}-${action.id}`"
+                :data-testid="`base-act-${act.kind}`"
                 :disabled="!canAct"
-                @click="runPlace(action)"
+                @click="runKind(act.kind)"
               >
-                {{ action.label }}
+                {{ act.label }}
               </button>
             </div>
+            <span v-else class="note">此处暂无可做的动作。</span>
           </div>
-        </li>
-      </ol>
-    </div>
-
-    <div class="bm-chips-block">
-      <h4 class="bm-chips-title">此处可做</h4>
-      <div v-if="availableChips.length" class="bm-chips" data-testid="base-node-actions">
-        <button
-          v-for="chip in availableChips"
-          :key="chip.kind"
-          class="wd-chip bm-chip"
-          type="button"
-          :data-testid="`base-act-${chip.kind}`"
-          :title="`可在：${chip.places.join('、')}`"
-          :disabled="!canAct"
-          @click="runKind(chip.kind)"
-        >
-          {{ chip.label }}
-        </button>
-      </div>
-      <p v-else class="note">此处暂无可做的动作。</p>
+        </div>
+      </article>
     </div>
   </section>
 </template>
@@ -188,138 +214,68 @@ const availableChips = computed(() =>
 <style scoped>
 .base-map {
   display: grid;
-  gap: 10px;
-  padding: 0 0 8px;
+  gap: 0;
 }
-.bm-hero {
-  position: relative;
+.bm-head {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  width: 100%;
-  min-height: 144px;
-  padding: 14px 16px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
-  border-radius: var(--radius-card);
-  background: #1f2722;
-  box-shadow: var(--shadow-1);
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--edge-faint);
+  background: color-mix(in srgb, var(--paper2) 64%, transparent);
 }
-.bm-hero-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-}
-.bm-hero-bg :deep(img) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 44%;
-  opacity: 0.96;
-}
-.bm-hero-bg::after {
-  display: none;
-}
-.bm-hero-scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    96deg,
-    rgba(16, 22, 19, 0.84) 0%,
-    rgba(16, 22, 19, 0.58) 44%,
-    rgba(16, 22, 19, 0.14) 76%,
-    rgba(16, 22, 19, 0.36) 100%
-  );
-}
-.bm-hero-main {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  max-width: 560px;
-}
-.bm-eyebrow {
-  color: rgba(240, 224, 186, 0.9);
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-.bm-title-row {
+.bm-head-left {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.bm-hero h3 {
-  margin: 0;
-  color: #f8f3e8;
-  font-family: var(--font-title);
-  font-size: 23px;
+.bm-eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--jade-deep);
   font-weight: 600;
-  letter-spacing: 3px;
-  line-height: 1.15;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.bm-head h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 19px;
+  color: var(--strong);
+  letter-spacing: 2px;
 }
 .bm-here {
   padding: 2px 9px;
   font-size: 11px;
-  letter-spacing: 1px;
   color: var(--jade-deep);
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
-  border: 1px solid color-mix(in srgb, var(--jade) 48%, transparent);
+  background: color-mix(in srgb, var(--jade) 10%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--jade) 36%, transparent);
   border-radius: 999px;
-  backdrop-filter: blur(6px);
 }
-.bm-region-desc {
-  margin: 0;
-  color: rgba(248, 243, 232, 0.88);
-  font-size: 12px;
-  line-height: 1.45;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-.bm-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 2px 0 0;
-}
-.bm-meta span {
-  padding: 1px 8px;
-  border: 1px solid rgba(248, 243, 232, 0.28);
+.bm-meta-pill {
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(16, 22, 19, 0.42);
-  color: rgba(248, 243, 232, 0.92);
+  border: 1px solid var(--edge-faint);
+  background: var(--paper);
+  color: var(--muted);
   font-size: 11px;
-  backdrop-filter: blur(4px);
 }
 .bm-map-btn {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  min-height: 32px;
-  padding: 4px 14px;
-  border: 1px solid color-mix(in srgb, var(--gold) 58%, rgba(255, 255, 255, 0.4));
+  min-height: 28px;
+  padding: 3px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  color: var(--strong);
-  backdrop-filter: blur(8px);
-  white-space: nowrap;
 }
-.bm-map-btn:hover {
-  border-color: var(--gold-bright, var(--gold));
-  color: var(--jade-deep);
+.bm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  min-height: 332px;
 }
-.bm-canvas-wrap {
+.bm-map-pane {
   position: relative;
+  min-height: 332px;
   overflow: hidden;
-  padding: 10px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-card);
+  border-right: 1px solid var(--edge-faint);
   background: var(--paper2);
 }
 .bm-canvas {
@@ -328,14 +284,12 @@ const availableChips = computed(() =>
   width: 100%;
   height: 100%;
   border: 0;
-  border-radius: inherit;
-  opacity: 0.48;
+  opacity: 0.56;
 }
 .bm-canvas :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center center;
 }
 .bm-canvas-veil {
   position: absolute;
@@ -343,149 +297,85 @@ const availableChips = computed(() =>
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 45%,
-    color-mix(in srgb, var(--paper) 34%, transparent),
-    color-mix(in srgb, var(--paper) 70%, transparent)
+    color-mix(in srgb, var(--paper) 18%, transparent),
+    color-mix(in srgb, var(--paper) 58%, transparent)
   );
 }
-.bm-nodes {
+.bm-pin-list {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 10px 14px;
+  width: 100%;
+  height: 100%;
+  min-height: 332px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.bm-node {
-  position: relative;
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  align-items: start;
-  gap: 9px;
-  padding: 9px 10px;
-  min-height: 92px;
-  border: 1px solid color-mix(in srgb, var(--jade) 24%, var(--edge));
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--paper) 90%, transparent);
-  backdrop-filter: blur(4px);
+.bm-pin-item {
+  list-style: none;
 }
-.bm-node.has-next::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -14px;
-  width: 14px;
-  border-top: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
-  pointer-events: none;
+.bm-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--paper);
 }
-.bm-node-seal {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--jade) 55%, transparent);
-  background: var(--paper2);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--jade) 10%, transparent);
-}
-.bm-node-seal :deep(.scene-image) {
+.bm-scene-frame {
   width: 100%;
-  height: 100%;
-  border: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--edge-faint);
+  background: var(--paper2);
 }
-.bm-node-seal :deep(img) {
+.bm-scene-frame :deep(.scene-image),
+.bm-scene-frame :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.bm-node-seal-char {
-  color: var(--jade-deep);
-  font-family: var(--font-title);
-  font-size: 18px;
-  line-height: 1;
-}
-.bm-node-index {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--jade-deep);
-  color: var(--paper);
-  font-size: 9.5px;
-  font-weight: 600;
-}
-.bm-node-body {
+.bm-detail-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
-  min-width: 0;
+  gap: 6px;
 }
-.bm-node-body h4 {
+.bm-detail-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+}
+.bm-detail-head h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
   color: var(--strong);
 }
-.bm-node-name {
-  min-width: 0;
-}
 .bm-node-kind {
-  padding: 0 6px;
+  padding: 1px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--jade) 12%, transparent);
   color: var(--jade-deep);
-  font-size: 10.5px;
-  letter-spacing: 0.5px;
+  font-size: 11px;
 }
-.bm-node-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 3px 0 0;
-  font-size: 11.5px;
+.bm-detail-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
   color: var(--muted);
-  line-height: 1.4;
-}
-.bm-node-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: auto;
-  padding-top: 6px;
-}
-.bm-node-actions .btn {
-  min-height: 25px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
 }
 .bm-chips-block {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 7px 11px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--paper2) 72%, transparent);
+  gap: 6px 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge-faint);
 }
 .bm-chips-title {
-  margin: 0;
-  flex: none;
   font-size: 12px;
-  letter-spacing: 1.5px;
+  font-weight: 600;
   color: var(--jade-deep);
 }
 .bm-chips {
@@ -494,34 +384,22 @@ const availableChips = computed(() =>
   gap: 6px;
 }
 .bm-chip {
-  min-height: 27px;
+  min-height: 28px;
+  padding: 3px 12px;
   border-radius: 999px;
-  padding: 2px 11px;
   font-size: 12px;
 }
-@media (max-width: 720px) {
-  .bm-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    min-height: 132px;
-    padding: 12px;
-  }
-  .bm-canvas-wrap {
-    padding: 8px;
-  }
-  .bm-nodes {
+@media (max-width: 820px) {
+  .bm-split {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
   }
-  .bm-node.has-next::after {
-    top: auto;
-    right: auto;
-    bottom: -8px;
-    left: 31px;
-    width: 0;
-    height: 8px;
-    border-top: 0;
-    border-left: 1.5px dashed color-mix(in srgb, var(--jade) 55%, transparent);
+  .bm-map-pane {
+    min-height: 250px;
+    border-right: 0;
+    border-bottom: 1px solid var(--edge-faint);
+  }
+  .bm-pin-list {
+    min-height: 250px;
   }
 }
 </style>

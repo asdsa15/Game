@@ -19,6 +19,7 @@ test('@smoke 委托面板列出案头之事，并按真实进度判定可否领�
   });
   await page.goto('/play');
   await gameNav(page, 'build');
+  await page.getByTestId('quest-drawer-open').click();
 
   const panel = page.getByTestId('quest-panel');
   await expect(panel).toBeVisible();
@@ -33,6 +34,7 @@ test('@smoke 领取委托后按钮消失、进入已了之事', async ({ page })
   await seedGame(page, { place: 'qingyue', xRealm: 2, tally: { kill: 10 } });
   await page.goto('/play');
   await gameNav(page, 'build');
+  await page.getByTestId('quest-drawer-open').click();
 
   const panel = page.getByTestId('quest-panel');
   const claim = panel.getByTestId('quest-claim-q_kill_ten');

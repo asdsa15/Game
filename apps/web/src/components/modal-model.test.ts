@@ -91,7 +91,7 @@ describe('modal model', () => {
     ]);
   });
 
-  it('术法与神通生成可逆装卸动作，直取不可卸下', () => {
+  it('术法与神通生成可逆装卸动作，直取已释放可自由卸下', () => {
     const model = buildArtsModel({
       ...startedLegacy(),
       skillsKnown: ['jianqi'],
@@ -107,9 +107,9 @@ describe('modal model', () => {
       command: 'equip-skill',
       args: ['jianqi'],
     });
-    expect(model.skills.find((art) => art.id === 'zhiquan')?.action?.disabledReason).toContain(
-      '不可卸下',
-    );
+    expect(
+      model.skills.find((art) => art.id === 'zhiquan')?.action?.disabledReason,
+    ).toBeUndefined();
     expect(model.shentong.find((art) => art.id === '郁仪文')?.action).toMatchObject({
       command: 'equip-shentong',
       args: ['郁仪文'],
