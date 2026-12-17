@@ -4,7 +4,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { CORE_ARTIFACT_IDS, CORE_ARTIFACT_SCENES } from '../../scene-assets';
-import { resolveUiBanner } from '../../ui-art';
+import { resolveUiBanner, resolveUiStage } from '../../ui-art';
 import SceneImage from '../SceneImage.vue';
 import ItemIcon from '../ItemIcon.vue';
 import { buildArtsModel, buildBagModel, type BagItemModel } from '../modal-model';
@@ -26,6 +26,8 @@ const EQUIP_SLOTS = [
 
 const game = useGame();
 const bannerUrl = computed(() => resolveUiBanner('ui_banner_xingnang'));
+/** 行囊器物展窗（ui_stage_bag_tray）：仅作纯器物展窗，**严禁**铺在文字卡片下（方案 §三·3.2）。 */
+const trayUrl = resolveUiStage('ui_stage_bag_tray');
 const mode = ref<BagMode>('items');
 const filter = ref<BagFilter>('all');
 const query = ref('');
@@ -151,6 +153,9 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
               <h4>身外之物</h4>
               <span class="muted tnum">{{ bag.equipped.length }} / {{ EQUIP_SLOTS.length }}</span>
             </div>
+            <figure v-if="trayUrl" class="bag-tray-window">
+              <img :src="trayUrl" alt="" aria-hidden="true" />
+            </figure>
             <div class="bag-slot-grid">
               <div
                 v-for="slot in equippedBySlot"
@@ -472,6 +477,20 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 1px;
+}
+/* 器物展窗：纯图展示，不作文字卡片背景（方案 §三·3.2 降级使用）。 */
+.bag-tray-window {
+  margin: 0 0 10px;
+  padding: 6px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+.bag-tray-window img {
+  display: block;
+  width: 100%;
+  max-height: 120px;
+  object-fit: contain;
 }
 .bag-slot-grid {
   display: grid;

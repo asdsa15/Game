@@ -6,7 +6,7 @@ import { npcDisplayName } from '../../content-name';
 import { npcArtKey } from '../../plan-b-art';
 import { usePlayNav } from '../../play-nav';
 import { useGame } from '../../stores/game';
-import { resolveUiBanner } from '../../ui-art';
+import { resolveUiBanner, resolveUiStage } from '../../ui-art';
 import EmptyState from '../ui/EmptyState.vue';
 import ItemIcon from '../ItemIcon.vue';
 import PlanBArt from '../PlanBArt.vue';
@@ -31,6 +31,8 @@ const emit = defineEmits<{
 const game = useGame();
 const playNav = usePlayNav();
 const bannerUrl = computed(() => resolveUiBanner('ui_banner_fangshi'));
+/** 坊市顶部轻横幅（ui_header_market_strip）：只压标题不盖货架（方案 §P1.3）。 */
+const stripUrl = resolveUiStage('ui_header_market_strip');
 const railMode = ref<RailMode>('all');
 const selectedNpcId = ref<string | null>(null);
 const selectedPreview = ref<PreviewKey | null>(null);
@@ -131,6 +133,7 @@ function sellAction(item: SellItem): PanelAction {
   <div class="gp-page play-split mk-split">
     <aside class="play-split-stage mk-stage" aria-label="坊市总览与货品预览">
       <header class="mk-stage-hero">
+        <img v-if="stripUrl" :src="stripUrl" alt="" class="mk-hero-strip" aria-hidden="true" />
         <img v-if="bannerUrl" :src="bannerUrl" alt="" class="mk-hero-img" aria-hidden="true" />
         <div class="mk-hero-scrim" aria-hidden="true" />
         <span class="play-frosted mk-hero-balance tnum">
@@ -450,6 +453,16 @@ function sellAction(item: SellItem): PanelAction {
 .mk-stage {
   justify-content: flex-start;
   background: var(--panel-surface);
+}
+/* 顶部轻横幅：76–88px，只压标题不盖货架原版排版（方案 §P1.3）。 */
+.mk-hero-strip {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 84px;
+  width: 100%;
+  object-fit: cover;
+  opacity: 0.5;
+  pointer-events: none;
 }
 .mk-stage-hero {
   position: relative;

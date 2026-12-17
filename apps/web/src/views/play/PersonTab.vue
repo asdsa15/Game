@@ -4,7 +4,7 @@
  * 正魔规则说明改为点击展开，压缩常规高度以贴合单屏浏览。纯展示，不读 store。
  */
 import { computed, ref } from 'vue';
-import { resolveUiBanner } from '../../ui-art';
+import { resolveUiBanner, resolveUiStage } from '../../ui-art';
 import PlanBArt from '../../components/PlanBArt.vue';
 import SceneImage from '../../components/SceneImage.vue';
 import ShenxingMortalCard from '../../components/ShenxingMortalCard.vue';
@@ -49,6 +49,8 @@ function pairRatio(pair: readonly (number | string)[]): number {
 }
 
 const bannerUrl = computed(() => resolveUiBanner('ui_banner_renwu'));
+/** 立绘挂轴底框（ui_stage_portrait_scroll）：只作底衬，不压属性表。 */
+const portraitScroll = resolveUiStage('ui_stage_portrait_scroll');
 const xiuweiRatio = computed(() => pairRatio(props.xiuwei));
 const lifeRatio = computed(() => pairRatio(props.life));
 </script>
@@ -67,6 +69,14 @@ const lifeRatio = computed(() => pairRatio(props.life));
         </div>
         <div class="person-stage-center">
           <div class="person-portrait">
+            <!-- 立绘挂轴底框：只作底衬，不叠属性表（方案 §三·3.2 接线表）。 -->
+            <img
+              v-if="portraitScroll"
+              class="person-portrait-scroll"
+              :src="portraitScroll"
+              alt=""
+              aria-hidden="true"
+            />
             <PlanBArt
               v-if="portraitArtKey"
               :art-key="portraitArtKey"
@@ -281,6 +291,7 @@ const lifeRatio = computed(() => pairRatio(props.life));
   padding: 14px 16px;
 }
 .person-portrait {
+  position: relative;
   width: 164px;
   height: 164px;
   overflow: hidden;
@@ -549,6 +560,22 @@ const lifeRatio = computed(() => pairRatio(props.life));
   border-radius: var(--radius-soft);
   background: var(--paper2);
   font-size: 11px;
+}
+/* 挂轴底框：绝对定位在肖像区底层，肖像压其上，文字不叠图。 */
+.person-portrait-scroll {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+}
+.person-portrait :deep(.plan-b-art),
+.person-portrait :deep(.scene-image) {
+  position: relative;
+  z-index: 1;
 }
 @media (max-width: 600px) {
   .person-portrait {

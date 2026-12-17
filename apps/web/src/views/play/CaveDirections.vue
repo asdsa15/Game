@@ -28,6 +28,10 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
       <h3>福地四方</h3>
       <p>四望所见，皆为一域。开辟之数另见下方卷宗。</p>
     </div>
+    <figure class="cave-directions__compass">
+      <SceneImage asset-key="front_cave_compass" alt="洞天福地四方罗盘" />
+      <figcaption>四方罗盘</figcaption>
+    </figure>
     <div class="cave-directions__grid">
       <figure v-for="dir in DIRECTIONS" :key="dir" class="cave-directions__cell">
         <SceneImage :asset-key="artKey(dir)" :alt="`福地·${LABELS[dir]}`" />
@@ -52,6 +56,17 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
   align-items: baseline;
   gap: 4px 12px;
   margin-bottom: 10px;
+}
+/* 罗盘画布：文字一律落在图下纸面，不盖图（方案 §二「素笺装裱」红线）。 */
+.cave-directions__compass {
+  margin: 0 0 12px;
+}
+.cave-directions__compass figcaption {
+  padding-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-align: center;
 }
 .cave-directions__head h3 {
   margin: 0;
