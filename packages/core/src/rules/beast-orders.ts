@@ -2,6 +2,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
 import { arr, log, n, rec, setv, vnum } from './combat-model.ts';
+import { optionalTable } from './base.ts';
 import { applyEffect, reduceEffectTicks } from './combat-effects.ts';
 import { beastEvolStage, beastPower, warBeast } from './companions.ts';
 
@@ -241,6 +242,18 @@ export function setSupportBeast(ctx: CmdCtx, barnIndex: number): { ok: boolean; 
 export function beastOrderFor(beastId: unknown): BeastOrderSpec | null {
   const id = String(beastId ?? '');
   return BEAST_ORDER_SPECS.find((row) => row.beastId === id) ?? null;
+}
+
+/**
+ * 兽令真源：内容表 BEAST_ORDER_EXT 优先，core 常量兜底。
+ *
+ * 与体质同理——扩展表供设计者调整兽令参数，常量保留给无 ctx 的前端视图使用。
+ */
+export function beastOrderForWithContent(ctx: CmdCtx, beastId: unknown): BeastOrderSpec | null {
+  const id = String(beastId ?? '');
+  const rows = optionalTable<Record<string, unknown>[]>(ctx, 'BEAST_ORDER_EXT') ?? [];
+  const found = rows.find((row) => String(row.beastId ?? '') === id);
+  return found ? (found as unknown as BeastOrderSpec) : beastOrderFor(beastId);
 }
 
 /** 结算兽令首招（beast_order）与低阶/三阶协击（beast_combo，每战 1 次）。 */

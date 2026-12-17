@@ -4,7 +4,7 @@ import type { CombatState } from '../state/combat.ts';
 import { table } from './cultivate.ts';
 import { beastPower, warBeast } from './companions.ts';
 import { activeBodyNatalSpec } from './body-root.ts';
-import { beastOrderFor } from './beast-orders.ts';
+import { beastOrderForWithContent } from './beast-orders.ts';
 import {
   arr,
   isShen,
@@ -409,7 +409,7 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
     },
   );
 
-  const orderSpec = beastOrderFor(beast.id ?? activeBeast?.id);
+  const orderSpec = beastOrderForWithContent(ctx, beast.id ?? activeBeast?.id);
   if (orderSpec) {
     drafts.push({
       source: 'beast',

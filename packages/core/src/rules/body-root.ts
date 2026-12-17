@@ -2,6 +2,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState, FoeState } from '../state/combat.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { clamp, table } from './cultivate.ts';
+import { optionalTable } from './base.ts';
 import {
   arr,
   bodyDef,
@@ -273,6 +274,36 @@ export function bodySpecById(id: string): BodyNatalSpec | null {
   return BODY_NATAL_SPECS.find((row) => row.id === id) ?? null;
 }
 
+/**
+ * 体质真源：内容表 BODY_NATAL_EXT 优先，core 常量兜底。
+ *
+ * 扩展表让设计者可直接改体质文案与本命参数；常量保留是为了让
+ * 无 ctx 的前端视图（BodyRootDrawer）与旧档读取仍能工作。
+ */
+export function bodySpecByIdWithContent(ctx: CmdCtx, id: string): BodyNatalSpec | null {
+  const rows = optionalTable<Record<string, unknown>[]>(ctx, 'BODY_NATAL_EXT') ?? [];
+  const found = rows.find((row) => String(row.id ?? '') === id);
+  return found ? (found as unknown as BodyNatalSpec) : bodySpecById(id);
+}
+
+/** 根型真源：内容表 ROOT_COMBO_EXT 优先，core 常量兜底。 */
+export function rootComboSpecOfWithContent(ctx: CmdCtx, rootId: unknown): RootComboSpec | null {
+  const id = String(rootId ?? '');
+  const rows = optionalTable<Record<string, unknown>[]>(ctx, 'ROOT_COMBO_EXT') ?? [];
+  const found = rows.find((row) => String(row.rootId ?? '') === id);
+  if (found) return found as unknown as RootComboSpec;
+  return rootComboSpecOf(rootId);
+}
+
+/** 五系入门术法学习来源：内容表优先，core 常量兜底。 */
+export function elementStarterSourcesWithContent(
+  ctx: CmdCtx,
+): readonly { el: string; skill: string; source: string }[] {
+  const rows = optionalTable<Record<string, unknown>[]>(ctx, 'ELEMENT_STARTER_SOURCES');
+  if (!rows?.length) return ELEMENT_STARTER_SOURCES;
+  return rows as unknown as readonly { el: string; skill: string; source: string }[];
+}
+
 export function rootComboSpecOf(rootId: unknown): RootComboSpec | null {
   const key = String(rootId ?? '');
   return ROOT_COMBO_SPECS.find((row) => row.rootId === key) ?? null;
@@ -280,7 +311,7 @@ export function rootComboSpecOf(rootId: unknown): RootComboSpec | null {
 
 export function activeBodyNatalSpec(ctx: CmdCtx): BodyNatalSpec | null {
   const state = readBodyRootState(view(ctx));
-  return bodySpecById(state.activeBodyId) ?? bodySpecById('plain');
+  return bodySpecByIdWithContent(ctx, state.activeBodyId) ?? bodySpecByIdWithContent(ctx, 'plain');
 }
 
 /** 规则修复：冰魄首元素水倍率、凡体淬皮首阶成本与玉髓药体费用解除、断剑之体剑伤加成。 */
@@ -326,7 +357,7 @@ export function switchActiveBody(ctx: CmdCtx, targetId: string): { ok: boolean; 
   const flags = rec(view(ctx).flags);
   flags.bodyRoot = { ...state, activeBodyId: targetId };
   setv(ctx, 'flags', flags);
-  const spec = bodySpecById(targetId);
+  const spec = bodySpecByIdWithContent(ctx, targetId);
   log(ctx, `调转周身气机，主运体质切为「${spec?.name ?? targetId}」。`, 'good');
   return { ok: true };
 }
@@ -384,7 +415,7 @@ export function forgeAcquiredBody(
     activeBodyId: bodyId,
   };
   setv(ctx, 'flags', flags);
-  const spec = bodySpecById(bodyId);
+  const spec = bodySpecByIdWithContent(ctx, bodyId);
   log(ctx, `药力与道意透入百骸，后天成体「${spec?.name ?? bodyId}」已成！`, 'good');
   return { ok: true };
 }

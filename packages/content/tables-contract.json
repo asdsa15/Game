@@ -48,7 +48,12 @@
       "TRIAL_MILESTONES",
       "COMBAT_BALANCE",
       "NPC_LIFE",
-      "EVENT_CHAINS"
+      "EVENT_CHAINS",
+      "SKILL_EXT",
+      "BODY_NATAL_EXT",
+      "ROOT_COMBO_EXT",
+      "ELEMENT_STARTER_SOURCES",
+      "BEAST_ORDER_EXT"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],
@@ -102,6 +107,11 @@
     "TRIAL_MILESTONES": 3,
     "NPC_LIFE": 4,
     "EVENT_CHAINS": 1,
+    "SKILL_EXT": 10,
+    "BODY_NATAL_EXT": 5,
+    "ROOT_COMBO_EXT": 2,
+    "ELEMENT_STARTER_SOURCES": 5,
+    "BEAST_ORDER_EXT": 6,
     "CREATION_EXTRA": 3,
     "SHEN_REALMS": 8,
     "XIESI_ACTS": 2,
@@ -115,7 +125,7 @@
     "ROUTES": 28,
     "TRIALS": 15,
     "EVENT_THEMES": 135,
-    "QUESTS": 16,
+    "QUESTS": 17,
     "TRIB_LAYERS": 10,
     "NPC_EXT": 26
   }

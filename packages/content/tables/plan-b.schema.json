@@ -1971,6 +1971,157 @@
       }
     }
   },
+  "SKILL_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "cost": {
+          "t": "integer"
+        },
+        "mul": {
+          "t": "number"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "lvl": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "BODY_NATAL_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "category": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "natalSkillId": {
+          "t": "string"
+        },
+        "natalSkillName": {
+          "t": "string"
+        },
+        "mpCost": {
+          "t": "integer"
+        },
+        "cooldown": {
+          "t": "integer"
+        },
+        "summary": {
+          "t": "string"
+        },
+        "costNote": {
+          "t": "string"
+        },
+        "acquiredHint": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "forgeItemId": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "forgeItemId"
+      ]
+    }
+  },
+  "ROOT_COMBO_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "rootId": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "short": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "ELEMENT_STARTER_SOURCES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "el": {
+          "t": "string"
+        },
+        "skill": {
+          "t": "string"
+        },
+        "source": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "BEAST_ORDER_EXT": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "beastId": {
+          "t": "string"
+        },
+        "beastName": {
+          "t": "string"
+        },
+        "orderName": {
+          "t": "string"
+        },
+        "mpCost": {
+          "t": "integer"
+        },
+        "mul": {
+          "t": "number"
+        },
+        "effect": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "assist": {
+          "t": "string"
+        },
+        "assistDesc": {
+          "t": "string"
+        }
+      }
+    }
+  },
   "DAOTRACE_CAP": {
     "t": "object",
     "fields": {

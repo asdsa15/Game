@@ -34,6 +34,11 @@ import trialMilestones from '../plan-b/tables/trial_milestones.json' with { type
 import combatBalance from '../plan-b/tables/combat_balance.json' with { type: 'json' };
 import npcLife from '../plan-b/tables/npc_life.json' with { type: 'json' };
 import eventChains from '../plan-b/tables/event_chains.json' with { type: 'json' };
+import skillExt from '../plan-b/tables/skill_ext.json' with { type: 'json' };
+import bodyNatalExt from '../plan-b/tables/body_natal_ext.json' with { type: 'json' };
+import rootComboExt from '../plan-b/tables/root_combo_ext.json' with { type: 'json' };
+import elementStarterSources from '../plan-b/tables/element_starter_sources.json' with { type: 'json' };
+import beastOrderExt from '../plan-b/tables/beast_order_ext.json' with { type: 'json' };
 import realmOverlay from '../plan-b/overlay/realm.json' with { type: 'json' };
 import socialOverlay from '../plan-b/overlay/social.json' with { type: 'json' };
 import metaOverlay from '../plan-b/overlay/meta.json' with { type: 'json' };
@@ -75,6 +80,11 @@ export const PLAN_B_TABLES = {
   COMBAT_BALANCE: combatBalance,
   NPC_LIFE: npcLife,
   EVENT_CHAINS: eventChains,
+  SKILL_EXT: skillExt,
+  BODY_NATAL_EXT: bodyNatalExt,
+  ROOT_COMBO_EXT: rootComboExt,
+  ELEMENT_STARTER_SOURCES: elementStarterSources,
+  BEAST_ORDER_EXT: beastOrderExt,
 };
 export const PLAN_B_OVERLAYS = {
   realm: realmOverlay,
@@ -116,6 +126,11 @@ export const PLAN_B_TABLE_NAMES = [
   'COMBAT_BALANCE',
   'NPC_LIFE',
   'EVENT_CHAINS',
+  'SKILL_EXT',
+  'BODY_NATAL_EXT',
+  'ROOT_COMBO_EXT',
+  'ELEMENT_STARTER_SOURCES',
+  'BEAST_ORDER_EXT',
 ] as const;
 export const PLAN_B_OVERLAY_TABLE_NAMES = ['DAOTRACE_CAP'] as const;
 export const PLAN_B_PATCH_TABLE_NAMES = [

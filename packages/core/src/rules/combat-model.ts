@@ -3,7 +3,7 @@ import { fateAdd as sharedFateAdd, fateMul as sharedFateMul } from './fate.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState, FoeState } from '../state/combat.ts';
 import { gameView } from '../state/view.ts';
-import { clamp, num, table } from './base.ts';
+import { clamp, num, optionalTable, table } from './base.ts';
 import { GONGFA_EFFECTS, quenchBlock } from './cultivate.ts';
 import { wornTitleBonuses } from './bonus.ts';
 import { daotraceMultiplier } from './daotrace.ts';
@@ -261,6 +261,11 @@ export function shentongSpec(ctx: CmdCtx, name: string): ShentongSpec {
   };
 }
 export function skillSpec(ctx: CmdCtx, name: string): SkillSpec | null {
+  // 扩展表优先：SKILL_EXT 承载 P1 新增流派招，legacy SKILLS 是深冻结基线不可改。
+  // 扩展表是可选增强（旧内容包 / 精简测试桩没有它），缺失时直接回退不报错。
+  const ext = optionalTable<Row[]>(ctx, 'SKILL_EXT') ?? [];
+  const extFound = ext.find((r) => r.name === name || r.id === name);
+  if (extFound) return extFound as unknown as SkillSpec;
   const rows = table<Row[]>(ctx, 'SKILLS');
   const found = rows.find((r) => r.name === name);
   if (found) return found as unknown as SkillSpec;

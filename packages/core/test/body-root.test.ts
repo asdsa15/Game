@@ -7,7 +7,12 @@ import { cmdWorldAction } from '../src/commands/world/dispatch.ts';
 import { createGame } from '../src/create.ts';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { gameView } from '../src/state/view.ts';
-import { activeBodyNatalSpec, readBodyRootState } from '../src/rules/body-root.ts';
+import {
+  activeBodyNatalSpec,
+  bodySpecByIdWithContent,
+  readBodyRootState,
+  rootComboSpecOfWithContent,
+} from '../src/rules/body-root.ts';
 import { generateCombatActions } from '../src/rules/combat-actions.ts';
 import { makeRng } from '../src/engine/rng.ts';
 import type { CmdCtx } from '../src/engine/ctx.ts';
@@ -27,6 +32,35 @@ function startPlay(seed = 'body-root-test', body?: string, root?: string) {
   if (root) cult.root = root;
   return state;
 }
+
+describe('P1 内容层扩展表真源', () => {
+  it('体质与根型规格优先取内容表，缺失时回退 core 常量', () => {
+    const state = startPlay('content-table-test', 'sword', 'earth');
+    const ctx = { s: state, c: CONTENT } as unknown as CmdCtx;
+
+    // 内容表里首批 3 先天 + 2 后天，与 core 常量口径一致。
+    const natalRows = CONTENT.BODY_NATAL_EXT as Record<string, unknown>[];
+    expect(natalRows.map((r) => r.id)).toContain('sword');
+    expect(natalRows.map((r) => r.id)).toContain('jade_marrow');
+    expect(bodySpecByIdWithContent(ctx, 'sword')?.name).toBe('剑灵体');
+    expect(rootComboSpecOfWithContent(ctx, 'earth')?.name).toBe('双生轮转');
+
+    // 缺表时回退常量，不抛错（旧内容包 / 精简桩必须仍能跑）。
+    const bare = { s: state, c: {} } as unknown as CmdCtx;
+    expect(bodySpecByIdWithContent(bare, 'sword')?.name).toBe('剑灵体');
+    expect(rootComboSpecOfWithContent(bare, 'earth')?.name).toBe('双生轮转');
+  });
+
+  it('五系入门术法来源与 6 兽首招登记在内容表', () => {
+    const starters = CONTENT.ELEMENT_STARTER_SOURCES as Record<string, unknown>[];
+    expect(starters.map((r) => r.el)).toEqual(['metal', 'wood', 'water', 'fire', 'earth']);
+    const orders = CONTENT.BEAST_ORDER_EXT as Record<string, unknown>[];
+    expect(orders).toHaveLength(6);
+    expect(orders.map((r) => r.orderName)).toEqual(
+      expect.arrayContaining(['留影', '卷潮', '顶肩', '掠羽', '负碑', '听雷']),
+    );
+  });
+});
 
 describe('P1 体质灵根与招式格释放', () => {
   it('释放直取出自由格：开局4格可装4招（含旧档直取不占格）', () => {

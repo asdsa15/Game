@@ -5,7 +5,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS, toLegacyView } from '@wendao/core';
+import { WORLD_ACTIONS, getQuestInfo, toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
@@ -101,11 +101,23 @@ function pinPos(index: number): { x: number; y: number } {
   return PIN_SLOTS[index % PIN_SLOTS.length]!;
 }
 
+/**
+ * 事件徽点：只显示内容层**真实存在**的委托（叙事禁虚构）。
+ *
+ * 旧实现把 P2/P3 的「北原断剑 / 归墟水患」写死在组件里，内容层并无对应
+ * 委托，玩家会看到永远做不完的假任务。改为按委托 giver 匹配地点，
+ * 未领取的委托才挂徽点。
+ */
+const pendingQuests = computed(() => {
+  if (!game.state) return [];
+  return getQuestInfo(game.state, CONTENT).filter((quest) => !quest.claimed && !quest.done);
+});
+
 function eventBadgeOf(node: { id: string; name: string }): string | null {
-  if (node.id.includes('yaowang') || node.name.includes('药王')) return '青岳缺药';
-  if (node.id.includes('jianzhong') || node.name.includes('剑冢')) return '北原断剑';
-  if (node.id.includes('guixu') || node.name.includes('水眼')) return '归墟水患';
-  return null;
+  const hit = pendingQuests.value.find(
+    (quest) => quest.giver && (quest.giver === node.name || quest.giver === node.id),
+  );
+  return hit ? hit.name : null;
 }
 
 const canAct = computed(() => game.phase === 'play');

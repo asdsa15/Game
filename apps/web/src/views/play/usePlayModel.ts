@@ -263,8 +263,10 @@ export function usePlayModel() {
     }));
   });
   const railLingqiName = computed(() => {
-    const row = record(CONTENT.LINGQI)[String(legacy.value.lingqi)];
-    return row ? String(record(row).name ?? legacy.value.lingqi) : String(legacy.value.lingqi);
+    // LINGQI 是**数组**（按 lingqi 索引取值），record() 对数组会返回 {}——须按数组读。
+    const list = Array.isArray(CONTENT.LINGQI) ? (CONTENT.LINGQI as Record<string, unknown>[]) : [];
+    const row = list[Number(legacy.value.lingqi ?? 1)];
+    return row ? String(row.name ?? legacy.value.lingqi) : String(legacy.value.lingqi ?? '');
   });
   const railTribName = computed(() =>
     cultivate.value?.trib ? String(record(cultivate.value.trib).name ?? '') : '',

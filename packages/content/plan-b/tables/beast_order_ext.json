@@ -1,0 +1,68 @@
+[
+  {
+    "beastId": "huyao",
+    "beastName": "狐妖",
+    "orderName": "留影",
+    "mpCost": 10,
+    "mul": 0.95,
+    "effect": "dodge_mark",
+    "desc": "狐妖幻出灵影惑敌，为主人提供闪避并在敌身留下破绽。",
+    "assist": "狐影惑敌",
+    "assistDesc": "协击：幻影替主人挡下一击并令敌方露出破绽。"
+  },
+  {
+    "beastId": "jiaolong",
+    "beastName": "蛟",
+    "orderName": "卷潮",
+    "mpCost": 12,
+    "mul": 1.15,
+    "effect": "slow",
+    "desc": "蛟尾掀动寒潮扑击，造成水系伤害并迟滞敌方 2 回合。",
+    "assist": "寒潮卷足",
+    "assistDesc": "协击：寒潮缠住敌足，敌方下一拍行动迟滞。"
+  },
+  {
+    "beastId": "shixiong",
+    "beastName": "石熊",
+    "orderName": "顶肩",
+    "mpCost": 12,
+    "mul": 1.2,
+    "effect": "shred_interrupt",
+    "desc": "石熊沉身猛撞，破甲并打断敌方蓄力。",
+    "assist": "撼山撞",
+    "assistDesc": "协击：撼撞破甲并打断敌方蓄势。"
+  },
+  {
+    "beastId": "yanque",
+    "beastName": "焰雀",
+    "orderName": "掠羽",
+    "mpCost": 10,
+    "mul": 1.1,
+    "effect": "burn",
+    "desc": "焰雀振翅掠过，洒下炽羽灼烧敌方 2 回合。",
+    "assist": "炽羽掠",
+    "assistDesc": "协击：炽羽灼烧敌方 2 回合。"
+  },
+  {
+    "beastId": "xuangui",
+    "beastName": "玄龟",
+    "orderName": "负碑",
+    "mpCost": 12,
+    "mul": 0.7,
+    "effect": "shield_cleanse",
+    "desc": "玄龟负碑横挡，为主人套上 35% 减伤玄甲并净化负面。",
+    "assist": "负碑护",
+    "assistDesc": "协击：玄甲护主并涤去一层负面。"
+  },
+  {
+    "beastId": "leiying",
+    "beastName": "雷鹰",
+    "orderName": "听雷",
+    "mpCost": 12,
+    "mul": 1.18,
+    "effect": "haste_mark",
+    "desc": "雷鹰长唳引电，点出破绽并使下次出招提前 1 拍。",
+    "assist": "引雷疾",
+    "assistDesc": "协击：引雷点破并使主人下一招提前 1 拍。"
+  }
+]

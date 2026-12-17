@@ -362,5 +362,29 @@
       }
     ],
     "after": ""
+  },
+  {
+    "id": "q_qingyue_lack_pill",
+    "name": "青岳缺药",
+    "kind": "tally",
+    "n": 2,
+    "key": "pillUsed",
+    "desc": "为药王谷口备药，服用两枚丹丸。",
+    "text": "谷口药庐的丹炉冷了半季。守谷药师把空瓶排了一排，说山里的补气草被妖兽拱尽了，得先以丹养人，再谈进谷采药。",
+    "giver": "药王谷口",
+    "region": "qingyue",
+    "reward": [
+      {
+        "kind": "stones",
+        "refId": "",
+        "count": 150
+      },
+      {
+        "kind": "material",
+        "refId": "gulingHua",
+        "count": 1
+      }
+    ],
+    "after": "药师把补气草倒进丹炉，火重新亮起来。"
   }
 ]

@@ -50,9 +50,9 @@ function withProgress(
 }
 
 describe('F19 委托', () => {
-  it('内容表 16 条，五类进度源，id 唯一', () => {
-    expect(QUESTS).toHaveLength(16);
-    expect(new Set(QUESTS.map((row) => row.id)).size).toBe(16);
+  it('内容表 17 条，五类进度源，id 唯一', () => {
+    expect(QUESTS).toHaveLength(17);
+    expect(new Set(QUESTS.map((row) => row.id)).size).toBe(17);
     expect(new Set(QUESTS.map((row) => row.kind))).toEqual(
       new Set(['realm', 'kill', 'trial', 'place', 'tally']),
     );
