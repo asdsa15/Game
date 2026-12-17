@@ -286,14 +286,21 @@ const {
           <i class="clock-fill" :style="{ width: `${clockBar.clockPct}%` }"></i>
           <span
             class="clock-cursor is-now"
+            data-testid="combat-clock-now"
             :style="{ left: `${clockBar.clockPct}%` }"
             :title="`当前第 ${clockBar.clock} 拍`"
             aria-hidden="true"
           ></span>
-          <span class="clock-cursor is-me" :style="{ left: `${clockBar.playerPct}%` }"
+          <span
+            class="clock-cursor is-me"
+            data-testid="combat-clock-me"
+            :style="{ left: `${clockBar.playerPct}%` }"
             ><b>我</b></span
           >
-          <span class="clock-cursor is-foe" :style="{ left: `${clockBar.foePct}%` }"
+          <span
+            class="clock-cursor is-foe"
+            data-testid="combat-clock-foe"
+            :style="{ left: `${clockBar.foePct}%` }"
             ><b>敌</b></span
           >
         </div>

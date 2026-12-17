@@ -228,8 +228,7 @@ test('@smoke 百工坊市购买回春丹后灵石减少', async ({ page }) => {
   const id = String(row?.id ?? '');
   const buy = page.getByTestId(`buy-${id}`);
   await expect(buy).toBeEnabled();
-  const card = page.getByTestId(`buy-card-${id}`);
-  const owned = card.getByText(/^持有 \d+$/);
+  const owned = page.getByTestId(`buy-owned-${id}`);
   await expect(owned).toBeVisible();
   const before = Number((await owned.textContent())?.replaceAll(/\D/g, ''));
   const bundle = Number(row?.bundle ?? 1);

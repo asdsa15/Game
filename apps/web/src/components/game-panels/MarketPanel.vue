@@ -344,7 +344,9 @@ function sellAction(item: SellItem): PanelAction {
                 <span class="wd-item-count"
                   ><b>{{ formatCount(item.price) }}</b> 石</span
                 >
-                <span v-if="item.owned" class="note">存 {{ item.owned }}</span>
+                <span v-if="item.owned" class="note" :data-testid="'buy-owned-' + item.id"
+                  >存 {{ item.owned }}</span
+                >
               </div>
               <button
                 class="gp-button btn"

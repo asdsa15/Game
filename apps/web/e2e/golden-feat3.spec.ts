@@ -12,12 +12,10 @@ test('@smoke Feat-3 战术时钟双游标：开战即显示此刻/我方/敌方�
 
   const clock = page.getByTestId('combat-clock-bar');
   await expect(clock).toBeVisible();
-  await expect(clock).toContainText('战术时钟');
-  await expect(clock).toContainText('此刻');
-  await expect(clock).toContainText('我方就绪');
-  await expect(clock).toContainText('敌方意图');
-  await expect(clock.locator('.clock-cursor.is-me')).toHaveCount(1);
-  await expect(clock.locator('.clock-cursor.is-foe')).toHaveCount(1);
+  // 三游标按机器键断言（文案随视觉改版变动，不作为交互契约）。
+  await expect(clock.getByTestId('combat-clock-now')).toHaveCount(1);
+  await expect(clock.getByTestId('combat-clock-me')).toHaveCount(1);
+  await expect(clock.getByTestId('combat-clock-foe')).toHaveCount(1);
 });
 
 test('@smoke Feat-3 历练累计星数：达门槛后一键领取并落账', async ({ page }) => {
@@ -34,6 +32,8 @@ test('@smoke Feat-3 历练累计星数：达门槛后一键领取并落账', asy
   await page.goto('/play');
   await gameNav(page, 'levels');
 
+  // 里程碑区默认收起（单屏减滚动），领奖前先展开。
+  await page.getByTestId('trial-milestone-toggle').click();
   const card = page.getByTestId('trial-milestone-stars_5');
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('data-claimed', 'false');

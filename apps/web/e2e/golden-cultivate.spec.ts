@@ -94,7 +94,9 @@ test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) =>
     await preparation.getByTestId('modal-close').click();
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  // 回到可操作状态：修炼卡重新可点（页头改版后不再有「行事」h2）。
+  await expect(page.getByTestId('cultivate-card')).toBeVisible();
+  await expect(page.getByTestId('cultivate-go')).toBeEnabled();
 });
 
 test('破境准备后的失败结果可刷新恢复并一次点击继续游戏', async ({ page }) => {
