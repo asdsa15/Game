@@ -234,8 +234,8 @@ describe('A1b 邀约对象固化与结果载体', () => {
     const info = timedEventInfo(toLegacyView(state), CONTENT);
     expect(info?.deadline).toBe('本月内合上');
     expect(info?.description).toContain('本月内合上');
-    expect(info?.branches?.map((b) => b.kind)).toEqual(['go', 'fate', 'skip']);
-    expect(info?.shots?.map((s) => s.id)).toEqual(['R01', 'R02', 'R03', 'R04']);
+    expect(info?.branches?.map((b) => b.kind)).toEqual(['go', 'fate', 'beast', 'skip']);
+    expect(info?.shots?.map((s) => s.id)).toEqual(['R01', 'R02', 'R03', 'R04', 'R05']);
     expect(timedStoryClues(toLegacyView(state), CONTENT)).toEqual([
       expect.objectContaining({ source: 'beast', text: expect.stringContaining('焰雀') }),
     ]);
@@ -260,5 +260,49 @@ describe('A1b 邀约对象固化与结果载体', () => {
     expect(pending.id).toBe('birthday');
     expect(pending.actorId).toBeUndefined();
     expect(toLegacyView(settled.state).lastStoryOutcome).toBeUndefined();
+  });
+
+  it('D3 遣灵兽探路：须随行灵兽，确定性结算并写 lastStoryOutcome 与因果簿', () => {
+    const withBeast = fresh({
+      year: 388,
+      month: 9,
+      turn: 0,
+      stones: 100,
+      hp: 100,
+      hpMax: 100,
+      warBeast: 0,
+      barn: [{ id: 'yanque', name: '焰雀' }],
+      timed: { id: 'ruin_open', name: '遗迹开启', exp: 0 },
+    });
+    expect(timedEventInfo(toLegacyView(withBeast), CONTENT)).toMatchObject({
+      canBeast: true,
+      beastName: '焰雀',
+    });
+    const rngBefore = withBeast.meta.rngState;
+    const res = run(withBeast, 'do_tmbeast');
+    const view = toLegacyView(res.state);
+    expect(view.stones).toBe(250);
+    expect(view.hp).toBe(100);
+    expect(res.state.meta.rngState).toBe(rngBefore);
+    expect(view.timed).toBeNull();
+    expect(view.lastStoryOutcome).toMatchObject({ id: 'ruin_open', branchId: 'beast_scout' });
+    expect(
+      (view.worldLedger as { detail: { data?: { branchId?: string } }[] }).detail.some(
+        (entry) => entry.data?.branchId === 'beast_scout',
+      ),
+    ).toBe(true);
+
+    const noBeast = fresh({
+      year: 388,
+      month: 9,
+      turn: 0,
+      stones: 100,
+      barn: [],
+      timed: { id: 'ruin_open', name: '遗迹开启', exp: 0 },
+    });
+    expect(timedEventInfo(toLegacyView(noBeast), CONTENT)?.canBeast).toBe(false);
+    const blocked = run(noBeast, 'do_tmbeast');
+    expect(blocked.events).toContainEqual(expect.objectContaining({ type: 'notice' }));
+    expect(toLegacyView(blocked.state).stones).toBe(100);
   });
 });

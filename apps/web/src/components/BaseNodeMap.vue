@@ -9,6 +9,7 @@ import {
   WORLD_ACTIONS,
   getQuestInfo,
   localNewsOf,
+  smallMattersFor,
   toLegacyView,
   worldFocusView,
   worldLedgerView,
@@ -139,6 +140,17 @@ const localNews = computed(() =>
     ? localNewsOf(legacy.value, CONTENT, selectedNode.value.id)
     : null,
 );
+const smallMatters = computed(() =>
+  game.state && selectedNode.value
+    ? smallMattersFor(legacy.value, CONTENT, selectedNode.value.id)
+    : [],
+);
+
+function runSmallMatter(matterId: string, optionId: string): void {
+  if (!canAct.value) return;
+  if (!(WORLD_ACTIONS as readonly string[]).includes('do_smallmatter')) return;
+  game.dispatch('world-action', { name: 'do_smallmatter', args: [matterId, optionId] });
+}
 const selectedMarkers = computed(() =>
   nodeMarkers.value.filter(
     (marker) => !selectedNode.value || marker.place === selectedNode.value.id,
@@ -237,6 +249,39 @@ const detailActions = computed(() => {
           <p v-if="localNews" class="bm-local-news" data-testid="base-local-news">
             <span>当地见闻</span>{{ localNews.text }}
           </p>
+          <section
+            v-if="smallMatters.length"
+            class="bm-small-matters"
+            aria-label="此处小事"
+            data-testid="base-small-matters"
+          >
+            <article
+              v-for="matter in smallMatters"
+              :key="matter.id"
+              class="bm-matter"
+              :data-testid="`small-matter-${matter.id}`"
+            >
+              <header>
+                <b>{{ matter.title }}</b>
+                <span v-if="matter.done" class="wd-badge ink">今年已了</span>
+              </header>
+              <p>{{ matter.desc }}</p>
+              <div class="bm-matter-options">
+                <button
+                  v-for="option in matter.options"
+                  :key="option.id"
+                  type="button"
+                  class="wd-chip bm-chip"
+                  :disabled="!option.available"
+                  :title="option.reason || option.hint"
+                  :data-testid="`small-matter-${matter.id}-${option.id}`"
+                  @click="runSmallMatter(matter.id, option.id)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </article>
+          </section>
           <div
             v-if="selectedMarkers.length || regionLedger.lines.length"
             class="bm-world-note"
@@ -473,6 +518,36 @@ const detailActions = computed(() => {
   margin-right: 6px;
   color: var(--jade-deep, var(--jade));
   font-weight: 600;
+}
+.bm-small-matters {
+  display: grid;
+  gap: 8px;
+}
+.bm-matter {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 5%, var(--paper2));
+}
+.bm-matter header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.bm-matter p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bm-matter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .bm-world-note {
   display: grid;

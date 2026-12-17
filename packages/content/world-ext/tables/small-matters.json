@@ -1,0 +1,127 @@
+[
+  {
+    "id": "matter_yaowang_warm_stove",
+    "place": "yaowang_gate",
+    "npcId": "yaochenzi",
+    "title": "丹房温炉",
+    "desc": "药王谷口的丹房今日要温一炉补气散，药尘子一个人看火顾不过来。",
+    "options": [
+      {
+        "id": "beast_fire",
+        "label": "遣灵兽守炉",
+        "hint": "需随行灵兽 · 火候更稳",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [
+          {
+            "id": "buqiCao",
+            "count": 1
+          }
+        ],
+        "result": "你的灵兽伏在炉边，火候没让药尘子多操一分心。他拣了一株补气草塞给你作谢。"
+      },
+      {
+        "id": "body_aid",
+        "label": "以药体搭手",
+        "hint": "需已成体质 · 辨火候更准",
+        "requires": "body",
+        "stones": 30,
+        "favor": 2,
+        "items": [],
+        "result": "你伸手试了试炉温，指下已经知道火该收几分。药尘子省了半日工夫，分了你些灵石。"
+      },
+      {
+        "id": "plain_fire",
+        "label": "帮着添柴",
+        "hint": "出一把力气，不占旬",
+        "requires": "none",
+        "stones": 20,
+        "favor": 1,
+        "items": [],
+        "result": "你守在炉边添了半日柴。药尘子点点头，塞给你几枚灵石。"
+      }
+    ]
+  },
+  {
+    "id": "matter_market_ledger",
+    "place": "tianji_market",
+    "npcId": "liusanniang",
+    "title": "坊市对账",
+    "desc": "柳三娘的账本和货架对不上，铺子前还排着几个等着的客。",
+    "options": [
+      {
+        "id": "orthodoxy_guarantee",
+        "label": "以道统作保",
+        "hint": "需已立道统 · 山门可作中保",
+        "requires": "orthodoxy",
+        "stones": 40,
+        "favor": 2,
+        "items": [],
+        "result": "柳三娘看了你身后的道统一眼，把账本推过来：有山门作保，这账我认。她添了谢礼。"
+      },
+      {
+        "id": "plain_tally",
+        "label": "帮着理货",
+        "hint": "按货单一件件点，不占旬",
+        "requires": "none",
+        "stones": 25,
+        "favor": 1,
+        "items": [],
+        "result": "你按货单把药材重新码了一遍，账总算平了。柳三娘递来一盏茶，又添了几枚灵石作谢。"
+      },
+      {
+        "id": "leave_alone",
+        "label": "不掺和",
+        "hint": "只是路过",
+        "requires": "none",
+        "stones": 0,
+        "favor": 0,
+        "items": [],
+        "result": "你没有插手。柳三娘合上账本，自己慢慢对到天黑。"
+      }
+    ]
+  },
+  {
+    "id": "matter_wild_lost_beast",
+    "place": "qingyue_wild",
+    "npcId": "",
+    "title": "野径寻兽",
+    "desc": "青岳野径的岔路口，猎户正对着草丛发愁：随行的猎犬钻进林子没出来。",
+    "options": [
+      {
+        "id": "beast_track",
+        "label": "让灵兽循迹",
+        "hint": "需随行灵兽 · 循气味找兽",
+        "requires": "beast",
+        "stones": 0,
+        "merit": 6,
+        "favor": 0,
+        "items": [],
+        "result": "你的灵兽低着鼻子绕了两圈，朝林子深处叫了一声。猎户的猎犬很快被引了出来。"
+      },
+      {
+        "id": "body_sense",
+        "label": "循灵根感应",
+        "hint": "需已成体质 · 对灵地更敏感",
+        "requires": "body",
+        "stones": 30,
+        "merit": 0,
+        "favor": 0,
+        "items": [],
+        "result": "你闭目听了一会儿林子里的动静，指了个方向。猎户半信半疑地寻过去，果然找着了。"
+      },
+      {
+        "id": "plain_search",
+        "label": "分头搜寻",
+        "hint": "多花半日脚力，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 3,
+        "favor": 0,
+        "items": [],
+        "result": "你和猎户分头找了半晌，裤脚沾满露水，总算把猎犬带了出来。"
+      }
+    ]
+  }
+]

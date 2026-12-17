@@ -1,6 +1,7 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import type { CombatState } from '../state/combat.ts';
 import { log, n, rec, setv } from './combat-model.ts';
+import { settleSectMeetCombat } from './sect-meet.ts';
 
 /** 演武快照跳过 meta 域整块克隆（改为仅保日志字段、其余气血/灵力等字段完整回滚）。 */
 const PRACTICE_META_KEY = '__practiceMeta';
@@ -104,6 +105,8 @@ export function finishPracticeCombat(
   setv(ctx, 'combat', null);
   ctx.s.meta.phase = 'play';
   ctx.emit({ type: 'phase', from: 'combat', to: 'play' });
+  // D2：宗门大比手动参赛在快照还原之后再结算，战果/贡献才不会被演武回滚吞掉。
+  settleSectMeetCombat(ctx, outcome);
   const tail = '气血、灵力、丹符、人情与寿元均已复原。';
   if (outcome === 'win') {
     log(ctx, `【演武胜出】击败${foeName}（历 ${beats} 拍 · ${rounds} 回合）；${tail}`, 'good');

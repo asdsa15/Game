@@ -396,5 +396,100 @@
         }
       }
     }
+  },
+  "REUNION_STORIES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "requires": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "SMALL_MATTERS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "title": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "options": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "hint": {
+                "t": "string"
+              },
+              "requires": {
+                "t": "string"
+              },
+              "stones": {
+                "t": "integer"
+              },
+              "favor": {
+                "t": "integer"
+              },
+              "items": {
+                "t": "array",
+                "of": {
+                  "t": "object",
+                  "fields": {
+                    "id": {
+                      "t": "string"
+                    },
+                    "count": {
+                      "t": "integer"
+                    }
+                  }
+                }
+              },
+              "result": {
+                "t": "string"
+              },
+              "merit": {
+                "t": "integer"
+              }
+            },
+            "optional": [
+              "merit"
+            ]
+          }
+        }
+      }
+    }
   }
 }

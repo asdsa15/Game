@@ -81,7 +81,14 @@
         "kind": "go",
         "label": "赴会",
         "artKey": "front_event_danger_1",
-        "hint": "占一旬"
+        "hint": "占一旬 · 声望 +8 · 贡献 +10"
+      },
+      {
+        "id": "manual",
+        "kind": "manual",
+        "label": "亲自上场",
+        "artKey": "front_event_danger_2",
+        "hint": "演武隔离 · 首胜贡献 +15 · 可押 10 石再战"
       },
       {
         "id": "rush",
@@ -135,6 +142,13 @@
         "hint": "需仙缘 ≥ 13"
       },
       {
+        "id": "beast",
+        "kind": "beast",
+        "label": "遣灵兽探路",
+        "artKey": "front_event_secret_2",
+        "hint": "需随行灵兽 · 占一旬"
+      },
+      {
         "id": "skip",
         "kind": "skip",
         "label": "放弃本次机会",
@@ -166,6 +180,12 @@
         "stage": "fate_warm",
         "desc": "近景掌中温石，后景同一处门影；视觉焦点是石头，避免开宝箱画面",
         "artKey": "front_event_secret_3"
+      },
+      {
+        "id": "R05",
+        "stage": "beast_scout",
+        "desc": "灵兽在前探路，沿未塌侧道回望；沿用 R01 石材与裂隙光向",
+        "artKey": "front_event_secret_2"
       }
     ],
     "clues": [

@@ -1,8 +1,18 @@
 // 世界动作分发·fate 域（从 dispatch.ts 拆出）。
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { cmdFateAdvance, cmdFatePick, cmdFateReroll } from './fate.ts';
-import { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './timed.ts';
+import {
+  cmdSectMeetEnd,
+  cmdSectMeetEnter,
+  cmdSectMeetRetry,
+  cmdTimedBeast,
+  cmdTimedFate,
+  cmdTimedGo,
+  cmdTimedRush,
+  cmdTimedSkip,
+} from './timed.ts';
 import { arg } from './handlers.ts';
+import { resolveSmallMatter } from '../../rules/small-matters.ts';
 
 export function dispatchFate(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
@@ -24,8 +34,23 @@ export function dispatchFate(ctx: CmdCtx, name: string, values: unknown[]): bool
     case 'do_tmfate':
       cmdTimedFate(ctx);
       return true;
+    case 'do_tmbeast':
+      cmdTimedBeast(ctx);
+      return true;
     case 'do_tmskip':
       cmdTimedSkip(ctx);
+      return true;
+    case 'do_sectmeet_enter':
+      cmdSectMeetEnter(ctx);
+      return true;
+    case 'do_sectmeet_retry':
+      cmdSectMeetRetry(ctx);
+      return true;
+    case 'do_sectmeet_end':
+      cmdSectMeetEnd(ctx);
+      return true;
+    case 'do_smallmatter':
+      resolveSmallMatter(ctx, arg(values), arg(values, 1));
       return true;
   }
   return false;

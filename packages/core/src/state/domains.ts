@@ -95,6 +95,8 @@ export const DOMAIN_KEYS = {
     'recentEventIds',
     'eventDrawStats',
     'letters',
+    // v1.2 D2（只加键，不升 STATE_VERSION）：宗门大比手动参赛固化对手 / 战果。
+    'sectMeet',
   ],
   npc: [
     'npcs',

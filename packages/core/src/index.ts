@@ -153,11 +153,23 @@ export {
   cmdFateReroll,
   type FatePickArgs,
 } from './commands/world/fate.ts';
-export { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './commands/world/timed.ts';
+export {
+  cmdSectMeetEnd,
+  cmdSectMeetEnter,
+  cmdSectMeetRetry,
+  cmdTimedBeast,
+  cmdTimedFate,
+  cmdTimedGo,
+  cmdTimedRush,
+  cmdTimedSkip,
+} from './commands/world/timed.ts';
 export {
   timedEventInfo,
   timedStoryClues,
   hasTimedStories,
+  warBeastOfView,
+  writeStoryOutcome,
+  type StoryOutcomeInput,
   type TimedChoice,
   type TimedEventInfo,
   type TimedStoryBranch,
@@ -166,6 +178,27 @@ export {
   type TimedStoryShot,
   type StoryOutcome,
 } from './rules/timed.ts';
+export {
+  SECT_MEET_FIRST_WIN_CONTRIB,
+  SECT_MEET_RETRY_COST,
+  SECT_MEET_RETRY_WIN_CONTRIB,
+  SECT_MEET_RETRY_LOSE_CONTRIB,
+  SECT_MEET_FOE_FAVOR,
+  readSectMeetRun,
+  clearSectMeetRun,
+  sectMeetOpponent,
+  prepareSectMeetEnter,
+  prepareSectMeetRetry,
+  settleSectMeetCombat,
+  forfeitPaidRetry,
+  recordSectMeetQuick,
+  sectMeetView,
+  sectMeetRecords,
+  type SectMeetRun,
+  type SectMeetView,
+  type SectMeetFight,
+  type SectMeetResult,
+} from './rules/sect-meet.ts';
 export {
   LEDGER_VERSION,
   DETAIL_WINDOW_YEARS,
@@ -226,6 +259,23 @@ export {
   type LocalNewsRow,
   type LocalNewsView,
 } from './rules/local-news.ts';
+export {
+  reunionStoryRows,
+  reunionFacts,
+  reunionView,
+  type ReunionRow,
+  type ReunionView,
+  type ReunionKind,
+} from './rules/reunion.ts';
+export {
+  smallMatterRows,
+  smallMattersFor,
+  resolveSmallMatter,
+  type SmallMatterRow,
+  type SmallMatterView,
+  type SmallMatterOption,
+  type SmallMatterOptionView,
+} from './rules/small-matters.ts';
 export {
   LETTER_QUEUE_LIMIT,
   LETTER_EXPIRE_TURNS,

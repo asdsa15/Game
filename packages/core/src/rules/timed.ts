@@ -4,7 +4,7 @@ import { alignedNpcFavor } from './alignment.ts';
 import { clamp, num, sharedNum, stat, table } from './base.ts';
 import { appendLedger } from './world-ledger.ts';
 
-export type TimedChoice = 'go' | 'rush' | 'fate' | 'skip';
+export type TimedChoice = 'go' | 'rush' | 'fate' | 'skip' | 'beast';
 
 export interface TimedStoryBranch {
   id: string;
@@ -54,6 +54,10 @@ export interface TimedEventInfo {
   fateCost?: number;
   canRush: boolean;
   canFate: boolean;
+  /** D3 二批动作分支：遣随行灵兽探路（须有主战灵兽，结果落 lastStoryOutcome）。 */
+  canBeast: boolean;
+  beastLabel?: string;
+  beastName?: string;
   /** 统一期限口径（内容表提供，缺省「本月之内」）。 */
   deadline?: string;
   artKey?: string;
@@ -89,6 +93,10 @@ interface TimedDefinition {
     cost?: number;
     effect: (ctx: CmdCtx) => string | TimedResult;
   };
+  /** D3：二批动作分支（遣灵兽探路等），必须先落 lastStoryOutcome 再出图出文（M4）。 */
+  beast?: {
+    effect: (ctx: CmdCtx) => string | TimedResult;
+  };
 }
 
 /** 最近一次图文机缘的结构化结果（M4：新动作分支必须先有结果载体）。 */
@@ -105,6 +113,21 @@ function rec(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+/** 随行灵兽（barn[warBeast]）的只读身份；没有主战灵兽返回 null。 */
+export function warBeastOfView(view: Record<string, unknown>): { id: string; name: string } | null {
+  const barn = arr(view.barn);
+  if (!barn.length) return null;
+  const index = Math.max(0, Math.min(barn.length - 1, Math.trunc(num(view.warBeast))));
+  const beast = rec(barn[index]);
+  const id = String(beast.id ?? '');
+  if (!id) return null;
+  return { id, name: String(beast.name ?? id) };
+}
+
+function warBeastOf(ctx: CmdCtx): { id: string; name: string } | null {
+  return warBeastOfView(gameView(ctx.s));
 }
 
 function arr(value: unknown): unknown[] {
@@ -285,6 +308,18 @@ const DEFINITIONS: TimedDefinition[] = [
         };
       },
     },
+    beast: {
+      effect: (ctx) => {
+        const beast = warBeastOf(ctx);
+        const name = beast?.name ?? '随行灵兽';
+        add(ctx, 'stones', 150);
+        schoolRep(ctx, 3);
+        return {
+          branchId: 'beast_scout',
+          text: `${name}先钻进裂隙，绕着碎石转了一圈，把你引到一条没塌的侧道。你从里面取了些东西，衣襟未破。灵石 +150，道统声望 +3。`,
+        };
+      },
+    },
   },
   {
     id: 'old_feud',
@@ -366,6 +401,7 @@ export function timedEventInfo(
   const insightHint = textOr(def.insightHint, story?.insightHint);
   const actorId = typeof pending.actorId === 'string' ? pending.actorId : undefined;
   const actorName = typeof pending.actorName === 'string' ? pending.actorName : undefined;
+  const beast = warBeastOfView(view);
   return {
     id: def.id,
     name: textOr(def.name, story?.name) ?? def.name,
@@ -383,6 +419,11 @@ export function timedEventInfo(
       : {}),
     canRush: num(rec(view.stats).speed) >= 13,
     canFate: !!def.fate && num(rec(view.stats).fate) >= 13,
+    canBeast: !!def.beast && !!beast,
+    ...(def.beast
+      ? { beastLabel: story?.branches?.find((b) => b.kind === 'beast')?.label ?? '遣灵兽探路' }
+      : {}),
+    ...(beast ? { beastName: beast.name } : {}),
     deadline: textOr('本月之内', story?.deadline),
     ...(story?.artKey ? { artKey: story.artKey } : {}),
     ...(story?.branches ? { branches: story.branches } : {}),
@@ -463,16 +504,16 @@ function diffOf(
   return out;
 }
 
-function recordOutcome(
-  ctx: CmdCtx,
-  outcome: {
-    id: string;
-    branchId: string;
-    actorId?: string;
-    text: string;
-    deltas: Record<string, number>;
-  },
-): void {
+export interface StoryOutcomeInput {
+  id: string;
+  branchId: string;
+  actorId?: string;
+  text: string;
+  deltas: Record<string, number>;
+}
+
+/** 写入结构化结果载体并同步因果簿（B3/D2 共同入口）。 */
+export function writeStoryOutcome(ctx: CmdCtx, outcome: StoryOutcomeInput): void {
   // 黄金对照走 contentDraw:false，不写新键（M3 声明：预期差异 0）。
   if (ctx.contentDraw === false) return;
   const row: StoryOutcome = { ...outcome, turn: ctx.s.meta.turn };
@@ -486,6 +527,10 @@ function recordOutcome(
     summary: `${storyName}：${outcome.text}`,
     data: { storyId: outcome.id, branchId: outcome.branchId, deltas: outcome.deltas },
   });
+}
+
+function recordOutcome(ctx: CmdCtx, outcome: StoryOutcomeInput): void {
+  writeStoryOutcome(ctx, outcome);
 }
 
 function miss(ctx: CmdCtx, pending: Record<string, unknown>, branchId = 'miss'): void {
@@ -516,6 +561,7 @@ export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
   }
   if (choice === 'rush' && stat(ctx, 'speed') < 13) return false;
   if (choice === 'fate' && (!def.fate || stat(ctx, 'fate') < 13)) return false;
+  if (choice === 'beast' && (!def.beast || !warBeastOf(ctx))) return false;
   // T02：邀约对象已失联/坐化时明确终止，不扣费、不漂移。
   if (def.id === 'birthday') {
     const lookup = soulFor(ctx, pending);
@@ -538,7 +584,11 @@ export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
   const before = snapshot(ctx, actorId);
   if (!pay(ctx, cost, `${label ?? def.name}（赴约）`)) return false;
   const result = normalizeResult(
-    choice === 'fate' && def.fate ? def.fate.effect(ctx) : def.attend(ctx),
+    choice === 'beast' && def.beast
+      ? def.beast.effect(ctx)
+      : choice === 'fate' && def.fate
+        ? def.fate.effect(ctx)
+        : def.attend(ctx),
   );
   const after = snapshot(ctx, actorId);
   set(ctx, 'timed', null);

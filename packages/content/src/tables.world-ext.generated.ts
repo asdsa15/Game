@@ -11,6 +11,8 @@ import tribLayers from '../world-ext/tables/trib-layers.json' with { type: 'json
 import npcExt from '../world-ext/tables/npc-ext.json' with { type: 'json' };
 import timedStories from '../world-ext/tables/timed-stories.json' with { type: 'json' };
 import storyNews from '../world-ext/tables/story-news.json' with { type: 'json' };
+import reunionStories from '../world-ext/tables/reunion-stories.json' with { type: 'json' };
+import smallMatters from '../world-ext/tables/small-matters.json' with { type: 'json' };
 
 export const WORLD_EXT_MANIFEST = manifest;
 export const WORLD_EXT_TABLE_SHAPES = shapes;
@@ -24,6 +26,8 @@ export const WORLD_EXT_TABLES = {
   NPC_EXT: npcExt,
   TIMED_STORIES: timedStories,
   STORY_NEWS: storyNews,
+  REUNION_STORIES: reunionStories,
+  SMALL_MATTERS: smallMatters,
 };
 export const WORLD_EXT_TABLE_NAMES = [
   'LOCATIONS',
@@ -35,4 +39,6 @@ export const WORLD_EXT_TABLE_NAMES = [
   'NPC_EXT',
   'TIMED_STORIES',
   'STORY_NEWS',
+  'REUNION_STORIES',
+  'SMALL_MATTERS',
 ] as const;

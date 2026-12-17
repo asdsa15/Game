@@ -4,6 +4,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   discipleSendRisk,
   discipleStage,
+  reunionView,
   SCHOOL_RULES,
   schoolRuleOf,
   schoolUpkeep,
@@ -77,6 +78,14 @@ function stageName(value: Record<string, unknown>): string {
   const stage = discipleStage(legacy.value, value, CONTENT);
   return stage.name;
 }
+const reunions = computed(() => reunionView(legacy.value, CONTENT));
+const REUNION_KIND_LABELS: Record<string, string> = {
+  aid: '相助',
+  broken: '失约',
+  competition: '竞争',
+  parting: '离别',
+  trade: '交易',
+};
 </script>
 
 <template>
@@ -227,6 +236,22 @@ function stageName(value: Record<string, unknown>): string {
 
     <template v-else-if="tab === 'ledger'">
       <LedgerGraph @open-social="emit('open-social')" />
+      <section v-if="reunions.length" class="rp-reunions" data-testid="reunion-list">
+        <h3>故人再遇</h3>
+        <p class="rp-reunion-note">只写真实发生过的前情；没有交情，就没有这些重逢。</p>
+        <ul class="rp-reunion-rows">
+          <li
+            v-for="item in reunions"
+            :key="item.id"
+            class="rp-reunion"
+            :data-testid="`reunion-${item.id}`"
+          >
+            <span class="wd-badge ink">{{ REUNION_KIND_LABELS[item.kind] ?? item.kind }}</span>
+            <b>{{ item.npcName }}</b>
+            <p>{{ item.text }}</p>
+          </li>
+        </ul>
+      </section>
     </template>
 
     <template v-else>
@@ -400,6 +425,41 @@ input {
 }
 .rp-empty {
   margin-top: 12px;
+}
+.rp-reunions {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+}
+.rp-reunions h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.rp-reunion-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.rp-reunion-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-reunion {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 8px;
+}
+.rp-reunion p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 @media (max-width: 560px) {
   .rp-head {

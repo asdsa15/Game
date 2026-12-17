@@ -4,6 +4,7 @@ import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   ledgerEntriesForActor,
   readOnlyClues,
+  sectMeetView,
   timedEventInfo,
   timedStoryClues,
   toLegacyView,
@@ -32,14 +33,16 @@ const stats = computed(() =>
 );
 const stones = computed(() => Number(legacy.value.stones ?? 0));
 
-const ACTION_OF: Record<string, 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'> = {
+const ACTION_OF: Record<string, string> = {
   go: 'do_tmgo',
   rush: 'do_tmrush',
   fate: 'do_tmfate',
   skip: 'do_tmskip',
+  manual: 'do_sectmeet_enter',
+  beast: 'do_tmbeast',
 };
 
-function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
+function run(name: string): void {
   if (game.phase !== 'play' || !(WORLD_ACTIONS as readonly string[]).includes(name)) return;
   game.dispatch('world-action', { name, args: [] });
 }
@@ -72,15 +75,50 @@ const resultModel = computed<StoryCardModel | null>(() => {
     (item) => item && typeof item === 'object' && (item as Record<string, unknown>).id === row.id,
   ) as Record<string, unknown> | undefined;
   const branchId = String(row.branchId ?? 'miss');
-  const stage = ['fate_enter', 'fate_warm'].includes(branchId)
+  const stage = ['fate_enter', 'fate_warm', 'beast_scout'].includes(branchId)
     ? branchId
-    : ['go', 'rush', 'fate'].includes(branchId)
+    : branchId.startsWith('meet_') || ['go', 'rush', 'fate'].includes(branchId)
       ? 'go'
       : 'miss';
   const shots = Array.isArray(story?.shots) ? (story.shots as Record<string, unknown>[]) : [];
   const shot = shots.find((item) => item.stage === stage);
   const artKey = sceneKey(shot?.artKey) ?? sceneKey(story?.artKey) ?? 'front_ui_timed';
   const deltas = deltaEntries(row.deltas);
+  const meet = row.id === 'sect_meet' ? sectMeetView(legacy.value) : null;
+  const options: StoryOption[] = [];
+  if (meet && meet.resumableRetry) {
+    options.push({
+      id: 'sectmeet_retry',
+      label: '继续再战',
+      effect: '已押 10 石 · 续战原对手',
+      tone: 'primary',
+      testId: 'sectmeet-result-retry',
+    });
+    options.push({
+      id: 'sectmeet_end',
+      label: '弃权收手',
+      effect: '按败收尾 · 贡献 +5',
+      tone: 'danger',
+      testId: 'sectmeet-result-end',
+    });
+  } else if (meet && meet.canRetry) {
+    options.push({
+      id: 'sectmeet_retry',
+      label: `押 ${meet.retryCost} 石再战`,
+      effect: '胜贡献 +25 · 败贡献 +5',
+      tone: 'primary',
+      disabled: stones.value < meet.retryCost,
+      disabledReason:
+        stones.value < meet.retryCost ? `灵石不足（需 ${meet.retryCost}）` : undefined,
+      testId: 'sectmeet-result-retry',
+    });
+  }
+  options.push({
+    id: 'dismiss',
+    label: '收起',
+    tone: 'ghost',
+    testId: 'timed-result-dismiss',
+  });
   return {
     id: `timed-result-${String(row.id)}-${branchId}`,
     eyebrow: '时限 · 此事已了',
@@ -89,12 +127,20 @@ const resultModel = computed<StoryCardModel | null>(() => {
     artKey,
     prose: String(row.text),
     result: { title: '此事已了', text: String(row.text), deltas },
-    options: [{ id: 'dismiss', label: '收起', tone: 'ghost', testId: 'timed-result-dismiss' }],
+    options,
     wide: row.id === 'birthday' || row.id === 'ruin_open',
     testId: 'timed-result-card',
   };
 });
 function onResultSelect(optionId: string): void {
+  if (optionId === 'sectmeet_retry') {
+    run('do_sectmeet_retry');
+    return;
+  }
+  if (optionId === 'sectmeet_end') {
+    run('do_sectmeet_end');
+    return;
+  }
   if (optionId === 'dismiss') dismissedOutcome.value = outcomeKey.value;
 }
 
@@ -116,15 +162,26 @@ const storyModel = computed<StoryCardModel | null>(() => {
     if (!clues.some((item) => item.text === clue.text)) clues.push(clue);
   }
   const branch = (kind: string) => info.branches?.find((item) => item.kind === kind);
+  const meet = info.id === 'sect_meet' ? sectMeetView(legacy.value) : null;
   const options: StoryOption[] = [];
   options.push({
     id: 'go',
     label: branch('go')?.label ?? '赴约',
-    effect: `占一旬${info.cost ? ` · ${info.cost} 石` : ''}`,
+    effect: branch('go')?.hint ?? `占一旬${info.cost ? ` · ${info.cost} 石` : ''}`,
     tone: 'primary',
     disabled: stones.value < info.cost,
     disabledReason: stones.value < info.cost ? `灵石不足（需 ${info.cost}）` : undefined,
   });
+  const manualBranch = branch('manual');
+  if (manualBranch) {
+    options.push({
+      id: 'manual',
+      label: meet?.resumableFirst ? '继续比试' : (manualBranch.label ?? '亲自上场'),
+      effect: meet?.resumableFirst ? '原对手续战 · 不重复扣费' : (manualBranch.hint ?? '演武隔离'),
+      tone: 'primary',
+      testId: 'timed-option-manual',
+    });
+  }
   if (info.canRush) {
     options.push({
       id: 'rush',
@@ -142,6 +199,15 @@ const storyModel = computed<StoryCardModel | null>(() => {
       disabled: stones.value < (info.fateCost ?? 0),
       disabledReason:
         stones.value < (info.fateCost ?? 0) ? `灵石不足（需 ${info.fateCost}）` : undefined,
+    });
+  }
+  const beastBranch = branch('beast');
+  if (info.canBeast && beastBranch) {
+    options.push({
+      id: 'beast',
+      label: info.beastLabel ?? beastBranch.label ?? '遣灵兽探路',
+      effect: `占一旬 · 随行「${info.beastName ?? '灵兽'}」先行探查`,
+      testId: 'timed-option-beast',
     });
   }
   options.push({

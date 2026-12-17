@@ -72,7 +72,9 @@ describe('Feat-5B · 多幕事件链', () => {
     const flags = view(result).flags as Record<string, unknown>;
     expect(flags.eventChain).toBeUndefined();
     expect(flags.eventChainDone).toContain('qingfu');
-    expect(eventChainView(view(result), CONTENT)?.done).toBe(true);
+    const next = eventChainView(view(result), CONTENT);
+    expect(next?.id).not.toBe('qingfu');
+    expect(next?.done).toBe(false);
   });
 
   it('幕间与断线文案全部取自内容表', () => {

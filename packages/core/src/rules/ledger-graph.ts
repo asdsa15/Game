@@ -53,6 +53,14 @@ function npcRows(content: Readonly<Record<string, unknown>>): Record<string, unk
 function edgeKindOf(kind: string, branchId: string, favDelta: number): LedgerGraphEdge['kind'] {
   if (kind === 'supply_filled') return 'trade';
   if (kind === 'sect_meet') return 'competition';
+  if (
+    branchId === 'meet_win' ||
+    branchId === 'meet_lose' ||
+    branchId === 'meet_retry_win' ||
+    branchId === 'meet_retry_lose'
+  ) {
+    return 'competition';
+  }
   if (branchId === 'go' || branchId === 'rush' || branchId === 'fate') return 'aid';
   if (
     branchId === 'skip' ||
