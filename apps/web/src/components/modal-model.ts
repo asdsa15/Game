@@ -1,6 +1,5 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS } from '@wendao/core';
-import { npcLifeViewOf } from '@wendao/core';
+import { WORLD_ACTIONS, npcLifeViewOf, readReserveSkills } from '@wendao/core';
 import {
   equippedShentongLabel,
   equippedSkillLabel,
@@ -63,13 +62,16 @@ export interface ArtModel {
   level: string;
   learned: boolean;
   equipped: boolean;
+  reserved?: boolean;
   action: ModalAction | null;
+  reserveAction?: ModalAction | null;
   artKey?: string;
 }
 
 export interface ArtsModel {
   skills: ArtModel[];
   shentong: ArtModel[];
+  skillSlots: { used: number; limit: number; nextHint: string };
 }
 
 export interface BreakOption {
@@ -380,10 +382,12 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
     }
   }
   const equippedSkills = new Set(stringList(legacy.skillsEquip));
+  const reservedSkills = new Set(readReserveSkills(legacy));
   const skills: ArtModel[] = [];
   for (const [id, row] of skillMap) {
     if (!learned.has(id)) continue;
     const equipped = equippedSkills.has(id);
+    const reserved = !equipped && reservedSkills.has(id);
     const disabledReason = undefined;
     skills.push({
       id,
@@ -392,13 +396,24 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
       level: displayArtLevel(row, content),
       learned: true,
       equipped,
+      reserved,
       action: coreAction(
         'equip-skill',
         [id],
         equipped ? '卸下' : '装配',
-        '装配数量受境界与宗门职位限制',
+        '装配数量受境界、秘境首通与宗门职位解锁（4→5→6 格）',
         disabledReason,
       ),
+      reserveAction:
+        !equipped && id !== 'zhiquan'
+          ? {
+              kind: 'world',
+              command: 'do_reserve_skill',
+              args: [id],
+              label: reserved ? '移出备用' : '设为备用',
+              hint: '战前可备 2 招，战中可耗 2 拍临阵换用 1 次',
+            }
+          : null,
       artKey: id.startsWith('fa:') ? undefined : (skillArtKey(id) ?? undefined),
     });
   }
@@ -421,7 +436,23 @@ export function buildArtsModel(legacy: LegacyView, content: ContentSource = CONT
       artKey: shentongArtKey(id) ?? undefined,
     };
   });
-  return { skills, shentong };
+  const xRealm = num(legacy.xRealm);
+  const quench = num(legacy.quench);
+  const sectRank = num(record(legacy.sect).rank);
+  const cleared = Object.values(record(legacy.dungeonCleared)).some(
+    (r) => num(record(r).count) > 0,
+  );
+  const limit =
+    xRealm >= 1 || quench >= 1 || (!!legacy.sect && sectRank >= 1) ? 6 : cleared ? 5 : 4;
+  const used = [...equippedSkills].filter((id) => id !== 'zhiquan').length;
+  const nextHint =
+    limit >= 6 ? '已开满 6 格' : limit === 5 ? '洗髓/入外门/常境开第 6 格' : '首通秘境开第 5 格';
+
+  return {
+    skills,
+    shentong,
+    skillSlots: { used, limit, nextHint },
+  };
 }
 
 export function buildBreakModel(legacy: LegacyView, content: ContentSource = CONTENT): BreakModel {

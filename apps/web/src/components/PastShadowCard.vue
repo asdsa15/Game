@@ -3,11 +3,12 @@
  * 前世留影（Feat-5C）：只读 `flags.pastShadow`，切磋走 do_shadow。
  * 留影来自 WDS2 存档码的摘要，不复制旧档资源；胜利只留道痕。
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { pastShadowOf, toLegacyView, WORLD_ACTIONS } from '@wendao/core';
 import { useGame } from '../stores/game';
 
 const game = useGame();
+const showCodex = ref(false);
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const shadow = computed(() => pastShadowOf(legacy.value));
 const won = computed(() => Boolean((legacy.value.flags as Record<string, unknown>)?.shadowWon));
@@ -35,6 +36,10 @@ function spar(): void {
     </header>
     <p class="ps-meta">{{ shadow.realmName }} · 留影战力 {{ shadow.power }}</p>
     <p class="ps-note">旧档只留下这一道影子。切磋胜出可得悟性与声望，不搬旧档资源。</p>
+    <p v-if="showCodex" class="ps-codex" data-testid="past-shadow-codex">
+      招谱复盘：{{ shadow.realmName }}境留影 · 战力 {{ shadow.power }} · 惯用起手「直取 / 本命护身 /
+      收势反击」
+    </p>
     <div class="ps-actions">
       <button
         type="button"
@@ -44,6 +49,14 @@ function spar(): void {
         @click="spar"
       >
         与前世留影切磋
+      </button>
+      <button
+        type="button"
+        class="btn ghost sm"
+        data-testid="past-shadow-codex-toggle"
+        @click="showCodex = !showCodex"
+      >
+        {{ showCodex ? '收起招谱' : '招谱复盘' }}
       </button>
     </div>
   </section>

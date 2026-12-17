@@ -18,6 +18,7 @@ export interface ShintoVowPreview {
   graceSources: ShintoGraceSource[];
   nextSettlementText: string;
   currentOfficeEffect: string | null;
+  personalVowConflict: string | null;
 }
 
 function officePerksDesc(office: Record<string, unknown> | undefined): string | null {
@@ -102,5 +103,9 @@ export function shintoVowPreview(
     graceSources,
     nextSettlementText,
     currentOfficeEffect: officePerksDesc(officeRow),
+    personalVowConflict:
+      tjGrace && vowDebt > 0
+        ? '纠察司天将派驻中：亲自履愿与差事并行（双月享宽限，建议优先销债以免怨念累积）'
+        : null,
   };
 }

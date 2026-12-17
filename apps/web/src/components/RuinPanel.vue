@@ -173,6 +173,15 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
               取道书或线索 ·
               {{ contentRow('DAOSHU', String(current.site.book)).name ?? current.site.book }}
             </button>
+            <button
+              v-if="current.site.id === 'jianzhong'"
+              type="button"
+              class="btn ghost"
+              :disabled="!can('do_ruintake')"
+              @click="run('do_ruintake', ['return_sword'])"
+            >
+              回剑归冢 · 剑意共鸣
+            </button>
           </div>
           <div v-else class="ru-actions">
             <button

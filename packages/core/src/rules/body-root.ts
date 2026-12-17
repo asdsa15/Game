@@ -555,6 +555,62 @@ export function executeBodyNatalSkill(
   };
 }
 
+/** 只读读取战前备用招式（最多 2 招）。 */
+export function readReserveSkills(legacyView: Record<string, unknown>): string[] {
+  const flags = rec(legacyView.flags);
+  return arr(flags.reserveSkills).map(String).filter(Boolean).slice(0, 2);
+}
+
+/** 战前增减备用招式（最多 2 招，存 flags.reserveSkills）。 */
+export function toggleReserveSkill(ctx: CmdCtx, skillId: string): { ok: boolean; reason?: string } {
+  if (ctx.s.meta.phase === 'combat') return { ok: false, reason: '斗法之中不可调整备用招式' };
+  const current = readReserveSkills(view(ctx));
+  const idx = current.indexOf(skillId);
+  const flags = rec(view(ctx).flags);
+  if (idx >= 0) {
+    current.splice(idx, 1);
+    flags.reserveSkills = current;
+    setv(ctx, 'flags', flags);
+    log(ctx, `移出备用招式「${skillId}」。`);
+    return { ok: true };
+  }
+  if (current.length >= 2) return { ok: false, reason: '备用招式已满（最多 2 招）' };
+  flags.reserveSkills = [...current, skillId];
+  setv(ctx, 'flags', flags);
+  log(ctx, `将「${skillId}」设为战前备用招式。`, 'good');
+  return { ok: true };
+}
+
+/** 供 combat-action 直接调用的本命技/临阵换招入口（含冷却写入与不可用提示）。 */
+export function executeCombatBodyOrSwap(
+  ctx: CmdCtx,
+  combat: CombatState,
+  sub: string,
+  arg: unknown,
+): { damage: number; note: string; accepted: boolean } {
+  if (sub === 'swap_skill') {
+    if (combat.skillSwapUsed) {
+      log(ctx, '本场已换过招式。');
+      return { damage: 0, note: '', accepted: false };
+    }
+    const id = String(arg ?? '');
+    if (!id || !readReserveSkills(view(ctx)).includes(id)) {
+      return { damage: 0, note: '', accepted: false };
+    }
+    combat.skillSwapUsed = true;
+    combat.swappedInSkill = id;
+    combat.playerNextAt = n(combat.clock) + 2;
+    const row = table<Record<string, unknown>[]>(ctx, 'SKILLS').find((s) => String(s.id) === id);
+    const label = String(row?.name ?? (id.startsWith('fa:') ? id.slice(3) : id));
+    return {
+      damage: 0,
+      note: `临阵换招：启用备用招式「${label}」（耗 2 拍）`,
+      accepted: true,
+    };
+  }
+  return executeCombatBodyNatal(ctx, combat);
+}
+
 /** 供 combat-action 直接调用的本命技入口（含冷却写入与不可用提示）。 */
 export function executeCombatBodyNatal(
   ctx: CmdCtx,

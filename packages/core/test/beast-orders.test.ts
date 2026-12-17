@@ -8,6 +8,7 @@ import { createGame } from '../src/create.ts';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { gameView } from '../src/state/view.ts';
 import { beastStanceOf } from '../src/rules/beast-orders.ts';
+import { RUIN_SITES, ruinChoices } from '../src/rules/ruin.ts';
 import { generateCombatActions } from '../src/rules/combat-actions.ts';
 import { makeRng } from '../src/engine/rng.ts';
 import type { CmdCtx } from '../src/engine/ctx.ts';
@@ -86,5 +87,58 @@ describe('P1 御兽兽令与人兽协击', () => {
     const combo3 = actions3.find((a) => a.sub === 'beast_combo');
     expect(combo3?.ready).toBe(false);
     expect(combo3?.usesLeft).toBe(0);
+  });
+
+  it('P2 支持设定二阶进化分叉与援兽战中换阵（每战限 1 次）', () => {
+    const base = setupWithBeast('p2-beast-swap');
+    const v = gameView(base);
+    v.barn = [
+      { id: 'yanque', name: '焰雀', el: 'fire', bond: 45, hunger: 80, evol: 1 },
+      { id: 'xuangui', name: '玄龟', el: 'water', bond: 40, hunger: 80, evol: 1 },
+    ];
+    let s = apply(
+      base,
+      cmdWorldAction,
+      { name: 'do_beast_branch', args: ['que_chi'] },
+      { content: CONTENT },
+    ).state;
+    s = apply(
+      s,
+      cmdWorldAction,
+      { name: 'do_beast_support', args: [1] },
+      { content: CONTENT },
+    ).state;
+    const barn = gameView(s).barn as Record<string, unknown>[];
+    expect(barn[0]?.branch).toBe('que_chi');
+
+    s = apply(
+      s,
+      cmdStartCombat,
+      { origin: { kind: 'practice' }, foe: { style: 'sword', power: 10, hpMax: 200, hp: 200 } },
+      { content: CONTENT },
+    ).state;
+    s = apply(s, cmdCombatAction, { sub: 'beast_swap' }, { content: CONTENT }).state;
+    const combat = gameView(s).combat as CombatState;
+    expect((combat.beast as Record<string, unknown>)?.id).toBe('xuangui');
+    expect(combat.beastSwapUsed).toBe(true);
+  });
+
+  it('连续训练 3 次习得兽令协同，且遗迹同游/剑冢/归墟路线完整', () => {
+    let s = setupWithBeast();
+    for (let i = 0; i < 3; i++) {
+      s = apply(s, cmdWorldAction, { name: 'do_beasttrain', args: [] }, { content: CONTENT }).state;
+    }
+    const barn = gameView(s).barn as Record<string, unknown>[];
+    expect(barn[0]?.learnedOrder).toBe(true);
+
+    const v = gameView(s);
+    const jianzhong = RUIN_SITES.find((site) => site.id === 'jianzhong')!;
+    const guixu = RUIN_SITES.find((site) => site.id === 'guixu')!;
+    const jianLore = ruinChoices(v, jianzhong, 'lore').map((c) => c.key);
+    expect(jianLore).toEqual(
+      expect.arrayContaining(['beast_forage', 'sword_body', 'sword_return', 'sword_melt']),
+    );
+    const guixuFork = ruinChoices(v, guixu, 'fork').map((c) => c.key);
+    expect(guixuFork).toEqual(['guixu_dive', 'guixu_bank', 'guixu_break']);
   });
 });

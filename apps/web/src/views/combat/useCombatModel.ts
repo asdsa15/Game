@@ -454,6 +454,9 @@ export function useCombatModel() {
     '4': 'observe',
     '5': 'talk',
     '6': 'flee',
+    f: 'body_natal',
+    c: 'beast_order',
+    v: 'beast_combo',
   };
   const dynamicActions = computed<CombatActionInstance[]>(() => {
     const value = combat.value?.actions;

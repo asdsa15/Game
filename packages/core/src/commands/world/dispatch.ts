@@ -23,6 +23,7 @@ export const WORLD_ACTIONS = [
   'do_body_switch',
   'do_body_forge',
   'do_body_track',
+  'do_reserve_skill',
   'do_vow',
   'do_xiangqi',
   'do_vowpick',

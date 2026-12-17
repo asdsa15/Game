@@ -226,6 +226,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               <small>{{ art.level }}级</small>
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
           <div class="cw-xp-strip">
             <div class="cw-xp-head">
               <span class="note tnum">
@@ -316,7 +324,18 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
                 class="cw-mat-chip tnum"
                 :class="{ 'is-lack': material.owned < material.need }"
               >
-                {{ material.name }} {{ material.owned }}/{{ material.need }}
+                <button
+                  v-if="material.owned < material.need"
+                  type="button"
+                  class="cw-mat-lack-btn"
+                  title="缺料，点击切换至采集来源"
+                  @click="rightTab = 'spots'"
+                >
+                  {{ material.name }} {{ material.owned }}/{{ material.need }} · 找来源
+                </button>
+                <template v-else
+                  >{{ material.name }} {{ material.owned }}/{{ material.need }}</template
+                >
               </li>
             </ul>
             <div
@@ -390,6 +409,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               仅看可制
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
 
           <div
             v-if="activeArt.id === 'dan' && scarPill.count > 0 && scarPill.path"
@@ -418,6 +445,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               {{ scarPill.path.disabledReason ?? '炼丹祛伤' }}
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
 
           <div v-if="filteredRecipes.length" :id="`gp-recipes-${activeArt.id}`" class="cw-row-list">
             <article
@@ -479,6 +514,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               {{ isExpanded(`craft-recipes-${activeArt.id}`) ? '收起' : '展开全部' }}
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
           <p v-if="!filteredRecipes.length" class="gp-empty empty">未找到符合条件的配方。</p>
         </section>
 
@@ -524,6 +567,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               {{ isExpanded(`craft-books-${activeArt.id}`) ? '收起' : '展开全部' }}
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
           <p v-if="!activeArt.books.length" class="gp-empty empty">此艺尚无典籍。</p>
         </section>
 
@@ -600,6 +651,14 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
               {{ isExpanded('craft-spots') ? '收起' : '展开全部' }}
             </button>
           </div>
+          <p
+            v-if="activeArt.id === 'dan'"
+            class="note cw-yusuidan-note"
+            data-testid="craft-yusuidan-hint"
+          >
+            玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）：成体丹不可批量误服，完成淬皮后请前往「人物 →
+            体质」确认炼服。
+          </p>
           <p v-if="!craft.spots.length" class="gp-empty empty">
             当前内容未开放采集地点，制作与研习不受影响。
           </p>
@@ -1116,5 +1175,21 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
 }
 .cw-spot-row .gp-gather {
   justify-content: space-between;
+}
+.cw-mat-lack-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.cw-yusuidan-note {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-soft);
+  border: 1px dashed var(--edge);
+  font-size: 12px;
 }
 </style>

@@ -5,6 +5,7 @@ import {
   forgeAcquiredBody,
   readBodyRootState,
   switchActiveBody,
+  toggleReserveSkill,
   type AcquiredBodyId,
 } from '../../rules/body-root.ts';
 
@@ -30,6 +31,11 @@ export function dispatchBodyRoot(ctx: CmdCtx, name: string, values: unknown[]): 
     const flags = rec(v(ctx).flags);
     flags.bodyRoot = { ...state, trackedBodyId: tracked };
     set(ctx, 'flags', flags);
+    return true;
+  }
+  if (name === 'do_reserve_skill') {
+    const res = toggleReserveSkill(ctx, String(values[0] ?? ''));
+    if (!res.ok && res.reason) notice(ctx, res.reason);
     return true;
   }
   return false;

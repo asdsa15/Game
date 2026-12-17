@@ -73,7 +73,14 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
       <header class="wd-section-head">
         <div class="wd-section-heading">
           <h2>{{ tab === 'skills' ? '术法' : '神通' }}</h2>
-          <span class="wd-section-hint">已学 {{ baseList.length }} 门</span>
+          <span class="wd-section-hint">
+            <template v-if="tab === 'skills'">
+              已学 {{ baseList.length }} 门 · 自由格 {{ arts.skillSlots.used }}/{{
+                arts.skillSlots.limit
+              }}（直取不占格 · {{ arts.skillSlots.nextHint }}）
+            </template>
+            <template v-else>已学 {{ baseList.length }} 门</template>
+          </span>
         </div>
         <div class="wd-section-head-right">
           <span class="wd-badge ink">{{ shown.length }} 项</span>
@@ -99,19 +106,35 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
                 <span class="wd-badge ink">{{
                   art.level || (tab === 'skills' ? '术法' : '神通')
                 }}</span>
-                <span :class="art.equipped ? 'wd-badge jade' : 'wd-badge ink'">
-                  {{ art.equipped ? '已装' : '未装' }}
+                <span
+                  :class="
+                    art.equipped ? 'wd-badge jade' : art.reserved ? 'wd-badge gold' : 'wd-badge ink'
+                  "
+                >
+                  {{ art.equipped ? '已装' : art.reserved ? '备用' : '未装' }}
                 </span>
               </div>
-              <button
-                type="button"
-                class="btn ghost sm art-item-action"
-                :disabled="!canAct || !!art.action?.disabledReason"
-                :title="art.action?.disabledReason"
-                @click="run(art.action)"
-              >
-                {{ art.action?.disabledReason ?? art.action?.label ?? '暂不可用' }}
-              </button>
+              <div class="art-item-actions">
+                <button
+                  type="button"
+                  class="btn ghost sm art-item-action"
+                  :disabled="!canAct || !!art.action?.disabledReason"
+                  :title="art.action?.disabledReason"
+                  @click="run(art.action)"
+                >
+                  {{ art.action?.disabledReason ?? art.action?.label ?? '暂不可用' }}
+                </button>
+                <button
+                  v-if="art.reserveAction"
+                  type="button"
+                  class="btn ghost sm art-item-action"
+                  :disabled="!canAct"
+                  :title="art.reserveAction.hint"
+                  @click="run(art.reserveAction)"
+                >
+                  {{ art.reserveAction.label }}
+                </button>
+              </div>
             </div>
           </article>
         </div>
@@ -122,6 +145,11 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 </template>
 
 <style scoped>
+.art-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .arts-toolbar {
   display: flex;
   flex-wrap: wrap;

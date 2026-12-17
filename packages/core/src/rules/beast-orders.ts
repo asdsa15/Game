@@ -296,9 +296,33 @@ export function executeBeastOrderAction(
   if (vnum(ctx, 'mp') < mpCost) return null;
   setv(ctx, 'mp', vnum(ctx, 'mp') - mpCost);
   const branch = String(field.branch ?? beast.branch ?? '');
+  const trainedMul = beast.learnedOrder ? 1.15 : 1;
+  const formation = String(v.beastFormation ?? '');
+  const formationMul = formation === 'fengshi' ? 1.15 : 1;
+  if (formation === 'fangyuan') {
+    applyEffect(ctx, combat, 'me', { type: 'shield', source: 'beast_formation', value: 0.1 });
+  } else if (formation === 'heyi') {
+    applyEffect(ctx, combat, 'foe', { type: 'mark', turns: 2, value: 1 });
+  } else if (formation === 'yanxing') {
+    combat.playerNextAt = Math.max(n(combat.clock), n(combat.playerNextAt) - 1);
+  } else if (formation === 'changshe') {
+    applyEffect(ctx, combat, 'foe', {
+      type: 'burn',
+      turns: 1,
+      mul: 0.8,
+      source: 'beast_formation',
+    });
+  } else if (formation === 'bagua') {
+    reduceEffectTicks(combat, 'me', 'poison');
+  }
+  const activeSpirits = arr(v.spirits).filter((s) => rec(s).equipped).length;
+  const spiritComboMul = activeSpirits >= 2 ? 1.08 : 1;
   const dmg = Math.round(
     baseDamage *
       (spec?.mul ?? 1.1) *
+      trainedMul *
+      formationMul *
+      spiritComboMul *
       (branch === 'jiao_nu' ? 1.3 : branch === 'ying_tian' ? 1.25 : 1),
   );
 
@@ -367,12 +391,18 @@ export function executeBeastOrderAction(
   return { damage: dmg, note: `【${beastName}·兽令】腾跃扑击` };
 }
 
-/** 供 combat-action 直接调用的兽令/协击入口。 */
+/** 供 combat-action 直接调用的兽令/协击/换兽入口。 */
 export function executeCombatBeastOrder(
   ctx: CmdCtx,
   combat: CombatState,
-  kind: 'beast_order' | 'beast_combo',
+  kind: 'beast_order' | 'beast_combo' | 'beast_swap',
 ): { damage: number; note: string; accepted: boolean } {
+  if (kind === 'beast_swap') {
+    const res = swapCombatBeast(ctx, combat);
+    return res.ok
+      ? { damage: 0, note: res.note ?? '', accepted: true }
+      : { damage: 0, note: '', accepted: false };
+  }
   const res = executeBeastOrderAction(ctx, combat, kind);
   return res
     ? { damage: res.damage, note: res.note, accepted: true }

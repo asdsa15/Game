@@ -3,8 +3,8 @@ import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState } from '../state/combat.ts';
 import { table } from './cultivate.ts';
 import { beastPower, warBeast } from './companions.ts';
-import { activeBodyNatalSpec } from './body-root.ts';
-import { beastOrderForWithContent } from './beast-orders.ts';
+import { activeBodyNatalSpec, readReserveSkills } from './body-root.ts';
+import { beastOrderForWithContent, supportBeastIndexOf } from './beast-orders.ts';
 import { optionalTable } from './base.ts';
 import {
   arr,
@@ -219,6 +219,9 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   ];
 
   const equippedSkills = new Set(arr(data.skillsEquip).map(String));
+  if (typeof combat.swappedInSkill === 'string' && combat.swappedInSkill) {
+    equippedSkills.add(combat.swappedInSkill);
+  }
   /**
    * 术法每场次数上限（路线图第 3 周 `SKILLS.uses`）。
    *
@@ -297,6 +300,23 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
         });
       }
     }
+  }
+
+  for (const reserveId of readReserveSkills(data)) {
+    if (equippedSkills.has(reserveId)) continue;
+    const spec = skillSpec(ctx, reserveId.startsWith('fa:') ? reserveId.slice(3) : reserveId);
+    if (!spec) continue;
+    drafts.push({
+      source: 'skill',
+      label: `换招·${spec.name}`,
+      sub: 'swap_skill',
+      arg: reserveId,
+      group: '术法',
+      hint: '临阵换用备用招式（耗 2 拍，每战限 1 次）',
+      tags: ['skill', 'swap'],
+      usesLeft: combat.skillSwapUsed ? 0 : 1,
+      reason: combat.skillSwapUsed ? '本场已换过招式' : null,
+    });
   }
 
   const stUsed = rec(combat.stUsed);
@@ -451,6 +471,20 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
             ? '灵力不足（需 12）'
             : null),
   });
+  const supIdx = supportBeastIndexOf(data);
+  if (supIdx >= 0) {
+    const supBeast = rec(arr(data.barn)[supIdx]);
+    drafts.push({
+      source: 'beast',
+      label: `换阵·${String(supBeast.name ?? '援兽')}`,
+      sub: 'beast_swap',
+      group: '灵兽',
+      hint: '鸣哨换入援兽出战（每战限 1 次，耗 1 拍）',
+      tags: ['beast', 'beast_swap'],
+      usesLeft: combat.beastSwapUsed ? 0 : 1,
+      reason: combat.beastSwapUsed ? '本场已换过援兽' : null,
+    });
+  }
 
   const bodyNatal = activeBodyNatalSpec(ctx);
   if (bodyNatal) {

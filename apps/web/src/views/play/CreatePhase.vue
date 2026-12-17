@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
+import { bodySpecById, rootComboSpecOf } from '@wendao/core';
 import { api, ApiError } from '../../api';
 import SceneImage from '../../components/SceneImage.vue';
 import { sceneKey, wuxingSceneKey, type SceneAssetKey } from '../../scene-assets';
@@ -138,6 +139,11 @@ function originName(id: string): string {
 }
 function faxiangName(id: string | null): string {
   return id ? nameIn(faxiangs.value, id) : '无法相';
+}
+function bodySummary(bodyId: string, rootId: string): string {
+  const b = bodySpecById(bodyId);
+  const r = rootComboSpecOf(rootId);
+  return [b?.natalSkillName, r?.name, b?.acquiredHint].filter(Boolean).join(' · ');
 }
 
 const form = ref({
@@ -409,6 +415,13 @@ function submitCreate(): void {
               <span class="fate-line">
                 {{ originName(candidate.origin) }} · {{ faxiangName(candidate.faxiang) }}
               </span>
+              <span
+                v-if="bodySummary(candidate.body, candidate.root)"
+                class="fate-line fate-micro"
+                :title="bodySummary(candidate.body, candidate.root)"
+              >
+                {{ bodySummary(candidate.body, candidate.root) }}
+              </span>
             </button>
           </div>
           <p v-if="!pool" class="note">正在推演命数…</p>
@@ -632,6 +645,13 @@ function submitCreate(): void {
 .choice-field select {
   width: 100%;
   min-height: 38px;
+}
+.fate-micro {
+  font-size: 11px;
+  color: var(--jade-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .create-footer {
   display: flex;

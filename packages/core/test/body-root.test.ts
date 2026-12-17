@@ -168,4 +168,46 @@ describe('P1 体质灵根与招式格释放', () => {
     ).state;
     expect(readBodyRootState(gameView(switched)).activeBodyId).toBe('plain');
   });
+
+  it('P2 战前最多备 2 招，战中可耗 2 拍临阵换招 1 次', () => {
+    const state = startPlay('reserve-swap-test', 'sword', 'earth');
+    const skillIds = (CONTENT.SKILLS as Record<string, unknown>[])
+      .map((s) => String(s.id))
+      .filter((id) => id !== 'zhiquan')
+      .slice(0, 3);
+    let s = apply(
+      state,
+      cmdWorldAction,
+      { name: 'do_reserve_skill', args: [skillIds[0]!] },
+      { content: CONTENT },
+    ).state;
+    s = apply(
+      s,
+      cmdWorldAction,
+      { name: 'do_reserve_skill', args: [skillIds[1]!] },
+      { content: CONTENT },
+    ).state;
+    s = apply(
+      s,
+      cmdWorldAction,
+      { name: 'do_reserve_skill', args: [skillIds[2]!] },
+      { content: CONTENT },
+    ).state;
+    const combatRes = apply(
+      s,
+      cmdStartCombat,
+      { origin: { kind: 'practice' }, foe: { style: 'sword', power: 10, hpMax: 200, hp: 200 } },
+      { content: CONTENT },
+    );
+    const cState = combatRes.state;
+    const swapped = apply(
+      cState,
+      cmdCombatAction,
+      { sub: 'swap_skill', arg: skillIds[0]! },
+      { content: CONTENT },
+    ).state;
+    const combat = gameView(swapped).combat as CombatState;
+    expect(combat.skillSwapUsed).toBe(true);
+    expect(combat.swappedInSkill).toBe(skillIds[0]);
+  });
 });

@@ -6,6 +6,7 @@ import {
   orthodoxyView,
   shenxingMortalOf,
   shenxingPointsOf,
+  shintoVowPreview,
   tianjiangDutyPerksFromView,
 } from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
@@ -592,6 +593,7 @@ export function buildShintoModel(
   const shenxingRow = shenxingList[shenxingIndex] ?? {};
   const shenxingPoints = shenxingPointsOf(legacy);
   const ortho = orthodoxyView(legacy);
+  const vowPreview = shintoVowPreview(legacy, num(legacy.turn, 1), content);
   const facts: AdvancedFact[] = [
     fact('香火', format(xianghuo)),
     fact('信徒', format(followers)),
@@ -608,6 +610,8 @@ export function buildShintoModel(
     fact('神性', text(shenxingRow.name, '无名野祀')),
     fact('神性点数', `${format(shenxingPoints)} / 100`),
     fact('祀脉判定', ortho.statusLabel),
+    ...(vowPreview.vowDebt > 0 ? [fact('愿债月结', vowPreview.nextSettlementText)] : []),
+    ...(vowPreview.personalVowConflict ? [fact('履愿提醒', vowPreview.personalVowConflict)] : []),
     fact('当前阶段', PHASE_NAMES[text(phase)] ?? text(phase, '未知')),
   ];
 

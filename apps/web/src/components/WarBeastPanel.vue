@@ -2,9 +2,11 @@
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
+  BEAST_STAGE2_BRANCHES,
   beastOrderFor,
   beastStanceLabel,
   beastStanceOf,
+  supportBeastIndexOf,
   toLegacyView,
   warBeast,
   WORLD_ACTIONS,
@@ -36,6 +38,7 @@ const list = (value: unknown): Record<string, unknown>[] =>
 
 const beasts = computed(() => list(legacy.value.barn));
 const war = computed(() => warBeast(legacy.value));
+const supportIndex = computed(() => supportBeastIndexOf(legacy.value));
 const elements = computed<({ id: string } & Record<string, unknown>)[]>(() =>
   Object.entries({ ...record(CONTENT.ELEMENTS), ...record(CONTENT.MUT_ELEMENTS) }).map(
     ([id, value]) => ({ id, ...record(value) }),
@@ -138,6 +141,7 @@ function run(action: string, args: unknown[] = []): void {
             <strong class="acard-name">{{ beast.name }}</strong>
             <span class="acard-tiers">
               <span v-if="war?.name === beast.name" class="wd-badge jade">主战</span>
+              <span v-else-if="supportIndex === index" class="wd-badge gold">援兽</span>
               <span :class="beastHungry(beast) ? 'wd-badge cinnabar' : 'wd-badge jade'">
                 {{ beastHungry(beast) ? '饥饿' : '温养' }}
               </span>
@@ -170,6 +174,24 @@ function run(action: string, args: unknown[] = []): void {
               {{ beastStanceLabel(stance) }}
             </button>
           </div>
+          <div
+            v-if="war?.name === beast.name && BEAST_STAGE2_BRANCHES[String(beast.id ?? '')]"
+            class="acard-actions"
+            aria-label="二阶进化分叉"
+          >
+            <button
+              v-for="br in BEAST_STAGE2_BRANCHES[String(beast.id ?? '')]"
+              :key="br.branchId"
+              type="button"
+              class="wd-chip"
+              :class="{ on: beast.branch === br.branchId }"
+              :disabled="!can('do_beast_branch')"
+              :title="`${br.role} · ${br.orderBonus}（代价：${br.tradeoff}）`"
+              @click="run('do_beast_branch', [br.branchId])"
+            >
+              {{ br.title }}
+            </button>
+          </div>
           <p v-if="beastNextEvol(beast)" class="note">
             下一形态：{{ beastNextEvol(beast)?.name }}
             <span v-if="beastNextEvol(beast)?.epithet"
@@ -192,6 +214,15 @@ function run(action: string, args: unknown[] = []): void {
               @click="run('do_beastwar', [index])"
             >
               设为主战
+            </button>
+            <button
+              v-if="war?.name !== beast.name && supportIndex !== index"
+              type="button"
+              class="btn ghost sm cp-beast-action"
+              :disabled="!can('do_beast_support')"
+              @click="run('do_beast_support', [index])"
+            >
+              设为援兽
             </button>
             <button
               type="button"

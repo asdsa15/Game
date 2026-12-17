@@ -95,6 +95,49 @@ const modals = useModals();
             <span class="ac-combat-cta">迎战 →</span>
           </button>
 
+          <div class="ac-practice-presets" aria-label="演武试炼题">
+            <span class="ac-practice-label">演武题：</span>
+            <button
+              type="button"
+              class="wd-chip"
+              data-testid="practice-preset-sword"
+              @click="
+                game.dispatch('start-combat', {
+                  origin: { kind: 'practice' },
+                  foe: { name: '演武剑傀', style: 'sword', el: 'metal' },
+                })
+              "
+            >
+              剑与盾
+            </button>
+            <button
+              type="button"
+              class="wd-chip"
+              data-testid="practice-preset-fire"
+              @click="
+                game.dispatch('start-combat', {
+                  origin: { kind: 'practice' },
+                  foe: { name: '演武炎傀', style: 'fire', el: 'fire' },
+                })
+              "
+            >
+              火与潮
+            </button>
+            <button
+              type="button"
+              class="wd-chip"
+              data-testid="practice-preset-water"
+              @click="
+                game.dispatch('start-combat', {
+                  origin: { kind: 'practice' },
+                  foe: { name: '演武寒傀', style: 'water', el: 'water' },
+                })
+              "
+            >
+              水与镜
+            </button>
+          </div>
+
           <div class="ac-grid">
             <button
               type="button"
@@ -232,6 +275,16 @@ const modals = useModals();
   font-weight: 500;
   white-space: nowrap;
 }
+.ac-practice-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ac-practice-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
 .ac-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -278,6 +331,16 @@ const modals = useModals();
   font-size: 11.5px;
 }
 @media (max-width: 520px) {
+  .ac-practice-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ac-practice-label {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
   .ac-grid {
     grid-template-columns: minmax(0, 1fr);
   }

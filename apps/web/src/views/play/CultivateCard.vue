@@ -6,6 +6,7 @@
  * 行功/闭关直接走 core 命令，破境只发意图（弹窗由父层编排）。
  */
 import { computed, ref } from 'vue';
+import { toLegacyView } from '@wendao/core';
 import { btnLabel } from '../../copy';
 import { useGame } from '../../stores/game';
 
@@ -33,7 +34,23 @@ const spans: { id: CultivateSpanId; label: string; hint: string }[] = [
 ];
 const span = ref<CultivateSpanId>('month');
 const years = ref(1);
+const rationDeferred = ref(false);
 const spanLabel = computed(() => spans.find((item) => item.id === span.value)?.label ?? '一月');
+const rationWarn = computed(() => {
+  if (!game.state || rationDeferred.value) return null;
+  const view = toLegacyView(game.state);
+  const barn = Array.isArray(view.barn) ? view.barn : [];
+  const spirits = Array.isArray(view.spirits) ? view.spirits : [];
+  if (!barn.length && !spirits.length) return null;
+  const stones = Number(view.stones ?? 0);
+  const sustainedXun = Math.max(0, Math.floor(stones / 40));
+  const needXun = Math.max(1, Number(years.value || 1)) * 36;
+  return {
+    sustainedXun,
+    shortage: sustainedXun < needXun,
+    hasBeast: barn.length > 0,
+  };
+});
 
 function runCultivate(): void {
   if (span.value === 'xun') game.dispatch('advance-xun', { n: 1 });
@@ -134,6 +151,27 @@ function runCultivate(): void {
         </button>
       </span>
       <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
+      <p
+        v-if="rationWarn"
+        class="note cultivate-ration-warn"
+        :class="{ 'is-short': rationWarn.shortage }"
+        data-testid="cultivate-ration-warn"
+      >
+        <span>
+          灵兽/灵虫口粮可撑至第 {{ rationWarn.sustainedXun }} 旬{{
+            rationWarn.shortage ? '（闭关期间恐断粮）' : ''
+          }}
+        </span>
+        <button
+          v-if="rationWarn.hasBeast"
+          type="button"
+          class="btn ghost xs"
+          @click="game.dispatch('world-action', { name: 'do_beastfeed', args: [] })"
+        >
+          先喂灵兽
+        </button>
+        <button type="button" class="btn ghost xs" @click="rationDeferred = true">暂缓</button>
+      </p>
     </div>
   </section>
 </template>

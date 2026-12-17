@@ -30,7 +30,7 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { companionAction } from './companions.ts';
-import { executeCombatBodyNatal } from './body-root.ts';
+import { executeCombatBodyOrSwap } from './body-root.ts';
 import { executeCombatBeastOrder } from './beast-orders.ts';
 import {
   combatRangeBlockReason,
@@ -174,10 +174,9 @@ export function executeCombatAction(
       return result;
     }
     result = { damage: companion.damage, note: companion.note, accepted: true };
-  } else if (sub === 'body_natal') {
-    result = executeCombatBodyNatal(ctx, c);
-    if (!result.accepted) notice(ctx, '本命技此刻不可用（灵力不足或冷却中）');
-  } else if (sub === 'beast_order' || sub === 'beast_combo') {
+  } else if (sub === 'body_natal' || sub === 'swap_skill')
+    result = executeCombatBodyOrSwap(ctx, c, sub, arg);
+  else if (sub === 'beast_order' || sub === 'beast_combo' || sub === 'beast_swap') {
     result = executeCombatBeastOrder(ctx, c, sub);
     if (!result.accepted) notice(ctx, '灵兽此刻无法响应');
   } else if (sub === 'attack') result = executeAttack(ac);

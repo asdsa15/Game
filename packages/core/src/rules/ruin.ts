@@ -207,11 +207,19 @@ export function ruinChoices(
     benming = rec(view.benming),
     hasBeast = arr(view.barn).length > 0;
   if (type === 'entry') return [{ key: 'step', label: '往里走', note: '已经把命押在门槛上了' }];
-  if (type === 'fork')
+  if (type === 'fork') {
+    if (site.id === 'guixu') {
+      return [
+        { key: 'guixu_dive', label: '水眼潜入', note: '少走一个节点 · 灵力 −15%' },
+        { key: 'guixu_bank', label: '沙堤绕行', note: '悟性经验 +2 · 灵力 +10%' },
+        { key: 'guixu_break', label: '引水破禁', note: '灵石 +120 · 气血 −10%' },
+      ];
+    }
     return [
       { key: 'left', label: '走左边低道', note: '少走一个节点 · 气血 −5%' },
       { key: 'right', label: '走右边旧道', note: '悟性经验 +2' },
     ];
+  }
   if (type === 'trap') {
     const speed = clamp(
       0.42 +
@@ -239,15 +247,30 @@ export function ruinChoices(
     ];
     if (num(benming.tier) >= 2)
       choices.push({ key: 'benming', label: '本命护身', note: '必过 · 器损 +8' });
-    else if (hasBeast) choices.push({ key: 'beast', label: '放灵兽探路', note: '必过 · 亲密 −2' });
+    if (hasBeast) choices.push({ key: 'beast', label: '放灵兽探路', note: '必过 · 亲密 −2' });
     return choices;
   }
-  if (type === 'lore')
-    return [
+  if (type === 'lore') {
+    const choices: RuinChoice[] = [
       { key: 'read', label: '细读壁画', note: '悟性 +1 · 悟性经验 +2' },
       { key: 'rub', label: '拓下纹样', note: '灵石 +80~200' },
       { key: 'rest', label: '只歇一歇', note: '灵力回复 20%' },
     ];
+    if (hasBeast)
+      choices.push({
+        key: 'beast_forage',
+        label: '遣灵兽寻物',
+        note: '灵石 +70~150 · 亲密 −1',
+      });
+    if (site.id === 'jianzhong') {
+      choices.push(
+        { key: 'sword_body', label: '北原断剑 · 淬心', note: '悟性经验 +6 · 记下断剑归宿' },
+        { key: 'sword_return', label: '北原断剑 · 回剑', note: '气血灵力全满 · 灵石 +160' },
+        { key: 'sword_melt', label: '北原断剑 · 融锋', note: '灵石 +240 · 悟性经验 +3' },
+      );
+    }
+    return choices;
+  }
   if (type === 'trade') {
     const cost = 120 + site.minRealm * 80;
     return [
@@ -286,6 +309,13 @@ export function ruinChoices(
         label: '让弟子掠阵',
         note: `约 ${Math.round(clamp(base + 0.1, 0.2, 0.94) * 100)}% · 亲密下降`,
         rate: clamp(base + 0.1, 0.2, 0.94),
+      });
+    if (hasBeast)
+      choices.push({
+        key: 'beast_guard',
+        label: '灵兽护主突围',
+        note: '约 86% · 胜得灵石，亲密 −2',
+        rate: 0.86,
       });
     choices.push(
       { key: 'talk', label: '以言智取', note: `约 ${Math.round(intel * 100)}%`, rate: intel },
@@ -359,7 +389,22 @@ export function chooseRuin(ctx: CmdCtx, kind: string, choice: string): void {
   const stats = rec(view.stats),
     benming = rec(view.benming);
   if (kind === 'fork') {
-    if (choice === 'left') {
+    if (site.id === 'guixu' && choice === 'guixu_dive') {
+      const seq = arr(run.seq);
+      const following = seq[num(run.i) + 1];
+      if (following && following !== 'relic') seq.splice(num(run.i) + 1, 1);
+      run.seq = seq;
+      view.mp = Math.max(0, num(view.mp) - Math.round(num(view.mpMax) * 0.15));
+      log(ctx, '你屏息从水眼暗流潜过，省了一段路，灵力消耗 15%。');
+    } else if (site.id === 'guixu' && choice === 'guixu_bank') {
+      view.insightXp = num(view.insightXp) + 2;
+      view.mp = Math.min(num(view.mpMax), num(view.mp) + Math.round(num(view.mpMax) * 0.1));
+      log(ctx, '你顺沙堤缓行，沿途潮痕暗合阵理：悟性经验 +2，灵力回一成。', 'good');
+    } else if (site.id === 'guixu' && choice === 'guixu_break') {
+      view.stones = num(view.stones) + 120;
+      view.hp = Math.max(1, num(view.hp) - Math.round(num(view.hpMax) * 0.1));
+      log(ctx, '你引水冲开旧禁，震伤经脉换得暗匣灵石：灵石 +120，气血 −10%。');
+    } else if (choice === 'left') {
       const seq = arr(run.seq);
       const following = seq[num(run.i) + 1];
       if (following && following !== 'relic') seq.splice(num(run.i) + 1, 1);
@@ -417,6 +462,33 @@ export function chooseRuin(ctx: CmdCtx, kind: string, choice: string): void {
       const gain = 80 + Math.floor(ctx.rng.next() * 121);
       view.stones = num(view.stones) + gain;
       log(ctx, `你把纹样拓在布上，回头卖了个好价：灵石 +${gain}。`, 'good');
+    } else if (choice === 'beast_forage') {
+      const list = arr(view.barn);
+      if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏为空');
+      const beast = rec(list[clamp(Math.trunc(num(view.warBeast)), 0, list.length - 1)]);
+      beast.bond = Math.max(0, num(beast.bond) - 1);
+      const gain = 70 + Math.floor(ctx.rng.next() * 81);
+      view.stones = num(view.stones) + gain;
+      log(
+        ctx,
+        `${String(beast.name ?? '灵兽')}从石缝衔出一袋旧石：灵石 +${gain}（亲密 −1）。`,
+        'good',
+      );
+    } else if (site.id === 'jianzhong' && choice === 'sword_body') {
+      view.insightXp = num(view.insightXp) + 6;
+      view.jianzhongSword = 'body';
+      log(ctx, '你拔起半截北原断剑以神识磨砺，剑意入骨：悟性经验 +6。', 'good');
+    } else if (site.id === 'jianzhong' && choice === 'sword_return') {
+      view.hp = num(view.hpMax);
+      view.mp = num(view.mpMax);
+      view.stones = num(view.stones) + 160;
+      view.jianzhongSword = 'return';
+      log(ctx, '你将断剑插回剑丘，千锋轻鸣回礼：气血灵力全满，灵石 +160。', 'good');
+    } else if (site.id === 'jianzhong' && choice === 'sword_melt') {
+      view.stones = num(view.stones) + 240;
+      view.insightXp = num(view.insightXp) + 3;
+      view.jianzhongSword = 'melt';
+      log(ctx, '你收起断剑残锋，拆出精铁与灵石：灵石 +240，悟性经验 +3。', 'good');
     } else {
       view.mp = Math.min(num(view.mpMax), num(view.mp) + Math.round(num(view.mpMax) * 0.2));
       log(ctx, '你靠着墙闭了会儿眼，灵力回了两成。');
@@ -446,6 +518,11 @@ export function chooseRuin(ctx: CmdCtx, kind: string, choice: string): void {
         const alive = list.map(rec).find((item) => item.alive !== false);
         if (!alive) throw new CoreError('COMMAND_PRECONDITION', '没有可带的弟子');
         alive.bond = Math.max(0, num(alive.bond) - 2);
+      } else if (choice === 'beast_guard') {
+        const list = arr(view.barn);
+        if (!list.length) throw new CoreError('COMMAND_PRECONDITION', '兽栏为空');
+        const beast = rec(list[clamp(Math.trunc(num(view.warBeast)), 0, list.length - 1)]);
+        beast.bond = Math.max(0, num(beast.bond) - 2);
       }
       const rate = option.rate ?? 0,
         win = ctx.rng.next() < rate;
@@ -514,6 +591,12 @@ export function takeRuin(ctx: CmdCtx, what: string): void {
         message = '书与图都不缺了，你把残页卖了二百石。';
       }
     }
+  } else if (what === 'return_sword' && site.id === 'jianzhong') {
+    view.insightXp = num(view.insightXp) + 8;
+    view.hp = num(view.hpMax);
+    view.mp = num(view.mpMax);
+    view.jianzhongSword = 'return';
+    message = '你将剑丘断锋一一扶正回剑，剑意反哺：悟性经验 +8，气血灵力全满。';
   } else throw new CoreError('COMMAND_PRECONDITION', '不知该取什么');
   const cleared = rec(view.ruinsCleared);
   cleared[site.id] = true;
