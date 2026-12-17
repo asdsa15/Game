@@ -20,6 +20,7 @@ import { cmdTrustee } from './misc.ts';
 import { cmdBenmingRefine, cmdEquipSwap } from './companions.ts';
 import { cmdTryRefine } from './spirits.ts';
 import { clearDaoScar, type DaoScarClearPathId } from '../../rules/dao-scar.ts';
+import { acceptSupplyOrder, abandonSupplyOrder, deliverSupplyOrder } from '../../rules/supply.ts';
 import {
   rows,
   optionalRows,
@@ -122,6 +123,15 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
     }
     case 'do_gather':
       doGather(ctx, values);
+      return true;
+    case 'do_supply_accept':
+      acceptSupplyOrder(ctx, arg(values));
+      return true;
+    case 'do_supply_deliver':
+      deliverSupplyOrder(ctx, arg(values));
+      return true;
+    case 'do_supply_abandon':
+      abandonSupplyOrder(ctx, arg(values));
       return true;
     case 'do_craftpick':
     case 'do_craftgo':

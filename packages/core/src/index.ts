@@ -188,6 +188,7 @@ export {
   FOCUS_REGION,
   readFocus,
   settleWorldFocus,
+  activePlayerOrderSlot,
   worldFocusView,
   focusSlotsOfRegion,
   qingyueNpcs,
@@ -204,6 +205,20 @@ export {
 } from './rules/event-draw.ts';
 export { settleNpcLedgerYear } from './rules/npc-life.ts';
 export { readOnlyClues, type ReadOnlyClue } from './rules/story-clues.ts';
+export {
+  SUPPLY_MATERIAL,
+  SUPPLY_MATERIAL_NAME,
+  SUPPLY_BATCH,
+  SUPPLY_REWARD_PER_UNIT,
+  supplyNoticeBoardView,
+  playerOrderOf,
+  acceptSupplyOrder,
+  abandonSupplyOrder,
+  deliverSupplyOrder,
+  type SupplyNotice,
+  type SupplyBoardView,
+  type PlayerOrder,
+} from './rules/supply.ts';
 export {
   ledgerGraphView,
   ledgerEntriesForActor,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { toLegacyView } from '@wendao/core';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { supplyNoticeBoardView, toLegacyView } from '@wendao/core';
 import { btnLabel } from '../../copy';
 import { npcDisplayName } from '../../content-name';
 import { npcArtKey } from '../../plan-b-art';
@@ -56,6 +57,17 @@ const metNpcs = computed(() => {
     }));
 });
 const selectedNpc = computed(() => metNpcs.value.find((n) => n.id === selectedNpcId.value) ?? null);
+
+/** F4 坊市告示板：只读焦点层真实缺口，接单/交货走 D1 同一套承诺与履约结算。 */
+const board = computed(() =>
+  game.state
+    ? supplyNoticeBoardView(toLegacyView(game.state), CONTENT)
+    : { notices: [], activeOrder: null, hasMaterial: false, material: 0 },
+);
+function runSupply(name: string, slotId: string): void {
+  if (!props.canAct) return;
+  game.dispatch('world-action', { name, args: [slotId] });
+}
 
 const marketFilters: { id: MarketFilter; label: string }[] = [
   { id: 'all', label: '全部' },
@@ -245,6 +257,77 @@ function sellAction(item: SellItem): PanelAction {
     </aside>
 
     <div class="play-split-pane mk-main">
+      <section class="mk-notices" aria-label="坊市告示板" data-testid="notice-board">
+        <header class="mk-notices-head">
+          <b>坊市告示 · {{ board.notices.length }}</b>
+          <span class="note">持有补气草 {{ board.material }} 株</span>
+        </header>
+        <p v-if="!board.notices.length" class="note mk-notice-empty">眼下没有待办的委托。</p>
+        <article
+          v-for="notice in board.notices"
+          :key="notice.slotId"
+          class="mk-notice"
+          :data-testid="`notice-${notice.slotId}`"
+        >
+          <div class="mk-notice-head">
+            <b>{{ notice.title }}</b>
+            <span class="wd-badge ink">
+              {{ notice.have }}/{{ notice.need }} · {{ notice.deadlineMonth }}月截止
+            </span>
+          </div>
+          <p class="mk-notice-desc">{{ notice.desc }}</p>
+          <p class="mk-notice-meta note">
+            {{ notice.buyerName || '谷口药师' }} · 每批 {{ notice.batch }} 株 · 酬
+            {{ notice.reward }} 石
+          </p>
+          <div class="mk-notice-actions">
+            <button
+              v-if="notice.order === 'none'"
+              type="button"
+              class="btn sm"
+              :disabled="!canAct || !notice.canAccept"
+              :title="notice.acceptReason || undefined"
+              @click="runSupply('do_supply_accept', notice.slotId)"
+            >
+              接单
+            </button>
+            <template v-else-if="notice.order === 'accepted'">
+              <button
+                type="button"
+                class="btn sm"
+                :disabled="!canAct || !notice.canDeliver"
+                :title="notice.deliverReason || undefined"
+                @click="runSupply('do_supply_deliver', notice.slotId)"
+              >
+                交货 · {{ notice.batch }} 株
+              </button>
+              <button
+                type="button"
+                class="btn ghost sm"
+                :disabled="!canAct"
+                @click="runSupply('do_supply_abandon', notice.slotId)"
+              >
+                撤单
+              </button>
+            </template>
+            <button
+              v-else-if="notice.order === 'delivered' && notice.status === 'open'"
+              type="button"
+              class="btn sm"
+              :disabled="!canAct || !notice.canDeliver"
+              :title="notice.deliverReason || undefined"
+              @click="runSupply('do_supply_deliver', notice.slotId)"
+            >
+              再送一批 · {{ notice.batch }} 株
+            </button>
+            <span v-else class="wd-badge jade">已收束</span>
+          </div>
+          <small v-if="notice.acceptReason || notice.deliverReason" class="note">
+            {{ notice.acceptReason || notice.deliverReason }}
+          </small>
+        </article>
+      </section>
+
       <nav class="mk-nav" aria-label="坊市功能">
         <button
           type="button"
@@ -760,5 +843,67 @@ function sellAction(item: SellItem): PanelAction {
 }
 .mk-sell-empty {
   padding: 12px;
+}
+.mk-notices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--edge-faint));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
+}
+.mk-notices-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mk-notices-head b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.mk-notices-head .note,
+.mk-notice-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+.mk-notice-empty {
+  margin: 0;
+  padding: 6px 0;
+}
+.mk-notice {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--panel-surface);
+}
+.mk-notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mk-notice-head b {
+  color: var(--strong);
+  font-size: 13px;
+}
+.mk-notice-desc {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mk-notice-meta {
+  margin: 0;
+}
+.mk-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 </style>

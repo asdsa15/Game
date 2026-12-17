@@ -49,6 +49,15 @@ export interface FocusSlot {
   order: number;
   createdTurn: number;
   closedTurn?: number;
+  /** 补足者：NPC id 或 'self'（玩家经告示板交货）。 */
+  filler?: string;
+  /** 玩家接单/履约记录（D1 / F4；只加字段不改语义）。 */
+  playerOrder?: {
+    status: 'accepted' | 'delivered';
+    acceptedTurn: number;
+    deliveredTurn?: number;
+    contributed: number;
+  };
 }
 
 export interface WorldFocus {
@@ -134,6 +143,16 @@ function cleanSlot(raw: unknown): FocusSlot | null {
   if (typeof row.champion === 'string') slot.champion = row.champion;
   if (Array.isArray(row.roster)) slot.roster = row.roster.map(String);
   if (row.closedTurn !== undefined) slot.closedTurn = num(row.closedTurn);
+  if (typeof row.filler === 'string') slot.filler = row.filler;
+  const order = rec(row.playerOrder);
+  if (order.status === 'accepted' || order.status === 'delivered') {
+    slot.playerOrder = {
+      status: order.status,
+      acceptedTurn: num(order.acceptedTurn),
+      ...(order.deliveredTurn !== undefined ? { deliveredTurn: num(order.deliveredTurn) } : {}),
+      contributed: num(order.contributed),
+    };
+  }
   return slot;
 }
 
@@ -146,8 +165,19 @@ export function readFocus(view: Record<string, unknown>): WorldFocus {
   return { version: FOCUS_VERSION, slots, nextOrder: Math.max(1, num(raw.nextOrder, 1)) };
 }
 
-function writeFocus(ctx: CmdCtx, focus: WorldFocus): void {
+export function writeFocusState(ctx: CmdCtx, focus: WorldFocus): void {
   gameView(ctx.s).worldFocus = focus;
+}
+
+/** 当前是否有未交货的玩家订单（全局至多一张，防重复领奖）。 */
+export function activePlayerOrderSlot(view: Record<string, unknown>): FocusSlot | null {
+  return (
+    readFocus(view).slots.find(
+      (slot) =>
+        ['accepted', 'delivered'].includes(rec(slot.playerOrder).status as string) &&
+        slot.status === 'open',
+    ) ?? null
+  );
 }
 
 function isOpen(slot: FocusSlot): boolean {
@@ -322,7 +352,7 @@ export function settleWorldFocus(ctx: CmdCtx): void {
     changed = true;
   }
 
-  if (changed) writeFocus(ctx, focus);
+  if (changed) writeFocusState(ctx, focus);
 }
 
 /** 只读：当前焦点槽位（含 open 与近期已收束）。 */
