@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import InkSelect, { type InkSelectOption } from '../../components/ui/InkSelect.vue';
 import WorldChroniclePanel from '../../components/WorldChroniclePanel.vue';
+import LetterPanel from '../../components/LetterPanel.vue';
 
 interface Category {
   id: string;
@@ -128,6 +129,7 @@ function onSelect(id: string): void {
     </div>
 
     <WorldChroniclePanel />
+    <LetterPanel />
 
     <ol v-if="visibleRows.length" class="chronicle wd-prose">
       <li

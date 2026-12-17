@@ -20,6 +20,7 @@ import { settleOrthodoxyMonth } from './orthodoxy.ts';
 import { settleNpcLedgerYear } from './npc-life.ts';
 import { settleWorldFocus } from './world-focus.ts';
 import { foldWorldLedger } from './world-ledger.ts';
+import { settleLetters } from './letters.ts';
 
 export { arr, log, n, notice, rec, set, v, vn } from './base.ts';
 export function pick<T>(rows: T[], rng: () => number): T {
@@ -451,6 +452,7 @@ export function settleWorldMonth(ctx: CmdCtx): void {
     if (ctx.contentDraw !== false) {
       settleWorldFocus(ctx);
       settleNpcLedgerYear(ctx);
+      settleLetters(ctx);
       foldWorldLedger(ctx);
     }
     // 接水：月末尝试抽一条事件（EVENTS）与一条因果钩（HOOKS）。

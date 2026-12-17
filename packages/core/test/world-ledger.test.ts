@@ -188,9 +188,11 @@ describe('M2 因果簿有界：明细窗口 + 年度折叠', () => {
     // 折叠后的年度摘要永久保留，且 20 年后仍能在年谱里读到第一年的事。
     expect(last.summaryLines).toBeGreaterThan(0);
     expect(ledgerYearLines(view, 388).join('')).toContain('青岳缺药');
-    // 增长收敛：因果簿本身体积受明细窗口约束，不随年数线性膨胀。
-    expect(last.ledgerBytes).toBeLessThan(samples[0]!.ledgerBytes * 3 + 2000);
-    expect(last.ledgerBytes).toBeLessThan(20000);
+    // 增长收敛：明细受 3 年窗口约束，摘要按年线性增长但每年条数有界（F3 书信也会入簿）。
+    const yearsWithSummary = ledgerSize(view).summaryLines;
+    expect(last.summaryLines).toBeLessThanOrEqual(20 * 10);
+    expect(yearsWithSummary).toBe(last.summaryLines);
+    expect(last.ledgerBytes).toBeLessThan(12000);
     // 整个存档体积也不会失控（日志/年谱另有 200 / 4000 条上限）。
     expect(last.bytes).toBeLessThan(300000);
     // 背景层人口不空城。

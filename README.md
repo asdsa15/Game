@@ -26,7 +26,7 @@
 - 内容版本：**0.3.0**
 - 核心状态版本：**v5**（16 个状态域；云存档信封 v2）
 - 内容包：**168 表 / 2,020 条**（指纹 `e35ea04748e70b00`；plan-b 160 表 / 1,735 条 / `5a25c53a332a4d8f`）
-- 验证基线：**1,182 项单元测试（contracts 5 / content 44 / core 722 / sim 37 / web 263 / api:quick 111）；Playwright PR 轨 34 条 @smoke（便携轨 2 条）**
+- 验证基线：**1,187 项单元测试（contracts 5 / content 44 / core 727 / sim 37 / web 263 / api:quick 111）；Playwright PR 轨 34 条 @smoke（便携轨 2 条）**
 
 ## 快速开始
 

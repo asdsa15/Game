@@ -220,6 +220,19 @@ export {
   type PlayerOrder,
 } from './rules/supply.ts';
 export {
+  LETTER_QUEUE_LIMIT,
+  LETTER_EXPIRE_TURNS,
+  LETTER_TRANSIT_TURNS,
+  readLetterBox,
+  settleLetters,
+  readLetter,
+  replyLetter,
+  emptyLetterBox,
+  type WorldLetter,
+  type WorldLetterBox,
+  type LetterStatus,
+} from './rules/letters.ts';
+export {
   ledgerGraphView,
   ledgerEntriesForActor,
   type LedgerGraphNode,
