@@ -430,9 +430,10 @@ function normalizeResult(result: string | TimedResult): TimedResult {
   return typeof result === 'string' ? { text: result } : result;
 }
 
-function snapshot(ctx: CmdCtx): Record<string, number> {
+function snapshot(ctx: CmdCtx, actorId?: string): Record<string, number> {
   const view = gameView(ctx.s);
   const sect = rec(view.sect);
+  const npc = actorId ? rec(rec(view.npcs)[actorId]) : {};
   return {
     stones: get(ctx, 'stones'),
     hp: get(ctx, 'hp'),
@@ -440,7 +441,14 @@ function snapshot(ctx: CmdCtx): Record<string, number> {
     karma: get(ctx, 'karma'),
     merit: get(ctx, 'merit'),
     contrib: num(sect.contrib),
+    fav: num(npc.fav),
   };
+}
+
+function actorIdOf(ctx: CmdCtx, pending: Record<string, unknown>): string | undefined {
+  if (typeof pending.actorId === 'string' && pending.actorId) return pending.actorId;
+  const lookup = soulFor(ctx, pending);
+  return lookup.ok ? lookup.soul.id : undefined;
 }
 
 function diffOf(
@@ -483,14 +491,15 @@ function recordOutcome(
 function miss(ctx: CmdCtx, pending: Record<string, unknown>, branchId = 'miss'): void {
   const def = definitionOf(String(pending.id ?? ''));
   if (!def) return;
-  const before = snapshot(ctx);
+  const actorId = actorIdOf(ctx, pending);
+  const before = snapshot(ctx, actorId);
   const text = def.miss(ctx);
-  const after = snapshot(ctx);
+  const after = snapshot(ctx, actorId);
   log(ctx, text, 'danger');
   recordOutcome(ctx, {
     id: def.id,
     branchId,
-    ...(typeof pending.actorId === 'string' ? { actorId: pending.actorId } : {}),
+    ...(actorId ? { actorId } : {}),
     text,
     deltas: diffOf(before, after),
   });
@@ -525,12 +534,13 @@ export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
   }
   const cost = choice === 'fate' ? (def.fate?.cost ?? 0) : (def.cost ?? 0);
   const label = choice === 'fate' ? def.fate?.label : undefined;
-  const before = snapshot(ctx);
+  const actorId = actorIdOf(ctx, pending);
+  const before = snapshot(ctx, actorId);
   if (!pay(ctx, cost, `${label ?? def.name}（赴约）`)) return false;
   const result = normalizeResult(
     choice === 'fate' && def.fate ? def.fate.effect(ctx) : def.attend(ctx),
   );
-  const after = snapshot(ctx);
+  const after = snapshot(ctx, actorId);
   set(ctx, 'timed', null);
   if (choice === 'rush') {
     set(ctx, 'hp', Math.max(1, get(ctx, 'hp') - 8));
@@ -540,7 +550,7 @@ export function resolveTimed(ctx: CmdCtx, choice: TimedChoice): boolean {
   recordOutcome(ctx, {
     id: def.id,
     branchId: result.branchId ?? choice,
-    ...(typeof pending.actorId === 'string' ? { actorId: pending.actorId } : {}),
+    ...(actorId ? { actorId } : {}),
     text: result.text,
     deltas: diffOf(before, after),
   });
