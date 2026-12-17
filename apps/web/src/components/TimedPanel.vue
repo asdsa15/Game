@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   ledgerEntriesForActor,
@@ -13,7 +13,12 @@ import { useGame } from '../stores/game';
 import { sceneKey } from '../scene-assets';
 import SceneImage from './SceneImage.vue';
 import StoryCard from './story/StoryCard.vue';
-import { calendarTextOf, type StoryCardModel, type StoryOption } from './story/story-card';
+import {
+  calendarTextOf,
+  deltaEntries,
+  type StoryCardModel,
+  type StoryOption,
+} from './story/story-card';
 
 const eventCues = ['故人生辰', '宗门大比', '遗迹开启', '旧仇约期', '疫病济世'] as const;
 
@@ -42,6 +47,55 @@ function run(name: 'do_tmgo' | 'do_tmrush' | 'do_tmfate' | 'do_tmskip'): void {
 function onSelect(optionId: string): void {
   const action = ACTION_OF[optionId];
   if (action) run(action);
+}
+
+/* ---------- B3 结算态：活动消失后由 lastStoryOutcome 构造只读结果卡（收起仅清本地已读态） ---------- */
+const dismissedOutcome = ref('');
+const outcome = computed(() => {
+  const raw = legacy.value.lastStoryOutcome;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  if (typeof row.id !== 'string' || typeof row.text !== 'string') return null;
+  return row;
+});
+const outcomeKey = computed(() =>
+  outcome.value
+    ? `${String(outcome.value.id)}:${String(outcome.value.branchId ?? '')}:${String(outcome.value.turn ?? '')}`
+    : '',
+);
+const resultModel = computed<StoryCardModel | null>(() => {
+  const row = outcome.value;
+  if (event.value || !row) return null;
+  if (dismissedOutcome.value === outcomeKey.value) return null;
+  const rows = Array.isArray(CONTENT.TIMED_STORIES) ? CONTENT.TIMED_STORIES : [];
+  const story = rows.find(
+    (item) => item && typeof item === 'object' && (item as Record<string, unknown>).id === row.id,
+  ) as Record<string, unknown> | undefined;
+  const branchId = String(row.branchId ?? 'miss');
+  const stage = ['fate_enter', 'fate_warm'].includes(branchId)
+    ? branchId
+    : ['go', 'rush', 'fate'].includes(branchId)
+      ? 'go'
+      : 'miss';
+  const shots = Array.isArray(story?.shots) ? (story.shots as Record<string, unknown>[]) : [];
+  const shot = shots.find((item) => item.stage === stage);
+  const artKey = sceneKey(shot?.artKey) ?? sceneKey(story?.artKey) ?? 'front_ui_timed';
+  const deltas = deltaEntries(row.deltas);
+  return {
+    id: `timed-result-${String(row.id)}-${branchId}`,
+    eyebrow: '时限 · 此事已了',
+    title: `${String(story?.name ?? row.id)} · 结果`,
+    calendar: calendarTextOf(game.state?.meta),
+    artKey,
+    prose: String(row.text),
+    result: { title: '此事已了', text: String(row.text), deltas },
+    options: [{ id: 'dismiss', label: '收起', tone: 'ghost', testId: 'timed-result-dismiss' }],
+    wide: row.id === 'birthday' || row.id === 'ruin_open',
+    testId: 'timed-result-card',
+  };
+});
+function onResultSelect(optionId: string): void {
+  if (optionId === 'dismiss') dismissedOutcome.value = outcomeKey.value;
 }
 
 const storyModel = computed<StoryCardModel | null>(() => {
@@ -149,6 +203,10 @@ const storyModel = computed<StoryCardModel | null>(() => {
   >
     <p v-if="game.error" class="err" role="alert">{{ game.error }}</p>
     <StoryCard :model="storyModel" :can-act="game.phase === 'play'" @select="onSelect" />
+  </section>
+
+  <section v-else-if="resultModel" class="timed-panel timed-panel--card" aria-label="时限事件面板">
+    <StoryCard :model="resultModel" :can-act="true" @select="onResultSelect" />
   </section>
 
   <section v-else class="timed-panel play-split" aria-label="时限事件面板">
