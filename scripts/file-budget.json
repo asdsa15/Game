@@ -22,5 +22,9 @@
     "apps/web/e2e/golden-goalbar.spec.ts": 66,
     "apps/web/e2e/golden-quest.spec.ts": 68,
     "apps/web/e2e/golden-triblayer.spec.ts": 72
+  },
+  "relax": {
+    "$comment": "桌面端放宽条款（v1.2 §0 / M1）。只降不升仍是默认；确需上调非核心展示组件上限时，必须在 entries 登记 { cap, date, reason, decider }，check-file-budget.cjs 只放行已登记且上限一致的条目，核心规则文件与贴线文件不得登记。决策记录见 docs/05_架构方案/门禁预算放宽决策记录_20261217.md。",
+    "entries": {}
   }
 }

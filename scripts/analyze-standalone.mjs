@@ -139,9 +139,16 @@ export async function analyzeBuild(buildRoot = join(PROJECT_ROOT, 'apps/web/dist
   }
 
   const mode = info.mode ?? (info.standalone ? 'portable' : 'directory');
+  // 桌面端放宽（v1.2 §0 / M1）：directory 首屏预算管加载性能，保留不动；
+  // portable 离线包体配额按桌面端实际体量上调（2026-12-17 决策记录见
+  // docs/05_架构方案/门禁预算放宽决策记录_20261217.md），不再按移动端 20 MiB 卡。
   const budget =
     mode === 'portable'
-      ? { shellRaw: 20 * 1024 * 1024, shellGzip: 20 * 1024 * 1024, dataUriBytes: 20 * 1024 * 1024 }
+      ? {
+          shellRaw: 160 * 1024 * 1024,
+          shellGzip: 160 * 1024 * 1024,
+          dataUriBytes: 160 * 1024 * 1024,
+        }
       : { shellRaw: 4 * 1024 * 1024, shellGzip: 1.5 * 1024 * 1024, dataUriBytes: 64 * 1024 };
   const checks = {
     shellRaw: shellRaw <= budget.shellRaw,

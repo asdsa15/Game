@@ -5,9 +5,12 @@
  *   npm run check:budget
  *   node scripts/check-file-budget.cjs --allow-raise   # 确需调高时显式放行（须在提交信息说明）
  *
- * 两条规则，缺一不可：
+ * 三条规则，缺一不可：
  * 1. 当前行数不得超过 `scripts/file-budget.json` 的上限。
  * 2. 上限本身不得高于 HEAD 版本——「只降不升」如果只写在文档里，下一个人加十行就会顺手调高。
+ * 3. 唯一的例外是 v1.2 M1 的桌面端放宽通道：`relax.entries` 里登记了
+ *    { cap, date, reason, decider } 的非核心展示组件可按登记上限上调；
+ *    核心规则与贴线文件登记也无效（RELAX_FORBIDDEN 直接拒绝）。
  *
  * 与 analyze:dist --budget 同一思路：约束靠脚本执行，不靠自觉。
  */
@@ -26,11 +29,48 @@ function fail(message) {
 
 if (!fs.existsSync(BUDGET_FILE)) fail('缺少 scripts/file-budget.json');
 
-const budgets = JSON.parse(fs.readFileSync(BUDGET_FILE, 'utf8')).files ?? {};
+const parsedBudget = JSON.parse(fs.readFileSync(BUDGET_FILE, 'utf8'));
+const budgets = parsedBudget.files ?? {};
+const relaxEntries = parsedBudget.relax?.entries ?? {};
 const entries = Object.entries(budgets);
 if (!entries.length) fail('预算表为空：至少列一个关键文件');
 
+/**
+ * 桌面端放宽条款（v1.2 §0 / M1）：核心规则与贴线文件不在放宽范围。
+ * 即使有人往 relax.entries 里登记，这里也直接拒绝——「放宽」只能发生在
+ * 非核心展示组件与内容数据表上。
+ */
+const RELAX_FORBIDDEN = [
+  /^packages\/core\//,
+  /^packages\/contracts\//,
+  /^packages\/content\/src\//,
+  /^apps\/web\/src\/styles\.css$/,
+  /^apps\/web\/src\/stores\/game\.ts$/,
+  /^apps\/web\/src\/views\/PlayView\.vue$/,
+  /^apps\/web\/src\/views\/CombatView\.vue$/,
+];
+function relaxOf(file) {
+  const entry = relaxEntries[file];
+  if (!entry) return null;
+  if (RELAX_FORBIDDEN.some((rule) => rule.test(file)))
+    return { invalid: '核心规则/贴线文件不在放宽范围' };
+  if (
+    typeof entry.cap !== 'number' ||
+    entry.cap !== budgets[file] ||
+    typeof entry.date !== 'string' ||
+    !entry.date.trim() ||
+    typeof entry.reason !== 'string' ||
+    !entry.reason.trim() ||
+    typeof entry.decider !== 'string' ||
+    !entry.decider.trim()
+  ) {
+    return { invalid: 'relax 条目必须写明 cap（与当前上限一致）/ date / reason / decider' };
+  }
+  return entry;
+}
+
 const rows = [];
+const relaxNotes = [];
 let failed = false;
 
 for (const [relative, cap] of entries) {
@@ -44,12 +84,9 @@ for (const [relative, cap] of entries) {
   // 去掉文件末尾换行产生的空段，保持与编辑器行号一致。
   const body = text.endsWith('\n') ? text.slice(0, -1) : text;
   const actual = body.split('\n').length;
-  if (actual > cap) {
-    rows.push([relative, String(actual), String(cap), '✗']);
-    failed = true;
-  } else {
-    rows.push([relative, String(actual), String(cap), '✓']);
-  }
+  const mark = actual > cap ? '✗' : relaxOf(relative) ? '↺' : '✓';
+  if (actual > cap) failed = true;
+  rows.push([relative, String(actual), String(cap), mark]);
 }
 
 // 「只降不升」：上限只能往下调。
@@ -69,6 +106,16 @@ if (previous && !ALLOW_RAISE) {
   for (const [relative, cap] of entries) {
     const before = previous[relative];
     if (typeof before === 'number' && cap > before) {
+      const relax = relaxOf(relative);
+      if (relax && !relax.invalid) {
+        relaxNotes.push(
+          `${relative}：${before} → ${cap}（${relax.date}，${relax.decider}：${relax.reason}）`,
+        );
+        continue;
+      }
+      if (relax?.invalid) {
+        console.error(`[budget] ${relative} 的放宽登记无效：${relax.invalid}`);
+      }
       console.error(`[budget] ${relative} 的上限被调高：${before} → ${cap}`);
       failed = true;
     }
@@ -79,6 +126,11 @@ const width = Math.max(...rows.map((row) => row[0].length), 4);
 console.log(`${'文件'.padEnd(width)}  ${'当前'.padStart(6)}  ${'上限'.padStart(6)}  结果`);
 for (const [file, actual, cap, mark] of rows) {
   console.log(`${file.padEnd(width)}  ${actual.padStart(6)}  ${cap.padStart(6)}  ${mark}`);
+}
+
+if (relaxNotes.length) {
+  console.log('\n[budget] 已登记的放宽（v1.2 M1，逐条留痕）：');
+  for (const note of relaxNotes) console.log(`  ↺ ${note}`);
 }
 
 if (failed) {
