@@ -90,9 +90,9 @@ onBeforeUnmount(() => {
     </p>
     <p v-if="!canAct" class="gp-message note">当前阶段不可执行世界动作。</p>
 
-    <MarketPanel v-if="tab === 'market'" :market="market" :can-act="canAct" @run="run" />
+    <MarketPanel v-show="tab === 'market'" :market="market" :can-act="canAct" @run="run" />
     <CraftWorkbench
-      v-else-if="tab === 'craft'"
+      v-show="tab === 'craft'"
       :craft="craft"
       :stones="market.stones"
       :can-act="canAct"
@@ -101,6 +101,6 @@ onBeforeUnmount(() => {
       @toggle-furnace="furnaceOpen = !furnaceOpen"
       @gather="runGather"
     />
-    <SectPanel v-else :sect="sect" :can-act="canAct" @run="run" />
+    <SectPanel v-if="tab === 'sect'" :sect="sect" :can-act="canAct" @run="run" />
   </section>
 </template>

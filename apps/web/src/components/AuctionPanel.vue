@@ -11,6 +11,7 @@ const game = useGame();
 const expanded = ref<Record<string, boolean>>({});
 /** B8：出价 3 键 → 倍率选择 + 单键出价。 */
 const bidMul = ref<1 | 1.25 | 1.55>(1);
+const consignTab = ref<'deposit' | 'consigned'>('deposit');
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const info = computed(() => auctionInfoView(legacy.value, game.state?.meta.year ?? 387, CONTENT));
 const floorKey = computed(() => legacy.value.aucFloor ?? 'mid');
@@ -33,7 +34,7 @@ function visibleItems<T>(items: readonly T[], key: string): T[] {
   return isExpanded(key) || items.length <= 8 ? [...items] : items.slice(0, 8);
 }
 onMounted(() => {
-  if (info.value.open && !info.value.used) run('do_aucopen');
+  if (info.value.open && !info.value.used && !legacy.value.aucLot) run('do_aucopen');
 });
 </script>
 
@@ -65,7 +66,7 @@ onMounted(() => {
       </p>
     </template>
     <template v-else>
-      <section class="au-card wd-section">
+      <section class="au-card wd-section au-floor">
         <header class="au-head wd-section-head">
           <div class="wd-section-heading">
             <h3>底价档</h3>
@@ -91,15 +92,39 @@ onMounted(() => {
           </div>
         </div>
       </section>
-      <section class="au-card wd-section">
+      <nav class="au-consign-tabs" aria-label="寄存清单切换">
+        <button
+          type="button"
+          class="wd-chip au-consign-tab"
+          :class="{ on: consignTab === 'deposit' }"
+          :aria-pressed="consignTab === 'deposit'"
+          data-testid="auction-tab-deposit"
+          @click="consignTab = 'deposit'"
+        >
+          寄存
+        </button>
+        <button
+          type="button"
+          class="wd-chip au-consign-tab"
+          :class="{ on: consignTab === 'consigned' }"
+          :aria-pressed="consignTab === 'consigned'"
+          data-testid="auction-tab-consigned"
+          @click="consignTab = 'consigned'"
+        >
+          已寄存
+          <span class="wd-badge ink" data-testid="auction-count"
+            >{{ info.consigned.length }}/3</span
+          >
+        </button>
+      </nav>
+
+      <section v-show="consignTab === 'consigned'" class="au-card wd-section au-consigned">
         <header class="au-head wd-section-head">
           <div class="wd-section-heading">
             <h3>已寄存</h3>
           </div>
           <div class="wd-section-head-right">
-            <span class="wd-badge ink" data-testid="auction-count"
-              >{{ info.consigned.length }}/3</span
-            >
+            <span class="wd-badge ink">{{ info.consigned.length }}/3</span>
           </div>
         </header>
         <div class="wd-section-body">
@@ -131,7 +156,11 @@ onMounted(() => {
           </ul>
         </div>
       </section>
-      <section v-if="info.consigned.length < 3" class="au-card wd-section">
+      <section
+        v-if="info.consigned.length < 3"
+        v-show="consignTab === 'deposit'"
+        class="au-card wd-section au-deposit"
+      >
         <header class="au-head wd-section-head">
           <div class="wd-section-heading">
             <h3>可寄存</h3>
@@ -188,7 +217,7 @@ onMounted(() => {
           <p v-if="!info.candidates.length" class="note">暂无单价 100 石以上的可拍物品。</p>
         </div>
       </section>
-      <section class="au-card wd-section">
+      <section class="au-card wd-section au-lot">
         <header class="au-head wd-section-head">
           <div class="wd-section-heading">
             <h3>客籍拍品 · {{ info.lot.name }}</h3>
@@ -377,6 +406,69 @@ onMounted(() => {
   .auction-panel .btn {
     animation: none;
     transition: none;
+  }
+}
+/* B1：底价档与客籍拍品同屏；寄存/已寄存切换。 */
+.auction-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: 12px;
+  align-items: start;
+}
+.auction-anchor,
+.auction-banner,
+.auction-panel > .err,
+.auction-panel > .empty,
+.au-consign-tabs,
+.au-start {
+  grid-column: 1 / -1;
+}
+.au-floor {
+  grid-column: 1;
+  grid-row: auto;
+  margin-top: 0;
+}
+.au-lot {
+  grid-column: 2;
+  margin-top: 0;
+}
+.au-consign-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+.au-consign-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.au-consign-tab.on {
+  border-color: var(--jade-deep);
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.au-consigned,
+.au-deposit {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.au-start {
+  margin-top: 0;
+}
+@media (max-width: 760px) {
+  .auction-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .au-floor,
+  .au-lot {
+    grid-column: 1;
   }
 }
 </style>

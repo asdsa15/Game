@@ -39,6 +39,7 @@ const stripUrl = resolveUiStage('ui_header_market_strip');
 const railMode = ref<RailMode>('all');
 const selectedNpcId = ref<string | null>(null);
 const selectedPreview = ref<PreviewKey | null>(null);
+const detailOpen = ref(false);
 const marketFilter = ref<MarketFilter>('all');
 const buyQuery = ref('');
 const { isExpanded, toggleExpanded, visibleItems } = useExpandable();
@@ -102,24 +103,36 @@ const shownBuy = computed(() => {
 });
 
 const activeBuyPreview = computed<BuyItem | null>(() => {
+  if (railMode.value === 'sell') return null;
   const preview = selectedPreview.value;
   if (preview?.kind === 'buy') {
-    const hit = shownBuy.value.find((item) => item.id === preview.id);
-    if (hit) return hit;
+    return shownBuy.value.find((item) => item.id === preview.id) ?? null;
   }
   if (preview?.kind === 'sell') return null;
-  return railMode.value === 'sell' ? null : (shownBuy.value[0] ?? null);
+  return shownBuy.value[0] ?? null;
 });
 
 const activeSellPreview = computed<SellItem | null>(() => {
+  if (railMode.value === 'buy') return null;
   const preview = selectedPreview.value;
   if (preview?.kind === 'sell') {
-    const hit = props.market.sell.find((item) => `${item.category}:${item.id}` === preview.key);
-    if (hit) return hit;
+    return props.market.sell.find((item) => `${item.category}:${item.id}` === preview.key) ?? null;
   }
-  if (activeBuyPreview.value) return null;
+  if (preview?.kind === 'buy') return null;
+  if (railMode.value === 'all' && activeBuyPreview.value) return null;
   return props.market.sell[0] ?? null;
 });
+
+/** 用户已选定过货品，但筛选/售罄使其消失：不回落第一件，提示重新选择。 */
+const lostPreview = computed(
+  () => selectedPreview.value !== null && !activeBuyPreview.value && !activeSellPreview.value,
+);
+
+function setRail(mode: RailMode): void {
+  railMode.value = mode;
+  selectedPreview.value = null;
+  detailOpen.value = false;
+}
 
 function buyAction(item: BuyItem): PanelAction {
   return {
@@ -148,22 +161,376 @@ function sellAction(item: SellItem): PanelAction {
 </script>
 
 <template>
-  <div class="gp-page play-split mk-split">
-    <aside class="play-split-stage mk-stage" aria-label="坊市总览与货品预览">
-      <header class="mk-stage-hero">
-        <img v-if="stripUrl" :src="stripUrl" alt="" class="mk-hero-strip" aria-hidden="true" />
-        <img v-if="bannerUrl" :src="bannerUrl" alt="" class="mk-hero-img" aria-hidden="true" />
-        <div class="mk-hero-scrim" aria-hidden="true" />
-        <span class="play-frosted mk-hero-balance tnum">
-          灵石 <b>{{ formatCount(market.stones) }}</b>
-        </span>
-        <div class="mk-hero-copy">
-          <h3>坊市</h3>
-          <p>明码标价 · 六成回收</p>
-        </div>
-      </header>
+  <div class="gp-page mk-page">
+    <header class="mk-stage-hero mk-page-hero">
+      <img v-if="stripUrl" :src="stripUrl" alt="" class="mk-hero-strip" aria-hidden="true" />
+      <img v-if="bannerUrl" :src="bannerUrl" alt="" class="mk-hero-img" aria-hidden="true" />
+      <div class="mk-hero-scrim" aria-hidden="true" />
+      <span class="play-frosted mk-hero-balance tnum">
+        灵石 <b>{{ formatCount(market.stones) }}</b>
+      </span>
+      <div class="mk-hero-copy">
+        <h3>坊市</h3>
+        <p>明码标价 · 六成回收</p>
+      </div>
+    </header>
 
-      <div class="mk-stage-body">
+    <div class="mk-eave">
+      <section class="mk-notices" aria-label="坊市告示板" data-testid="notice-board">
+        <details>
+          <summary class="mk-notices-summary" data-testid="notice-board-toggle">
+            <b>坊市告示 · {{ board.notices.length }}</b>
+            <span
+              v-if="board.activeOrder && board.notices[0]"
+              class="wd-badge gold"
+              data-testid="notice-state"
+            >
+              履约中 · {{ board.notices[0].deadlineMonth }}月截止
+            </span>
+            <span v-else-if="board.notices[0]" class="note" data-testid="notice-state">
+              {{ board.notices[0].title }} · {{ board.notices[0].deadlineMonth }}月截止
+            </span>
+            <span v-else class="note" data-testid="notice-state">眼下没有待办的委托</span>
+            <span class="note mk-notices-mat">持有补气草 {{ board.material }} 株</span>
+          </summary>
+          <div class="mk-notices-body">
+            <SceneImage
+              v-if="board.notices.length && noticeArt"
+              :asset-key="noticeArt"
+              :alt="board.activeOrder ? '谷口交货' : '坊市告示墙'"
+              class="mk-notice-art"
+            />
+            <article
+              v-for="notice in board.notices"
+              :key="notice.slotId"
+              class="mk-notice"
+              :data-testid="`notice-${notice.slotId}`"
+            >
+              <div class="mk-notice-head">
+                <b>{{ notice.title }}</b>
+                <span class="wd-badge ink">
+                  {{ notice.have }}/{{ notice.need }} · {{ notice.deadlineMonth }}月截止
+                </span>
+              </div>
+              <p class="mk-notice-desc">{{ notice.desc }}</p>
+              <p class="mk-notice-meta note">
+                {{ notice.buyerName || '谷口药师' }} · 每批 {{ notice.batch }} 株 · 酬
+                {{ notice.reward }} 石
+              </p>
+              <div class="mk-notice-actions">
+                <button
+                  v-if="notice.order === 'none'"
+                  type="button"
+                  class="btn sm"
+                  :disabled="!canAct || !notice.canAccept"
+                  :title="notice.acceptReason || undefined"
+                  @click="runSupply('do_supply_accept', notice.slotId)"
+                >
+                  接单
+                </button>
+                <template v-else-if="notice.order === 'accepted'">
+                  <button
+                    type="button"
+                    class="btn sm"
+                    :disabled="!canAct || !notice.canDeliver"
+                    :title="notice.deliverReason || undefined"
+                    @click="runSupply('do_supply_deliver', notice.slotId)"
+                  >
+                    交货 · {{ notice.batch }} 株
+                  </button>
+                  <button
+                    type="button"
+                    class="btn ghost sm"
+                    :disabled="!canAct"
+                    @click="runSupply('do_supply_abandon', notice.slotId)"
+                  >
+                    撤单
+                  </button>
+                </template>
+                <button
+                  v-else-if="notice.order === 'delivered' && notice.status === 'open'"
+                  type="button"
+                  class="btn sm"
+                  :disabled="!canAct || !notice.canDeliver"
+                  :title="notice.deliverReason || undefined"
+                  @click="runSupply('do_supply_deliver', notice.slotId)"
+                >
+                  再送一批 · {{ notice.batch }} 株
+                </button>
+                <span v-else class="wd-badge jade">已收束</span>
+              </div>
+              <small v-if="notice.acceptReason || notice.deliverReason" class="note">
+                {{ notice.acceptReason || notice.deliverReason }}
+              </small>
+            </article>
+          </div>
+        </details>
+      </section>
+
+      <footer class="mk-stage-npcs">
+        <template v-if="metNpcs.length">
+          <span class="mk-npc-label">坊市熟人</span>
+          <div class="mk-npc-strip" role="list" aria-label="坊市熟人">
+            <button
+              v-for="npc in metNpcs"
+              :key="npc.id"
+              type="button"
+              role="listitem"
+              class="mk-npc-chip"
+              :class="{ on: selectedNpcId === npc.id }"
+              @click="selectedNpcId = selectedNpcId === npc.id ? null : npc.id"
+            >
+              <PlanBArt :art-key="npc.artKey" :label="npc.name" size="sm" class="mk-npc-avatar" />
+              <span>{{ npc.name }}</span>
+            </button>
+          </div>
+          <div v-if="selectedNpc" class="mk-npc-card">
+            <span>
+              <b>{{ selectedNpc.name }}</b> · 好感 {{ selectedNpc.fav }}
+            </span>
+            <button type="button" class="btn ghost xs" @click="playNav.go('play/base/relations')">
+              入人事 →
+            </button>
+          </div>
+        </template>
+        <p v-else class="note mk-npc-empty">暂未在坊市结识熟人。</p>
+      </footer>
+    </div>
+
+    <div class="mk-work">
+      <div class="mk-shelf">
+        <nav class="mk-nav" aria-label="坊市功能">
+          <button
+            type="button"
+            class="mk-nav-btn"
+            :class="{ on: railMode === 'all' }"
+            data-testid="market-rail-all"
+            @click="setRail('all')"
+          >
+            全部
+          </button>
+          <button
+            type="button"
+            class="mk-nav-btn"
+            :class="{ on: railMode === 'buy' }"
+            data-testid="market-rail-buy"
+            @click="setRail('buy')"
+          >
+            逛市
+          </button>
+          <button
+            type="button"
+            class="mk-nav-btn"
+            :class="{ on: railMode === 'sell' }"
+            data-testid="market-rail-sell"
+            @click="setRail('sell')"
+          >
+            出售
+          </button>
+          <button
+            type="button"
+            class="mk-nav-btn mk-nav-link"
+            data-testid="market-rail-auction"
+            @click="playNav.go('play/craft/auction')"
+          >
+            拍卖 →
+          </button>
+        </nav>
+
+        <section
+          v-show="railMode !== 'sell'"
+          class="play-card mk-section"
+          aria-labelledby="gp-buy-title"
+          data-testid="market-buy"
+        >
+          <header class="mk-section-head">
+            <div class="play-kicker">
+              <h4 id="gp-buy-title">购入</h4>
+              <span class="wd-badge ink">{{ shownBuy.length }} 项</span>
+            </div>
+            <div class="mk-buy-tools">
+              <input
+                v-model="buyQuery"
+                type="search"
+                class="mk-search"
+                placeholder="筛货名…"
+                aria-label="筛选坊市货物"
+              />
+              <div class="gp-filters wd-chips" aria-label="购入分类">
+                <button
+                  v-for="item in marketFilters"
+                  :key="item.id"
+                  type="button"
+                  class="tab wd-chip mk-filter-chip"
+                  :data-testid="'market-filter-' + item.id"
+                  :class="{ on: marketFilter === item.id }"
+                  :aria-pressed="marketFilter === item.id"
+                  @click="marketFilter = item.id"
+                >
+                  {{ item.label }}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div v-if="shownBuy.length" id="gp-buy-grid" class="mk-card-grid wd-itemgrid">
+            <article
+              v-for="item in visibleItems(shownBuy, 'market-buy')"
+              :key="item.id"
+              class="gp-card wd-item mk-item-card"
+              :class="{ 'is-active': activeBuyPreview?.id === item.id }"
+              :data-testid="'buy-card-' + item.id"
+              @mouseenter="selectedPreview = { kind: 'buy', id: item.id }"
+              @click="
+                selectedPreview = { kind: 'buy', id: item.id };
+                detailOpen = true;
+              "
+            >
+              <div class="wd-item-art" aria-hidden="true">
+                <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+              </div>
+              <div class="wd-item-copy">
+                <div class="gp-card-title wd-item-heading">
+                  <b class="wd-item-name" :title="item.name">{{ item.name }}</b>
+                </div>
+                <p
+                  v-if="item.description"
+                  class="gp-desc note mk-item-desc"
+                  :title="item.description"
+                >
+                  {{ item.description }}
+                </p>
+                <div class="gp-card-foot wd-item-meta">
+                  <span class="wd-item-count"
+                    ><b>{{ formatCount(item.price) }}</b> 石</span
+                  >
+                  <span v-if="item.owned" class="note" :data-testid="'buy-owned-' + item.id"
+                    >存 {{ item.owned }}</span
+                  >
+                </div>
+                <button
+                  class="gp-button btn"
+                  type="button"
+                  :data-testid="'buy-' + item.id"
+                  :disabled="!canAct || !!item.disabledReason"
+                  :title="item.disabledReason"
+                  @click.stop="emit('run', buyAction(item))"
+                >
+                  {{ item.disabledReason ?? btnLabel('btn.buy', '购入') }}
+                </button>
+              </div>
+            </article>
+          </div>
+          <div v-if="shownBuy.length > 8" class="gp-disclosure">
+            <button
+              class="gp-disclosure-button btn ghost sm"
+              type="button"
+              :aria-expanded="isExpanded('market-buy')"
+              aria-controls="gp-buy-grid"
+              @click="toggleExpanded('market-buy')"
+            >
+              {{ isExpanded('market-buy') ? '收起' : '展开全部' }}
+            </button>
+          </div>
+          <p v-if="!market.buy.length" class="gp-empty empty" data-testid="market-buy-empty">
+            坊市今日无货。
+          </p>
+          <p v-else-if="!shownBuy.length" class="gp-empty empty" data-testid="market-buy-no-match">
+            没有符合筛选的货品，换个关键词或分类。
+          </p>
+        </section>
+
+        <section
+          v-show="railMode !== 'buy'"
+          class="play-card mk-section"
+          aria-labelledby="gp-sell-title"
+        >
+          <header class="mk-section-head">
+            <div class="play-kicker">
+              <h4 id="gp-sell-title">出售行囊</h4>
+              <span class="note">每次一件</span>
+            </div>
+            <span class="wd-badge ink">{{ market.sell.length }} 项</span>
+          </header>
+
+          <div v-if="market.sell.length" id="gp-sell-grid" class="mk-card-grid wd-itemgrid">
+            <article
+              v-for="item in visibleItems(market.sell, 'market-sell')"
+              :key="`${item.category}:${item.id}`"
+              class="gp-card wd-item mk-item-card"
+              :class="{
+                'is-active':
+                  activeSellPreview?.id === item.id &&
+                  activeSellPreview?.category === item.category,
+              }"
+              @mouseenter="selectedPreview = { kind: 'sell', key: `${item.category}:${item.id}` }"
+              @click="
+                selectedPreview = { kind: 'sell', key: `${item.category}:${item.id}` };
+                detailOpen = true;
+              "
+            >
+              <div class="wd-item-art" aria-hidden="true">
+                <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+              </div>
+              <div class="wd-item-copy">
+                <div class="gp-card-title wd-item-heading">
+                  <b class="wd-item-name" :title="item.name">{{ item.name }}</b>
+                </div>
+                <p class="gp-desc note mk-item-desc">
+                  {{ categoryNames[item.category] }} ×{{ item.count }}
+                </p>
+                <div class="gp-card-foot wd-item-meta">
+                  <span class="wd-item-count"
+                    >收 <b>{{ formatCount(item.unitPrice) }}</b> 石</span
+                  >
+                </div>
+                <button
+                  class="gp-button btn ghost"
+                  type="button"
+                  :disabled="!canAct || !!item.disabledReason"
+                  :title="item.disabledReason"
+                  @click.stop="emit('run', sellAction(item))"
+                >
+                  {{ btnLabel('btn.sell', '出售') }}
+                </button>
+              </div>
+            </article>
+          </div>
+          <div v-if="market.sell.length > 8" class="gp-disclosure">
+            <button
+              class="gp-disclosure-button btn ghost sm"
+              type="button"
+              :aria-expanded="isExpanded('market-sell')"
+              aria-controls="gp-sell-grid"
+              @click="toggleExpanded('market-sell')"
+            >
+              {{ isExpanded('market-sell') ? '收起' : '展开全部' }}
+            </button>
+          </div>
+          <EmptyState v-if="!market.sell.length" copy-key="empty.fangshi" class="mk-sell-empty">
+            <p>行囊中没有可出售的物品。</p>
+          </EmptyState>
+        </section>
+      </div>
+
+      <aside
+        class="mk-detail"
+        :class="{ 'is-open': detailOpen }"
+        aria-label="交易详情"
+        data-testid="market-detail"
+      >
+        <header class="mk-detail-head">
+          <b>交易详情</b>
+          <button
+            type="button"
+            class="btn ghost sm mk-detail-close"
+            data-testid="market-detail-close"
+            @click="detailOpen = false"
+          >
+            关闭
+          </button>
+        </header>
+
         <section v-if="activeBuyPreview" class="mk-preview" aria-label="当前货品预览">
           <div class="mk-preview-head">
             <div class="mk-preview-icon" aria-hidden="true">
@@ -229,317 +596,11 @@ function sellAction(item: SellItem): PanelAction {
           </div>
         </section>
 
-        <p v-else class="note mk-preview-empty">点选右侧货品可在此查看细目。</p>
-      </div>
-
-      <footer class="mk-stage-npcs">
-        <template v-if="metNpcs.length">
-          <span class="mk-npc-label">坊市熟人</span>
-          <div class="mk-npc-strip" role="list" aria-label="坊市熟人">
-            <button
-              v-for="npc in metNpcs"
-              :key="npc.id"
-              type="button"
-              role="listitem"
-              class="mk-npc-chip"
-              :class="{ on: selectedNpcId === npc.id }"
-              @click="selectedNpcId = selectedNpcId === npc.id ? null : npc.id"
-            >
-              <PlanBArt :art-key="npc.artKey" :label="npc.name" size="sm" class="mk-npc-avatar" />
-              <span>{{ npc.name }}</span>
-            </button>
-          </div>
-          <div v-if="selectedNpc" class="mk-npc-card">
-            <span>
-              <b>{{ selectedNpc.name }}</b> · 好感 {{ selectedNpc.fav }}
-            </span>
-            <button type="button" class="btn ghost xs" @click="playNav.go('play/base/relations')">
-              入人事 →
-            </button>
-          </div>
-        </template>
-        <p v-else class="note mk-npc-empty">暂未在坊市结识熟人。</p>
-      </footer>
-    </aside>
-
-    <div class="play-split-pane mk-main">
-      <section class="mk-notices" aria-label="坊市告示板" data-testid="notice-board">
-        <header class="mk-notices-head">
-          <b>坊市告示 · {{ board.notices.length }}</b>
-          <span class="note">持有补气草 {{ board.material }} 株</span>
-        </header>
-        <SceneImage
-          v-if="noticeArt"
-          :asset-key="noticeArt"
-          :alt="board.activeOrder ? '谷口交货' : '坊市告示墙'"
-          class="mk-notice-art"
-        />
-        <p v-if="!board.notices.length" class="note mk-notice-empty">眼下没有待办的委托。</p>
-        <article
-          v-for="notice in board.notices"
-          :key="notice.slotId"
-          class="mk-notice"
-          :data-testid="`notice-${notice.slotId}`"
-        >
-          <div class="mk-notice-head">
-            <b>{{ notice.title }}</b>
-            <span class="wd-badge ink">
-              {{ notice.have }}/{{ notice.need }} · {{ notice.deadlineMonth }}月截止
-            </span>
-          </div>
-          <p class="mk-notice-desc">{{ notice.desc }}</p>
-          <p class="mk-notice-meta note">
-            {{ notice.buyerName || '谷口药师' }} · 每批 {{ notice.batch }} 株 · 酬
-            {{ notice.reward }} 石
-          </p>
-          <div class="mk-notice-actions">
-            <button
-              v-if="notice.order === 'none'"
-              type="button"
-              class="btn sm"
-              :disabled="!canAct || !notice.canAccept"
-              :title="notice.acceptReason || undefined"
-              @click="runSupply('do_supply_accept', notice.slotId)"
-            >
-              接单
-            </button>
-            <template v-else-if="notice.order === 'accepted'">
-              <button
-                type="button"
-                class="btn sm"
-                :disabled="!canAct || !notice.canDeliver"
-                :title="notice.deliverReason || undefined"
-                @click="runSupply('do_supply_deliver', notice.slotId)"
-              >
-                交货 · {{ notice.batch }} 株
-              </button>
-              <button
-                type="button"
-                class="btn ghost sm"
-                :disabled="!canAct"
-                @click="runSupply('do_supply_abandon', notice.slotId)"
-              >
-                撤单
-              </button>
-            </template>
-            <button
-              v-else-if="notice.order === 'delivered' && notice.status === 'open'"
-              type="button"
-              class="btn sm"
-              :disabled="!canAct || !notice.canDeliver"
-              :title="notice.deliverReason || undefined"
-              @click="runSupply('do_supply_deliver', notice.slotId)"
-            >
-              再送一批 · {{ notice.batch }} 株
-            </button>
-            <span v-else class="wd-badge jade">已收束</span>
-          </div>
-          <small v-if="notice.acceptReason || notice.deliverReason" class="note">
-            {{ notice.acceptReason || notice.deliverReason }}
-          </small>
-        </article>
-      </section>
-
-      <nav class="mk-nav" aria-label="坊市功能">
-        <button
-          type="button"
-          class="mk-nav-btn"
-          :class="{ on: railMode === 'all' }"
-          data-testid="market-rail-all"
-          @click="railMode = 'all'"
-        >
-          全部
-        </button>
-        <button
-          type="button"
-          class="mk-nav-btn"
-          :class="{ on: railMode === 'buy' }"
-          data-testid="market-rail-buy"
-          @click="railMode = 'buy'"
-        >
-          逛市
-        </button>
-        <button
-          type="button"
-          class="mk-nav-btn"
-          :class="{ on: railMode === 'sell' }"
-          data-testid="market-rail-sell"
-          @click="railMode = 'sell'"
-        >
-          出售
-        </button>
-        <button
-          type="button"
-          class="mk-nav-btn mk-nav-link"
-          data-testid="market-rail-auction"
-          @click="playNav.go('play/craft/auction')"
-        >
-          拍卖 →
-        </button>
-      </nav>
-
-      <section
-        v-show="railMode !== 'sell'"
-        class="play-card mk-section"
-        aria-labelledby="gp-buy-title"
-        data-testid="market-buy"
-      >
-        <header class="mk-section-head">
-          <div class="play-kicker">
-            <h4 id="gp-buy-title">购入</h4>
-            <span class="wd-badge ink">{{ shownBuy.length }} 项</span>
-          </div>
-          <div class="mk-buy-tools">
-            <input
-              v-model="buyQuery"
-              type="search"
-              class="mk-search"
-              placeholder="筛货名…"
-              aria-label="筛选坊市货物"
-            />
-            <div class="gp-filters wd-chips" aria-label="购入分类">
-              <button
-                v-for="item in marketFilters"
-                :key="item.id"
-                type="button"
-                class="tab wd-chip mk-filter-chip"
-                :data-testid="'market-filter-' + item.id"
-                :class="{ on: marketFilter === item.id }"
-                :aria-pressed="marketFilter === item.id"
-                @click="marketFilter = item.id"
-              >
-                {{ item.label }}
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <div v-if="shownBuy.length" id="gp-buy-grid" class="mk-card-grid wd-itemgrid">
-          <article
-            v-for="item in visibleItems(shownBuy, 'market-buy')"
-            :key="item.id"
-            class="gp-card wd-item mk-item-card"
-            :class="{ 'is-active': activeBuyPreview?.id === item.id }"
-            :data-testid="'buy-card-' + item.id"
-            @mouseenter="selectedPreview = { kind: 'buy', id: item.id }"
-            @click="selectedPreview = { kind: 'buy', id: item.id }"
-          >
-            <div class="wd-item-art" aria-hidden="true">
-              <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
-            </div>
-            <div class="wd-item-copy">
-              <div class="gp-card-title wd-item-heading">
-                <b class="wd-item-name" :title="item.name">{{ item.name }}</b>
-              </div>
-              <p
-                v-if="item.description"
-                class="gp-desc note mk-item-desc"
-                :title="item.description"
-              >
-                {{ item.description }}
-              </p>
-              <div class="gp-card-foot wd-item-meta">
-                <span class="wd-item-count"
-                  ><b>{{ formatCount(item.price) }}</b> 石</span
-                >
-                <span v-if="item.owned" class="note" :data-testid="'buy-owned-' + item.id"
-                  >存 {{ item.owned }}</span
-                >
-              </div>
-              <button
-                class="gp-button btn"
-                type="button"
-                :data-testid="'buy-' + item.id"
-                :disabled="!canAct || !!item.disabledReason"
-                :title="item.disabledReason"
-                @click.stop="emit('run', buyAction(item))"
-              >
-                {{ item.disabledReason ?? btnLabel('btn.buy', '购入') }}
-              </button>
-            </div>
-          </article>
-        </div>
-        <div v-if="shownBuy.length > 8" class="gp-disclosure">
-          <button
-            class="gp-disclosure-button btn ghost sm"
-            type="button"
-            :aria-expanded="isExpanded('market-buy')"
-            aria-controls="gp-buy-grid"
-            @click="toggleExpanded('market-buy')"
-          >
-            {{ isExpanded('market-buy') ? '收起' : '展开全部' }}
-          </button>
-        </div>
-        <p v-if="!shownBuy.length" class="gp-empty empty">此类货物暂未上架。</p>
-      </section>
-
-      <section
-        v-show="railMode !== 'buy'"
-        class="play-card mk-section"
-        aria-labelledby="gp-sell-title"
-      >
-        <header class="mk-section-head">
-          <div class="play-kicker">
-            <h4 id="gp-sell-title">出售行囊</h4>
-            <span class="note">每次一件</span>
-          </div>
-          <span class="wd-badge ink">{{ market.sell.length }} 项</span>
-        </header>
-
-        <div v-if="market.sell.length" id="gp-sell-grid" class="mk-card-grid wd-itemgrid">
-          <article
-            v-for="item in visibleItems(market.sell, 'market-sell')"
-            :key="`${item.category}:${item.id}`"
-            class="gp-card wd-item mk-item-card"
-            :class="{
-              'is-active':
-                activeSellPreview?.id === item.id && activeSellPreview?.category === item.category,
-            }"
-            @mouseenter="selectedPreview = { kind: 'sell', key: `${item.category}:${item.id}` }"
-            @click="selectedPreview = { kind: 'sell', key: `${item.category}:${item.id}` }"
-          >
-            <div class="wd-item-art" aria-hidden="true">
-              <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
-            </div>
-            <div class="wd-item-copy">
-              <div class="gp-card-title wd-item-heading">
-                <b class="wd-item-name" :title="item.name">{{ item.name }}</b>
-              </div>
-              <p class="gp-desc note mk-item-desc">
-                {{ categoryNames[item.category] }} ×{{ item.count }}
-              </p>
-              <div class="gp-card-foot wd-item-meta">
-                <span class="wd-item-count"
-                  >收 <b>{{ formatCount(item.unitPrice) }}</b> 石</span
-                >
-              </div>
-              <button
-                class="gp-button btn ghost"
-                type="button"
-                :disabled="!canAct || !!item.disabledReason"
-                :title="item.disabledReason"
-                @click.stop="emit('run', sellAction(item))"
-              >
-                {{ btnLabel('btn.sell', '出售') }}
-              </button>
-            </div>
-          </article>
-        </div>
-        <div v-if="market.sell.length > 8" class="gp-disclosure">
-          <button
-            class="gp-disclosure-button btn ghost sm"
-            type="button"
-            :aria-expanded="isExpanded('market-sell')"
-            aria-controls="gp-sell-grid"
-            @click="toggleExpanded('market-sell')"
-          >
-            {{ isExpanded('market-sell') ? '收起' : '展开全部' }}
-          </button>
-        </div>
-        <EmptyState v-if="!market.sell.length" copy-key="empty.fangshi" class="mk-sell-empty">
-          <p>行囊中没有可出售的物品。</p>
-        </EmptyState>
-      </section>
+        <p v-else-if="lostPreview" class="note mk-preview-empty" data-testid="market-preview-lost">
+          所选货品已不在当前筛选内，请重新选择。
+        </p>
+        <p v-else class="note mk-preview-empty">点选货架货品可在此查看细目。</p>
+      </aside>
     </div>
   </div>
 </template>
@@ -923,5 +984,158 @@ function sellAction(item: SellItem): PanelAction {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* B1 布局：顶部暮色横景 → 檐下告示/熟人 → 60% 货架 + 40% 交易详情。 */
+.mk-page {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mk-page-hero {
+  position: relative;
+  height: clamp(92px, 15vh, 136px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--edge));
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+}
+.mk-eave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+.mk-notices {
+  margin-bottom: 0;
+  padding: 8px 10px;
+}
+.mk-notices-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.mk-notices-summary::-webkit-details-marker {
+  display: none;
+}
+.mk-notices-summary b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.mk-notices-mat {
+  margin-left: auto;
+}
+.mk-notices-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mk-notices .mk-notice-art {
+  max-height: 96px;
+  aspect-ratio: 16 / 4;
+}
+.mk-stage-npcs {
+  margin-top: 0;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+}
+.mk-work {
+  display: grid;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+.mk-shelf {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mk-detail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
+}
+.mk-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--strong);
+  font-size: 13px;
+}
+.mk-detail-close {
+  display: none;
+}
+.mk-detail .mk-preview-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mk-detail .mk-preview-cta {
+  width: auto;
+  min-width: 120px;
+}
+.mk-card-grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+.mk-item-card .wd-item-name {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.mk-item-desc {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+@media (max-width: 900px) {
+  .mk-eave,
+  .mk-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-detail {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    max-height: 72vh;
+    overflow-y: auto;
+    border-radius: 14px 14px 0 0;
+    transform: translateY(105%);
+    transition: transform 180ms ease;
+  }
+  .mk-detail.is-open {
+    transform: translateY(0);
+  }
+  .mk-detail-close {
+    display: inline-flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-detail {
+    transition: none;
+  }
 }
 </style>
