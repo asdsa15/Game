@@ -224,11 +224,27 @@ export {
   activePlayerOrderSlot,
   worldFocusView,
   focusSlotsOfRegion,
+  regionNpcs,
   qingyueNpcs,
   type FocusSlot,
   type FocusMarker,
   type WorldFocus,
 } from './rules/world-focus.ts';
+export {
+  SWORD_LEGACY_REGION,
+  SWORD_LEGACY_PLACE,
+  FLOOD_REGION_ID,
+  FLOOD_PLACE,
+  FLOOD_IMMORTAL_COST,
+  regionLinkageView,
+  resolveSwordLegacy,
+  resolveFloodRelief,
+  type RegionLinkageView,
+  type RegionLinkageSlotView,
+  type RegionLinkageOption,
+  type SwordLegacyChoice,
+  type FloodRoute,
+} from './rules/region-linkage.ts';
 export {
   RECENT_EVENT_WINDOW,
   SEEN_EVENT_CAP,

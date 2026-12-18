@@ -18,6 +18,7 @@ import { useGame } from '../stores/game';
 import { useModals } from '../stores/modals';
 import SceneImage from './SceneImage.vue';
 import LandmarkPin from './LandmarkPin.vue';
+import RegionLinkageCard from './RegionLinkageCard.vue';
 import {
   locationSceneKey,
   mapCanvasSceneKey,
@@ -311,6 +312,7 @@ const detailActions = computed(() => {
               近闻：{{ regionLedger.lines[regionLedger.lines.length - 1] }}
             </p>
           </div>
+          <RegionLinkageCard :region="currentRegion" />
           <div class="bm-chips-block">
             <span class="bm-chips-title">此处可做</span>
             <div v-if="detailActions.length" class="bm-chips" data-testid="base-node-actions">

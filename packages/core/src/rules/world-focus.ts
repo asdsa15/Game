@@ -24,10 +24,19 @@ export const SUPPLY_OPEN_MONTH = 2;
 export const SUPPLY_DEADLINE_MONTH = 5;
 export const MEET_ROSTER_MONTH = 5;
 export const MEET_RESOLVE_MONTH = 6;
+/** 扩展区（v1.2 §4.2）：北原断剑每年四月现世、十月归于剑冢；归墟水患六月起、十月前平息。 */
+export const SWORD_REGION = 'beiyuan';
+export const SWORD_OPEN_MONTH = 4;
+export const SWORD_DEADLINE_MONTH = 10;
+export const FLOOD_REGION = 'xisha';
+export const FLOOD_OPEN_MONTH = 6;
+export const FLOOD_DEADLINE_MONTH = 10;
+export const FLOOD_NEED = 3;
+export const FLOOD_PER_MONTH = 1;
 /** 已收束槽位保留 2 年供舆图/详情展示，之后只留因果簿摘要。 */
 export const CLOSED_SLOT_TTL_YEARS = 2;
 
-export type FocusSlotKind = 'supply_gap' | 'sect_meet';
+export type FocusSlotKind = 'supply_gap' | 'sect_meet' | 'sword_legacy' | 'flood';
 export type FocusSlotStatus = 'open' | 'filled' | 'expired' | 'resolved' | 'shrunk';
 
 export interface FocusSlot {
@@ -51,6 +60,10 @@ export interface FocusSlot {
   closedTurn?: number;
   /** 补足者：NPC id 或 'self'（玩家经告示板交货）。 */
   filler?: string;
+  /** 扩展区槽位承接人（北原守剑人 / 归墟摆渡人）。 */
+  holder?: string;
+  /** 扩展区槽位结局（self/benming/disciple/immortal/divine/beast/offline）。 */
+  outcome?: string;
   /** 玩家接单/履约记录（D1 / F4；只加字段不改语义）。 */
   playerOrder?: {
     status: 'accepted' | 'delivered';
@@ -98,13 +111,18 @@ function npcName(content: Readonly<Record<string, unknown>>, id: string | undefi
   return String(row?.name ?? id);
 }
 
-/** 青岳本地人物（`NPC_EXT` 中 region=qingyue），按稳定 ID 排序。 */
-export function qingyueNpcs(content: Readonly<Record<string, unknown>>): string[] {
+/** 某州本地人物（`NPC_EXT` 中 region 匹配），按稳定 ID 排序。 */
+export function regionNpcs(content: Readonly<Record<string, unknown>>, region: string): string[] {
   return arr(content.NPC_EXT)
     .map(rec)
-    .filter((row) => row.region === FOCUS_REGION && typeof row.id === 'string')
+    .filter((row) => row.region === region && typeof row.id === 'string')
     .map((row) => String(row.id))
     .sort();
+}
+
+/** 青岳本地人物（`NPC_EXT` 中 region=qingyue），按稳定 ID 排序。 */
+export function qingyueNpcs(content: Readonly<Record<string, unknown>>): string[] {
+  return regionNpcs(content, FOCUS_REGION);
 }
 
 function pickByHash(ids: string[], key: string): string | undefined {
@@ -118,7 +136,8 @@ function cleanSlot(raw: unknown): FocusSlot | null {
   const row = rec(raw);
   if (typeof row.id !== 'string' || !row.id) return null;
   const kind = String(row.kind ?? '');
-  if (kind !== 'supply_gap' && kind !== 'sect_meet') return null;
+  if (kind !== 'supply_gap' && kind !== 'sect_meet' && kind !== 'sword_legacy' && kind !== 'flood')
+    return null;
   const slot: FocusSlot = {
     id: row.id,
     kind,
@@ -144,6 +163,8 @@ function cleanSlot(raw: unknown): FocusSlot | null {
   if (Array.isArray(row.roster)) slot.roster = row.roster.map(String);
   if (row.closedTurn !== undefined) slot.closedTurn = num(row.closedTurn);
   if (typeof row.filler === 'string') slot.filler = row.filler;
+  if (typeof row.holder === 'string') slot.holder = row.holder;
+  if (typeof row.outcome === 'string') slot.outcome = row.outcome;
   const order = rec(row.playerOrder);
   if (order.status === 'accepted' || order.status === 'delivered') {
     slot.playerOrder = {
@@ -344,6 +365,116 @@ export function settleWorldFocus(ctx: CmdCtx): void {
     }
   }
 
+  /* ---------- 3b. 北原断剑：四月现世，十月无人接则守剑人收剑归冢 ---------- */
+  const swordId = `${SWORD_REGION}_sword_legacy:${year}`;
+  if (month === SWORD_OPEN_MONTH && !focus.slots.some((slot) => slot.id === swordId)) {
+    const keepers = regionNpcs(ctx.c, SWORD_REGION);
+    if (keepers.length) {
+      const holder = keepers.includes('jianzhongshou') ? 'jianzhongshou' : keepers[0]!;
+      addSlot({
+        id: swordId,
+        kind: 'sword_legacy',
+        region: SWORD_REGION,
+        place: 'jianzhong_gate',
+        title: '北原断剑',
+        desc: `剑冢的剑丘又松了土，${npcName(ctx.c, holder)}守着一截断锋，等一个肯接它的人。`,
+        need: 1,
+        have: 0,
+        deadlineYear: year,
+        deadlineMonth: SWORD_DEADLINE_MONTH,
+        status: 'open',
+        holder,
+        createdTurn: turn,
+      });
+    }
+  }
+  for (const slot of focus.slots) {
+    if (slot.kind !== 'sword_legacy' || !isOpen(slot)) continue;
+    if (slot.createdTurn === turn) continue;
+    if (year !== slot.deadlineYear || month < slot.deadlineMonth) continue;
+    slot.status = 'resolved';
+    slot.outcome = 'offline';
+    slot.have = slot.need;
+    slot.filler = slot.holder;
+    slot.closedTurn = turn;
+    changed = true;
+    appendLedger(ctx, {
+      id: `ledger:${slot.id}:offline`,
+      kind: 'sword_legacy',
+      region: slot.region,
+      place: slot.place,
+      actorIds: slot.holder ? [slot.holder] : [],
+      summary: `${slot.title}：无人接剑，${npcName(ctx.c, slot.holder)}把断锋重新埋回剑丘，剑冢重归寂静。`,
+      data: { slotId: slot.id, outcome: 'offline' },
+    });
+  }
+
+  /* ---------- 3c. 归墟水患：六月起水，每月乡人垒堤一道，十月前平息 ---------- */
+  const floodId = `${FLOOD_REGION}_flood:${year}`;
+  if (month === FLOOD_OPEN_MONTH && !focus.slots.some((slot) => slot.id === floodId)) {
+    const locals = regionNpcs(ctx.c, FLOOD_REGION);
+    if (locals.length) {
+      const holder = locals.includes('guixubaidu') ? 'guixubaidu' : locals[0]!;
+      addSlot({
+        id: floodId,
+        kind: 'flood',
+        region: FLOOD_REGION,
+        place: 'guixu_gate',
+        title: '归墟水患',
+        desc: `${npcName(ctx.c, holder)}托人带话：归墟水眼涨了三尺，沙路被淹，要垒起${FLOOD_NEED}道沙堤才堵得住。`,
+        need: FLOOD_NEED,
+        have: 0,
+        deadlineYear: year,
+        deadlineMonth: FLOOD_DEADLINE_MONTH,
+        status: 'open',
+        holder,
+        createdTurn: turn,
+      });
+    }
+  }
+  for (const slot of focus.slots) {
+    if (slot.kind !== 'flood' || !isOpen(slot)) continue;
+    if (slot.createdTurn === turn) continue;
+    if (beforeOrAt(slot, year, month)) {
+      const nextHave = Math.min(slot.need, slot.have + FLOOD_PER_MONTH);
+      if (nextHave !== slot.have) {
+        slot.have = nextHave;
+        changed = true;
+      }
+      if (slot.have >= slot.need) {
+        slot.status = 'resolved';
+        slot.outcome = 'offline';
+        slot.filler = slot.holder;
+        slot.closedTurn = turn;
+        changed = true;
+        appendLedger(ctx, {
+          id: `ledger:${slot.id}:relieved`,
+          kind: 'flood_relieved',
+          region: slot.region,
+          place: slot.place,
+          actorIds: slot.holder ? [slot.holder] : [],
+          summary: `${slot.title}：${npcName(ctx.c, slot.holder)}带着人垒起三道沙堤，水眼回落，沙路重新露了出来。`,
+          data: { slotId: slot.id, have: slot.have, need: slot.need, outcome: 'offline' },
+        });
+        continue;
+      }
+    }
+    if (isOpen(slot) && year === slot.deadlineYear && month >= slot.deadlineMonth) {
+      slot.status = 'expired';
+      slot.closedTurn = turn;
+      changed = true;
+      appendLedger(ctx, {
+        id: `ledger:${slot.id}:expired`,
+        kind: 'flood_expired',
+        region: slot.region,
+        place: slot.place,
+        actorIds: slot.holder ? [slot.holder] : [],
+        summary: `${slot.title}：水势漫过沙堤，${npcName(ctx.c, slot.holder)}带着人退到了高处。`,
+        data: { slotId: slot.id, have: slot.have, need: slot.need },
+      });
+    }
+  }
+
   /* ---------- 4. 清理过旧已收束槽位（摘要已进因果簿，槽位只留近期） ---------- */
   const floorYear = year - CLOSED_SLOT_TTL_YEARS;
   const kept = focus.slots.filter((slot) => isOpen(slot) || slot.deadlineYear >= floorYear);
@@ -376,7 +507,11 @@ export function worldFocusView(view: Record<string, unknown>): {
     note:
       slot.kind === 'supply_gap'
         ? `缺药 ${Math.max(0, slot.need - slot.have)}/${slot.need} · ${slot.deadlineMonth}月截止`
-        : `备战 ${slot.roster?.length ?? 0} 人 · ${slot.deadlineMonth}月开赛`,
+        : slot.kind === 'sect_meet'
+          ? `备战 ${slot.roster?.length ?? 0} 人 · ${slot.deadlineMonth}月开赛`
+          : slot.kind === 'sword_legacy'
+            ? `断剑待主 · ${slot.deadlineMonth}月前可接`
+            : `水患 ${slot.have}/${slot.need} · ${slot.deadlineMonth}月前可援`,
   }));
   return { slots, markers, open };
 }

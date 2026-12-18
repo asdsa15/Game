@@ -120,6 +120,8 @@ export const WORLD_ACTIONS = [
   'do_sectmeet_retry',
   'do_sectmeet_end',
   'do_smallmatter',
+  'do_swordlegacy_choose',
+  'do_floodrelief',
   'do_beastfeed',
   'do_feed_batch',
   'do_spirit_feed_batch',

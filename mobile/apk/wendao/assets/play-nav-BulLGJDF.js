@@ -1,0 +1,1 @@
+import{M as e,z as t}from"./vendor-DL0o37LT.js";import"./endings-FzwQQRD6.js";var n=Symbol(`wendao.play-nav`),r={go:()=>!1};function i(e){t(n,e)}function a(){return e(n,r)}export{a as n,i as t};

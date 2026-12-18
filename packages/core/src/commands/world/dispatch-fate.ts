@@ -13,6 +13,7 @@ import {
 } from './timed.ts';
 import { arg } from './handlers.ts';
 import { resolveSmallMatter } from '../../rules/small-matters.ts';
+import { resolveFloodRelief, resolveSwordLegacy } from '../../rules/region-linkage.ts';
 
 export function dispatchFate(ctx: CmdCtx, name: string, values: unknown[]): boolean {
   switch (name) {
@@ -51,6 +52,12 @@ export function dispatchFate(ctx: CmdCtx, name: string, values: unknown[]): bool
       return true;
     case 'do_smallmatter':
       resolveSmallMatter(ctx, arg(values), arg(values, 1));
+      return true;
+    case 'do_swordlegacy_choose':
+      resolveSwordLegacy(ctx, arg(values));
+      return true;
+    case 'do_floodrelief':
+      resolveFloodRelief(ctx, arg(values));
       return true;
   }
   return false;
