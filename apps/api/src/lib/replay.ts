@@ -288,7 +288,13 @@ export async function replayRunAsync(
   const request: ReplayWorkerRequest = { input, content, contentVersion };
   const createWorker =
     options.workerFactory ??
-    ((filename: URL, workerOptions?: WorkerOptions) => new Worker(filename, workerOptions));
+    ((filename: URL, workerOptions?: WorkerOptions) =>
+      new Worker(filename, {
+        ...workerOptions,
+        // worker 入口是 .ts 源文件：Node 22 需要显式类型剥离才能加载，
+        // Node 23+ 默认开启（重复传入无害）。
+        execArgv: [...(workerOptions?.execArgv ?? []), '--experimental-strip-types'],
+      }));
   let worker: Worker | undefined;
 
   try {
