@@ -51,6 +51,8 @@ export interface StoryCardModel {
   eyebrow: string;
   title: string;
   calendar?: string;
+  /** 时限等场景的截止/对象/代价摘要，排在插画之前。 */
+  summary?: string;
   artKey?: SceneAssetKey | null;
   artAlt?: string;
   prose?: string;

@@ -53,6 +53,9 @@ const isWide = (): boolean => props.wide || !!props.model.wide;
     <div class="story-card__body">
       <div class="story-card__main">
         <h3 class="story-card__title">{{ model.title }}</h3>
+        <p v-if="model.summary" class="story-card__summary" data-testid="story-card-summary">
+          {{ model.summary }}
+        </p>
 
         <div v-if="model.artKey" class="story-card__frame">
           <SceneImage :asset-key="model.artKey" :alt="model.artAlt || model.title" eager />
@@ -235,6 +238,16 @@ const isWide = (): boolean => props.wide || !!props.model.wide;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.story-card__summary {
+  margin: 0;
+  padding: 5px 10px;
+  border-left: 2px solid var(--gold);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  color: var(--strong);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 .story-card__prose {
   margin: 0;

@@ -241,11 +241,14 @@ const storyModel = computed<StoryCardModel | null>(() => {
     : [];
 
   const introArt = timedShotArtKey(info, 'intro');
+  const targetName = info.actorName ?? info.actorId ?? '故人';
+  const costText = info.cost > 0 ? `${info.cost} 石` : '不耗灵石';
   return {
     id: `timed-${info.id}`,
     eyebrow: '时限 · 有约在即',
     title: info.name,
     calendar: calendarTextOf(game.state?.meta),
+    summary: `截止：${info.deadline ?? '本月之内'} · 对象：${targetName} · 代价：${costText}`,
     artKey: sceneKey(introArt) ?? sceneKey(info.artKey) ?? 'front_ui_timed',
     prose: info.description,
     clues,

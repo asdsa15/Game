@@ -104,6 +104,9 @@ function claim(milestone: TrialMilestoneView): void {
         <span>
           ★<b>{{ starSum }}/{{ starMax }}</b>
         </span>
+        <span class="tp-total-stars" data-testid="trial-total-stars">
+          诸州合计 ★<b>{{ totalStars }}</b>
+        </span>
       </div>
     </header>
 
@@ -288,6 +291,30 @@ function claim(milestone: TrialMilestoneView): void {
   gap: 10px;
   min-width: 0;
 }
+.tp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-summary span {
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel-surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.tp-summary b {
+  color: var(--gold);
+}
+.tp-total-stars {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--edge-faint));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 8%, var(--paper2));
+}
 .tp-head {
   display: flex;
   flex-wrap: wrap;
@@ -312,22 +339,6 @@ function claim(milestone: TrialMilestoneView): void {
 .tp-head-sub {
   font-size: 12px;
   color: var(--muted);
-}
-.tp-summary {
-  display: flex;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.tp-summary span {
-  padding: 4px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  background: var(--panel-surface);
-  color: var(--muted);
-  font-size: 12px;
-}
-.tp-summary b {
-  color: var(--gold);
 }
 .tp-regions {
   display: flex;
