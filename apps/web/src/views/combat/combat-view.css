@@ -270,6 +270,11 @@
   pointer-events: none;
 }
 
+/* 空槽位不吃全局过场底色：未注入突破结算内容前保持透明，战场立绘可见。 */
+.combat-shell .battlefield > .wd-cutscene[data-cutscene-slot]:empty {
+  visibility: hidden;
+}
+
 /* 统一抬升所有前景模块，彻底避免雾层遮灰 */
 .combat-shell .battlefield > :not(.battlefield__backdrop):not(.wd-vignette):not(.wd-cutscene) {
   position: relative;
