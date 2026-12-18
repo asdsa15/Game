@@ -4,7 +4,6 @@
  * 只做分发，不读写游戏状态；加载/错误占位与 PlayView 原行为一致。
  */
 import { defineAsyncComponent, h } from 'vue';
-import TabScene from './TabScene.vue';
 import CaveDirections from './CaveDirections.vue';
 
 defineProps<{ tab: string }>();
@@ -82,8 +81,7 @@ const META_PAGES = ['meta'] as const;
   <section v-else-if="tab === 'spirits'" class="tab-page">
     <PlanBPanel :only="NEST_PAGES" title="兽苑" :summary="false" banner="ui_banner_guchao" />
   </section>
-  <section v-else-if="tab === 'cave'" class="tab-page">
-    <TabScene fallback-key="front_cave_center" alt="洞天福地" label="福地" />
+  <section v-else-if="tab === 'cave'" class="tab-page cave-page">
     <CaveDirections />
     <PlanBPanel :only="CAVE_PAGES" title="福地" :summary="false" />
   </section>

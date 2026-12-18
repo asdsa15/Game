@@ -19,7 +19,6 @@ import PlanBArt from './PlanBArt.vue';
 import SceneImage from './SceneImage.vue';
 import EmptyState from './ui/EmptyState.vue';
 import SegmentedTabs, { type SegmentedTabItem } from './ui/SegmentedTabs.vue';
-import LedgerGraph from './LedgerGraph.vue';
 
 withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
 const emit = defineEmits<{ 'open-social': [] }>();
@@ -237,7 +236,6 @@ const REUNION_KIND_LABELS: Record<string, string> = {
     </template>
 
     <template v-else-if="tab === 'ledger'">
-      <LedgerGraph @open-social="emit('open-social')" />
       <section v-if="reunions.length" class="rp-reunions" data-testid="reunion-list">
         <h3>故人再遇</h3>
         <p class="rp-reunion-note">只写真实发生过的前情；没有交情，就没有这些重逢。</p>
@@ -260,6 +258,7 @@ const REUNION_KIND_LABELS: Record<string, string> = {
           </li>
         </ul>
       </section>
+      <p v-else class="note rp-reunion-note">暂无再遇前情；左侧恩怨关系图可点选人物与连线。</p>
     </template>
 
     <template v-else>

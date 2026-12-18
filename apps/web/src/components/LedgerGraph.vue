@@ -57,8 +57,9 @@ const placed = computed<Record<string, Placed>>(() => {
   const count = Math.max(1, nodes.length);
   const radiusX = 230;
   const radiusY = 140;
+  const startAngle = -Math.PI / 2 + (nodes.length === 2 ? Math.PI / 4 : 0);
   nodes.forEach((node, index) => {
-    const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
+    const angle = (Math.PI * 2 * index) / count + startAngle;
     out[node.id] = {
       id: node.id,
       name: node.name,
@@ -115,18 +116,26 @@ function pickEdge(id: string): void {
       <div class="lg-stage">
         <svg class="lg-svg" viewBox="0 0 640 400" role="img" aria-label="恩怨关系网">
           <g class="lg-edges">
-            <line
-              v-for="line in edgeLines"
-              :key="line.edge.id"
-              class="lg-edge"
-              :class="[`is-${line.edge.kind}`, { 'is-active': selectedEdgeId === line.edge.id }]"
-              :data-testid="`ledger-edge-${line.edge.id}`"
-              :x1="line.points.x1"
-              :y1="line.points.y1"
-              :x2="line.points.x2"
-              :y2="line.points.y2"
-              @click="pickEdge(line.edge.id)"
-            />
+            <template v-for="line in edgeLines" :key="`hit-${line.edge.id}`">
+              <line
+                class="lg-edge-hit"
+                :x1="line.points.x1"
+                :y1="line.points.y1"
+                :x2="line.points.x2"
+                :y2="line.points.y2"
+                @click="pickEdge(line.edge.id)"
+              />
+              <line
+                class="lg-edge"
+                :class="[`is-${line.edge.kind}`, { 'is-active': selectedEdgeId === line.edge.id }]"
+                :data-testid="`ledger-edge-${line.edge.id}`"
+                :x1="line.points.x1"
+                :y1="line.points.y1"
+                :x2="line.points.x2"
+                :y2="line.points.y2"
+                @click="pickEdge(line.edge.id)"
+              />
+            </template>
           </g>
           <g class="lg-nodes">
             <g
@@ -251,9 +260,16 @@ function pickEdge(id: string): void {
   border-radius: var(--radius-soft);
   background: color-mix(in srgb, var(--paper2) 55%, transparent);
 }
+.lg-edge-hit {
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
 .lg-edge {
   stroke: color-mix(in srgb, var(--muted) 55%, transparent);
   stroke-width: 2;
+  pointer-events: stroke;
   cursor: pointer;
 }
 .lg-edge.is-trade {

@@ -86,12 +86,35 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
           <button
             class="btn sp-promo-btn"
             type="button"
+            data-testid="sect-promotion"
             :disabled="!canAct || !sect.promotion || !!sect.promotion?.disabledReason"
             :title="sect.promotion?.disabledReason"
             @click="emit('run', sect.promotion)"
           >
             {{ sect.promotion?.disabledReason ?? sect.promotion?.label ?? '暂不可用' }}
           </button>
+          <div class="sp-hall-actions" data-testid="sect-summary-actions">
+            <button
+              class="btn sm"
+              type="button"
+              data-testid="sect-duty"
+              :disabled="!canAct || !sect.duty || !!sect.duty.disabledReason"
+              :title="sect.duty?.disabledReason"
+              @click="emit('run', sect.duty)"
+            >
+              {{ sect.duty?.disabledReason ?? btnLabel('btn.act', '领一桩差事') }}
+            </button>
+            <button
+              class="btn ghost sm"
+              type="button"
+              data-testid="sect-tournament"
+              :disabled="!canAct || !sect.tournament || !!sect.tournament.disabledReason"
+              :title="sect.tournament?.disabledReason"
+              @click="emit('run', sect.tournament)"
+            >
+              {{ sect.tournament?.disabledReason ?? btnLabel('btn.breakthrough', '赴宗门大比') }}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -133,7 +156,11 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
               </button>
             </article>
           </div>
-          <div v-if="sect.factions.length && sect.factionName === '未择'" class="gp-faction-row">
+          <div
+            v-if="sect.factions.length && sect.factionName === '未择'"
+            class="gp-faction-row"
+            data-testid="sect-factions"
+          >
             <span class="note">择脉而入：</span>
             <button
               v-for="f in sect.factions"
@@ -145,26 +172,6 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
               @click="emit('run', f.action)"
             >
               {{ btnLabel('btn.confirm', '择定') }} · {{ f.name }}
-            </button>
-          </div>
-          <div class="sp-hall-actions">
-            <button
-              class="btn sm"
-              type="button"
-              :disabled="!canAct || !sect.duty || !!sect.duty.disabledReason"
-              :title="sect.duty?.disabledReason"
-              @click="emit('run', sect.duty)"
-            >
-              {{ sect.duty?.disabledReason ?? btnLabel('btn.act', '领一桩差事') }}
-            </button>
-            <button
-              class="btn ghost sm"
-              type="button"
-              :disabled="!canAct || !sect.tournament || !!sect.tournament.disabledReason"
-              :title="sect.tournament?.disabledReason"
-              @click="emit('run', sect.tournament)"
-            >
-              {{ sect.tournament?.disabledReason ?? btnLabel('btn.breakthrough', '赴宗门大比') }}
             </button>
           </div>
         </section>
@@ -309,15 +316,33 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
 </template>
 
 <style scoped>
-.sp-stage {
+/* C2：宗门主景只占页头；值守/派系/大比/晋升并在摘要旁，下方事务页签满宽。 */
+.sp-split.play-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.sp-split .sp-stage {
+  position: static;
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+  max-height: none;
   justify-content: flex-start;
-  background: var(--panel-surface);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .sp-hero {
   position: relative;
   flex: none;
-  aspect-ratio: 16 / 10;
+  height: clamp(104px, 15vh, 138px);
+  aspect-ratio: auto;
   overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
+  border-radius: var(--radius-card);
   background: var(--paper2);
 }
 .sp-hero-bg {
@@ -379,15 +404,18 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
   font-size: 11.5px;
 }
 .sp-stage-body {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 0;
 }
 .sp-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
+  flex: 1 1 100%;
 }
 .sp-fact {
   display: grid;
@@ -411,14 +439,28 @@ const sectTabs = computed<SegmentedTabItem[]>(() => [
   white-space: nowrap;
 }
 .sp-desc {
+  flex: 1 1 100%;
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
 }
 .sp-promo-btn {
-  width: 100%;
+  flex: none;
+  width: auto;
+  min-width: 140px;
   min-height: 34px;
   border-radius: 999px;
+}
+.sp-hall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.sp-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 .sp-card {
   display: grid;

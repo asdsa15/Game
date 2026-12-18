@@ -25,14 +25,14 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
 <template>
   <section class="cave-directions" aria-label="福地四方">
     <div class="cave-directions__head">
-      <h3>福地四方</h3>
-      <p>四望所见，皆为一域。开辟之数另见下方卷宗。</p>
+      <h3>福地 · 四方与中枢</h3>
+      <p>四望与中枢罗盘合为一域；只作方位展示，不参与规则判定。</p>
     </div>
-    <figure class="cave-directions__compass">
-      <SceneImage asset-key="front_cave_compass" alt="洞天福地四方罗盘" />
-      <figcaption>四方罗盘</figcaption>
-    </figure>
-    <div class="cave-directions__grid">
+    <div class="cave-directions__grid cave-directions__grid--five">
+      <figure class="cave-directions__cell cave-directions__cell--center">
+        <SceneImage asset-key="front_cave_compass" alt="洞天福地中枢罗盘" />
+        <figcaption>中枢 · 罗盘</figcaption>
+      </figure>
       <figure v-for="dir in DIRECTIONS" :key="dir" class="cave-directions__cell">
         <SceneImage :asset-key="artKey(dir)" :alt="`福地·${LABELS[dir]}`" />
         <figcaption>{{ LABELS[dir] }}</figcaption>
@@ -43,8 +43,8 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
 
 <style scoped>
 .cave-directions {
-  margin: 0 0 16px;
-  padding: 14px 16px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
   border: 1px solid var(--edge);
   border-radius: var(--radius-card);
   background: var(--panel-surface);
@@ -55,7 +55,7 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 /* 罗盘画布：文字一律落在图下纸面，不盖图（方案 §二「素笺装裱」红线）。 */
 .cave-directions__compass {
@@ -86,8 +86,16 @@ const artKey = (dir: Direction): SceneAssetKey => caveCardinalSceneKey(dir) ?? '
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+.cave-directions__grid--five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cave-directions__cell--center {
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--edge-faint));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 14%, transparent);
+}
 @media (max-width: 720px) {
-  .cave-directions__grid {
+  .cave-directions__grid,
+  .cave-directions__grid--five {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

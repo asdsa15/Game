@@ -494,6 +494,16 @@ export function buildFamilyModel(
       ]
     : [];
 
+  // C2：首行先读族运、预计月产与五年族议（待裁决置顶）。
+  const FAMILY_FACT_ORDER = ['家族', '族阶', '族运', '预计月产', '五年族议'];
+  facts.sort((a, b) => {
+    const rank = (label: string) => {
+      const index = FAMILY_FACT_ORDER.indexOf(label);
+      return index < 0 ? FAMILY_FACT_ORDER.length : index;
+    };
+    return rank(a.label) - rank(b.label);
+  });
+
   return {
     id: 'family',
     title: '家族',

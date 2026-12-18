@@ -7,6 +7,8 @@
  * 仅在视图层提供关键词过滤、更多类目水墨下拉与条目点按展开，压缩纵深滚动。
  */
 import { computed, ref } from 'vue';
+import { readLetterBox, toLegacyView } from '@wendao/core';
+import { useGame } from '../../stores/game';
 import EmptyState from '../../components/ui/EmptyState.vue';
 import InkSelect, { type InkSelectOption } from '../../components/ui/InkSelect.vue';
 import WorldChroniclePanel from '../../components/WorldChroniclePanel.vue';
@@ -39,6 +41,14 @@ const emit = defineEmits<{
 
 const query = ref('');
 const expanded = ref<Record<string, boolean>>({});
+const section = ref<'log' | 'world' | 'letters'>('log');
+const game = useGame();
+const pendingLetters = computed(() => {
+  if (!game.state) return 0;
+  const box = readLetterBox(toLegacyView(game.state));
+  return box.letters.filter((letter) => letter.status === 'unread' || letter.status === 'read')
+    .length;
+});
 
 const moreOptions = computed<InkSelectOption[]>(() =>
   props.moreCategories.map((c) => ({ value: c.id, label: c.name })),
@@ -99,62 +109,115 @@ function onSelect(id: string): void {
       </div>
     </header>
 
-    <div class="chron-toolbar">
-      <div class="chron-filters">
-        <div class="log-filter" role="tablist" aria-label="纪事类目">
-          <button
-            v-for="c in categories"
-            :key="c.id"
-            type="button"
-            role="tab"
-            :aria-selected="filter === c.id"
-            :class="{ on: filter === c.id }"
-            @click="onSelect(c.id)"
-          >
-            {{ c.name }}
-          </button>
-        </div>
-        <InkSelect
-          v-if="moreOptions.length"
-          :model-value="inMore ? filter : ''"
-          :options="moreOptions"
-          aria-label="更多纪事类目"
-          placeholder="更多"
-          :active-highlight="inMore"
-          align="left"
-          @update:model-value="onSelect"
-        />
-      </div>
-      <span v-if="visibleRows.length" class="chron-tip">点按条目展开全文</span>
-    </div>
-
-    <WorldChroniclePanel />
-    <LetterPanel />
-
-    <ol v-if="visibleRows.length" class="chronicle wd-prose">
-      <li
-        v-for="(row, i) in visibleRows"
-        :key="rowKey(row, i)"
-        :class="[String(row.log.cls ?? ''), { 'is-open': Boolean(expanded[rowKey(row, i)]) }]"
-        @click="toggle(rowKey(row, i))"
+    <nav class="chron-sections" aria-label="纪事卷目">
+      <button
+        type="button"
+        class="wd-chip chron-section-btn"
+        :class="{ on: section === 'log' }"
+        :aria-pressed="section === 'log'"
+        data-testid="chronicle-tab-log"
+        @click="section = 'log'"
       >
-        <span class="pill note chron-time tnum">{{ row.log.t }}</span>
-        <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">
-          {{ row.tag.label }}
-        </span>
-        <p>{{ row.log.txt }}</p>
-      </li>
-    </ol>
+        当前纪事
+      </button>
+      <button
+        type="button"
+        class="wd-chip chron-section-btn"
+        :class="{ on: section === 'world' }"
+        :aria-pressed="section === 'world'"
+        data-testid="chronicle-tab-world"
+        @click="section = 'world'"
+      >
+        世事年谱
+      </button>
+      <button
+        type="button"
+        class="wd-chip chron-section-btn"
+        :class="{ on: section === 'letters' }"
+        :aria-pressed="section === 'letters'"
+        data-testid="chronicle-tab-letters"
+        @click="section = 'letters'"
+      >
+        书信往来
+        <span
+          v-if="pendingLetters > 0"
+          class="chron-letter-badge tnum"
+          data-testid="chronicle-letter-pending"
+          >{{ pendingLetters }}</span
+        >
+      </button>
+    </nav>
 
-    <div v-else-if="rows.length" class="chron-nomatch">
-      <span>未见含「{{ query }}」的纪事。</span>
-      <button type="button" class="btn ghost sm" @click="query = ''">清除筛选</button>
+    <div v-show="section === 'log'" class="chron-section-panel" data-testid="chronicle-log-panel">
+      <div class="chron-toolbar">
+        <div class="chron-filters">
+          <div class="log-filter" role="tablist" aria-label="纪事类目">
+            <button
+              v-for="c in categories"
+              :key="c.id"
+              type="button"
+              role="tab"
+              :aria-selected="filter === c.id"
+              :class="{ on: filter === c.id }"
+              @click="onSelect(c.id)"
+            >
+              {{ c.name }}
+            </button>
+          </div>
+          <InkSelect
+            v-if="moreOptions.length"
+            :model-value="inMore ? filter : ''"
+            :options="moreOptions"
+            aria-label="更多纪事类目"
+            placeholder="更多"
+            :active-highlight="inMore"
+            align="left"
+            @update:model-value="onSelect"
+          />
+        </div>
+        <span v-if="visibleRows.length" class="chron-tip">点按条目展开全文</span>
+      </div>
+
+      <ol v-if="visibleRows.length" class="chronicle wd-prose">
+        <li
+          v-for="(row, i) in visibleRows"
+          :key="rowKey(row, i)"
+          :class="[String(row.log.cls ?? ''), { 'is-open': Boolean(expanded[rowKey(row, i)]) }]"
+          @click="toggle(rowKey(row, i))"
+        >
+          <span class="pill note chron-time tnum">{{ row.log.t }}</span>
+          <span v-if="row.tag" class="chron-tag" :class="`chron-${row.tag.tone}`">
+            {{ row.tag.label }}
+          </span>
+          <p>{{ row.log.txt }}</p>
+        </li>
+      </ol>
+
+      <div v-else-if="rows.length" class="chron-nomatch">
+        <span>未见含「{{ query }}」的纪事。</span>
+        <button type="button" class="btn ghost sm" @click="query = ''">清除筛选</button>
+      </div>
+
+      <EmptyState v-else copy-key="empty.jishi" art="ui_empty_chronicle">
+        <b>此世尚未落笔</b>
+        <p>行过一事，便记一笔。</p>
+      </EmptyState>
     </div>
 
-    <EmptyState v-else copy-key="empty.jishi" art="ui_empty_chronicle">
-      <b>此世尚未落笔</b>
-      <p>行过一事，便记一笔。</p>
-    </EmptyState>
+    <div
+      v-show="section === 'world'"
+      class="chron-section-panel"
+      data-testid="chronicle-world-panel"
+    >
+      <WorldChroniclePanel />
+    </div>
+    <div
+      v-show="section === 'letters'"
+      class="chron-section-panel"
+      data-testid="chronicle-letters-panel"
+    >
+      <LetterPanel />
+    </div>
   </section>
 </template>
 
@@ -213,6 +276,37 @@ function onSelect(id: string): void {
   gap: 6px 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--edge-faint, var(--edge));
+}
+.chron-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chron-section-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.chron-section-btn.on {
+  border-color: var(--jade-deep);
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.chron-letter-badge {
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--cinnabar);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+.chron-section-panel {
+  display: grid;
+  gap: 8px;
 }
 .chron-filters,
 .log-filter {
