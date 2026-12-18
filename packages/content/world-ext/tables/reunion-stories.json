@@ -4,6 +4,7 @@
     "npcId": "yaochenzi",
     "kind": "trade",
     "requires": "trade",
+    "art": "front_event_rel_yaochenzi",
     "text": "药尘子正在谷口翻晒药材，抬眼认出你，语气比上回热络：那几份补气草成色好，丹房的炉火一直没断。今日路过，进来喝碗热茶再走。"
   },
   {
@@ -11,6 +12,7 @@
     "npcId": "luzhiwei",
     "kind": "competition",
     "requires": "competition",
+    "art": "front_event_rel_luzhiwei",
     "text": "陆知微在演武场边拦住你，抱臂打量：大比擂台上那一场我记得清楚，你的起手比名单上写的难缠。等你得空，再约一场，这回我不会让你先出招。"
   },
   {
@@ -18,6 +20,7 @@
     "npcId": "qinhenian",
     "kind": "aid",
     "requires": "aid",
+    "art": "front_event_rel_qinhenian",
     "text": "秦鹤年在宗门石阶下遇见你，难得放缓了声音：生辰那晚席上留了位子给你，你来了，他敬的那杯酒才不算白倒。改日再聚，莫要推辞。"
   },
   {

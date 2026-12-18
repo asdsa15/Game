@@ -29,7 +29,7 @@
     "kind": "spirit_land",
     "region": "qingyue",
     "desc": "青麓山脚的灵草原野，灵虫与野兽同栖，采药人结伴而行。",
-    "art": "front_place_qingmao_village",
+    "art": "front_place_qinglu_lingyuan",
     "actions": [
       { "id": "explore", "label": "入原历练", "kind": "explore" },
       { "id": "fight", "label": "寻兽斗法", "kind": "combat" }
@@ -65,7 +65,7 @@
     "kind": "danger",
     "region": "qingyue",
     "desc": "出州必行的山野长径，荒兽与剪径散修都藏在暗处。",
-    "art": "front_kind_danger",
+    "art": "front_place_qingyue_wild",
     "actions": [
       { "id": "explore", "label": "循径而行", "kind": "explore" },
       { "id": "fight", "label": "主动斗法", "kind": "combat" }
@@ -77,7 +77,7 @@
     "kind": "ruin",
     "region": "qingyue",
     "desc": "前朝驿站的残垣，碑上字迹被苔痕吃掉大半。",
-    "art": "front_kind_ruin",
+    "art": "front_place_qingyue_post",
     "actions": [{ "id": "ruinsearch", "label": "寻访遗迹", "kind": "ruinsearch" }]
   },
   {
@@ -86,7 +86,7 @@
     "kind": "dungeon_gate",
     "region": "qingyue",
     "desc": "百毒药圃的入口，草木过盛，连风都带三分药气。",
-    "art": "front_kind_dungeon_gate",
+    "art": "front_place_yaowang_gate",
     "actions": [{ "id": "explore", "label": "谷口试探", "kind": "explore" }]
   },
   {

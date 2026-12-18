@@ -503,7 +503,10 @@ for (const row of prefRows) {
   );
   assert(npcIds.has(row.id), `social overlay NPC 不存在：${row.id}`);
   assert(['zheng', 'mo', 'none'].includes(row.pref), `social overlay pref 非法：${row.id}`);
-  assert(row.art === `npc_${row.id}`, `social overlay art 必须与 NPC ID 对应：${row.id}`);
+  assert(
+    row.art === `front_npc_${row.id}` || row.art === `npc_${row.id}`,
+    `social overlay art 必须与 NPC ID 对应：${row.id}`,
+  );
   npcPatchById.set(row.id, row);
 }
 assert(npcPatchById.size === npcs.length, 'social overlay 必须覆盖每个 NPC 且不得重复');

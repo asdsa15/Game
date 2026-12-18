@@ -17,6 +17,8 @@ import StoryCard from './story/StoryCard.vue';
 import {
   calendarTextOf,
   deltaEntries,
+  timedShotArtKey,
+  timedShotStage,
   type StoryCardModel,
   type StoryOption,
 } from './story/story-card';
@@ -75,14 +77,9 @@ const resultModel = computed<StoryCardModel | null>(() => {
     (item) => item && typeof item === 'object' && (item as Record<string, unknown>).id === row.id,
   ) as Record<string, unknown> | undefined;
   const branchId = String(row.branchId ?? 'miss');
-  const stage = ['fate_enter', 'fate_warm', 'beast_scout'].includes(branchId)
-    ? branchId
-    : branchId.startsWith('meet_') || ['go', 'rush', 'fate'].includes(branchId)
-      ? 'go'
-      : 'miss';
-  const shots = Array.isArray(story?.shots) ? (story.shots as Record<string, unknown>[]) : [];
-  const shot = shots.find((item) => item.stage === stage);
-  const artKey = sceneKey(shot?.artKey) ?? sceneKey(story?.artKey) ?? 'front_ui_timed';
+  const stage = timedShotStage(branchId);
+  const shotKey = timedShotArtKey(story, stage);
+  const artKey = sceneKey(shotKey) ?? sceneKey(story?.artKey) ?? 'front_ui_timed';
   const deltas = deltaEntries(row.deltas);
   const meet = row.id === 'sect_meet' ? sectMeetView(legacy.value) : null;
   const options: StoryOption[] = [];
@@ -243,12 +240,13 @@ const storyModel = computed<StoryCardModel | null>(() => {
       ]
     : [];
 
+  const introArt = timedShotArtKey(info, 'intro');
   return {
     id: `timed-${info.id}`,
     eyebrow: '时限 · 有约在即',
     title: info.name,
     calendar: calendarTextOf(game.state?.meta),
-    artKey: sceneKey(info.artKey) ?? 'front_ui_timed',
+    artKey: sceneKey(introArt) ?? sceneKey(info.artKey) ?? 'front_ui_timed',
     prose: info.description,
     clues,
     options,

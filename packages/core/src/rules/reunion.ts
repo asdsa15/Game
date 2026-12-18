@@ -17,6 +17,8 @@ export interface ReunionRow {
   kind: ReunionKind;
   requires: ReunionKind;
   text: string;
+  /** 叙事场景图键（D3 补图，可选）：仅部分段位配图。 */
+  art?: string;
 }
 
 export interface ReunionView {
@@ -25,6 +27,7 @@ export interface ReunionView {
   npcName: string;
   kind: ReunionKind;
   text: string;
+  art?: string;
 }
 
 const KINDS: ReunionKind[] = ['aid', 'broken', 'competition', 'parting', 'trade'];
@@ -49,7 +52,16 @@ export function reunionStoryRows(content: Readonly<Record<string, unknown>>): Re
     const requires = KINDS.includes(row.requires as ReunionKind)
       ? (row.requires as ReunionKind)
       : kind;
-    return [{ id: row.id, npcId: row.npcId, kind, requires, text: row.text }];
+    return [
+      {
+        id: row.id,
+        npcId: row.npcId,
+        kind,
+        requires,
+        text: row.text,
+        ...(typeof row.art === 'string' && row.art ? { art: row.art } : {}),
+      },
+    ];
   });
 }
 
@@ -107,6 +119,7 @@ export function reunionView(
       npcName: npcNameOf(content, row.npcId),
       kind: row.kind,
       text: row.text,
+      ...(row.art ? { art: row.art } : {}),
     });
   }
   return out;

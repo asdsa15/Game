@@ -74,7 +74,7 @@
     "insightHint": "",
     "missNote": "不去，位次会被别人顶上去。",
     "deadline": "本月之内",
-    "artKey": "front_ui_timed",
+    "artKey": "front_event_sect_meet_stage",
     "branches": [
       {
         "id": "go",
@@ -105,7 +105,26 @@
         "hint": ""
       }
     ],
-    "shots": [],
+    "shots": [
+      {
+        "id": "M01",
+        "stage": "go",
+        "desc": "暮色看台，弟子背影，远处擂台与初上灯笼；赴会观战镜",
+        "artKey": "front_event_sect_meet_watch"
+      },
+      {
+        "id": "M02",
+        "stage": "manual",
+        "desc": "擂台边缘近身交锋，剑光火花，逆光剪影；亲自上场镜",
+        "artKey": "front_event_sect_meet_duel"
+      },
+      {
+        "id": "M03",
+        "stage": "miss",
+        "desc": "夜色散场，余烬与未熄灯笼，两人并肩背影；大比照常落幕镜",
+        "artKey": "front_event_sect_meet_after"
+      }
+    ],
     "clues": [
       {
         "source": "beast",
@@ -279,7 +298,14 @@
         "hint": ""
       }
     ],
-    "shots": [],
+    "shots": [
+      {
+        "id": "P01",
+        "stage": "go",
+        "desc": "八卦紫金丹台，鎏金丹鼎，丹火与青碧丹烟；出手济世炼药镜",
+        "artKey": "front_event_dan_brew"
+      }
+    ],
     "clues": [
       {
         "source": "body",

@@ -414,10 +414,16 @@
         "requires": {
           "t": "string"
         },
+        "art": {
+          "t": "string"
+        },
         "text": {
           "t": "string"
         }
-      }
+      },
+      "optional": [
+        "art"
+      ]
     }
   },
   "SMALL_MATTERS": {
@@ -438,6 +444,9 @@
           "t": "string"
         },
         "desc": {
+          "t": "string"
+        },
+        "art": {
           "t": "string"
         },
         "options": {
@@ -489,7 +498,10 @@
             ]
           }
         }
-      }
+      },
+      "optional": [
+        "art"
+      ]
     }
   }
 }

@@ -8,6 +8,8 @@ import { npcArtKey } from '../../plan-b-art';
 import { usePlayNav } from '../../play-nav';
 import { useGame } from '../../stores/game';
 import { resolveUiBanner, resolveUiStage } from '../../ui-art';
+import { sceneKey } from '../../scene-assets';
+import SceneImage from '../SceneImage.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ItemIcon from '../ItemIcon.vue';
 import PlanBArt from '../PlanBArt.vue';
@@ -63,6 +65,10 @@ const board = computed(() =>
   game.state
     ? supplyNoticeBoardView(toLegacyView(game.state), CONTENT)
     : { notices: [], activeOrder: null, hasMaterial: false, material: 0 },
+);
+/** 告示头图（D3 补图）：无单看告示墙，有单待交看谷口交货。 */
+const noticeArt = computed(() =>
+  sceneKey(board.value.activeOrder ? 'front_event_herb_deliver' : 'front_event_notice_board'),
 );
 function runSupply(name: string, slotId: string): void {
   if (!props.canAct) return;
@@ -262,6 +268,12 @@ function sellAction(item: SellItem): PanelAction {
           <b>坊市告示 · {{ board.notices.length }}</b>
           <span class="note">持有补气草 {{ board.material }} 株</span>
         </header>
+        <SceneImage
+          v-if="noticeArt"
+          :asset-key="noticeArt"
+          :alt="board.activeOrder ? '谷口交货' : '坊市告示墙'"
+          class="mk-notice-art"
+        />
         <p v-if="!board.notices.length" class="note mk-notice-empty">眼下没有待办的委托。</p>
         <article
           v-for="notice in board.notices"
@@ -852,6 +864,12 @@ function sellAction(item: SellItem): PanelAction {
   border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--edge-faint));
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
+}
+.mk-notices :deep(.mk-notice-art) {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
 }
 .mk-notices-head {
   display: flex;

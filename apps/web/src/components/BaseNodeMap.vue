@@ -22,6 +22,7 @@ import {
   locationSceneKey,
   mapCanvasSceneKey,
   regionSceneKey,
+  sceneKey,
   type SceneAssetKey,
 } from '../scene-assets';
 import {
@@ -265,6 +266,12 @@ const detailActions = computed(() => {
                 <b>{{ matter.title }}</b>
                 <span v-if="matter.done" class="wd-badge ink">今年已了</span>
               </header>
+              <SceneImage
+                v-if="matter.art && sceneKey(matter.art)"
+                :asset-key="sceneKey(matter.art)!"
+                :alt="matter.title"
+                class="bm-matter-art"
+              />
               <p>{{ matter.desc }}</p>
               <div class="bm-matter-options">
                 <button
@@ -530,6 +537,12 @@ const detailActions = computed(() => {
   border: 1px solid var(--edge-faint);
   border-radius: var(--radius-soft);
   background: color-mix(in srgb, var(--gold) 5%, var(--paper2));
+}
+.bm-matter :deep(.bm-matter-art) {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
 }
 .bm-matter header {
   display: flex;

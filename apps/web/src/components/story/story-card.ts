@@ -127,3 +127,28 @@ export const CLUE_SOURCE_LABELS: Record<string, string> = {
 export function clueLabel(source: string): string {
   return CLUE_SOURCE_LABELS[source] ?? '感应';
 }
+
+/**
+ * 时限事件结果分支 → `TIMED_STORIES.shots.stage` 映射（B2/D2/D3）。
+ * 大比亲自上场的战果分支（meet_win / meet_retry_lose 等）取「擂台交手」镜，
+ * 而非赴会观战镜；其余分支按既有口径回落。
+ */
+export function timedShotStage(branchId: string): string {
+  if (['fate_enter', 'fate_warm', 'beast_scout'].includes(branchId)) return branchId;
+  if (branchId.startsWith('meet_')) return 'manual';
+  if (['go', 'rush', 'fate'].includes(branchId)) return 'go';
+  return 'miss';
+}
+
+/** 从内容表的 `shots` 中按 stage 取图键（缺图返回 null，由调用方走回落链）。 */
+export function timedShotArtKey(story: unknown, stage: string): string | null {
+  if (!story || typeof story !== 'object') return null;
+  const shots = (story as Record<string, unknown>).shots;
+  if (!Array.isArray(shots)) return null;
+  for (const raw of shots) {
+    if (!raw || typeof raw !== 'object') continue;
+    const row = raw as Record<string, unknown>;
+    if (row.stage === stage && typeof row.artKey === 'string' && row.artKey) return row.artKey;
+  }
+  return null;
+}

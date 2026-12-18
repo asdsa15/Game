@@ -42,6 +42,8 @@ export interface SmallMatterRow {
   npcId: string;
   title: string;
   desc: string;
+  /** 叙事场景图键（D3 补图，可选）：仅部分小事配图。 */
+  art?: string;
   options: SmallMatterOption[];
 }
 
@@ -63,6 +65,7 @@ export interface SmallMatterView {
   place: string;
   title: string;
   desc: string;
+  art?: string;
   done: boolean;
   options: SmallMatterOptionView[];
 }
@@ -105,6 +108,7 @@ export function smallMatterRows(content: Readonly<Record<string, unknown>>): Sma
         npcId: typeof row.npcId === 'string' ? row.npcId : '',
         title: String(row.title ?? row.id),
         desc: String(row.desc ?? ''),
+        ...(typeof row.art === 'string' && row.art ? { art: row.art } : {}),
         options,
       },
     ];
@@ -157,6 +161,7 @@ export function smallMattersFor(
         place: row.place,
         title: row.title,
         desc: row.desc,
+        ...(row.art ? { art: row.art } : {}),
         done: isDone,
         options: row.options.map((option) => {
           const gate = requirementState(view, option.requires);

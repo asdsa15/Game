@@ -13,8 +13,10 @@ import {
 } from '@wendao/core';
 import { useGame } from '../stores/game';
 import { npcDisplayName } from '../content-name';
+import { sceneKey } from '../scene-assets';
 import { npcArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
+import SceneImage from './SceneImage.vue';
 import EmptyState from './ui/EmptyState.vue';
 import SegmentedTabs, { type SegmentedTabItem } from './ui/SegmentedTabs.vue';
 import LedgerGraph from './LedgerGraph.vue';
@@ -249,6 +251,12 @@ const REUNION_KIND_LABELS: Record<string, string> = {
             <span class="wd-badge ink">{{ REUNION_KIND_LABELS[item.kind] ?? item.kind }}</span>
             <b>{{ item.npcName }}</b>
             <p>{{ item.text }}</p>
+            <SceneImage
+              v-if="item.art && sceneKey(item.art)"
+              :asset-key="sceneKey(item.art)!"
+              :alt="`${item.npcName}重逢`"
+              class="rp-reunion-art"
+            />
           </li>
         </ul>
       </section>
@@ -455,6 +463,13 @@ input {
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: baseline;
   gap: 6px 8px;
+}
+.rp-reunion :deep(.rp-reunion-art) {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
 }
 .rp-reunion p {
   margin: 0;

@@ -5,6 +5,7 @@
     "npcId": "yaochenzi",
     "title": "丹房温炉",
     "desc": "药王谷口的丹房今日要温一炉补气散，药尘子一个人看火顾不过来。",
+    "art": "front_event_beast_warm_stove",
     "options": [
       {
         "id": "beast_fire",
@@ -170,6 +171,7 @@
     "npcId": "miaoqinghe",
     "title": "谷中寻草",
     "desc": "苗青禾在落雁谷深处记下一丛蓝幽草，可那块坡地湿滑，她一个人背不上来。",
+    "art": "front_event_herb_gather",
     "options": [
       {
         "id": "beast_guide",
