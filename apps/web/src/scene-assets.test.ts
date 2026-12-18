@@ -54,7 +54,8 @@ describe('scene asset registry', () => {
     // 2026-12-12 P0 批次七：五州舆图画布 5 + 四艺工作台 4 + 灵窍意象 1，387 → 397。
     // 2026-12-12 P0 批次八：信仰天劫 3 + 邪祀三幕 3 + 四司司徽 4 + 兽阵阵纹 3，397 → 410。
     // 2026-12-17 P0 批次九：洞府罗盘 1 + 神道香火/神域 2，410 → 413。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(413);
+    // 2026-12-18 B2 叙事镜头八张：遗迹五镜 + 生辰三镜（story 1600×900），413 → 421。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(421);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -77,6 +78,13 @@ describe('scene asset registry', () => {
       height: 960,
       shape: 'banner',
     });
+    // 2026-12-18 B2 叙事镜头：story shape 映射 banner，画面区 16:9 与 StoryCard 宽幅画框一致。
+    expect(SCENE_ASSETS.front_story_ruin_r01).toMatchObject({
+      width: 1600,
+      height: 900,
+      shape: 'banner',
+    });
+    expect(hasSceneSource('front_story_birthday_b01')).toBe(true);
   });
 
   it('resolves every generated frontend asset and maps five elements', async () => {

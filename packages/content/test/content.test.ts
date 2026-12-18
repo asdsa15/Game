@@ -52,7 +52,7 @@ describe('内容包结构', () => {
 
   it('汇总指纹是实际 171 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('99aaab40773c6128');
+    expect(CONTENT_DIGEST).toBe('35df8bbe13614a18');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
     expect(CONTENT_MANIFEST.baseDigest).toBe('58d81be17f42a1bc');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
