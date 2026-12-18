@@ -62,6 +62,7 @@ test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
 test('元系统成就卡显示分类图标', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'meta');
+  await page.getByTestId('meta-dir-achievements').click();
   const art = page.locator('.ap-card img').first();
   await expect(art).toBeVisible();
   await expect

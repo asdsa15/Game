@@ -1042,10 +1042,17 @@ export function buildLifeModel(
     title: LEGACY_NAMES[kind],
     description:
       kind === 'treasure'
-        ? '为来世留下一笔灵石。'
+        ? '代价：百世书 −1 页 · 血债 +10%；来世启程灵石 +400。'
         : kind === 'xiuwei'
-          ? '为来世留下修行根基。'
-          : '为来世留下更多寿元。',
+          ? '代价：百世书 −1 页 · 血债 +10%；为来世保留修行根基。'
+          : '代价：百世书 −1 页 · 血债 +10%；为来世留下更多寿元。',
+    facts: [
+      fact('代价', pages > 0 ? '焚去 1 页 · 血债 +10%' : '需要至少 1 页'),
+      fact(
+        '所得',
+        kind === 'treasure' ? '来世灵石 400' : kind === 'xiuwei' ? '来世修行根基' : '来世寿元加成',
+      ),
+    ],
     action: makeAdvancedWorldAction(
       'do_legacy',
       [kind],

@@ -4,9 +4,8 @@
  * 正魔规则说明改为点击展开，压缩常规高度以贴合单屏浏览。纯展示，不读 store。
  */
 import { computed, ref } from 'vue';
-import { resolveUiBanner, resolveUiStage } from '../../ui-art';
+import { resolveUiStage } from '../../ui-art';
 import PlanBArt from '../../components/PlanBArt.vue';
-import SceneImage from '../../components/SceneImage.vue';
 import ShenxingMortalCard from '../../components/ShenxingMortalCard.vue';
 import PastShadowCard from '../../components/PastShadowCard.vue';
 import BodyRootDrawer from '../../components/BodyRootDrawer.vue';
@@ -48,9 +47,9 @@ function pairRatio(pair: readonly (number | string)[]): number {
   return Math.min(1, Math.max(0, now / max));
 }
 
-const bannerUrl = computed(() => resolveUiBanner('ui_banner_renwu'));
-/** 立绘挂轴底框（ui_stage_portrait_scroll）：只作底衬，不压属性表。 */
-const portraitScroll = resolveUiStage('ui_stage_portrait_scroll');
+const bannerUrl = computed(() => resolveUiStage('ui_stage_portrait_scroll'));
+/** 缺立绘（神道 / 身份未定）时的挂轴底框与题签。 */
+const portraitScroll = bannerUrl;
 const xiuweiRatio = computed(() => pairRatio(props.xiuwei));
 const lifeRatio = computed(() => pairRatio(props.life));
 </script>
@@ -59,8 +58,6 @@ const lifeRatio = computed(() => pairRatio(props.life));
   <section class="tab-page person-page">
     <div class="play-split person-split">
       <aside class="play-split-stage person-stage" :aria-label="`${name} · ${realmName}`">
-        <img v-if="bannerUrl" :src="bannerUrl" alt="" class="play-stage-bg" aria-hidden="true" />
-        <div class="play-stage-scrim person-stage-scrim" aria-hidden="true" />
         <div class="play-stage-top person-stage-top">
           <span v-if="lingqiName" class="play-frosted person-stage-pill">
             灵气 · {{ lingqiName }}
@@ -68,15 +65,7 @@ const lifeRatio = computed(() => pairRatio(props.life));
           <span class="play-frosted person-stage-pill tnum">灵石 · {{ stones }}</span>
         </div>
         <div class="person-stage-center">
-          <div class="person-portrait">
-            <!-- 立绘挂轴底框：只作底衬，不叠属性表（方案 §三·3.2 接线表）。 -->
-            <img
-              v-if="portraitScroll"
-              class="person-portrait-scroll"
-              :src="portraitScroll"
-              alt=""
-              aria-hidden="true"
-            />
+          <div class="person-portrait" :aria-label="`${name} · ${realmName}`">
             <PlanBArt
               v-if="portraitArtKey"
               :art-key="portraitArtKey"
@@ -84,9 +73,24 @@ const lifeRatio = computed(() => pairRatio(props.life));
               shape="portrait"
               eager
             />
-            <SceneImage v-else asset-key="front_character_protagonist" alt="坚韧散修" eager />
+            <div v-else class="person-portrait-fallback" data-testid="person-portrait-fallback">
+              <img
+                v-if="portraitScroll"
+                class="person-portrait-scroll"
+                :src="portraitScroll"
+                alt=""
+                aria-hidden="true"
+              />
+              <div class="person-portrait-tag">
+                <b>{{ name }}</b>
+                <span>{{ realmName }}</span>
+                <span v-if="pathHint" class="person-path-tag">{{ pathHint }}</span>
+              </div>
+            </div>
           </div>
-          <span v-if="pathHint" class="play-frosted person-path-tag">{{ pathHint }}</span>
+          <span v-if="pathHint && portraitArtKey" class="play-frosted person-path-tag">{{
+            pathHint
+          }}</span>
         </div>
         <div class="play-stage-bottom person-stage-foot">
           <h2 class="person-name">{{ name }}</h2>
@@ -259,17 +263,19 @@ const lifeRatio = computed(() => pairRatio(props.life));
 </template>
 
 <style scoped>
+.person-page .person-split {
+  grid-template-columns: minmax(280px, 40fr) minmax(0, 60fr);
+  align-items: stretch;
+}
 .person-stage {
-  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  justify-content: flex-start;
+  background: linear-gradient(180deg, #18211d 0%, #202c26 62%, #141b18 100%);
 }
 .person-stage-scrim {
-  background: linear-gradient(
-    180deg,
-    rgba(19, 25, 22, 0.34) 0%,
-    rgba(19, 25, 22, 0.08) 36%,
-    rgba(19, 25, 22, 0.26) 64%,
-    rgba(19, 25, 22, 0.82) 100%
-  );
+  display: none;
 }
 .person-stage-top {
   display: flex;
@@ -285,33 +291,77 @@ const lifeRatio = computed(() => pairRatio(props.life));
 .person-stage-center {
   position: relative;
   z-index: 1;
+  flex: 1;
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 10px 16px 6px;
 }
 .person-portrait {
   position: relative;
-  width: 164px;
-  height: 164px;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
   overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--gold) 82%, #fff6df);
-  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gold) 62%, #fff6df);
+  border-radius: var(--radius-card);
   background: var(--paper2);
-  box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--jade) 28%, rgba(255, 255, 255, 0.16)),
-    0 14px 32px rgba(15, 20, 17, 0.4);
+  box-shadow: 0 14px 32px rgba(15, 20, 17, 0.42);
 }
 .person-portrait :deep(.plan-b-art),
 .person-portrait :deep(.scene-image) {
   width: 100%;
   height: 100%;
   border: 0;
+  border-radius: 0;
+}
+.person-portrait :deep(.plan-b-art.is-portrait) {
+  width: 100%;
+  height: 100%;
 }
 .person-portrait :deep(img) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 20%;
+}
+.person-portrait-fallback {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #26332c, #18211d);
+}
+.person-portrait-tag {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--strong);
+  text-align: center;
+}
+.person-portrait-tag b {
+  font-family: var(--font-title);
+  font-size: 17px;
+  letter-spacing: 2px;
+}
+.person-portrait-tag span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.person-portrait-tag .person-path-tag {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--edge-faint));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--jade-deep);
+  font-size: 11px;
 }
 .person-path-tag {
   padding: 2px 10px;
@@ -568,20 +618,51 @@ const lifeRatio = computed(() => pairRatio(props.life));
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 0.9;
+  opacity: 0.72;
   pointer-events: none;
   z-index: 0;
 }
-.person-portrait :deep(.plan-b-art),
-.person-portrait :deep(.scene-image) {
-  position: relative;
-  z-index: 1;
+@media (max-width: 880px) {
+  .person-page .person-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .person-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    grid-template-areas:
+      'top top'
+      'center foot';
+    align-items: center;
+    min-height: 0;
+  }
+  .person-stage-top {
+    grid-area: top;
+  }
+  .person-stage-center {
+    grid-area: center;
+    padding: 6px 6px 10px 10px;
+  }
+  .person-stage-foot {
+    grid-area: foot;
+    justify-items: start;
+    padding: 6px 12px 10px 4px;
+    text-align: left;
+  }
+  .person-portrait {
+    aspect-ratio: 4 / 5;
+  }
+  .person-portrait :deep(img) {
+    object-position: 50% 16%;
+  }
+  .person-capsules {
+    justify-content: flex-start;
+  }
+  .person-name {
+    font-size: 21px;
+    letter-spacing: 2px;
+  }
 }
 @media (max-width: 600px) {
-  .person-portrait {
-    width: 124px;
-    height: 124px;
-  }
   .person-meters-grid,
   .combat-grid,
   .facts-grid {

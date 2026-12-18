@@ -138,6 +138,7 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 
   await gameNav(page, 'meta');
+  await page.getByTestId('meta-dir-achievements').click();
   await expect(page.locator('.ap-card img').first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
 

@@ -81,6 +81,7 @@ function trackBody(id: 'jade_marrow' | 'broken_sword_body'): void {
         <button
           type="button"
           class="wd-chip"
+          data-testid="body-switch-innate"
           :class="{ on: bodyState.activeBodyId === innateId }"
           :disabled="!canOperate"
           @click="switchBody(innateId)"
@@ -92,6 +93,7 @@ function trackBody(id: 'jade_marrow' | 'broken_sword_body'): void {
           :key="id"
           type="button"
           class="wd-chip"
+          :data-testid="`body-switch-${id}`"
           :class="{ on: bodyState.activeBodyId === id }"
           :disabled="!canOperate"
           @click="switchBody(id)"
@@ -112,6 +114,7 @@ function trackBody(id: 'jade_marrow' | 'broken_sword_body'): void {
               "
               type="button"
               class="btn ghost sm"
+              :data-testid="`body-forge-${spec.id}`"
               :disabled="!canOperate"
               @click="forgeBody(spec.id as 'jade_marrow' | 'broken_sword_body')"
             >
@@ -121,6 +124,7 @@ function trackBody(id: 'jade_marrow' | 'broken_sword_body'): void {
               v-if="bodyState.trackedBodyId !== spec.id"
               type="button"
               class="btn ghost sm"
+              :data-testid="`body-track-${spec.id}`"
               :disabled="!canOperate"
               @click="trackBody(spec.id as 'jade_marrow' | 'broken_sword_body')"
             >
