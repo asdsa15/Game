@@ -83,11 +83,20 @@ test('主页以封面画卷与三章卷宗展示存档、结局和榜单', async
     'href',
     /(?:^|\/)\.?\/?icons\/favicon-32\.png$/,
   );
+  const tabs = page.getByRole('tablist', { name: '仙途卷宗' });
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: '存档洞天', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '签名备份码', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '前世今生', exact: true })).toHaveCount(0);
+
+  await page.getByTestId('home-section-runs').click();
   await expect(page.getByRole('heading', { name: '前世今生', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '群仙谱', exact: true })).toBeVisible();
   await expect(page.getByText('此世未完')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '群仙谱', exact: true })).toHaveCount(0);
+
+  await page.getByTestId('home-section-board').click();
+  await expect(page.getByRole('heading', { name: '群仙谱', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '存档洞天', exact: true })).toHaveCount(0);
 });
 
 test('@smoke 存档文本码可导出，篡改后拒收且保留当前角色', async ({ page }) => {

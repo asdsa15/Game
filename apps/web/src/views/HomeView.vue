@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
@@ -33,6 +33,8 @@ const runs = ref<RunRecord[]>([]);
 const runTotal = ref(0);
 const board = ref<Board>('score');
 const track = ref<LeaderboardTrack>('fair');
+type HomeSection = 'saves' | 'runs' | 'board';
+const section = ref<HomeSection>('saves');
 const boards = reactive<Record<string, BoardEntry[]>>({});
 const boardRequests: Record<string, number> = {};
 
@@ -254,12 +256,15 @@ async function continueEcho(): Promise<void> {
 }
 
 function viewCurrentSave(): void {
-  const reduced =
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById('saves-title')?.scrollIntoView({
-    behavior: reduced ? 'auto' : 'smooth',
-    block: 'start',
+  section.value = 'saves';
+  void nextTick(() => {
+    const reduced =
+      typeof globalThis.matchMedia === 'function' &&
+      globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('saves-title')?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
   });
 }
 
@@ -368,7 +373,43 @@ const metaText = (m: Record<string, unknown>): string => {
     <p v-else-if="msg" class="ok notice" role="status">{{ msg }}</p>
 
     <div class="chapters" aria-label="仙途卷宗">
+      <nav class="home-tabs wd-chips" role="tablist" aria-label="仙途卷宗">
+        <button
+          type="button"
+          role="tab"
+          class="tab wd-chip home-tab"
+          :class="{ on: section === 'saves' }"
+          :aria-selected="section === 'saves'"
+          data-testid="home-section-saves"
+          @click="section = 'saves'"
+        >
+          存档洞天 <small>{{ saves.length }}</small>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab wd-chip home-tab"
+          :class="{ on: section === 'runs' }"
+          :aria-selected="section === 'runs'"
+          data-testid="home-section-runs"
+          @click="section = 'runs'"
+        >
+          前世今生 <small>{{ runTotal }}</small>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab wd-chip home-tab"
+          :class="{ on: section === 'board' }"
+          :aria-selected="section === 'board'"
+          data-testid="home-section-board"
+          @click="section = 'board'"
+        >
+          群仙谱 <small>{{ entries.length }}</small>
+        </button>
+      </nav>
       <SaveSlotList
+        v-show="section === 'saves'"
         :saves="saves"
         :meta-text="metaText"
         :fmt-time="fmtTime"
@@ -378,12 +419,14 @@ const metaText = (m: Record<string, unknown>): string => {
         @imported="router.push('/play')"
       />
       <RunHistoryCard
+        v-show="section === 'runs'"
         :runs="runs"
         :run-total="runTotal"
         :realm-name="realmName"
         :fmt-time="fmtTime"
       />
       <LeaderboardCard
+        v-show="section === 'board'"
         v-model:board="board"
         v-model:track="track"
         :entries="entries"

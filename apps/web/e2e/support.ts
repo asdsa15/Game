@@ -101,10 +101,14 @@ export async function seedGame(page: Page, overrides: Record<string, unknown>): 
   await page.addInitScript((nextState) => {
     if (sessionStorage.getItem('wendao.e2e.seeded')) return;
     sessionStorage.setItem('wendao.e2e.seeded', '1');
-    localStorage.setItem(
-      'wendao.play.v1',
-      JSON.stringify({ format: 'wendao-play', version: 1, state: nextState, commands: [] }),
-    );
+    const raw = JSON.stringify({
+      format: 'wendao-play',
+      version: 1,
+      state: nextState,
+      commands: [],
+    });
+    localStorage.setItem('wendao.play.v1', raw);
+    localStorage.setItem('wendao.play.v1.u.e2e-user', raw);
   }, state);
 }
 
