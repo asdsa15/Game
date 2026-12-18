@@ -92,6 +92,15 @@ export function usePlayModel() {
   const mainTab = ref<MainTab>('trial');
   const tab = ref<PlayTab>('actions');
   const railOpen = ref(false);
+  /** 道况抽屉只在 721–1360 存在：跨出断点时关闭，避免残留遮罩或展开态。 */
+  const railDrawerQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 721px) and (max-width: 1360px)')
+      : null;
+  const closeRailOutsideDrawer = (event: MediaQueryListEvent): void => {
+    if (!event.matches) railOpen.value = false;
+  };
+  railDrawerQuery?.addEventListener('change', closeRailOutsideDrawer);
   /** 面板内页签归位后的分组：一处只留一页的就不再带 chips（方案 §2.4）。 */
   const currentSubTabs = computed(() => mainTabItems[mainTab.value]);
 
@@ -561,6 +570,7 @@ export function usePlayModel() {
     },
   );
   onBeforeUnmount(() => {
+    railDrawerQuery?.removeEventListener('change', closeRailOutsideDrawer);
     window.clearTimeout(highlightTimer);
     document.documentElement.style.removeProperty('--play-bg-image');
   });

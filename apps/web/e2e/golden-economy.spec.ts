@@ -89,7 +89,7 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     .poll(() => banner.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   const gallery = page.locator('.pb-art-gallery img');
-  await expect(gallery).toHaveCount(2);
+  await expect(gallery).toHaveCount(4);
   await expect
     .poll(() =>
       gallery.evaluateAll((imgs) =>

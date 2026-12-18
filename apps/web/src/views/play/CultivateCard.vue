@@ -22,9 +22,10 @@ const props = defineProps<{
   xiuweiNow: number;
   xiuweiRatio: string | number;
   highlight: boolean;
+  secludeOpen?: boolean;
 }>();
 
-defineEmits<{ 'open-break': [] }>();
+defineEmits<{ 'open-break': []; 'update:secludeOpen': [value: boolean] }>();
 
 const game = useGame();
 const spans: { id: CultivateSpanId; label: string; hint: string }[] = [
@@ -130,27 +131,15 @@ function runCultivate(): void {
       </button>
     </div>
     <div class="cultivate-sub">
-      <span class="cultivate-years">
-        <span class="cultivate-years-label">闭关</span>
-        <input
-          id="seal-years"
-          v-model.number="years"
-          type="number"
-          min="1"
-          max="100"
-          aria-label="年"
-        />
-        <span>年</span>
-        <button
-          class="btn ghost sm"
-          type="button"
-          data-testid="cultivate-meditate"
-          @click="game.dispatch('meditate', { years: Number(years) })"
-        >
-          {{ btnLabel('btn.seclude', '闭关') }}
-        </button>
-      </span>
-      <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
+      <button
+        type="button"
+        class="btn ghost sm cultivate-seclude-toggle"
+        data-testid="cultivate-seclude-toggle"
+        :aria-expanded="secludeOpen === true"
+        @click="$emit('update:secludeOpen', !secludeOpen)"
+      >
+        {{ secludeOpen ? '收起闭关' : '修行台 · 闭关' }}
+      </button>
       <p
         v-if="rationWarn"
         class="note cultivate-ration-warn"
@@ -172,6 +161,29 @@ function runCultivate(): void {
         </button>
         <button type="button" class="btn ghost xs" @click="rationDeferred = true">暂缓</button>
       </p>
+    </div>
+    <div v-if="secludeOpen" class="cultivate-seclude" data-testid="cultivate-seclude-panel">
+      <span class="cultivate-years">
+        <span class="cultivate-years-label">闭关</span>
+        <input
+          id="seal-years"
+          v-model.number="years"
+          type="number"
+          min="1"
+          max="100"
+          aria-label="年"
+        />
+        <span>年</span>
+        <button
+          class="btn ghost sm"
+          type="button"
+          data-testid="cultivate-meditate"
+          @click="game.dispatch('meditate', { years: Number(years) })"
+        >
+          {{ btnLabel('btn.seclude', '闭关') }}
+        </button>
+      </span>
+      <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
     </div>
   </section>
 </template>
@@ -311,5 +323,13 @@ function runCultivate(): void {
 .cultivate-tip {
   margin: 0;
   font-size: 12px;
+}
+.cultivate-seclude {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--jade) 5%, var(--paper2));
 }
 </style>

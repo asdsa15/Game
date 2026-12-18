@@ -136,7 +136,13 @@ defineEmits<{
             <BrushStroke tone="cinnabar" class="alert-brush" />
             {{ caveAlert }}
           </p>
-          <button v-if="caveAlert" class="btn ghost sm" type="button" @click="$emit('expansion')">
+          <button
+            v-if="caveAlert"
+            class="btn ghost sm"
+            type="button"
+            data-testid="rail-cave"
+            @click="$emit('expansion')"
+          >
             查看福地
           </button>
           <p
@@ -222,7 +228,7 @@ defineEmits<{
   color: var(--strong);
   border-color: var(--edge);
 }
-@media (min-width: 721px) and (max-width: 1120px) {
+@media (min-width: 721px) and (max-width: 1360px) {
   .rail-close {
     display: inline-flex;
   }

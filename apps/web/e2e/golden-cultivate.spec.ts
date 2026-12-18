@@ -9,6 +9,7 @@ import {
   openArtsPanel,
   openBreakPreparation,
   openSavePanel,
+  openSeclude,
   seedFailedBreak,
   seedGame,
   statusValue,
@@ -26,7 +27,7 @@ test('术法神通弹窗显示术法与道脉神通图标', async ({ page }) => 
   await openArtsPanel(page);
   const dialog = page.getByRole('dialog', { name: '术法与神通', exact: true });
   await expect(dialog.locator('.art-row img')).toHaveCount(1);
-  await dialog.getByRole('button', { name: /^神通/ }).click();
+  await dialog.getByRole('tab', { name: /^神通/ }).click();
   const art = dialog.locator('.art-row img');
   await expect(art).toHaveCount(1);
   await expect
@@ -74,7 +75,7 @@ test('@smoke 坐满后破境成功并回到可操作状态', async ({ page }) =>
   // 因此走创角流程；体质随机不影响断言（闭关到 100 年必满 30 点修为，破境率也不看体质）。
   await createCharacter(page);
 
-  await page.getByLabel('年', { exact: true }).fill('100');
+  await openSeclude(page, '100');
   await page.getByTestId('cultivate-meditate').click();
   const meditationResult = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   await expect(meditationResult).toBeVisible();
@@ -149,14 +150,14 @@ test('破境准备后的失败结果可刷新恢复并一次点击继续游戏',
 test('构筑页展示命格候选与五类天劫克法', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'build');
+  await page.getByTestId('build-mode-build').click();
 
   const panel = page.getByRole('region', { name: '构筑面板', exact: true });
-  await expect(panel.getByRole('heading', { name: '命格', exact: true })).toBeVisible();
-  await expect(panel.getByText('丹火养命', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('heading', { name: '天劫', exact: true })).toBeVisible();
-  await expect(panel.getByText('道心 8，其心先怯', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('heading', { name: '连招谱', exact: true })).toBeVisible();
-  const combos = panel.locator('.bp-combo-grid img');
+  await expect(panel.getByRole('tabpanel', { name: '命格' })).toContainText('丹火养命');
+  await panel.getByRole('tab', { name: /天劫/ }).click();
+  await expect(panel.getByRole('tabpanel', { name: '天劫' })).toContainText('道心 8');
+  await panel.getByRole('tab', { name: /连招谱/ }).click();
+  const combos = panel.locator('.bp-combo-tiles img');
   await expect(combos).toHaveCount(8); // lazy 图须滚入视口才发请求
   await combos.first().scrollIntoViewIfNeeded();
   await expect
@@ -174,7 +175,7 @@ test('时限与人事面板可访问并显示空态', async ({ page }) => {
   await gameNav(page, 'relations');
   const relations = page.getByRole('region', { name: '师徒与道统面板', exact: true });
   await expect(relations).toContainText('门下尚无弟子');
-  await relations.getByRole('button', { name: '道统', exact: true }).click();
+  await relations.getByRole('tab', { name: /^道统/ }).click();
   await expect(relations.getByRole('heading', { name: '立道统', exact: true })).toBeVisible();
   await gameNav(page, 'companions');
   await expect(page.getByRole('region', { name: '本命与灵兽面板', exact: true })).toContainText(
@@ -197,7 +198,7 @@ test('筑基后可补铸本命并正名', async ({ page }) => {
   await expect(motion).toContainText('本命 · 认主');
   await motion.getByTestId('motion-skip').click();
   await expect(motion).toHaveCount(0);
-  await expect(panel.getByText('照影剑', { exact: true })).toBeVisible();
+  await expect(panel.getByText('照影剑', { exact: true }).first()).toBeVisible();
 });
 
 test('本命缺图时显示可访问回退，四阶轻动效仍可展示', async ({ page }) => {
@@ -243,7 +244,7 @@ test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page 
 
 test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹窗不叠加', async ({ page }) => {
   await createCharacter(page);
-  await page.getByLabel('年', { exact: true }).fill('100');
+  await openSeclude(page, '100');
   const meditate = page.getByTestId('cultivate-meditate');
   await meditate.click();
 

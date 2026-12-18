@@ -71,6 +71,9 @@ watch(
   },
   { immediate: true },
 );
+watch(currentRegion, () => {
+  selectedId.value = '';
+});
 
 const selectedNode = computed(
   () => nodes.value.find((n) => n.id === selectedId.value) ?? nodes.value[0] ?? null,
@@ -95,16 +98,19 @@ const kindLabels: Record<string, string> = {
   spirit_land: '灵地',
 };
 
-/** 预设古印坐标（百分比），使节点自然分布在水墨州域底图上且不重叠。 */
+/** 预设古印坐标（百分比），使节点自然分布在水墨州域底图上且不重叠（最多 10 处）。 */
 const PIN_SLOTS: readonly { x: number; y: number }[] = [
-  { x: 24, y: 34 },
-  { x: 54, y: 24 },
-  { x: 76, y: 42 },
-  { x: 34, y: 66 },
-  { x: 64, y: 72 },
-  { x: 18, y: 76 },
-  { x: 82, y: 74 },
-  { x: 48, y: 48 },
+  { x: 18, y: 26 },
+  { x: 42, y: 22 },
+  { x: 66, y: 26 },
+  { x: 85, y: 38 },
+  { x: 26, y: 52 },
+  { x: 50, y: 48 },
+  { x: 74, y: 54 },
+  { x: 16, y: 78 },
+  { x: 40, y: 76 },
+  { x: 64, y: 80 },
+  { x: 86, y: 76 },
 ];
 
 function pinPos(index: number): { x: number; y: number } {
@@ -120,7 +126,7 @@ function pinPos(index: number): { x: number; y: number } {
  */
 const pendingQuests = computed(() => {
   if (!game.state) return [];
-  return getQuestInfo(game.state, CONTENT).filter((quest) => !quest.claimed && !quest.done);
+  return getQuestInfo(game.state, CONTENT).filter((quest) => !quest.claimed);
 });
 
 const focusMarkers = computed(() => (game.state ? worldFocusView(legacy.value).markers : []));
@@ -159,13 +165,38 @@ const selectedMarkers = computed(() =>
   ),
 );
 
+interface NodeTodo {
+  id: string;
+  title: string;
+  source: 'quest' | 'marker';
+}
+
+function todosOf(node: { id: string; name: string }): NodeTodo[] {
+  const quests = pendingQuests.value
+    .filter((quest) => quest.giver && (quest.giver === node.name || quest.giver === node.id))
+    .map((quest) => ({
+      id: `quest:${quest.id}`,
+      title: quest.name,
+      source: 'quest' as const,
+    }));
+  const markers = nodeMarkers.value
+    .filter((item) => item.place === node.id)
+    .map((item) => ({
+      id: `marker:${item.kind}:${item.place}`,
+      title: item.title,
+      source: 'marker' as const,
+    }));
+  return [...quests, ...markers];
+}
+
+const selectedTodos = computed(() =>
+  selectedNode.value ? todosOf(selectedNode.value) : ([] as NodeTodo[]),
+);
+
 function eventBadgeOf(node: { id: string; name: string }): string | null {
-  const hit = pendingQuests.value.find(
-    (quest) => quest.giver && (quest.giver === node.name || quest.giver === node.id),
-  );
-  if (hit) return hit.name;
-  const marker = nodeMarkers.value.find((item) => item.place === node.id);
-  return marker ? marker.title : null;
+  const todos = todosOf(node);
+  if (!todos.length) return null;
+  return todos.length === 1 ? todos[0]!.title : `${todos.length} 项待办`;
 }
 
 const canAct = computed(() => game.phase === 'play');
@@ -203,8 +234,6 @@ const detailActions = computed(() => {
         <span class="bm-here" data-testid="base-node-map-here">
           你在：{{ regionRow?.name ?? currentRegion }}
         </span>
-        <span class="bm-meta-pill">危险度 {{ regionRow?.danger ?? 0 }}</span>
-        <span class="bm-meta-pill">建议 {{ regionRow?.suggest ?? '—' }}</span>
       </div>
       <button
         type="button"
@@ -237,7 +266,7 @@ const detailActions = computed(() => {
       </div>
 
       <article v-if="selectedNode" class="bm-detail-card" aria-label="地点实景详情">
-        <div class="bm-scene-frame">
+        <div class="bm-scene-frame" :key="selectedNode.id">
           <SceneImage :asset-key="selectedSceneKey" :alt="selectedNode.name" eager />
         </div>
         <div class="bm-detail-body">
@@ -247,9 +276,44 @@ const detailActions = computed(() => {
               kindLabels[selectedNode.kind] ?? selectedNode.kind
             }}</span>
           </div>
+          <p class="bm-detail-meta">
+            <span>{{ regionRow?.name ?? currentRegion }}</span>
+            <span>危险度 {{ regionRow?.danger ?? 0 }}</span>
+            <span>建议 {{ regionRow?.suggest ?? '—' }}</span>
+          </p>
           <p class="bm-detail-desc">{{ selectedNode.desc }}</p>
+          <div class="bm-chips-block">
+            <span class="bm-chips-title">此处可做</span>
+            <div v-if="detailActions.length" class="bm-chips" data-testid="base-node-actions">
+              <button
+                v-for="act in detailActions"
+                :key="act.id"
+                class="wd-chip bm-chip"
+                type="button"
+                :data-testid="`base-act-${act.kind}`"
+                :disabled="!canAct"
+                @click="runKind(act.kind)"
+              >
+                {{ act.label }}
+              </button>
+            </div>
+            <span v-else class="note">此处暂无可做的动作。</span>
+          </div>
+          <p v-if="selectedTodos.length === 1" class="bm-todo-single" data-testid="base-todo-list">
+            <span>待办</span>{{ selectedTodos[0]!.title }}
+          </p>
+          <details
+            v-else-if="selectedTodos.length > 1"
+            class="bm-todo-multi"
+            data-testid="base-todo-list"
+          >
+            <summary>待办 {{ selectedTodos.length }} 项</summary>
+            <ul>
+              <li v-for="todo in selectedTodos" :key="todo.id">{{ todo.title }}</li>
+            </ul>
+          </details>
           <p v-if="localNews" class="bm-local-news" data-testid="base-local-news">
-            <span>当地见闻</span>{{ localNews.text }}
+            <span>地方消息</span>{{ localNews.text }}
           </p>
           <section
             v-if="smallMatters.length"
@@ -313,26 +377,26 @@ const detailActions = computed(() => {
             </p>
           </div>
           <RegionLinkageCard :region="currentRegion" />
-          <div class="bm-chips-block">
-            <span class="bm-chips-title">此处可做</span>
-            <div v-if="detailActions.length" class="bm-chips" data-testid="base-node-actions">
-              <button
-                v-for="act in detailActions"
-                :key="act.id"
-                class="wd-chip bm-chip"
-                type="button"
-                :data-testid="`base-act-${act.kind}`"
-                :disabled="!canAct"
-                @click="runKind(act.kind)"
-              >
-                {{ act.label }}
-              </button>
-            </div>
-            <span v-else class="note">此处暂无可做的动作。</span>
-          </div>
         </div>
       </article>
     </div>
+    <details class="bm-directory" data-testid="base-node-directory">
+      <summary>地名录 · {{ nodes.length }} 处</summary>
+      <div class="bm-directory-list">
+        <button
+          v-for="node in nodes"
+          :key="node.id"
+          type="button"
+          class="wd-chip bm-chip"
+          :class="{ on: selectedNode?.id === node.id }"
+          :aria-pressed="selectedNode?.id === node.id"
+          :data-testid="`base-dir-${node.id}`"
+          @click="selectedId = node.id"
+        >
+          {{ node.name }}
+        </button>
+      </div>
+    </details>
   </section>
 </template>
 
@@ -393,7 +457,7 @@ const detailActions = computed(() => {
 }
 .bm-split {
   display: grid;
-  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
   min-height: 332px;
 }
 .bm-map-pane {
@@ -448,11 +512,23 @@ const detailActions = computed(() => {
 }
 .bm-scene-frame {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 6;
+  max-height: 120px;
   overflow: hidden;
   border-radius: var(--radius-card);
   border: 1px solid var(--edge-faint);
   background: var(--paper2);
+  animation: bm-scene-in 180ms ease;
+}
+@keyframes bm-scene-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .bm-scene-frame :deep(.scene-image),
 .bm-scene-frame :deep(img) {
@@ -483,6 +559,55 @@ const detailActions = computed(() => {
   color: var(--jade-deep);
   font-size: 11px;
 }
+.bm-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bm-detail-meta span {
+  padding: 1px 7px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  background: var(--paper2);
+}
+.bm-todo-single {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 9px;
+  border-left: 2px solid var(--cinnabar);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--cinnabar) 6%, var(--paper2));
+  color: var(--ink);
+  font-size: 12px;
+}
+.bm-todo-single span {
+  color: var(--cinnabar);
+  font-weight: 600;
+}
+.bm-todo-multi {
+  padding: 6px 9px;
+  border-left: 2px solid var(--cinnabar);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--cinnabar) 6%, var(--paper2));
+  color: var(--ink);
+  font-size: 12px;
+}
+.bm-todo-multi summary {
+  cursor: pointer;
+  color: var(--cinnabar);
+  font-weight: 600;
+}
+.bm-todo-multi ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
 .bm-detail-desc {
   margin: 0;
   font-size: 12.5px;
@@ -494,7 +619,7 @@ const detailActions = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  margin-top: auto;
+  margin-top: 0;
   padding-top: 8px;
   border-top: 1px solid var(--edge-faint);
 }
@@ -542,7 +667,8 @@ const detailActions = computed(() => {
 }
 .bm-matter :deep(.bm-matter-art) {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 6;
+  max-height: 72px;
   border-radius: var(--radius-soft);
   overflow: hidden;
 }
@@ -581,9 +707,30 @@ const detailActions = computed(() => {
 .bm-world-line.is-live b {
   color: var(--strong);
 }
+.bm-directory {
+  padding: 6px 14px;
+  border-top: 1px solid var(--edge-faint);
+  background: color-mix(in srgb, var(--paper2) 56%, transparent);
+  font-size: 12px;
+}
+.bm-directory summary {
+  cursor: pointer;
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.bm-directory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
 @media (max-width: 820px) {
   .bm-split {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .bm-scene-frame {
+    aspect-ratio: 16 / 8;
+    max-height: 180px;
   }
   .bm-map-pane {
     min-height: 250px;
@@ -592,6 +739,11 @@ const detailActions = computed(() => {
   }
   .bm-pin-list {
     min-height: 250px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bm-scene-frame {
+    animation: none;
   }
 }
 </style>

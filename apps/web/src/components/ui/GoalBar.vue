@@ -87,7 +87,7 @@ const expanded = ref(false);
   gap: 8px;
   width: 100%;
   max-width: none;
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 12px;
   border: 1px solid var(--gold-dim);
   border-radius: 10px;

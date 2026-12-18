@@ -16,6 +16,7 @@ import {
   beastSceneKey,
   fixedSceneKey,
   pillarSceneKey,
+  sceneKey,
   type SceneAssetKey,
 } from '../../scene-assets';
 import { spiritArtKey } from '../../plan-b-art';
@@ -37,11 +38,13 @@ const props = defineProps<{
   xiuweiNow: number;
   xiuweiRatio: string | number;
   cultivation: string;
+  secludeOpen?: boolean;
 }>();
 
 defineEmits<{
   'open-map': [];
   'open-encounter': [];
+  'open-seclude': [];
 }>();
 
 const {
@@ -58,9 +61,14 @@ const {
 
 const stageSceneKey = computed<SceneAssetKey>(() => {
   if (props.cultivation === 'shen') {
-    return pillarSceneKey(cultivate.value?.pillar) ?? fixedSceneKey('dongfu') ?? 'wild';
+    return (
+      pillarSceneKey(cultivate.value?.pillar) ??
+      sceneKey('dongtian') ??
+      fixedSceneKey('dongfu') ??
+      'wild'
+    );
   }
-  return fixedSceneKey('dongfu') ?? 'wild';
+  return sceneKey('dongtian') ?? fixedSceneKey('dongfu') ?? 'wild';
 });
 
 const seasonTone = computed(() => {
@@ -212,8 +220,9 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="play-frosted sanctuary-chip sanctuary-chip--btn"
+          data-testid="sanctuary-cave"
           :title="caveAlert || '查看洞府与灵脉加成'"
-          @click="selectTab('expansion')"
+          @click="selectTab('cave')"
         >
           <i v-if="caveAlert" class="sanctuary-dot is-danger" aria-hidden="true"></i>
           灵脉 · {{ railLingqiName }}
@@ -223,14 +232,19 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="sanctuary-center">
-      <div
+      <button
+        type="button"
         class="sanctuary-orb"
         :class="{ 'is-ready': breakReady, 'is-pulsing': isPulsing }"
         :style="{ '--ac-pct': `${ratioPct}%` }"
+        data-testid="sanctuary-cultivate"
+        :aria-expanded="secludeOpen === true"
+        aria-label="修行台 · 展开闭关年数"
+        @click="$emit('open-seclude')"
       >
         <span class="sanctuary-wave" aria-hidden="true"></span>
         <span class="sanctuary-wave is-delay" aria-hidden="true"></span>
-        <div class="sanctuary-orb-inner">
+        <span class="sanctuary-orb-inner">
           <span v-if="portraitArtKey" class="sanctuary-avatar">
             <PlanBArt :art-key="portraitArtKey" :label="realmName" size="sm" />
           </span>
@@ -239,8 +253,9 @@ onBeforeUnmount(() => {
           <span class="sanctuary-gap" :class="{ 'is-ready': breakReady }">
             {{ breakReady ? '破境可就' : `差 ${breakGap}` }}
           </span>
-        </div>
-      </div>
+        </span>
+      </button>
+      <span class="sanctuary-hint">修行台 · 点此闭关</span>
 
       <div class="sanctuary-floats" aria-hidden="true">
         <span
@@ -468,6 +483,11 @@ onBeforeUnmount(() => {
   width: 170px;
   height: 170px;
   padding: 5px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
   border-radius: 50%;
   background: conic-gradient(
     from -90deg,
@@ -485,6 +505,16 @@ onBeforeUnmount(() => {
     0 0 0 4px rgba(230, 198, 126, 0.34),
     0 0 32px rgba(230, 198, 126, 0.42),
     0 10px 28px rgba(8, 12, 10, 0.45);
+}
+.sanctuary-orb:focus-visible {
+  outline: 2px solid var(--gold-bright, #e6c67e);
+  outline-offset: 4px;
+}
+.sanctuary-hint {
+  margin-top: 4px;
+  color: rgba(255, 246, 230, 0.78);
+  font-size: 10.5px;
+  letter-spacing: 1px;
 }
 .sanctuary-wave {
   position: absolute;

@@ -148,7 +148,7 @@ const themeLabel = computed(() => (theme.value === 'dark' ? '切换到日间模�
   background: var(--cinnabar);
 }
 
-@media (min-width: 721px) and (max-width: 1120px) {
+@media (min-width: 721px) and (max-width: 1360px) {
   .top-rail-btn {
     display: inline-flex;
   }

@@ -36,14 +36,27 @@ test('1366×768 首屏外壳高度 ≤ 130px、吸底目标条可折叠与右栏
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
-  await page.setViewportSize({ width: 1280, height: 900 });
   const railBtn = page.getByTestId('toggle-rail');
+  await page.setViewportSize({ width: 1360, height: 800 });
+  await expect(railBtn).toBeVisible();
+  await railBtn.click();
+  await expect(page.locator('.right-col.is-open')).toHaveCount(1);
+  await expect(page.locator('.rail-backdrop')).toHaveCount(1);
+
+  await page.setViewportSize({ width: 1361, height: 800 });
+  await expect(railBtn).toBeHidden();
+  await expect(page.locator('.right-col.is-open')).toHaveCount(0);
+  await expect(page.locator('.rail-backdrop')).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(railBtn).toBeVisible();
   await railBtn.click();
   await expect(page.locator('.right-col.is-open')).toHaveCount(1);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(railBtn).toBeHidden();
+  await expect(page.locator('.right-col.is-open')).toHaveCount(0);
+  await expect(page.locator('.rail-backdrop')).toHaveCount(0);
   await expect(page.locator('.right-col')).toBeVisible();
 });
 

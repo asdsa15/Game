@@ -7,6 +7,7 @@ import {
   openBreakPreparation,
   openEncounterPanel,
   openSavePanel,
+  openSeclude,
   prepareGuest,
   seedGame,
 } from './support';
@@ -71,7 +72,7 @@ test('390px 核心法宝与传道横幅弹窗无横向溢出', async ({ page }) 
 
   await gameNav(page, 'bag');
   const bag = page.locator('main.center-col .bag-tab');
-  await expect(bag.locator('.artifact-card img')).toHaveCount(3);
+  await expect(bag.locator('.bag-artifact-list img')).toHaveCount(3);
   await expectNoHorizontalOverflow(page);
 
   await openEncounterPanel(page);
@@ -116,7 +117,7 @@ test('390px 称号徽章、福地横幅与神通图标无横向溢出', async ({
   await expect(page.locator('.pb-card img')).toHaveCount(16);
   await gameNav(page, 'cave');
   await expect(page.locator('.pb-anchor__art img')).toHaveCount(1);
-  await expect(page.locator('.pb-art-gallery img')).toHaveCount(2);
+  await expect(page.locator('.pb-art-gallery img')).toHaveCount(4);
   await expect(page.locator('.pb-card img')).toHaveCount(17);
   await expectNoHorizontalOverflow(page);
 
@@ -141,7 +142,9 @@ test('390px 图腾、成就与连招图片无横向溢出', async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 
   await gameNav(page, 'build');
-  await expect(page.locator('.bp-combo-grid img')).toHaveCount(8);
+  await page.getByTestId('build-mode-build').click();
+  await page.getByRole('tab', { name: /连招谱/ }).click();
+  await expect(page.locator('.bp-combo-tiles img')).toHaveCount(8);
   await expectNoHorizontalOverflow(page);
 });
 
@@ -179,7 +182,7 @@ test('390px 兽苑合击与炼炉动画无横向溢出', async ({ page }) => {
 
 test('390px 闭关提示与重开确认保持单层模态且无横向溢出', async ({ page }) => {
   await createCharacter(page);
-  await page.getByLabel('年', { exact: true }).fill('100');
+  await openSeclude(page, '100');
   await page.getByRole('button', { name: '闭关', exact: true }).click();
   const prompt = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   await expect(prompt).toBeVisible();
@@ -199,6 +202,6 @@ test('390px 闭关提示与重开确认保持单层模态且无横向溢出', as
   await savePanel.getByRole('button', { name: '重开此世', exact: true }).click();
   await savePanel.getByRole('button', { name: '关闭弹窗', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  await expect(page.getByTestId('cultivate-card')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

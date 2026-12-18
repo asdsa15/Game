@@ -8,9 +8,9 @@
 .play {
   position: relative;
   isolation: isolate;
-  --wd-col-left: 72px;
+  --wd-col-left: 80px;
   --wd-col-right: 268px;
-  --wd-col-gap: 10px;
+  --wd-col-gap: 12px;
   --wd-pane-scroll-sm: clamp(220px, 42vh, 360px);
   --wd-pane-scroll-md: clamp(250px, 48vh, 430px);
   --wd-pane-scroll-lg: clamp(280px, 56vh, 490px);
@@ -276,6 +276,19 @@ html[data-theme='dark'] .play:not(.is-create)::after {
     top: 0;
     min-height: min(520px, calc(100dvh - 156px));
     max-height: calc(100dvh - 156px);
+  }
+
+  /* 桌面紧凑页显式变体：舞台跟随正文高度，取消粘性与视口高度假设。 */
+  .play .layout-compact .play-split {
+    align-items: stretch;
+  }
+
+  .play .layout-compact .play-split-stage {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
   }
 }
 

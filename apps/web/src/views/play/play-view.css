@@ -24,7 +24,7 @@
 }
 .game-grid {
   display: grid;
-  /* 三档响应式：721–1120px 右栏抽屉化以保住中区双舱；≥1121px 三列（左 72 / 中双舱 / 右 268）。 */
+  /* 三档响应式：721–1360px 右栏抽屉化以保住中区双舱；≥1361px 三列（左 80 / 中双舱 / 右 268）。 */
   grid-template-columns:
     var(--wd-col-left, 72px) minmax(0, 1fr)
     var(--wd-col-right, 268px);
@@ -95,9 +95,9 @@
     min-width: 96px;
   }
 }
-@media (min-width: 721px) and (max-width: 1120px) {
+@media (min-width: 721px) and (max-width: 1360px) {
   .game-grid {
-    grid-template-columns: var(--wd-col-left, 72px) minmax(0, 1fr);
+    grid-template-columns: var(--wd-col-left, 80px) minmax(0, 1fr);
   }
   .rail-backdrop {
     display: block;
@@ -108,7 +108,7 @@
   }
   .right-col {
     position: fixed;
-    top: 66px;
+    top: 74px;
     right: 12px;
     bottom: 12px;
     z-index: 45;
@@ -122,7 +122,7 @@
     transform: translateX(0);
   }
 }
-@media (min-width: 1121px) {
+@media (min-width: 1361px) {
   .play {
     padding: 10px 14px;
   }
@@ -141,6 +141,7 @@
   justify-content: flex-start;
   gap: var(--sp-2);
   min-width: 0;
+  min-height: 44px;
   padding: 2px 14px 6px;
   border-bottom: 1px solid var(--edge-faint);
 }
