@@ -700,6 +700,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   width: 100%;
+  max-width: 240px;
+  justify-self: center;
   min-height: 32px;
   padding: 4px 12px;
   font: inherit;

@@ -284,6 +284,7 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
   justify-content: space-between;
   gap: 10px;
   width: 100%;
+  max-width: 340px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--jade) 42%, var(--edge));
   border-radius: var(--radius-soft);

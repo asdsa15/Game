@@ -14,7 +14,7 @@ const MAX_FIELD = 320;
 // G2：分段控件整组 ≤360；G1：卡片容器 ≤340（action-card/bcard/节点卡本身是 button 元素但属卡片）。
 const MAX_SEGMENT = 360;
 const CARD_PATTERN =
-  /(action-card|bcard|bm-node|node-card|qp-card|gp-card|ru-relic|cp-card|stat-cell|wd-item)\b/;
+  /(action-card|bcard|bm-node|node-card|qp-card|gp-card|ru-relic|cp-card|stat-cell|wd-item|ac-combat-row)\b/;
 
 const ALL_TABS = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((t) => t.id)) as PlayTab[];
 

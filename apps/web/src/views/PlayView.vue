@@ -246,7 +246,7 @@ if (!game.hasGame) game.loadLocal();
       </div>
 
       <GameModal
-        v-if="game.prompt"
+        v-if="game.prompt && game.prompt.promptId !== 'dying'"
         :open="true"
         :title="game.prompt.title"
         test-id="game-prompt"

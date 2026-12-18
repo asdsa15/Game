@@ -33,7 +33,9 @@ test('@copy 创角页保留文案', async ({ page }) => {
   await page.getByTestId('create-name').fill('游客青玄');
   await page.getByTestId('create-submit').click();
   await expect(page.getByRole('heading', { name: '游客青玄', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '行事', exact: true })).toBeVisible();
+  // A3 行事页改「左画右卷」后主标题为「修炼」，行事仍在子页签中。
+  await expect(page.getByRole('heading', { name: '修炼', exact: true })).toBeVisible();
+  await expect(page.getByTestId('nav-sub')).toContainText('行事');
 });
 
 test('女道者可创角并加载胎息境界立绘', async ({ page }) => {

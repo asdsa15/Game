@@ -318,56 +318,6 @@
   color: var(--strong);
   border-bottom-color: var(--gold);
 }
-.ending-card {
-  display: grid;
-  place-content: center;
-  min-height: 480px;
-  padding: 70px 30px;
-}
-.ending-card h2 {
-  font-size: 32px;
-  letter-spacing: 8px;
-  margin: 10px 0 24px;
-}
-.ending-card .btn {
-  margin-top: 20px;
-}
-/* §5：结局长文本——题诗 + 留白 + 可展开正文。 */
-.ending-poem {
-  display: grid;
-  gap: 2px;
-  max-width: 420px;
-  margin: 0 auto 14px;
-  color: var(--strong);
-  font-size: 13px;
-  line-height: 1.9;
-  letter-spacing: 2px;
-}
-.ending-poem footer {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.ending-full {
-  max-width: 480px;
-  margin: 0 auto;
-  text-align: left;
-}
-.ending-full summary {
-  color: var(--muted);
-  font-size: 12px;
-  cursor: pointer;
-  text-align: center;
-  letter-spacing: 1px;
-}
-.ending-full p {
-  margin: 8px 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.9;
-  text-indent: 2em;
-}
 /* P4（方案 A §4.3）：karma 强调色偏移。轴至 ±100 起效：魔道鎏金向暗朱、正道向青金，
    仅偏主强调 --gold，纸面与辅助色不动，避免大范围改主题。 */
 .play.alignment-mo {
@@ -466,22 +416,6 @@
   }
   .center-col {
     min-height: 420px;
-  }
-  .ending-card {
-    min-height: 420px;
-    padding: 48px 18px;
-  }
-  .ending-card h2 {
-    font-size: 27px;
-    letter-spacing: 5px;
-  }
-  .dying-card {
-    margin: 24px auto;
-    padding: 36px 18px;
-  }
-  .dying-card h2 {
-    font-size: 27px;
-    letter-spacing: 5px;
   }
   .tab-scene {
     height: 72px;

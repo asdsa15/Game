@@ -242,6 +242,7 @@ function runCultivate(): void {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+  max-width: 360px;
   padding: 3px;
   border: 1px solid var(--edge-faint);
   border-radius: 10px;

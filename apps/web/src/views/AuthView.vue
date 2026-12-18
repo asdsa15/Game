@@ -40,9 +40,6 @@ async function submit(): Promise<void> {
         <div class="scroll__intro">
           <p class="scroll__eyebrow"><span aria-hidden="true"></span>一纸牒文 · 再入仙途</p>
           <h1 id="auth-title">问道长生</h1>
-          <RouterLink class="btn scroll__cta" to="/play" data-testid="auth-guest-start"
-            >直接开始 · 离线可玩</RouterLink
-          >
           <p class="verse">山中无历日，坐忘不知年。<br />炉火冷成雪，蒲团凹旧痕。</p>
         </div>
         <div class="scroll__lore">
@@ -123,6 +120,9 @@ async function submit(): Promise<void> {
             {{ mode === 'login' ? '还没有牒文' : '已有牒文' }}
           </button>
         </div>
+        <RouterLink class="btn auth-guest" to="/play" data-testid="auth-guest-start"
+          >直接开始 · 离线可玩</RouterLink
+        >
       </div>
     </form>
   </div>
@@ -233,19 +233,18 @@ async function submit(): Promise<void> {
   text-shadow: 0 4px 22px rgba(0, 0, 0, 0.48);
 }
 
-.scroll__cta {
+.auth-guest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
-  margin-top: 14px;
-  padding: 10px 20px;
-  border-color: var(--gold-bright);
-  background-color: var(--gold-bright);
-  color: var(--button-ink);
-  font-family: var(--font-title);
-  letter-spacing: 2px;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  margin-top: 12px;
+  border-color: var(--gold-dim);
+  color: var(--jade-deep);
+  letter-spacing: 1px;
 }
 
-.scroll__cta:focus-visible {
+.auth-guest:focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 3px;
 }
@@ -376,99 +375,105 @@ async function submit(): Promise<void> {
 @media (max-width: 860px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 20px 0 0;
+    gap: 14px;
+    padding: 8px 0 0;
   }
 
-  .scroll,
-  .scroll__inner {
-    min-height: 480px;
-  }
-
-  .scroll__inner {
-    padding: 28px;
-  }
-
-  .scroll h1 {
-    font-size: 48px;
-    letter-spacing: 8px;
-  }
-
-  .facts {
-    display: none;
-  }
-
+  /* 手机首屏：先给可操作的表单与游客直入，世界氛围退居其后。 */
   .card {
+    order: 1;
     width: 100%;
     max-width: 520px;
     justify-self: center;
   }
+
+  .scroll {
+    order: 2;
+  }
+
+  .scroll,
+  .scroll__inner {
+    min-height: 220px;
+  }
+
+  .scroll__inner {
+    padding: 22px;
+  }
+
+  .scroll h1 {
+    font-size: 40px;
+    letter-spacing: 7px;
+  }
+
+  .verse {
+    margin-top: 10px;
+    line-height: 1.8;
+  }
+
+  .scroll__lore {
+    display: none;
+  }
+
+  .scroll__seal {
+    top: 18px;
+    right: 18px;
+  }
 }
 
 @media (max-width: 480px) {
+  .auth {
+    gap: 10px;
+    padding: 4px 0 0;
+  }
+
   .scroll,
   .scroll__inner {
-    min-height: 450px;
+    min-height: 168px;
   }
 
   .scroll__inner {
-    padding: 24px 20px;
+    padding: 18px 16px;
   }
 
   .scroll__eyebrow {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
     letter-spacing: 2px;
   }
 
   .scroll h1 {
-    margin-bottom: 8px;
-    font-size: clamp(38px, 12vw, 50px);
-    letter-spacing: 6px;
-  }
-
-  .scroll__cta {
-    min-height: 42px;
-    margin-top: 12px;
-    padding: 9px 16px;
-    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-size: clamp(32px, 11vw, 44px);
+    letter-spacing: 5px;
   }
 
   .verse {
-    margin-top: 17px;
-    font-size: 13px;
+    margin-top: 8px;
+    font-size: 12px;
     letter-spacing: 1px;
   }
 
-  .scroll__lore {
-    padding-top: 28px;
-  }
-
-  .scroll__lore::before {
-    margin-bottom: 14px;
-  }
-
   .scroll__seal {
-    top: 20px;
-    right: 20px;
-    width: 34px;
-    font-size: 20px;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    font-size: 19px;
   }
 
   .card .panel-head {
-    padding: 18px 56px 18px 20px;
+    padding: 16px 52px 16px 18px;
   }
 
   .card .panel-head h2 {
-    font-size: 23px;
+    font-size: 22px;
   }
 
   .card__seal {
-    top: 18px;
-    right: 18px;
+    top: 16px;
+    right: 16px;
   }
 
   .card .panel-body {
-    padding: 20px;
+    padding: 16px 18px 18px;
   }
 
   .actions {
@@ -482,7 +487,7 @@ async function submit(): Promise<void> {
 
 @media (prefers-reduced-motion: reduce) {
   .scroll__art :deep(img),
-  .scroll__cta,
+  .auth-guest,
   .actions .btn {
     transition: none;
   }
