@@ -118,7 +118,7 @@
     "TIANJIANG_DUTIES": 4,
     "TRIAL_MILESTONES": 3,
     "NPC_LIFE": 4,
-    "EVENT_CHAINS": 2,
+    "EVENT_CHAINS": 4,
     "SKILL_EXT": 10,
     "BODY_NATAL_EXT": 5,
     "ROOT_COMBO_EXT": 2,
@@ -141,8 +141,8 @@
     "TRIB_LAYERS": 10,
     "NPC_EXT": 26,
     "TIMED_STORIES": 5,
-    "STORY_NEWS": 12,
-    "REUNION_STORIES": 4,
-    "SMALL_MATTERS": 3
+    "STORY_NEWS": 60,
+    "REUNION_STORIES": 25,
+    "SMALL_MATTERS": 12
   }
 }

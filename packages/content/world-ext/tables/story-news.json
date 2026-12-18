@@ -28,6 +28,118 @@
     "text": "换季之后药价又动了一回。柳三娘把算盘一收：涨的是行情，不是人情。"
   },
   {
+    "id": "news_market_boat_return",
+    "region": "qingyue",
+    "place": "tianji_market",
+    "npcId": "",
+    "text": "渡口的船娘说，今年沿河运下来的药篓比往年沉。有人一上岸就直奔坊市，连价都没问。"
+  },
+  {
+    "id": "news_market_old_coin",
+    "region": "qingyue",
+    "place": "tianji_market",
+    "npcId": "fanshu",
+    "text": "贩书人的摊上多了一枚旧铜钱，说是渡口捞上来的。摆了三日，问的人多，买的人没有。"
+  },
+  {
+    "id": "news_market_night_lamp",
+    "region": "qingyue",
+    "place": "tianji_market",
+    "npcId": "yunqi",
+    "text": "入夜后坊市东头的灯换成了长明的。云栖说是给晚归的散修留个认路处，灯油钱各家摊子轮流出。"
+  },
+  {
+    "id": "news_market_talisman_price",
+    "region": "qingyue",
+    "place": "tianji_market",
+    "npcId": "",
+    "text": "符纸的价近日松了些。画符的散修说，前月抢得太凶，如今反倒无人问津，摊布都换了新的。"
+  },
+  {
+    "id": "news_nanyue_market_furnace",
+    "region": "nanyue",
+    "place": "chiyan_market",
+    "npcId": "ruanhongxiu",
+    "text": "赤炎坊市的炉渣堆到了街口。阮红袖说炼器堂新开一炉，好料先紧着宗里，外头只看得到灰。"
+  },
+  {
+    "id": "news_nanyue_market_rumor",
+    "region": "nanyue",
+    "place": "chiyan_market",
+    "npcId": "ruanhongxiu",
+    "text": "茶棚里有人卖消息：赤阳宗下月要收一批火属灵材。信不信由你，先递茶钱的已经排了两个。"
+  },
+  {
+    "id": "news_nanyue_market_water",
+    "region": "nanyue",
+    "place": "chiyan_market",
+    "npcId": "",
+    "text": "南疆天热，赤炎坊市的凉茶铺一日要换三回汤。挑水的孩子说，井里的水都比去岁见了底。"
+  },
+  {
+    "id": "news_xisha_market_caravan",
+    "region": "xisha",
+    "place": "liusha_city",
+    "npcId": "helianmingzhu",
+    "text": "流沙城的驼铃响了一夜。赫连明珠说商队赶在沙暴前入城，带的货不多，价钱只怕要往上走。"
+  },
+  {
+    "id": "news_xisha_market_auction",
+    "region": "xisha",
+    "place": "liusha_city",
+    "npcId": "helianmingzhu",
+    "text": "拍卖行的座次换了新牌子。常客说今年的流沙晶成色不如去年，举牌的人却比去年多。"
+  },
+  {
+    "id": "news_xisha_market_scroll",
+    "region": "xisha",
+    "place": "liusha_city",
+    "npcId": "",
+    "text": "集市角落有人摆摊卖旧地图，纸角焦了一半。围看的人都笑，说这图连沙丘都画歪了。"
+  },
+  {
+    "id": "news_xisha_market_umbrella",
+    "region": "xisha",
+    "place": "shahai_market",
+    "npcId": "",
+    "text": "沙海集市的摊布都支起了双层的。风一大，货没埋住，先埋住的是摊主的呵欠。"
+  },
+  {
+    "id": "news_beiyuan_market_fish",
+    "region": "beiyuan",
+    "place": "hanyuan_market",
+    "npcId": "",
+    "text": "寒渊坊市的鱼鲜结着薄冰上市。买的人挑得仔细，卖的人手缩在袖里，一杆秤称得飞快。"
+  },
+  {
+    "id": "news_beiyuan_market_furs",
+    "region": "beiyuan",
+    "place": "hanyuan_market",
+    "npcId": "",
+    "text": "北原的皮货铺收了新货。掌柜说雪族今年猎得早，前头几场雪来得比往年急。"
+  },
+  {
+    "id": "news_zhongzhou_market_tokens",
+    "region": "zhongzhou",
+    "place": "tianque_city",
+    "npcId": "",
+    "text": "天阙城的入城令牌又涨了价。守门的差役看也不看，只说来路清白的自然进得来。"
+  },
+  {
+    "id": "news_zhongzhou_auction_notice",
+    "region": "zhongzhou",
+    "place": "paimai_hall",
+    "npcId": "",
+    "text": "拍卖总行门前贴了新规：寄售先验来路，来路不明的东西一律不收。看榜的人散了又聚。"
+  },
+  {
+    "id": "news_zhongzhou_market_grain",
+    "region": "zhongzhou",
+    "place": "zhongyang_market",
+    "npcId": "",
+    "text": "中央集市的粮价纹丝不动。老人说这才是中州的好处：天塌不下来，饭也凉不了。"
+  },
+  {
     "id": "news_sect_roster",
     "region": "qingyue",
     "place": "qingyun_sect",
@@ -56,6 +168,118 @@
     "text": "同门在议论随行灵兽能不能上擂台。说法不一，最后都去看戒律堂那块牌子。"
   },
   {
+    "id": "news_sect_lamp_oil",
+    "region": "qingyue",
+    "place": "qingyun_sect",
+    "npcId": "qinhenian",
+    "text": "戒律堂前的石阶被扫得发亮。执事说今年新入门的弟子多，晨课点名要到卯时才完。"
+  },
+  {
+    "id": "news_sect_archive_wind",
+    "region": "qingyue",
+    "place": "qingyun_sect",
+    "npcId": "luzhiwei",
+    "text": "藏书阁的窗纸换过了。陆知微说前夜山风大，吹翻了一页旧谱，捡起来时还带着寒气。"
+  },
+  {
+    "id": "news_sect_tea_shed",
+    "region": "qingyue",
+    "place": "qingyun_sect",
+    "npcId": "",
+    "text": "山门外多了个茶棚，专供等牌子的香客。棚里的茶不贵，说的却多是宗里各位长老的旧事。"
+  },
+  {
+    "id": "news_sect_orthodoxy_drill",
+    "region": "qingyue",
+    "place": "qingyun_sect",
+    "npcId": "shenyanzi",
+    "text": "慎言子在后山授道课，讲的还是那几句老话：道统立住了，走到哪里都有师门可认。"
+  },
+  {
+    "id": "news_nanyue_sect_forge",
+    "region": "nanyue",
+    "place": "chiyang_sect",
+    "npcId": "yanwuji",
+    "text": "赤阳宗炼器堂的锤声到后半夜才歇。炎无极看着新出炉的剑坯摇头：火候够了，心思还嫩。"
+  },
+  {
+    "id": "news_nanyue_sect_fire_hall",
+    "region": "nanyue",
+    "place": "chiyang_sect",
+    "npcId": "yanwuji",
+    "text": "赤阳宗的丹火整月没熄过。守炉弟子换班时都抹一把脸，说这炉子比人还熬得住。"
+  },
+  {
+    "id": "news_nanyue_sect_trial",
+    "region": "nanyue",
+    "place": "chiyang_sect",
+    "npcId": "",
+    "text": "赤阳宗山道结了新封条：外门弟子不得私采火脉灵材。有人在封条下压了片叶子，算是回话。"
+  },
+  {
+    "id": "news_xisha_temple_incense",
+    "region": "xisha",
+    "place": "futu_temple",
+    "npcId": "liaochen",
+    "text": "浮屠寺的香灰满了又清。了尘和尚说这两月来上香的多是为远行人祈福，签筒都磨薄一层。"
+  },
+  {
+    "id": "news_xisha_temple_guard",
+    "region": "xisha",
+    "place": "futu_temple",
+    "npcId": "batuoluo",
+    "text": "跋陀罗带武僧在寺外绕着石塔行功，脚步声齐得像一个人。小沙弥跟在队尾，走得脸都红了。"
+  },
+  {
+    "id": "news_beiyuan_palace_lantern",
+    "region": "beiyuan",
+    "place": "youming_palace",
+    "npcId": "mingyuanzi",
+    "text": "幽冥殿前常年只点一盏灯。冥渊子说灯芯有数，添多了反而照不清殿里的路。"
+  },
+  {
+    "id": "news_beiyuan_palace_post",
+    "region": "beiyuan",
+    "place": "youming_palace",
+    "npcId": "mingyuanzi",
+    "text": "殿外的告示换了新纸：今年收徒不问出身。看的人不少，进去的没几个。"
+  },
+  {
+    "id": "news_zhongzhou_shrine_lecture",
+    "region": "zhongzhou",
+    "place": "zhudaotong_shrine",
+    "npcId": "",
+    "text": "诸道统圣地开了一次公开讲道，五方各来了几位。散场时谁也没说服谁，回去的路倒是一道走的。"
+  },
+  {
+    "id": "news_qingyue_temple_tide",
+    "region": "qingyue",
+    "place": "dongzhou_temple",
+    "npcId": "",
+    "text": "海晏祠的祠祝说，今年春汛来得平稳，香火却比往年旺。出海的船只都来添了一炷香。"
+  },
+  {
+    "id": "news_nanyue_temple_rain",
+    "region": "nanyue",
+    "place": "nanjiang_temple",
+    "npcId": "",
+    "text": "江神庙屋瓦漏了一角。庙祝没急着修，先给神像前挪了把旧伞，说雨淋不到神就好。"
+  },
+  {
+    "id": "news_xisha_temple_well",
+    "region": "xisha",
+    "place": "ximo_temple",
+    "npcId": "",
+    "text": "西漠古祠的井忽然出了水。祠里的人不慌不忙，照旧一月一次洒扫，说神有神的时辰。"
+  },
+  {
+    "id": "news_beiyuan_temple_snow",
+    "region": "beiyuan",
+    "place": "beiyuan_temple",
+    "npcId": "",
+    "text": "北原雪祠的门槛积雪扫了又落。进出的猎户把皮帽按得低了，不说话，只把供果摆正。"
+  },
+  {
     "id": "news_wild_herb_track",
     "region": "qingyue",
     "place": "qingyue_wild",
@@ -82,5 +306,117 @@
     "place": "qingyue_wild",
     "npcId": "",
     "text": "风从谷口灌进来，旧伤先于耳朵听见了动静。有人捂着肋下往回走，没再往深处去。"
+  },
+  {
+    "id": "news_wild_mist_morning",
+    "region": "qingyue",
+    "place": "qingyue_wild",
+    "npcId": "",
+    "text": "清早的山道起了雾，采药的人结伴走。有人听见雾里有人声，走近了才知是同行在互相喊话。"
+  },
+  {
+    "id": "news_wild_rain_creek",
+    "region": "qingyue",
+    "place": "qingyue_wild",
+    "npcId": "",
+    "text": "一场秋雨后野径的溪水涨了。过路的散修在石头上拧衣角，骂了一句天，又接着赶路。"
+  },
+  {
+    "id": "news_wild_woodcutter",
+    "region": "qingyue",
+    "place": "qingyue_wild",
+    "npcId": "gelaogen",
+    "text": "葛老根说青岳野径的柴价比上月高了。进山的人变多，山里的兽便挪了窝。"
+  },
+  {
+    "id": "news_wild_flower_season",
+    "region": "qingyue",
+    "place": "qingyue_wild",
+    "npcId": "miaoqinghe",
+    "text": "苗青禾在野径边认出了今年头一茬蓝幽草。她只记了位置，没动根，说等过了霜再采。"
+  },
+  {
+    "id": "news_qingyue_meadow_insects",
+    "region": "qingyue",
+    "place": "qinglu_lingyuan",
+    "npcId": "",
+    "text": "青麓灵原的草叶上落了露水。捉灵虫的孩子说今年虫鸣得早，也退得早，不知是不是换了节气。"
+  },
+  {
+    "id": "news_qingyue_meadow_deer",
+    "region": "qingyue",
+    "place": "qinglu_lingyuan",
+    "npcId": "",
+    "text": "有人见灵原深处有白鹿驻足，未及靠近便钻进芦苇。猎户摆手说别追，让它去。"
+  },
+  {
+    "id": "news_qingyue_valley_geese",
+    "region": "qingyue",
+    "place": "luoyan_valley",
+    "npcId": "",
+    "text": "落雁谷的雁群今年过得整齐。谷中静修的人说，雁声一停，风声便显得格外清楚。"
+  },
+  {
+    "id": "news_qingyue_ruin_moss",
+    "region": "qingyue",
+    "place": "qingyue_post",
+    "npcId": "",
+    "text": "青岳古驿的残碑又矮了一截。有识字的人蹲着认了半晌，只认出半个地名。"
+  },
+  {
+    "id": "news_nanyue_cliff_heat",
+    "region": "nanyue",
+    "place": "fentian_cliff",
+    "npcId": "fentiansanren",
+    "text": "焚天崖的风是热的。焚天散人照旧在崖边独坐，说今年地火比去岁燥，来崖上苦修的人添了三位。"
+  },
+  {
+    "id": "news_nanyue_cliff_ash",
+    "region": "nanyue",
+    "place": "fentian_cliff",
+    "npcId": "",
+    "text": "崖下的碎石踩上去发烫。路过的散修说夜里常见一线红光，天亮去看，只剩一地灰。"
+  },
+  {
+    "id": "news_nanyue_cliff_herb",
+    "region": "nanyue",
+    "place": "fentian_cliff",
+    "npcId": "",
+    "text": "火脉边上竟生着一丛耐热的草。采药人冒着手背起泡把它割了，说拿到坊市能换三日的口粮。"
+  },
+  {
+    "id": "news_xisha_gate_wind",
+    "region": "xisha",
+    "place": "moyuan_gate",
+    "npcId": "",
+    "text": "魔渊入口的沙风今日转凉。守在远处的商队有人说，风向一变，这一带的沙盗就会动。"
+  },
+  {
+    "id": "news_beiyuan_gap_ice",
+    "region": "beiyuan",
+    "place": "juebing_gap",
+    "npcId": "hantandiaosou",
+    "text": "寒潭钓叟说绝冰峡的冰裂比往年多。凿冰取水的猎户都拿长竿先试一试，不敢直踩。"
+  },
+  {
+    "id": "news_nanyue_valley_roar",
+    "region": "nanyue",
+    "place": "wanshou_valley",
+    "npcId": "zhujiuli",
+    "text": "万兽谷这个月夜里兽吼不停。祝九黎说有几窝幼兽醒了，护崽的母兽脾气最坏，这会儿别招惹。"
+  },
+  {
+    "id": "news_nanyue_valley_herb",
+    "region": "nanyue",
+    "place": "wanshou_valley",
+    "npcId": "",
+    "text": "万兽谷的溪边生着大片药草，今年却少有人敢去采。有人说前头见过爪印，有人说见过又走回来。"
+  },
+  {
+    "id": "news_xisha_cave_echo",
+    "region": "xisha",
+    "place": "gufo_cave",
+    "npcId": "shoukulaoren",
+    "text": "古佛窟里有人试过回声。守窟老人坐在窟口，说以前也有人试，后来就不试了。"
   }
 ]

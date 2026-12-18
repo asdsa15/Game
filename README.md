@@ -25,8 +25,8 @@
 - 应用版本：**0.2.0**
 - 内容版本：**0.3.0**
 - 核心状态版本：**v5**（16 个状态域；云存档信封 v2）
-- 内容包：**171 表 / 2,040 条**（指纹 `99aaab40773c6128`；plan-b 160 表 / 1,736 条 / `58d81be17f42a1bc`）
-- 验证基线：**1,189 项单元测试（contracts 5 / content 44 / core 729 / sim 37 / web 263 / api:quick 111）；Playwright PR 轨 34 条 @smoke（便携轨 2 条）**
+- 内容包：**171 表 / 2,120 条**（指纹 `8ebc8e6dd834695b`；plan-b 160 表 / 1,738 条 / `8fd4d1ba3e53698c`）
+- 验证基线：**1,202 项单元测试（contracts 5 / content 44 / core 742 / sim 37 / web 263 / api:quick 111）；Playwright PR 轨 34 条 @smoke（便携轨 2 条）**
 
 ## 快速开始
 

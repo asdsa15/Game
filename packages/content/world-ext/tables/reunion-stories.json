@@ -26,5 +26,152 @@
     "kind": "broken",
     "requires": "broken",
     "text": "柳三娘在坊市柜台后抬眼看你，笑意淡了半分：生辰的帖子递到了你门上，席散也没见人来。她没再多说，只把算盘拨得比平时响些。"
+  },
+  {
+    "id": "reunion_aid_guqingxuan",
+    "npcId": "guqingxuan",
+    "kind": "aid",
+    "requires": "aid",
+    "text": "顾清玄在青云宗石阶上叫住你，说上回约期你如约赶到，席散得晚，他送到山门才回去。今日练剑路过，特意来问一句：下回再设席，还来不来？"
+  },
+  {
+    "id": "reunion_aid_yunqi",
+    "npcId": "yunqi",
+    "kind": "aid",
+    "requires": "aid",
+    "text": "云栖在柜台后朝你招手，说上回你应约而来，她一直记着这份体面。今日新蒸的桂花糕还热着，硬留你吃一块再走：空着手来，也不算外人。"
+  },
+  {
+    "id": "reunion_aid_shenyanzi",
+    "npcId": "shenyanzi",
+    "kind": "aid",
+    "requires": "aid",
+    "text": "慎言子在道课散后与你并肩走下石阶：上回那趟你如约到了，没失了礼数。修行路上肯把话放在心上的人不多，往后山门里有事，只管开口。"
+  },
+  {
+    "id": "reunion_aid_shenqingheng",
+    "npcId": "shenqingheng",
+    "kind": "aid",
+    "requires": "aid",
+    "text": "沈青蘅在丹殿外清点药材，见你来便点头：上回你准时赴约，丹炉才没白白空等。她递来一小包药散：拿着，下回别再推辞。"
+  },
+  {
+    "id": "reunion_aid_shenzhiyue",
+    "npcId": "shenzhiyue",
+    "kind": "aid",
+    "requires": "aid",
+    "text": "沈知月背着药箱在渡口歇脚，笑着说那回你如约而来，替她省了半日空等。行医的人最怕白跑一趟，改日路过她的摊子，记得停一停。"
+  },
+  {
+    "id": "reunion_broken_laomiao",
+    "npcId": "laomiao",
+    "kind": "broken",
+    "requires": "broken",
+    "text": "老庙祝在土地庙前扫落叶，抬头见你，停了扫帚：上回托人捎的话没等到回音，供桌上的果子都放干了。他没恼，只轻轻叹了口气。"
+  },
+  {
+    "id": "reunion_broken_fanshu",
+    "npcId": "fanshu",
+    "kind": "broken",
+    "requires": "broken",
+    "text": "贩书人把新到的册子往摊里收了收，见是你才开口：上回约在书摊见面，你终究没来，书里夹着的那枚签子，他还替你留着。"
+  },
+  {
+    "id": "reunion_broken_luoqianqian",
+    "npcId": "luoqianqian",
+    "kind": "broken",
+    "requires": "broken",
+    "text": "洛浅浅倚在廊下，笑意不如从前：那日说好的事，你终究没露面。她抬手拂开帘子：我不记仇，只是下回不再等了。"
+  },
+  {
+    "id": "reunion_broken_luoyin",
+    "npcId": "luoyin",
+    "kind": "broken",
+    "requires": "broken",
+    "text": "洛隐在茶楼角落坐着，见你上楼只抬了抬眼皮：上回约期过了，我等到打更。退役的人最守时辰，你的时辰，要自己上心。"
+  },
+  {
+    "id": "reunion_broken_laozuzhang",
+    "npcId": "laozuzhang",
+    "kind": "broken",
+    "requires": "broken",
+    "text": "老族长在村口石墩上磕了磕烟杆：上回村里等你来一趟，日子过了也没见人。他摆摆手：族里的事不等人，你忙你的去吧。"
+  },
+  {
+    "id": "reunion_competition_qinhenian",
+    "npcId": "qinhenian",
+    "kind": "competition",
+    "requires": "competition",
+    "text": "秦鹤年在戒律堂外叫住你，目光比平日多停了一瞬：大比擂台上你那一手，我记下了。下回大比之前，先来堂里把规矩对一对。"
+  },
+  {
+    "id": "reunion_competition_liusanniang",
+    "npcId": "liusanniang",
+    "kind": "competition",
+    "requires": "competition",
+    "text": "柳三娘把算盘往柜台上一放：大比那场我看了半日，你的路数不像来凑数的。下回再上擂台，赢了回来换丹药，我给你留好的。"
+  },
+  {
+    "id": "reunion_competition_gelaogen",
+    "npcId": "gelaogen",
+    "kind": "competition",
+    "requires": "competition",
+    "text": "葛老根在村口绞着麻绳，咧嘴一笑：擂台上的事村里都传遍了。他说你这人有股猎户盯梢的劲儿，盯住了就不松口。"
+  },
+  {
+    "id": "reunion_competition_miaoqinghe",
+    "npcId": "miaoqinghe",
+    "kind": "competition",
+    "requires": "competition",
+    "text": "苗青禾在药篓底下摸出几株蓝幽草塞给你：大比那场我站在人堆里看完了。她顿了顿：下回再比，别太实诚，留一手。"
+  },
+  {
+    "id": "reunion_competition_yaochenzi",
+    "npcId": "yaochenzi",
+    "kind": "competition",
+    "requires": "competition",
+    "text": "药尘子把晒好的药材拢成一堆，抬眼笑道：擂台上那场我看得清楚，你赢得险。改日先来谷里把伤养好，再谈下一场。"
+  },
+  {
+    "id": "reunion_parting_guqingxuan",
+    "npcId": "guqingxuan",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "山门里传来消息：顾清玄已经不在了。石阶上还留着他练剑划下的旧痕，来送的人站了许久，才各自散去。掌门说，他的剑谱留在藏书阁，等后来人接着抄。"
+  },
+  {
+    "id": "reunion_parting_yunqi",
+    "npcId": "yunqi",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "天机坊市的柜台后换了人。熟客说云栖前些日子安安静静地走了，没惊动谁。柜上那盏常亮的灯，如今还照着老地方。"
+  },
+  {
+    "id": "reunion_parting_shenyanzi",
+    "npcId": "shenyanzi",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "后山的道课换了人讲。慎言子不在了，讲席上还摆着他用旧的那方砚。听过他课的人路过，都会放轻脚步，仿佛那堂道课还没散。"
+  },
+  {
+    "id": "reunion_parting_luzhiwei",
+    "npcId": "luzhiwei",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "藏书阁的窗子仍开着，陆知微却不在了。新来的守阁人说他留下半页未抄完的旧谱，压在镇纸底下，没人舍得动。"
+  },
+  {
+    "id": "reunion_parting_yaochenzi",
+    "npcId": "yaochenzi",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "药王谷口的药筛还晾在檐下，药尘子已经不在了。谷里人说炉火照旧，只是再没人隔着老远就喊你的名字；谷口的风吹过，仍带着三分药气。"
+  },
+  {
+    "id": "reunion_parting_popo",
+    "npcId": "popo",
+    "kind": "parting",
+    "requires": "parting",
+    "text": "族里捎来口信：婆婆走完了她的路。四姓的晚辈照她留下的规矩办事，村口那棵老树底下，多了一副没人坐的竹椅。"
   }
 ]

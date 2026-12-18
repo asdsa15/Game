@@ -53,11 +53,11 @@ function withLedger(entries: Record<string, unknown>[]): GameState {
 }
 
 describe('C2 首组内容：再遇 / 小事 / 三幕链', () => {
-  it('现存内容表与内容包规模一致：171 表 / 2040 条', () => {
-    expect(CONTENT.REUNION_STORIES).toHaveLength(4);
-    expect(CONTENT.SMALL_MATTERS).toHaveLength(3);
-    expect(CONTENT.EVENT_CHAINS).toHaveLength(2);
-    expect(smallMatterRows(CONTENT)).toHaveLength(3);
+  it('现存内容表与内容包规模一致：171 表 / 2120 条', () => {
+    expect(CONTENT.REUNION_STORIES).toHaveLength(25);
+    expect(CONTENT.SMALL_MATTERS).toHaveLength(12);
+    expect(CONTENT.EVENT_CHAINS).toHaveLength(4);
+    expect(smallMatterRows(CONTENT)).toHaveLength(12);
   });
 
   it('再遇只在真实前情存在时出现，不替玩家编交情', () => {
@@ -159,6 +159,69 @@ describe('C2 首组内容：再遇 / 小事 / 三幕链', () => {
     const step2 = run(advanced, 'do_chain', ['advance']).state;
     expect(eventChainView(toLegacyView(step2), CONTENT)?.step).toBe(3);
     // 第三幕进入斗法（真实战斗，来源 chain）
+    const fight = run(step2, 'do_chain', ['fight']).state;
+    expect(fight.meta.phase).toBe('combat');
+  });
+
+  it('D3 扩量：25 段再遇 / 12 件小事 / 4 条连续故事结构自洽且引用真实对象', () => {
+    const npcIds = new Set(
+      [...(CONTENT.NPC_POOL as { id: string }[]), ...(CONTENT.NPC_EXT as { id: string }[])].map(
+        (row) => row.id,
+      ),
+    );
+    const kinds = new Set(['aid', 'broken', 'competition', 'parting', 'trade']);
+    const pairs = new Set<string>();
+    const reunionRows = CONTENT.REUNION_STORIES as Record<string, unknown>[];
+    for (const row of reunionRows) {
+      expect(npcIds.has(String(row.npcId))).toBe(true);
+      expect(kinds.has(String(row.kind))).toBe(true);
+      expect(kinds.has(String(row.requires))).toBe(true);
+      const key = `${String(row.requires)}:${String(row.npcId)}`;
+      expect(pairs.has(key)).toBe(false);
+      pairs.add(key);
+      expect(String(row.text).length).toBeGreaterThanOrEqual(50);
+    }
+    for (const kind of ['aid', 'broken', 'competition', 'parting']) {
+      expect(reunionRows.filter((row) => row.requires === kind)).toHaveLength(6);
+    }
+
+    const materials = new Set((CONTENT.MATERIAL_EXT as { id: string }[]).map((row) => row.id));
+    const places = new Set((CONTENT.LOCATIONS as { id: string }[]).map((row) => row.id));
+    const matterRows = smallMatterRows(CONTENT);
+    expect(matterRows).toHaveLength(12);
+    expect(new Set(matterRows.map((row) => row.place)).size).toBeGreaterThanOrEqual(10);
+    for (const row of matterRows) {
+      expect(places.has(row.place)).toBe(true);
+      expect(row.options.length).toBeGreaterThanOrEqual(2);
+      expect(row.options.some((option) => option.requires === 'none')).toBe(true);
+      for (const option of row.options) {
+        for (const item of option.items) expect(materials.has(item.id)).toBe(true);
+      }
+    }
+
+    const chainRows = CONTENT.EVENT_CHAINS as {
+      id: string;
+      steps: { foe?: unknown; choices?: unknown[] }[];
+    }[];
+    expect(chainRows).toHaveLength(4);
+    expect(new Set(chainRows.map((row) => row.id)).size).toBe(4);
+    for (const row of chainRows) {
+      expect(row.steps.length).toBeGreaterThanOrEqual(3);
+      expect(row.steps[2]?.foe).toBeDefined();
+      expect(row.steps[row.steps.length - 1]?.choices?.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('新链「演武彩头」：押彩扣石、幕间推进、第三幕进斗法', () => {
+    const state = fresh({ flags: {}, stones: 100, timed: null, timedDone: {} });
+    const started = run(state, 'do_chain', ['start', 'fangshi_caitou']).state;
+    const step1 = run(started, 'do_chain', ['advance']).state;
+    expect(Number(toLegacyView(step1).stones)).toBe(90);
+    const step2 = run(step1, 'do_chain', ['advance']).state;
+    expect(eventChainView(toLegacyView(step2), CONTENT)).toMatchObject({
+      id: 'fangshi_caitou',
+      step: 3,
+    });
     const fight = run(step2, 'do_chain', ['fight']).state;
     expect(fight.meta.phase).toBe('combat');
   });

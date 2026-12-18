@@ -123,5 +123,382 @@
         "result": "你和猎户分头找了半晌，裤脚沾满露水，总算把猎犬带了出来。"
       }
     ]
+  },
+  {
+    "id": "matter_sect_archive",
+    "place": "qingyun_sect",
+    "npcId": "luzhiwei",
+    "title": "旧籍归架",
+    "desc": "藏书阁新收了一批散轶的旧籍，卷页受潮粘在一起，陆知微一个人揭到天黑。",
+    "options": [
+      {
+        "id": "orthodoxy_edit",
+        "label": "以道统校勘",
+        "hint": "需已立道统 · 借山门旧档对勘",
+        "requires": "orthodoxy",
+        "stones": 30,
+        "favor": 2,
+        "items": [],
+        "result": "你按道统旧典的次序把散页对上了号。陆知微翻了两页，难得点头：省了我半宿工夫。"
+      },
+      {
+        "id": "body_sense_page",
+        "label": "以神识辨页",
+        "hint": "需已成体质 · 揭纸不伤",
+        "requires": "body",
+        "stones": 25,
+        "favor": 1,
+        "items": [],
+        "result": "你屏息把粘住的卷页一张张分开，纸角都没破。陆知微分了你些灵石作谢。"
+      },
+      {
+        "id": "plain_sort",
+        "label": "逐卷归架",
+        "hint": "慢慢理，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 3,
+        "favor": 1,
+        "items": [],
+        "result": "你把散页按卷次重新码好，码到最后一册时，天已经完全黑了。"
+      }
+    ]
+  },
+  {
+    "id": "matter_valley_herb",
+    "place": "luoyan_valley",
+    "npcId": "miaoqinghe",
+    "title": "谷中寻草",
+    "desc": "苗青禾在落雁谷深处记下一丛蓝幽草，可那块坡地湿滑，她一个人背不上来。",
+    "options": [
+      {
+        "id": "beast_guide",
+        "label": "让灵兽探坡",
+        "hint": "需随行灵兽 · 先探稳脚下",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [
+          {
+            "id": "lanyouCao",
+            "count": 1
+          }
+        ],
+        "result": "你的灵兽先探了探湿坡，稳稳停在草根旁。苗青禾顺手分了你一株蓝幽草。"
+      },
+      {
+        "id": "body_climb",
+        "label": "借体气攀坡",
+        "hint": "需已成体质 · 脚下不打滑",
+        "requires": "body",
+        "stones": 25,
+        "favor": 1,
+        "items": [],
+        "result": "你提气上了湿坡，把蓝幽草连根带土挖了出来。苗青禾笑着塞给你几枚灵石。"
+      },
+      {
+        "id": "plain_carry",
+        "label": "搭手背篓",
+        "hint": "多走一趟，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 4,
+        "favor": 1,
+        "items": [],
+        "result": "你帮苗青禾把药篓背上坡，来回走了两趟，裤腿全是泥点。她道了声谢。"
+      }
+    ]
+  },
+  {
+    "id": "matter_village_fence",
+    "place": "mountain_village",
+    "npcId": "gelaogen",
+    "title": "修补猎栅",
+    "desc": "山脚村落的猎栅被夜里的野兽拱开一段，葛老根扛着木头正发愁人手不够。",
+    "options": [
+      {
+        "id": "beast_ward",
+        "label": "遣灵兽守夜",
+        "hint": "需随行灵兽 · 野兽不敢近",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [],
+        "result": "你的灵兽在栅外转了一圈，夜里的兽影退进了林子。葛老根添了半捆柴作谢。"
+      },
+      {
+        "id": "body_haul",
+        "label": "以气力抬木",
+        "hint": "需已成体质 · 一人顶两人",
+        "requires": "body",
+        "stones": 30,
+        "favor": 1,
+        "items": [],
+        "result": "你一个人把两根原木抬上了栅口，葛老根在旁看得直咂嘴。"
+      },
+      {
+        "id": "plain_patch",
+        "label": "帮手钉栅",
+        "hint": "出一把力气，不占旬",
+        "requires": "none",
+        "stones": 15,
+        "favor": 1,
+        "items": [],
+        "result": "你扶着木桩让葛老根钉牢，一段猎栅在天黑前重新立了起来。"
+      }
+    ]
+  },
+  {
+    "id": "matter_meadow_spring",
+    "place": "qinglu_lingyuan",
+    "npcId": "",
+    "title": "灵泉清淤",
+    "desc": "青麓灵原的一眼灵泉被落叶和泥沙堵了半截，来取水的采药人只能蹲着舀。",
+    "options": [
+      {
+        "id": "beast_dig",
+        "label": "让灵兽扒淤",
+        "hint": "需随行灵兽 · 爪子比人手快",
+        "requires": "beast",
+        "stones": 0,
+        "merit": 6,
+        "favor": 0,
+        "items": [],
+        "result": "你的灵兽三两下扒开了泉眼的淤泥，泉水重新涌了出来。等水的人齐声道谢。"
+      },
+      {
+        "id": "body_clear",
+        "label": "引灵气冲泉",
+        "hint": "需已成体质 · 一线灵气通泉眼",
+        "requires": "body",
+        "stones": 30,
+        "merit": 0,
+        "favor": 0,
+        "items": [],
+        "result": "你引一线灵气探进泉眼，淤塞应声而开。采药人舀了第一瓢清水，先递给你。"
+      },
+      {
+        "id": "plain_dredge",
+        "label": "拿木瓢舀泥",
+        "hint": "多花半日，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 3,
+        "favor": 0,
+        "items": [],
+        "result": "你蹲在泉边舀了半日的泥沙，泉水虽慢，好歹又能用了。"
+      }
+    ]
+  },
+  {
+    "id": "matter_post_rubbing",
+    "place": "qingyue_post",
+    "npcId": "",
+    "title": "残碑拓字",
+    "desc": "青岳古驿的残碑上有半截旧字，过路的人想拓下来，纸一贴上去就破。",
+    "options": [
+      {
+        "id": "orthodoxy_read",
+        "label": "按道统旧典认字",
+        "hint": "需已立道统 · 认出碑上年号",
+        "requires": "orthodoxy",
+        "stones": 0,
+        "merit": 6,
+        "favor": 0,
+        "items": [],
+        "result": "你按旧典把残缺的字逐个对上，认出这是前朝驿站的界碑。过路人也跟着记下了。"
+      },
+      {
+        "id": "body_brush",
+        "label": "以神识托纸",
+        "hint": "需已成体质 · 拓得完整",
+        "requires": "body",
+        "stones": 25,
+        "merit": 0,
+        "favor": 0,
+        "items": [],
+        "result": "你稳住气息把纸按平，墨迹一层层透了出来，一个缺口都没破。"
+      },
+      {
+        "id": "plain_cloth",
+        "label": "用旧布按纸角",
+        "hint": "慢工细活，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 3,
+        "favor": 0,
+        "items": [],
+        "result": "你拿旧布压住四个纸角，慢慢扑墨，总算拓下半张能看的字。"
+      }
+    ]
+  },
+  {
+    "id": "matter_temple_sweep",
+    "place": "dongzhou_temple",
+    "npcId": "",
+    "title": "海晏祠扫尘",
+    "desc": "海晏祠的匾额积了厚灰，祠祝年迈，架梯的工夫腾不出来。",
+    "options": [
+      {
+        "id": "orthodoxy_clean",
+        "label": "以道统礼数拂尘",
+        "hint": "需已立道统 · 动匾前先敬香",
+        "requires": "orthodoxy",
+        "stones": 0,
+        "merit": 6,
+        "favor": 0,
+        "items": [],
+        "result": "你先上香再登梯，照礼数把匾额拭得发亮。祠祝在阶下合掌称善。"
+      },
+      {
+        "id": "beast_wing",
+        "label": "让灵兽衔布上梁",
+        "hint": "需随行灵兽 · 上梁不必架梯",
+        "requires": "beast",
+        "stones": 0,
+        "merit": 5,
+        "favor": 0,
+        "items": [],
+        "result": "你的灵兽衔着湿布落在匾额边，来回几下，厚灰簌簌落了一地。"
+      },
+      {
+        "id": "plain_ladder",
+        "label": "搬梯擦匾",
+        "hint": "出一把力气，不占旬",
+        "requires": "none",
+        "stones": 0,
+        "merit": 3,
+        "favor": 0,
+        "items": [],
+        "result": "你搬梯登高把匾额擦了一遍，海晏祠三个字重新看清了笔画。"
+      }
+    ]
+  },
+  {
+    "id": "matter_futu_sutra",
+    "place": "futu_temple",
+    "npcId": "liaochen",
+    "title": "经卷补页",
+    "desc": "浮屠寺的藏经匣里漏了两页，了尘和尚翻遍经架，寻不到会补旧纸的人。",
+    "options": [
+      {
+        "id": "body_paper",
+        "label": "以体气润纸",
+        "hint": "需已成体质 · 补页服帖",
+        "requires": "body",
+        "stones": 25,
+        "favor": 2,
+        "items": [],
+        "result": "你把新纸润得恰到好处，补上去与旧页几乎看不出差别。了尘和尚难得念了声佛号。"
+      },
+      {
+        "id": "beast_hold",
+        "label": "让灵兽看住风",
+        "hint": "需随行灵兽 · 纸不被吹走",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [],
+        "result": "你的灵兽趴在经案前挡着穿堂风，补好的两页整整齐齐晾在了匣里。"
+      },
+      {
+        "id": "plain_mend",
+        "label": "调浆糊补页",
+        "hint": "慢手细补，不占旬",
+        "requires": "none",
+        "stones": 15,
+        "favor": 1,
+        "items": [],
+        "result": "你调了半碗浆糊，把两页补得像样了些。了尘和尚留你喝了盏清茶。"
+      }
+    ]
+  },
+  {
+    "id": "matter_liusha_scales",
+    "place": "liusha_city",
+    "npcId": "helianmingzhu",
+    "title": "流沙清点",
+    "desc": "流沙城拍卖前的货箱进了沙，赫连明珠敲着算盘，等人帮手把沙清出去。",
+    "options": [
+      {
+        "id": "beast_dust",
+        "label": "让灵兽抖落细沙",
+        "hint": "需随行灵兽 · 箱缝里的沙也能抖净",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [
+          {
+            "id": "liuShaJing",
+            "count": 1
+          }
+        ],
+        "result": "你的灵兽绕着货箱抖了几抖，细沙从缝里落了出来。赫连明珠分你一撮流沙晶作谢。"
+      },
+      {
+        "id": "body_shield",
+        "label": "以灵气护箱",
+        "hint": "需已成体质 · 搬动时不落灰",
+        "requires": "body",
+        "stones": 30,
+        "favor": 1,
+        "items": [],
+        "result": "你以灵气裹住货箱，搬动时一粒沙都没再落进去。赫连明珠痛快地结了工钱。"
+      },
+      {
+        "id": "plain_brush",
+        "label": "逐箱拍灰",
+        "hint": "多花半日，不占旬",
+        "requires": "none",
+        "stones": 25,
+        "favor": 1,
+        "items": [],
+        "result": "你把货箱一箱箱搬出去拍灰，回到屋里时嘴里都带了沙味。"
+      }
+    ]
+  },
+  {
+    "id": "matter_shuangyuan_sprout",
+    "place": "shuangyuan_lingdi",
+    "npcId": "shuangpopo",
+    "title": "霜原护苗",
+    "desc": "霜婆婆在霜原灵地刚下了一畦灵植苗，夜里的霜却来得比往年早。",
+    "options": [
+      {
+        "id": "beast_warm",
+        "label": "让灵兽守苗畦",
+        "hint": "需随行灵兽 · 夜里暖着苗根",
+        "requires": "beast",
+        "stones": 0,
+        "favor": 2,
+        "items": [
+          {
+            "id": "hanYuanYu",
+            "count": 1
+          }
+        ],
+        "result": "你的灵兽伏在畦边守了一夜，霜落了半寸，苗一株没冻坏。霜婆婆拣了块寒渊玉给你。"
+      },
+      {
+        "id": "orthodoxy_rite",
+        "label": "按旧法挡霜",
+        "hint": "需已立道统 · 借道统旧法设小障",
+        "requires": "orthodoxy",
+        "stones": 0,
+        "favor": 2,
+        "items": [],
+        "result": "你照旧法在畦边布下一圈小障，霜气绕开苗尖。霜婆婆眯着眼点了点头。"
+      },
+      {
+        "id": "plain_straw",
+        "label": "铺稻草盖苗",
+        "hint": "出一把力气，不占旬",
+        "requires": "none",
+        "stones": 10,
+        "favor": 1,
+        "items": [],
+        "result": "你抱来干草把苗畦盖了一层，天亮掀开时，苗尖还带着绿。"
+      }
+    ]
   }
 ]
