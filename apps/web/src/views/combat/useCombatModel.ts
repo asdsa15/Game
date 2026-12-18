@@ -503,6 +503,7 @@ export function useCombatModel() {
         tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
         artKey:
           (source === 'skill' && skill?.id ? skillArtKey(String(skill.id)) : null) ??
+          (source === 'dao' ? skillArtKey('zhiquan') : null) ??
           (source === 'shentong' ? shentongArtKey(skillName) : null),
       };
     });
