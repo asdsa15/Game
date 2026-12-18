@@ -1116,6 +1116,7 @@ function sellAction(item: SellItem): PanelAction {
   }
   .mk-detail {
     position: fixed;
+    top: auto;
     right: 0;
     bottom: 0;
     left: 0;

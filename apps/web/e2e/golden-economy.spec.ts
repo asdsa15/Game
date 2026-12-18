@@ -264,7 +264,7 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
   await gameNav(page, 'bag');
   const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.getByRole('heading', { name: '核心法宝', exact: true })).toBeVisible();
-  const artifacts = bag.locator('.artifact-card img');
+  const artifacts = bag.locator('.bag-artifact-list img');
   await expect(artifacts).toHaveCount(3);
   for (let index = 0; index < 3; index += 1) {
     await expect

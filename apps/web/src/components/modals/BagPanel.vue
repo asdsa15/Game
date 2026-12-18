@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
@@ -31,7 +31,10 @@ const trayUrl = resolveUiStage('ui_stage_bag_tray');
 const mode = ref<BagMode>('items');
 const filter = ref<BagFilter>('all');
 const query = ref('');
-const expandedKey = ref<string | null>(null);
+const selectedKey = ref('');
+const trayEl = ref<HTMLElement | null>(null);
+const trayCapacity = ref(6);
+let trayObserver: ResizeObserver | null = null;
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const bag = computed(() => buildBagModel(legacy.value));
 const arts = computed(() => buildArtsModel(legacy.value));
@@ -76,6 +79,47 @@ const categoryNames: Record<BagItemModel['category'], string> = {
   material: '药材材料',
   talisman: '符箓',
 };
+function itemKey(item: BagItemModel): string {
+  return `${item.category}:${item.id}`;
+}
+const trayMode = computed(() => bag.value.items.length <= trayCapacity.value);
+const showMoreItems = ref(false);
+const visibleBagList = computed(() =>
+  showMoreItems.value ? shownItems.value : shownItems.value.slice(0, 12),
+);
+const selectedItem = computed<BagItemModel | null>(() => {
+  const pool = shownItems.value.length ? shownItems.value : bag.value.items;
+  const hit = pool.find((item) => itemKey(item) === selectedKey.value);
+  if (hit) return hit;
+  return pool[0] ?? null;
+});
+function selectItem(item: BagItemModel): void {
+  selectedKey.value = itemKey(item);
+}
+function resetBagFilters(): void {
+  query.value = '';
+  filter.value = 'all';
+}
+function measureTray(): void {
+  const el = trayEl.value;
+  if (!el) return;
+  const width = el.clientWidth;
+  const height = el.clientHeight;
+  if (width < 80 || height < 80) return;
+  const cols = Math.max(1, Math.floor(width / 88));
+  const rows = Math.max(1, Math.floor(height / 78));
+  trayCapacity.value = Math.max(1, Math.min(12, cols * rows));
+}
+onMounted(() => {
+  measureTray();
+  if (typeof ResizeObserver !== 'undefined' && trayEl.value) {
+    trayObserver = new ResizeObserver(() => measureTray());
+    trayObserver.observe(trayEl.value);
+  }
+});
+onBeforeUnmount(() => {
+  trayObserver?.disconnect();
+});
 const equippedBySlot = computed(() => {
   const map = new Map(bag.value.equipped.map((item) => [item.slot, item]));
   return EQUIP_SLOTS.map((slot) => ({
@@ -264,48 +308,120 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
                 :active-highlight="filter !== 'all'"
                 @update:model-value="(val) => (filter = val as BagFilter)"
               />
+              <button
+                type="button"
+                class="btn ghost xs bag-reset"
+                data-testid="bag-reset"
+                @click="resetBagFilters"
+              >
+                重置
+              </button>
             </div>
           </div>
-          <div v-if="shownItems.length" class="bag-tile-grid">
-            <article
-              v-for="item in shownItems"
-              :key="`${item.category}:${item.id}`"
-              class="bag-tile"
-              :class="{ 'is-open': expandedKey === `${item.category}:${item.id}` }"
-              :title="item.description || item.name"
-              @click="
-                expandedKey =
-                  expandedKey === `${item.category}:${item.id}`
-                    ? null
-                    : `${item.category}:${item.id}`
-              "
-            >
-              <span class="bag-tile-count tnum">×{{ item.count }}</span>
-              <div class="bag-tile-icon" aria-hidden="true">
-                <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
-              </div>
-              <b class="bag-tile-name">{{ item.name }}</b>
-              <span class="bag-tile-cat">{{ categoryNames[item.category] }}</span>
-              <p class="bag-tile-desc muted">{{ item.description || '随身之物' }}</p>
+          <div
+            v-if="bag.items.length"
+            class="bag-items-layout"
+            :class="{ 'is-list': !trayMode }"
+            data-testid="bag-items-layout"
+          >
+            <div class="bag-tray-block">
+              <figure
+                ref="trayEl"
+                class="bag-tray"
+                data-testid="bag-tray"
+                :data-mode="trayMode ? 'tray' : 'list'"
+              >
+                <img v-if="trayUrl" :src="trayUrl" alt="" aria-hidden="true" class="bag-tray-art" />
+                <div v-if="shownItems.length" class="bag-tray-items">
+                  <button
+                    v-for="item in trayMode ? shownItems : selectedItem ? [selectedItem] : []"
+                    :key="itemKey(item)"
+                    type="button"
+                    class="bag-tray-item"
+                    :class="{ on: selectedKey === itemKey(item) }"
+                    :data-testid="`bag-tray-${item.category}-${item.id}`"
+                    @click="selectItem(item)"
+                  >
+                    <span class="bag-tray-icon" aria-hidden="true">
+                      <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+                    </span>
+                    <span class="bag-tray-name">{{ item.name }}</span>
+                    <span class="bag-tray-count tnum">×{{ item.count }}</span>
+                  </button>
+                </div>
+                <p v-if="!shownItems.length" class="note bag-tray-empty-note">此类暂空</p>
+              </figure>
+              <p class="note bag-tray-hint">
+                {{
+                  trayMode ? '点选玉盘器物查看详情与可用动作' : '玉盘承托选中器物，完整清单见右侧'
+                }}
+              </p>
+            </div>
+
+            <div v-if="!trayMode" class="bag-item-list" data-testid="bag-item-list">
               <button
-                v-if="item.category === 'talisman' && ['jinchuan', 'hanhuo'].includes(item.id)"
+                v-for="item in visibleBagList"
+                :key="itemKey(item)"
                 type="button"
-                class="btn ghost xs bag-tile-use"
+                class="bag-list-row"
+                :class="{ on: selectedKey === itemKey(item) }"
+                :data-testid="`bag-item-${item.category}-${item.id}`"
+                @click="selectItem(item)"
+              >
+                <span class="bag-list-icon" aria-hidden="true">
+                  <ItemIcon :id="item.id" :mark="item.name.slice(0, 1)" />
+                </span>
+                <span class="bag-list-copy">
+                  <b>{{ item.name }}</b>
+                  <small>{{ categoryNames[item.category] }}</small>
+                </span>
+                <span class="tnum">×{{ item.count }}</span>
+              </button>
+              <button
+                v-if="shownItems.length > 12 && !showMoreItems"
+                type="button"
+                class="btn ghost sm bag-list-more"
+                @click="showMoreItems = true"
+              >
+                展开全部
+              </button>
+            </div>
+
+            <section
+              v-if="shownItems.length && selectedItem"
+              class="bag-item-detail"
+              data-testid="bag-item-detail"
+            >
+              <header class="bag-detail-head">
+                <b>{{ selectedItem.name }}</b>
+                <span class="wd-badge ink">{{ categoryNames[selectedItem.category] }}</span>
+                <span class="tnum">×{{ selectedItem.count }}</span>
+              </header>
+              <p class="note">{{ selectedItem.description || '随身之物' }}</p>
+              <button
+                v-if="
+                  selectedItem.category === 'talisman' &&
+                  ['jinchuan', 'hanhuo'].includes(selectedItem.id)
+                "
+                type="button"
+                class="btn ghost sm bag-detail-use"
                 :disabled="!canAct"
-                @click="game.dispatch('world-action', { name: 'do_useart', args: [item.id] })"
+                @click="
+                  game.dispatch('world-action', { name: 'do_useart', args: [selectedItem.id] })
+                "
               >
                 使用
               </button>
-            </article>
+            </section>
           </div>
-          <div v-else-if="bag.items.length" class="modal-empty">
+          <div v-if="!shownItems.length && bag.items.length" class="modal-empty">
             <b>此类暂空</b>
             <p>他物或可一用。</p>
-            <button type="button" class="modal-button ghost" @click="filter = 'all'">
+            <button type="button" class="modal-button ghost" @click="resetBagFilters">
               查看全部
             </button>
           </div>
-          <EmptyState v-else copy-key="empty.xingnang" art="ui_empty_bag">
+          <EmptyState v-if="!bag.items.length" copy-key="empty.xingnang" art="ui_empty_bag">
             <b>行囊空空</b>
             <p>去坊市置办，或开炉炼一炉丹。</p>
           </EmptyState>
@@ -808,6 +924,198 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
 @media (max-width: 520px) {
   .bag-tile-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* B2：玉盘承托物图，物名与数量沿盘缘；说明与操作移出盘外。 */
+.bag-reset {
+  min-height: 27px;
+  padding: 2px 8px;
+}
+.bag-items-layout {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.bag-tray-block {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.bag-tray {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  margin: 0;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--paper2);
+}
+.bag-tray-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.86;
+  pointer-events: none;
+}
+.bag-tray-items {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  width: 100%;
+}
+.bag-tray-item {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 80px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bag-tray-item.on,
+.bag-tray-item:hover {
+  border-color: var(--jade);
+  background: color-mix(in srgb, var(--paper) 74%, transparent);
+}
+.bag-tray-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+}
+.bag-tray-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bag-tray-count {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.bag-tray-hint {
+  margin: 0;
+  font-size: 11.5px;
+}
+.bag-tray-empty-note {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+.bag-item-list {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+.bag-list-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bag-list-row.on {
+  border-color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 7%, var(--paper));
+}
+.bag-list-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.bag-list-copy {
+  display: grid;
+  min-width: 0;
+}
+.bag-list-copy b {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+.bag-list-copy small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.bag-item-detail {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
+}
+.bag-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.bag-detail-head b {
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.bag-detail-head .tnum {
+  margin-left: auto;
+  color: var(--muted);
+}
+.bag-item-detail p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bag-detail-use {
+  justify-self: start;
+}
+.bag-list-more {
+  justify-self: start;
+}
+@media (min-width: 900px) {
+  .bag-items-layout.is-list {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .bag-items-layout.is-list .bag-item-detail {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 720px) {
+  .bag-tray {
+    min-height: 150px;
+    padding: 10px;
+  }
+  .bag-tray-item {
+    width: 68px;
   }
 }
 </style>

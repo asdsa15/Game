@@ -65,45 +65,44 @@ const visibleRows = computed(() => {
         <h2>账目</h2>
         <span class="note">收支往来与随身灵石</span>
       </div>
-      <button class="btn ghost sm" type="button" @click="$emit('open-bag')">
+      <dl class="lg-kpis">
+        <div class="lg-kpi tone-gold">
+          <dt>随身灵石</dt>
+          <dd class="tnum">{{ stones }}</dd>
+        </div>
+        <div class="lg-kpi tone-jade">
+          <dt>累计收入</dt>
+          <dd class="tnum">{{ incomeTotal }}</dd>
+        </div>
+        <div class="lg-kpi tone-cinnabar">
+          <dt>累计支出</dt>
+          <dd class="tnum">{{ expenseTotal }}</dd>
+        </div>
+      </dl>
+      <button class="btn ghost sm lg-bag-link" type="button" @click="$emit('open-bag')">
         查看行囊 {{ bagCount }} 项 →
       </button>
     </header>
 
-    <dl class="lg-kpis">
-      <div class="lg-kpi tone-gold">
-        <dt>随身灵石</dt>
-        <dd class="tnum">{{ stones }}</dd>
-      </div>
-      <div class="lg-kpi tone-jade">
-        <dt>累计收入</dt>
-        <dd class="tnum">{{ incomeTotal }}</dd>
-      </div>
-      <div class="lg-kpi tone-cinnabar">
-        <dt>累计支出</dt>
-        <dd class="tnum">{{ expenseTotal }}</dd>
-      </div>
-    </dl>
-
     <template v-if="hasEntries">
-      <div class="lg-toolbar">
-        <SegmentedTabs
-          :model-value="kindTab"
-          :items="tabItems"
-          size="sm"
-          aria-label="筛选收支方向"
-          @update:model-value="kindTab = $event as 'all' | 'in' | 'out'"
-        />
-        <InkSelect
-          :model-value="sortMode"
-          :options="sortOptions"
-          prefix="排序"
-          aria-label="排序账目明细"
-          :active-highlight="sortMode !== 'default'"
-          @update:model-value="sortMode = $event as 'default' | 'desc' | 'asc'"
-        />
-      </div>
       <div class="lg-table-wrap">
+        <div class="lg-toolbar">
+          <SegmentedTabs
+            :model-value="kindTab"
+            :items="tabItems"
+            size="sm"
+            aria-label="筛选收支方向"
+            @update:model-value="kindTab = $event as 'all' | 'in' | 'out'"
+          />
+          <InkSelect
+            :model-value="sortMode"
+            :options="sortOptions"
+            prefix="排序"
+            aria-label="排序账目明细"
+            :active-highlight="sortMode !== 'default'"
+            @update:model-value="sortMode = $event as 'default' | 'desc' | 'asc'"
+          />
+        </div>
         <table class="lg-table">
           <thead>
             <tr>
@@ -243,6 +242,90 @@ const visibleRows = computed(() => {
 @media (max-width: 560px) {
   .lg-kpis {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* B2：首行汇总与行囊入口；筛选紧贴流水表头；手机明细两行。 */
+.lg-head {
+  align-items: center;
+  gap: 8px 12px;
+}
+.lg-kpis {
+  flex: 1 1 420px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lg-kpi {
+  padding: 5px 10px;
+}
+.lg-kpi dd {
+  font-size: 16px;
+}
+.lg-bag-link {
+  flex: none;
+}
+.lg-toolbar {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--edge-faint);
+  background: var(--paper2);
+}
+.lg-toolbar :deep(.seg-tabs) {
+  border-color: var(--edge-faint);
+}
+@media (max-width: 720px) {
+  .lg-kpis {
+    flex-basis: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lg-kpi {
+    padding: 4px 7px;
+  }
+  .lg-kpi dd {
+    font-size: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .lg-table-wrap {
+    overflow-x: visible;
+  }
+  .lg-table {
+    display: block;
+  }
+  .lg-table thead {
+    display: none;
+  }
+  .lg-table tbody {
+    display: block;
+  }
+  .lg-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 10px;
+    padding: 8px 10px;
+    border-bottom: 1px dotted var(--edge-faint);
+  }
+  .lg-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .lg-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .lg-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .lg-table td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .lg-table td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+    white-space: nowrap;
   }
 }
 </style>
