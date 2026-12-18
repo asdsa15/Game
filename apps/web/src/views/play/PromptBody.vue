@@ -42,7 +42,9 @@ const tribRate = computed(() =>
 );
 
 function answer(choice: 'admit' | 'fight' | 'borrow'): void {
-  game.dispatch('answer-heart-demon', { choice });
+  const previousPrompt = game.prompt;
+  if (!game.dispatch('answer-heart-demon', { choice })) return;
+  if (game.prompt === previousPrompt) game.closePrompt();
 }
 
 function confirmTribulation(path: 'xian' | 'shen' = 'xian'): void {
@@ -119,9 +121,11 @@ function confirmTribulation(path: 'xian' | 'shen' = 'xian'): void {
   <template v-else-if="game.prompt?.promptId === 'heart-demon'"
     ><p>{{ heartDemonQ }}</p>
     <div class="prompt-actions">
-      <button class="btn ghost" @click="answer('admit')">坦白</button
-      ><button class="btn" @click="answer('fight')">斩心魔</button
-      ><button class="btn danger" @click="answer('borrow')">借其力</button>
+      <button class="btn ghost" data-testid="heart-admit" @click="answer('admit')">坦白</button
+      ><button class="btn" data-testid="heart-fight" @click="answer('fight')">斩心魔</button
+      ><button class="btn danger" data-testid="heart-borrow" @click="answer('borrow')">
+        借其力
+      </button>
     </div></template
   >
   <template v-else-if="game.prompt?.promptId === 'debt-call'"><DebtCallPanel /></template>

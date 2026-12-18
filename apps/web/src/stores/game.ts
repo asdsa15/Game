@@ -194,6 +194,7 @@ export const useGame = defineStore('game', () => {
     events.value = [...next, ...events.value].slice(0, 500);
     for (const event of next) {
       if (event.type === 'notice') notice.value = event.text;
+      if (event.type === 'signal' && event.signal === 'after-break') prompt.value = null;
       if (event.type === 'prompt') prompt.value = event;
     }
   }

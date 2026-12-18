@@ -251,6 +251,7 @@ function run(name: 'do_fateadv' | 'do_faterr'): void {
           <button
             type="button"
             class="btn ghost"
+            data-testid="fate-reroll"
             :disabled="!canRun('do_faterr') || !fate.canReroll"
             @click="run('do_faterr')"
           >

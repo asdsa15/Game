@@ -147,6 +147,7 @@ const displayedSections = computed(() =>
           <button
             class="ap-button btn"
             type="button"
+            :data-testid="`ap-action-${action.name}`"
             :disabled="!!action.disabledReason"
             :title="action.disabledReason ?? action.hint"
             @click="run(action)"
@@ -250,6 +251,7 @@ const displayedSections = computed(() =>
                 :key="`${action.name}:${action.args.join(':')}`"
                 class="ap-button btn ghost"
                 type="button"
+                :data-testid="`ap-card-${card.id}-${action.name}`"
                 :disabled="!!action.disabledReason"
                 :title="action.disabledReason ?? action.hint"
                 @click="run(action)"

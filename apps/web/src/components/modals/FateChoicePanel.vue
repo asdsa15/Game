@@ -14,7 +14,7 @@ function pick(id: string): void {
 </script>
 
 <template>
-  <section class="fate-choice" aria-label="命格候选">
+  <section class="fate-choice" data-testid="fate-choice-panel" aria-label="命格候选">
     <p class="note">候选按本世行为排序；此选终身不换，同系后续可进阶，一生可重悟一次。</p>
     <div class="fc-grid">
       <article v-for="choice in choices" :key="choice.id">
@@ -23,7 +23,12 @@ function pick(id: string): void {
         </h3>
         <p class="good">{{ choice.gain }}</p>
         <p class="danger">{{ choice.cost }}</p>
-        <button type="button" :disabled="game.phase !== 'play'" @click="pick(choice.id)">
+        <button
+          type="button"
+          :data-testid="`fate-choice-${choice.id}`"
+          :disabled="game.phase !== 'play'"
+          @click="pick(choice.id)"
+        >
           择此道痕
         </button>
       </article>

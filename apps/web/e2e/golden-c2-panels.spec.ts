@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createCharacter, gameNav, prepareGuest, seedGame } from './support';
+import { gameNav, prepareGuest, seedGame } from './support';
 
 test.beforeEach(async ({ page }) => {
   await prepareGuest(page);

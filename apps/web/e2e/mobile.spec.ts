@@ -206,3 +206,16 @@ test('390px 闭关提示与重开确认保持单层模态且无横向溢出', as
   await expect(page.getByTestId('cultivate-card')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+test('390px 长内容工具弹层使用全高视图并可关闭返回', async ({ page }) => {
+  await createCharacter(page);
+  const dialog = await openBreakPreparation(page);
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.height).toBeGreaterThanOrEqual(840);
+  await expectNoHorizontalOverflow(page);
+  await dialog.getByTestId('modal-close').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('cultivate-card')).toBeVisible();
+});
