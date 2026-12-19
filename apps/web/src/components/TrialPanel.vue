@@ -387,7 +387,9 @@ function claim(milestone: TrialMilestoneView): void {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  /* B4：单功能节点按钮上限 240px，宽屏不把列拉到 255px。 */
+  grid-template-columns: repeat(auto-fit, minmax(112px, 240px));
+  justify-content: center;
   align-items: start;
   gap: 14px 18px;
 }
