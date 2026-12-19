@@ -138,6 +138,46 @@ function caveArt(grade: number): string | null {
   return caveGradeArtKey(grade);
 }
 
+const TITLE_COND_LABELS: Record<string, string> = {
+  achieve: '成就',
+  fate: '命格',
+  ending: '结局',
+  realm: '境界',
+  craft: '技艺',
+  fame: '声望',
+  kill: '击杀',
+  age: '年龄',
+};
+const TITLE_BONUS_LABELS: Record<string, string> = {
+  life_max: '寿元上限',
+  power: '战力',
+  craft_speed: '炼艺速度',
+  tianyi: '天意',
+};
+function titleConditionText(cond: { type: string; ref?: string; n?: number }): string {
+  const label = TITLE_COND_LABELS[cond.type] ?? cond.type;
+  const ref = cond.ref ? ` ${cond.ref}` : '';
+  const n =
+    cond.type === 'ending'
+      ? ''
+      : typeof cond.n === 'number'
+        ? cond.type === 'realm'
+          ? ` 第 ${cond.n} 境`
+          : cond.type === 'age'
+            ? ` ${cond.n} 岁`
+            : ` ×${cond.n}`
+        : '';
+  return `${label}${ref}${n}`;
+}
+function titleBonusText(bonus: { kind: string; pct?: number; flat?: number } | undefined): string {
+  if (!bonus) return '无';
+  const label = TITLE_BONUS_LABELS[bonus.kind] ?? bonus.kind;
+  const parts: string[] = [];
+  if (bonus.flat) parts.push(`${bonus.flat >= 0 ? '+' : ''}${fmt(bonus.flat)}`);
+  if (bonus.pct) parts.push(`${bonus.pct >= 0 ? '+' : ''}${Math.round(bonus.pct * 100)}%`);
+  return parts.length ? `${label} ${parts.join(' / ')}` : label;
+}
+
 function buildTitles(ctx: CmdCtx): PlanBPage {
   const model = page('titles', '道号', '达成条件后自动授予；同时只能佩戴一道号。');
   const state = titlesOf(ctx.s);
@@ -149,15 +189,16 @@ function buildTitles(ctx: CmdCtx): PlanBPage {
       tags: [owned ? '已获得' : '未获得', state.worn === title.id ? '佩戴中' : title.cond.type],
       artKey: titleArt(title.id) ?? undefined,
       description: title.desc,
-      facts: title.bonus
-        ? [{ label: '加持', value: `${title.bonus.kind} ${fmt((title.bonus.pct ?? 0) * 100)}%` }]
-        : [],
+      facts: [
+        { label: '来源', value: titleConditionText(title.cond) },
+        { label: '加持', value: titleBonusText(title.bonus) },
+      ],
       actions: owned
         ? [
             playAction(
               'do_title_wear',
               [title.id],
-              state.worn === title.id ? '卸下' : '佩戴',
+              state.worn === title.id ? '佩戴中' : '佩戴',
               state.worn === title.id ? '佩戴中' : undefined,
             ),
           ]

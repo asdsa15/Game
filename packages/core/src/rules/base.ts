@@ -20,6 +20,17 @@ export function table<T>(ctx: CmdCtx, name: string): T {
   return value as T;
 }
 
+/**
+ * 可选扩展表读取：缺表返回空值而不是抛错。
+ *
+ * 扩展表（SKILL_EXT / BODY_NATAL_EXT 等）是**可选增强**——旧内容包与精简测试桩
+ * 没有它们，此时规则应回退到 core 常量或 legacy 基线表，而不是整局崩掉。
+ */
+export function optionalTable<T>(ctx: CmdCtx, name: string): T | undefined {
+  const value = ctx.c[name];
+  return value === undefined ? undefined : (value as T);
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

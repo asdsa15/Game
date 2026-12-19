@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView, warBeast, WORLD_ACTIONS } from '@wendao/core';
+import {
+  BEAST_STAGE2_BRANCHES,
+  beastOrderFor,
+  beastStanceLabel,
+  beastStanceOf,
+  supportBeastIndexOf,
+  toLegacyView,
+  warBeast,
+  WORLD_ACTIONS,
+} from '@wendao/core';
 import { useGame } from '../stores/game';
 import {
   beastEvolSceneKey,
@@ -12,8 +21,12 @@ import {
 import { spiritArtKey } from '../plan-b-art';
 import PlanBArt from './PlanBArt.vue';
 import SceneImage from './SceneImage.vue';
+import SegmentedTabs, { type SegmentedTabItem } from './ui/SegmentedTabs.vue';
+
+type BeastTab = 'beasts' | 'formation' | 'class' | 'care';
 
 const game = useGame();
+const activeTab = ref<BeastTab>('beasts');
 const careAction = ref<'feed' | 'train'>('feed');
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const record = (value: unknown): Record<string, unknown> =>
@@ -25,6 +38,7 @@ const list = (value: unknown): Record<string, unknown>[] =>
 
 const beasts = computed(() => list(legacy.value.barn));
 const war = computed(() => warBeast(legacy.value));
+const supportIndex = computed(() => supportBeastIndexOf(legacy.value));
 const elements = computed<({ id: string } & Record<string, unknown>)[]>(() =>
   Object.entries({ ...record(CONTENT.ELEMENTS), ...record(CONTENT.MUT_ELEMENTS) }).map(
     ([id, value]) => ({ id, ...record(value) }),
@@ -75,6 +89,12 @@ const hungryMonths = computed(() =>
 );
 const beastHungry = (beast: Record<string, unknown>): boolean =>
   war.value?.name === beast.name && hungryMonths.value >= 1;
+const beastTabs = computed<SegmentedTabItem[]>(() => [
+  { id: 'beasts', label: '灵兽', badge: beasts.value.length, tone: 'jade' },
+  { id: 'formation', label: '兽阵', badge: formationRowsNow.value.length },
+  { id: 'class', label: '定位' },
+  { id: 'care', label: '温养' },
+]);
 
 function can(action: string): boolean {
   return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
@@ -86,7 +106,21 @@ function run(action: string, args: unknown[] = []): void {
 
 <template>
   <section class="war-beast-panel" data-testid="war-beast-panel" aria-label="主战灵兽面板">
-    <div v-if="beasts.length" class="cp-beast-grid">
+    <header class="wb-bar">
+      <SegmentedTabs
+        :model-value="activeTab"
+        :items="beastTabs"
+        aria-label="灵兽分栏"
+        @update:model-value="(id) => (activeTab = id as BeastTab)"
+      />
+      <span class="note tnum wb-summary">
+        随行 <b>{{ war?.name ?? '无' }}</b> · 妖力 ×{{ legacy.beastPower ?? 1 }}
+        <template v-if="hungryMonths >= 1 && war?.name">
+          · <b style="color: var(--cinnabar)">快饿了</b></template
+        >
+      </span>
+    </header>
+    <div v-if="beasts.length && activeTab === 'beasts'" class="cp-beast-grid wb-scroll">
       <article
         v-for="(beast, index) in beasts"
         :key="index"
@@ -107,6 +141,7 @@ function run(action: string, args: unknown[] = []): void {
             <strong class="acard-name">{{ beast.name }}</strong>
             <span class="acard-tiers">
               <span v-if="war?.name === beast.name" class="wd-badge jade">主战</span>
+              <span v-else-if="supportIndex === index" class="wd-badge gold">援兽</span>
               <span :class="beastHungry(beast) ? 'wd-badge cinnabar' : 'wd-badge jade'">
                 {{ beastHungry(beast) ? '饥饿' : '温养' }}
               </span>
@@ -123,6 +158,40 @@ function run(action: string, args: unknown[] = []): void {
               <dd>{{ elements.find((item) => item.id === beast.el)?.name ?? beast.el }}</dd>
             </div>
           </dl>
+          <p v-if="beastOrderFor(beast.id)" class="note">
+            兽令「{{ beastOrderFor(beast.id)?.orderName }}」：{{ beastOrderFor(beast.id)?.desc }}
+          </p>
+          <div v-if="war?.name === beast.name" class="acard-actions" aria-label="出战姿态">
+            <button
+              v-for="stance in ['assist', 'guard', 'standby'] as const"
+              :key="stance"
+              type="button"
+              class="wd-chip"
+              :class="{ on: beastStanceOf(beast) === stance }"
+              :disabled="!can('do_beast_stance')"
+              @click="run('do_beast_stance', [stance])"
+            >
+              {{ beastStanceLabel(stance) }}
+            </button>
+          </div>
+          <div
+            v-if="war?.name === beast.name && BEAST_STAGE2_BRANCHES[String(beast.id ?? '')]"
+            class="acard-actions"
+            aria-label="二阶进化分叉"
+          >
+            <button
+              v-for="br in BEAST_STAGE2_BRANCHES[String(beast.id ?? '')]"
+              :key="br.branchId"
+              type="button"
+              class="wd-chip"
+              :class="{ on: beast.branch === br.branchId }"
+              :disabled="!can('do_beast_branch')"
+              :title="`${br.role} · ${br.orderBonus}（代价：${br.tradeoff}）`"
+              @click="run('do_beast_branch', [br.branchId])"
+            >
+              {{ br.title }}
+            </button>
+          </div>
           <p v-if="beastNextEvol(beast)" class="note">
             下一形态：{{ beastNextEvol(beast)?.name }}
             <span v-if="beastNextEvol(beast)?.epithet"
@@ -145,6 +214,15 @@ function run(action: string, args: unknown[] = []): void {
               @click="run('do_beastwar', [index])"
             >
               设为主战
+            </button>
+            <button
+              v-if="war?.name !== beast.name && supportIndex !== index"
+              type="button"
+              class="btn ghost sm cp-beast-action"
+              :disabled="!can('do_beast_support')"
+              @click="run('do_beast_support', [index])"
+            >
+              设为援兽
             </button>
             <button
               type="button"
@@ -176,12 +254,12 @@ function run(action: string, args: unknown[] = []): void {
         </div>
       </article>
     </div>
-    <div v-if="!beasts.length" class="empty cp-empty">
+    <div v-if="!beasts.length && activeTab === 'beasts'" class="empty cp-empty">
       <b>尚无主战灵兽</b>
       <p>秘境、坊市与山野机缘皆可结缘。</p>
     </div>
 
-    <section v-if="beasts.length" class="panel cp-card">
+    <section v-if="beasts.length && activeTab === 'formation'" class="panel cp-card">
       <h3>兽阵</h3>
       <p class="note">
         阵位 {{ beasts.length }} / 3 · 当前
@@ -236,7 +314,7 @@ function run(action: string, args: unknown[] = []): void {
       </button>
     </section>
 
-    <section v-if="beasts.length" class="panel cp-card">
+    <section v-if="beasts.length && activeTab === 'class'" class="panel cp-card">
       <h3>灵兽定位</h3>
       <p class="note">
         主战：{{ war?.name ?? '无' }} · 当前定位：
@@ -259,7 +337,7 @@ function run(action: string, args: unknown[] = []): void {
       </div>
     </section>
 
-    <section class="panel cp-card">
+    <section v-if="activeTab === 'care'" class="panel cp-card">
       <h3>温养</h3>
       <p>
         主战：{{ war?.name ?? '无' }} · 妖力 ×{{ legacy.beastPower ?? 1 }} · 饱腹记账
@@ -314,7 +392,28 @@ function run(action: string, args: unknown[] = []): void {
 
 <style scoped>
 .war-beast-panel {
+  display: grid;
+  gap: 10px;
   min-width: 0;
+}
+.wb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.wb-summary {
+  font-size: 12px;
+}
+.wb-summary b {
+  color: var(--strong);
+}
+.wb-scroll {
+  max-height: clamp(260px, 50vh, 430px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .war-beast-panel h3 {
   margin: 0;

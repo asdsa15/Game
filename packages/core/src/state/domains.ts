@@ -88,6 +88,15 @@ export const DOMAIN_KEYS = {
     'suiFlag',
     'timed',
     'timedDone',
+    // v1.2（只加键，不升 STATE_VERSION）：图文机缘结果载体 / 世界因果簿 / 焦点层 / 去重环。
+    'lastStoryOutcome',
+    'worldLedger',
+    'worldFocus',
+    'recentEventIds',
+    'eventDrawStats',
+    'letters',
+    // v1.2 D2（只加键，不升 STATE_VERSION）：宗门大比手动参赛固化对手 / 战果。
+    'sectMeet',
   ],
   npc: [
     'npcs',

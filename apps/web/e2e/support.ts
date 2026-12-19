@@ -101,10 +101,14 @@ export async function seedGame(page: Page, overrides: Record<string, unknown>): 
   await page.addInitScript((nextState) => {
     if (sessionStorage.getItem('wendao.e2e.seeded')) return;
     sessionStorage.setItem('wendao.e2e.seeded', '1');
-    localStorage.setItem(
-      'wendao.play.v1',
-      JSON.stringify({ format: 'wendao-play', version: 1, state: nextState, commands: [] }),
-    );
+    const raw = JSON.stringify({
+      format: 'wendao-play',
+      version: 1,
+      state: nextState,
+      commands: [],
+    });
+    localStorage.setItem('wendao.play.v1', raw);
+    localStorage.setItem('wendao.play.v1.u.e2e-user', raw);
   }, state);
 }
 
@@ -193,6 +197,15 @@ export async function cultivate(
 export async function openBreakPreparation(page: Page): Promise<Locator> {
   await page.getByTestId('open-break').click();
   return page.getByTestId('dialog-break');
+}
+
+/** A3 行事页：点修行台展开闭关年数面板（默认收起），可选填入年数。 */
+export async function openSeclude(page: Page, years?: string): Promise<void> {
+  if (!(await page.getByTestId('cultivate-seclude-panel').isVisible())) {
+    await page.getByTestId('sanctuary-cultivate').click();
+  }
+  await expect(page.getByTestId('cultivate-seclude-panel')).toBeVisible();
+  if (years !== undefined) await page.getByLabel('年', { exact: true }).fill(years);
 }
 
 /** 顶栏「存档」是唯一存档入口，本地/云槽/文本码都在这一层。 */

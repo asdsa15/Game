@@ -1,4 +1,5 @@
 import type { CmdCtx } from '../engine/ctx.ts';
+import type { GameState } from '../state/types.ts';
 import { CoreError } from '../errors.ts';
 import { requireCultivate } from '../state/cultivate.ts';
 import { caveOf, requireCave, type CaveState } from '../state/cave.ts';
@@ -517,12 +518,125 @@ export function caveDisasterChance(ctx: CmdCtx, disaster?: CaveDisaster): number
   return Math.max(0.1, Math.min(0.95, 0.35 + (power - active.test * 2) / 100));
 }
 
-/** 传入结果可确定性结算；省略时按内容/实力概率掷骰。 */
-export function settleCaveDisaster(ctx: CmdCtx, succeeded?: boolean): CaveDisasterSettlement {
+export interface CaveDisasterPreview {
+  active: boolean;
+  disaster: CaveDisaster | null;
+  chancePct: number;
+  affectedFacility: { id: string; name: string; level: number } | null;
+  estimatedHpLoss: number;
+  clanDispatch: {
+    available: boolean;
+    luckCost: number;
+    currentLuck: number;
+    hpReductionPct: number;
+    estimatedHpLossAfter: number;
+    disabledReason?: string;
+  };
+}
+
+export const CAVE_CLAN_DISPATCH_LUCK_COST = 60;
+export const CAVE_CLAN_DISPATCH_HP_REDUCTION = 0.5;
+
+/** 福地灾前调度只读预览（不写存档、不消耗随机数）。 */
+export function caveDisasterPreview(
+  state: GameState,
+  content: Readonly<Record<string, unknown>> = {},
+): CaveDisasterPreview {
+  const cave = requireCave(state);
+  const ctxLike = { s: state, c: content } as unknown as CmdCtx;
+  const info = getCaveDisasterInfo(ctxLike);
+  const active = info.active;
+  if (!active || !cave.disaster.activeId) {
+    return {
+      active: false,
+      disaster: null,
+      chancePct: 0,
+      affectedFacility: null,
+      estimatedHpLoss: 0,
+      clanDispatch: {
+        available: false,
+        luckCost: CAVE_CLAN_DISPATCH_LUCK_COST,
+        currentLuck: 0,
+        hpReductionPct: Math.round(CAVE_CLAN_DISPATCH_HP_REDUCTION * 100),
+        estimatedHpLossAfter: 0,
+        disabledReason: '当前无待渡地灾',
+      },
+    };
+  }
+  const facilityDefs = caveFacilityDefinitions(ctxLike);
+  const targetId = Object.keys(cave.facilities)
+    .sort()
+    .find((id) => levelOf(cave.facilities[id]) > 0);
+  const affectedFacility = targetId
+    ? {
+        id: targetId,
+        name: nameOf(targetId, facilityDefs),
+        level: levelOf(cave.facilities[targetId]),
+      }
+    : null;
+  const view = gameView(state);
+  const hpMax = Math.max(1, finite(view.hpMax, 100));
+  const lossRate = Math.max(0.25, Math.min(0.6, active.lossRate ?? 0.3));
+  const estimatedHpLoss = Math.max(1, round(hpMax * lossRate));
+  const estimatedHpLossAfter = Math.max(
+    1,
+    round(estimatedHpLoss * (1 - CAVE_CLAN_DISPATCH_HP_REDUCTION)),
+  );
+  const clanRaw = view.clan;
+  const hasClan = !!clanRaw && typeof clanRaw === 'object' && !Array.isArray(clanRaw);
+  const clan = record(clanRaw);
+  const clanLv = Math.max(0, Math.trunc(finite(clan.lv)));
+  const currentLuck = Math.max(0, finite(clan.luck));
+  let disabledReason: string | undefined;
+  if (!hasClan || clanLv < 1) disabledReason = '尚未立族';
+  else if (currentLuck < CAVE_CLAN_DISPATCH_LUCK_COST)
+    disabledReason = `族运不足 ${CAVE_CLAN_DISPATCH_LUCK_COST}`;
+
+  return {
+    active: true,
+    disaster: active,
+    chancePct: Math.round(caveDisasterChance(ctxLike, active) * 100),
+    affectedFacility,
+    estimatedHpLoss,
+    clanDispatch: {
+      available: !disabledReason,
+      luckCost: CAVE_CLAN_DISPATCH_LUCK_COST,
+      currentLuck,
+      hpReductionPct: Math.round(CAVE_CLAN_DISPATCH_HP_REDUCTION * 100),
+      estimatedHpLossAfter,
+      ...(disabledReason ? { disabledReason } : {}),
+    },
+  };
+}
+
+/** 传入结果或调度选项可确定性结算；省略时按内容/实力概率掷骰。 */
+export function settleCaveDisaster(
+  ctx: CmdCtx,
+  mode?: boolean | { succeeded?: boolean; dispatch?: 'normal' | 'clan' },
+): CaveDisasterSettlement {
+  const succeeded = typeof mode === 'boolean' ? mode : mode?.succeeded;
+  const dispatch = typeof mode === 'object' && mode ? (mode.dispatch ?? 'normal') : 'normal';
   const cave = requireCave(ctx.s);
   const disaster = getCaveDisasterInfo(ctx).active;
   if (!disaster || !cave.disaster.activeId) {
     throw new CoreError('COMMAND_PRECONDITION', '当前没有待渡的地灾');
+  }
+  const view = gameView(ctx.s);
+  if (dispatch === 'clan') {
+    const clanRaw = view.clan;
+    const hasClan = !!clanRaw && typeof clanRaw === 'object' && !Array.isArray(clanRaw);
+    const clan = record(clanRaw);
+    const clanLv = Math.max(0, Math.trunc(finite(clan.lv)));
+    const currentLuck = Math.max(0, finite(clan.luck));
+    if (!hasClan || clanLv < 1) {
+      throw new CoreError('COMMAND_PRECONDITION', '尚未立族，无法请族人协防');
+    }
+    if (currentLuck < CAVE_CLAN_DISPATCH_LUCK_COST) {
+      throw new CoreError(
+        'COMMAND_PRECONDITION',
+        `族运不足 ${CAVE_CLAN_DISPATCH_LUCK_COST}，无法请族人协防`,
+      );
+    }
   }
   const success = succeeded ?? ctx.rng.next() < caveDisasterChance(ctx, disaster);
   const facilityDefs = caveFacilityDefinitions(ctx);
@@ -573,22 +687,31 @@ export function settleCaveDisaster(ctx: CmdCtx, succeeded?: boolean): CaveDisast
         levelAfter: after,
       };
     }
-    const view = gameView(ctx.s);
-    const hpMax = Math.max(1, finite(view.hpMax, 100));
+    const viewRef = gameView(ctx.s);
+    const hpMax = Math.max(1, finite(viewRef.hpMax, 100));
     const lossRate = Math.max(0.25, Math.min(0.6, disaster.lossRate ?? 0.3));
-    hpLost = Math.max(1, round(hpMax * lossRate));
-    view.hp = Math.max(1, finite(view.hp, hpMax) - hpLost);
+    const rawHpLost = Math.max(1, round(hpMax * lossRate));
+    if (dispatch === 'clan' && rawHpLost > 0) {
+      const clan = record(viewRef.clan);
+      clan.luck = Math.max(0, finite(clan.luck) - CAVE_CLAN_DISPATCH_LUCK_COST);
+      viewRef.clan = clan;
+      hpLost = Math.max(1, round(rawHpLost * (1 - CAVE_CLAN_DISPATCH_HP_REDUCTION)));
+    } else {
+      hpLost = rawHpLost;
+    }
+    viewRef.hp = Math.max(1, finite(viewRef.hp, hpMax) - hpLost);
   }
 
   cave.disaster.dueYear = ctx.s.meta.year + cavePeriod(cave.grade);
   cave.disaster.warned = false;
   cave.disaster.activeId = null;
   save(ctx, cave);
+  const clanNote = dispatch === 'clan' && !success ? '（族人协防减半气血损失）' : '';
   ctx.emit({
     type: 'log',
     text: success
       ? `渡过${disaster.name}：底蕴 +${foundationReward}${daotraceId ? `，道痕 +${daotraceGained}` : ''}。下次地灾为 ${cave.disaster.dueYear} 年。`
-      : `未能渡过${disaster.name}：${facilityLost ? `${facilityLost.name}损 1 级，` : ''}气血 −${hpLost}。下次地灾为 ${cave.disaster.dueYear} 年。`,
+      : `未能渡过${disaster.name}：${facilityLost ? `${facilityLost.name}损 1 级，` : ''}气血 −${hpLost}${clanNote}。下次地灾为 ${cave.disaster.dueYear} 年。`,
     cls: success ? 'good' : 'danger',
     cat: success ? 'cult' : 'story',
   });

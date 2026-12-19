@@ -153,8 +153,170 @@ export {
   cmdFateReroll,
   type FatePickArgs,
 } from './commands/world/fate.ts';
-export { cmdTimedFate, cmdTimedGo, cmdTimedRush, cmdTimedSkip } from './commands/world/timed.ts';
-export { timedEventInfo, type TimedChoice, type TimedEventInfo } from './rules/timed.ts';
+export {
+  cmdSectMeetEnd,
+  cmdSectMeetEnter,
+  cmdSectMeetRetry,
+  cmdTimedBeast,
+  cmdTimedFate,
+  cmdTimedGo,
+  cmdTimedRush,
+  cmdTimedSkip,
+} from './commands/world/timed.ts';
+export {
+  timedEventInfo,
+  timedStoryClues,
+  hasTimedStories,
+  warBeastOfView,
+  writeStoryOutcome,
+  type StoryOutcomeInput,
+  type TimedChoice,
+  type TimedEventInfo,
+  type TimedStoryBranch,
+  type TimedStoryClue,
+  type TimedStoryRow,
+  type TimedStoryShot,
+  type StoryOutcome,
+} from './rules/timed.ts';
+export {
+  SECT_MEET_FIRST_WIN_CONTRIB,
+  SECT_MEET_RETRY_COST,
+  SECT_MEET_RETRY_WIN_CONTRIB,
+  SECT_MEET_RETRY_LOSE_CONTRIB,
+  SECT_MEET_FOE_FAVOR,
+  readSectMeetRun,
+  clearSectMeetRun,
+  sectMeetOpponent,
+  prepareSectMeetEnter,
+  prepareSectMeetRetry,
+  settleSectMeetCombat,
+  forfeitPaidRetry,
+  recordSectMeetQuick,
+  sectMeetView,
+  sectMeetRecords,
+  type SectMeetRun,
+  type SectMeetView,
+  type SectMeetFight,
+  type SectMeetResult,
+} from './rules/sect-meet.ts';
+export {
+  LEDGER_VERSION,
+  DETAIL_WINDOW_YEARS,
+  readLedger,
+  appendLedger,
+  foldLedger,
+  foldWorldLedger,
+  worldLedgerView,
+  ledgerYearLines,
+  ledgerOf,
+  activePopulation,
+  ledgerBytes,
+  ledgerSize,
+  type LedgerEntry,
+  type LedgerYearSummary,
+  type WorldLedger,
+  type WorldLedgerView,
+} from './rules/world-ledger.ts';
+export {
+  FOCUS_REGION,
+  readFocus,
+  settleWorldFocus,
+  activePlayerOrderSlot,
+  worldFocusView,
+  focusSlotsOfRegion,
+  regionNpcs,
+  qingyueNpcs,
+  type FocusSlot,
+  type FocusMarker,
+  type WorldFocus,
+} from './rules/world-focus.ts';
+export {
+  SWORD_LEGACY_REGION,
+  SWORD_LEGACY_PLACE,
+  FLOOD_REGION_ID,
+  FLOOD_PLACE,
+  FLOOD_IMMORTAL_COST,
+  regionLinkageView,
+  resolveSwordLegacy,
+  resolveFloodRelief,
+  type RegionLinkageView,
+  type RegionLinkageSlotView,
+  type RegionLinkageOption,
+  type SwordLegacyChoice,
+  type FloodRoute,
+} from './rules/region-linkage.ts';
+export {
+  RECENT_EVENT_WINDOW,
+  SEEN_EVENT_CAP,
+  NO_NEW_PREFER_AFTER,
+  eventDrawStatsView,
+  type EventDrawStats,
+} from './rules/event-draw.ts';
+export { settleNpcLedgerYear } from './rules/npc-life.ts';
+export { readOnlyClues, type ReadOnlyClue } from './rules/story-clues.ts';
+export {
+  SUPPLY_MATERIAL,
+  SUPPLY_MATERIAL_NAME,
+  SUPPLY_BATCH,
+  SUPPLY_REWARD_PER_UNIT,
+  supplyNoticeBoardView,
+  playerOrderOf,
+  acceptSupplyOrder,
+  abandonSupplyOrder,
+  deliverSupplyOrder,
+  type SupplyNotice,
+  type SupplyBoardView,
+  type PlayerOrder,
+} from './rules/supply.ts';
+export {
+  storyNewsRows,
+  localNewsOf,
+  localNewsCountOf,
+  type LocalNewsRow,
+  type LocalNewsView,
+} from './rules/local-news.ts';
+export {
+  reunionStoryRows,
+  reunionFacts,
+  reunionView,
+  type ReunionRow,
+  type ReunionView,
+  type ReunionKind,
+} from './rules/reunion.ts';
+export {
+  smallMatterRows,
+  smallMattersFor,
+  resolveSmallMatter,
+  type SmallMatterRow,
+  type SmallMatterView,
+  type SmallMatterOption,
+  type SmallMatterOptionView,
+} from './rules/small-matters.ts';
+export {
+  LETTER_QUEUE_LIMIT,
+  LETTER_EXPIRE_TURNS,
+  LETTER_TRANSIT_TURNS,
+  readLetterBox,
+  settleLetters,
+  readLetter,
+  replyLetter,
+  emptyLetterBox,
+  type WorldLetter,
+  type WorldLetterBox,
+  type LetterStatus,
+} from './rules/letters.ts';
+export {
+  ledgerGraphView,
+  ledgerEntriesForActor,
+  type LedgerGraphNode,
+  type LedgerGraphEdge,
+  type LedgerGraphView,
+} from './rules/ledger-graph.ts';
+export {
+  worldChronicleView,
+  type ChronicleYearRow,
+  type WorldChronicleView,
+} from './rules/world-chronicle.ts';
 export { applyFruit, captureFruit } from './rules/fruit.ts';
 export {
   creationPool,
@@ -513,7 +675,19 @@ export {
   type BatchFailure,
   type BatchResult,
 } from './rules/batch.ts';
-export { deriveGoal, type Goal, type GoalCta } from './rules/goal.ts';
+export {
+  shintoVowPreview,
+  type ShintoGraceSource,
+  type ShintoVowPreview,
+} from './rules/shinto-vow.ts';
+export {
+  deriveGoal,
+  deriveGoalOverview,
+  type Goal,
+  type GoalCta,
+  type GoalOverview,
+  type UrgentReminder,
+} from './rules/goal.ts';
 export {
   CAVE_FACILITY_MAX_LEVEL,
   CAVE_PLANT_MAX_COUNT,
@@ -530,6 +704,8 @@ export {
   plantCave,
   promoteCave,
   refreshCaveDisaster,
+  caveDisasterPreview,
+  type CaveDisasterPreview,
   settleCaveDisaster,
   settleCaveMonth,
   settleCaveYear,
@@ -572,6 +748,7 @@ export { buildChronicle } from './chronicle/index.ts';
 export {
   clearDaoScar,
   daoScarView,
+  sortDaoScarPaths,
   type DaoScarClearPathId,
   type DaoScarClearPathView,
   type DaoScarView,
@@ -605,6 +782,43 @@ export {
 export { eventChainView, type EventChainView } from './rules/event-chain.ts';
 export { pastShadowOf, shadowDraftOf, type PastShadow, type ShadowDraft } from './rules/shadow.ts';
 export { removeDestinyScars } from './rules/destiny.ts';
+export { skillEquipLimit } from './commands/combat/index.ts';
+export {
+  BODY_NATAL_SPECS,
+  ELEMENT_STARTER_SOURCES,
+  ROOT_COMBO_SPECS,
+  activeBodyNatalSpec,
+  advanceRootCombo,
+  bodyCombatModifiers,
+  bodySpecById,
+  executeBodyNatalSkill,
+  forgeAcquiredBody,
+  readBodyRootState,
+  readReserveSkills,
+  rootComboSpecOf,
+  switchActiveBody,
+  toggleReserveSkill,
+  type AcquiredBodyId,
+  type BodyNatalSpec,
+  type BodyRootState,
+  type RootComboSpec,
+} from './rules/body-root.ts';
+export {
+  BEAST_ORDER_SPECS,
+  BEAST_STAGE2_BRANCHES,
+  beastOrderFor,
+  beastStanceLabel,
+  beastStanceOf,
+  executeBeastOrderAction,
+  setBeastBranch,
+  setBeastStance,
+  setSupportBeast,
+  supportBeastIndexOf,
+  swapCombatBeast,
+  type BeastBranchSpec,
+  type BeastOrderSpec,
+  type BeastStance,
+} from './rules/beast-orders.ts';
 export type {
   ChronicleBook,
   ChronicleChapter,

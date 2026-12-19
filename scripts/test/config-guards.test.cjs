@@ -49,3 +49,22 @@ test('包体分析与便携构建脚本已接入 npm scripts', () => {
   assert.match(pkg.scripts['check:bundle'], /analyze-standalone\.mjs/);
   assert.equal(fs.existsSync(path.join(root, 'scripts/analyze-standalone.mjs')), true);
 });
+
+test('桌面端放宽通道（v1.2 M1）：预算表有 relax 登记位且便携配额已上调', () => {
+  const budget = JSON.parse(fs.readFileSync(path.join(root, 'scripts/file-budget.json'), 'utf8'));
+  assert.ok(budget.relax && typeof budget.relax.entries === 'object');
+  const script = fs.readFileSync(path.join(root, 'scripts/check-file-budget.cjs'), 'utf8');
+  // 棘轮不是被删掉：调高仍需登记 cap/date/reason/decider，核心文件登记也拒绝。
+  assert.match(script, /relax\.entries/);
+  assert.match(script, /RELAX_FORBIDDEN/);
+  assert.match(script, /decider/);
+  const analyze = fs.readFileSync(path.join(root, 'scripts/analyze-standalone.mjs'), 'utf8');
+  const portable = analyze.match(
+    /mode === 'portable'[\s\S]*?shellRaw:\s*(\d+)\s*\*\s*1024\s*\*\s*1024/,
+  );
+  assert.ok(portable, '便携配额常量缺失');
+  assert.ok(Number(portable[1]) >= 160, `便携配额应已按桌面端上调，实际 ${portable[1]} MiB`);
+  // directory 首屏预算保留不动。
+  assert.match(analyze, /shellRaw:\s*4\s*\*\s*1024\s*\*\s*1024/);
+  assert.match(analyze, /dataUriBytes:\s*64\s*\*\s*1024/);
+});

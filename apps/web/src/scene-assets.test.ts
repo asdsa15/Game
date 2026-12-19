@@ -53,7 +53,10 @@ describe('scene asset registry', () => {
     // 2026-12-10 P0 批次五/六：真君临世 + 神格飞升结局横幅，385 → 387。
     // 2026-12-12 P0 批次七：五州舆图画布 5 + 四艺工作台 4 + 灵窍意象 1，387 → 397。
     // 2026-12-12 P0 批次八：信仰天劫 3 + 邪祀三幕 3 + 四司司徽 4 + 兽阵阵纹 3，397 → 410。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(410);
+    // 2026-12-17 P0 批次九：洞府罗盘 1 + 神道香火/神域 2，410 → 413。
+    // 2026-12-18 B2 叙事镜头八张：遗迹五镜 + 生辰三镜（story 1600×900），413 → 421。
+    // 2026-12-18 D3 按需补图三十张：地方生活六 + 供药大比与关系灵兽十二 + 人物肖像十二（含 v3/npc-ext 挪键八张同名替换），421 → 443。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(443);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
@@ -76,6 +79,31 @@ describe('scene asset registry', () => {
       height: 960,
       shape: 'banner',
     });
+    // 2026-12-18 B2 叙事镜头：story shape 映射 banner，画面区 16:9 与 StoryCard 宽幅画框一致。
+    expect(SCENE_ASSETS.front_story_ruin_r01).toMatchObject({
+      width: 1600,
+      height: 900,
+      shape: 'banner',
+    });
+    expect(hasSceneSource('front_story_birthday_b01')).toBe(true);
+    // D3 三十张新键 shape 断言：place banner 1320×570 / 事件 story 1600×900 / 肖像 square 512×512。
+    expect(SCENE_ASSETS.front_place_yaowang_gate).toMatchObject({
+      width: 1320,
+      height: 570,
+      shape: 'banner',
+    });
+    expect(SCENE_ASSETS.front_event_sect_meet_duel).toMatchObject({
+      width: 1600,
+      height: 900,
+      shape: 'banner',
+    });
+    expect(SCENE_ASSETS.front_npc_guqingxuan).toMatchObject({
+      width: 512,
+      height: 512,
+      shape: 'square',
+    });
+    expect(hasSceneSource('front_event_rel_yaochenzi')).toBe(true);
+    expect(hasSceneSource('front_npc_bainingshuang')).toBe(true);
   });
 
   it('resolves every generated frontend asset and maps five elements', async () => {
@@ -184,15 +212,17 @@ describe('scene asset registry', () => {
     expect(hasSceneSource('wild')).toBe(true);
   });
 
-  it('maps the 26 npc-ext portraits (方案B v2 §四)', () => {
+  it('maps the 26 npc portraits（14 ext + 12 d3，含 plan-b 同名升级）', () => {
     expect(npcExtSceneKey('luzhiwei')).toBe('front_npc_luzhiwei');
     expect(npcExtSceneKey('taixuzi')).toBe('front_npc_taixuzi');
-    expect(npcExtSceneKey('guqingxuan')).toBeNull(); // 旧 19 位走 plan-b，不走本表
+    // D3 起 guqingxuan 等旧人立绘经 d3-ondemand 批注册进注册表，前缀回退可命中。
+    expect(npcExtSceneKey('guqingxuan')).toBe('front_npc_guqingxuan');
     expect(npcExtSceneKey('constructor')).toBeNull();
     expect(npcExtSceneKey('../etc')).toBeNull();
     expect(npcExtSceneKey(undefined)).toBeNull();
     const npcKeys = Object.keys(SCENE_ASSETS).filter((key) => key.startsWith('front_npc_'));
-    expect(npcKeys).toHaveLength(26);
+    // D3 挪键后构成：npc-ext 余 20 + d3-ondemand 12（其中 6 键自本表挪入、6 键接管 plan-b 旧 19 位同名高清替换）。
+    expect(npcKeys).toHaveLength(32);
     for (const key of npcKeys as SceneAssetKey[]) {
       expect(SCENE_ASSETS[key]).toMatchObject({ width: 512, height: 512, shape: 'square' });
       expect(hasSceneSource(key), key).toBe(true);

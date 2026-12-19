@@ -80,7 +80,11 @@ describe('与旧版 wxcs3-data.js 的逐表对照', () => {
           );
           const { pref, art, ...oldFields } = row;
           assert.ok(['zheng', 'mo', 'none'].includes(String(pref)));
-          assert.equal(art, `npc_${String(row.id)}`);
+          // 2026-12-18 D3 补图起 art 键升级 front_npc_*（scenes 管线注册），未升级的仍为 npc_* 占位。
+          assert.ok(
+            [`npc_${String(row.id)}`, `front_npc_${String(row.id)}`].includes(String(art)),
+            `NPC_POOL[${row.id}].art 键名不合约定：${art}`,
+          );
           return oldFields;
         });
         assert.deepEqual(actual, expected, `表 ${name} 除 pref/art 外与旧版不一致`);

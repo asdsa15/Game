@@ -5,7 +5,7 @@
   "spec": "v3",
   "imageFormat": "webp",
   "quality": 82,
-  "count": 105,
+  "count": 103,
   "assets": {
     "front_boss_cave": {
       "category": "boss",
@@ -439,22 +439,6 @@
       "trim": 0,
       "compose": "crop"
     },
-    "front_place_mountain_village": {
-      "category": "place",
-      "source": "art/generated/v3_batchB_20261204/front_place_mountain_village.png",
-      "sourceSha256": "a6b01bc08b08b6b3f19db919f5e98adea947b689ff4a0eaf3a7b9d24466e5845",
-      "file": "front_place_mountain_village.webp",
-      "width": 1320,
-      "height": 570,
-      "shape": "banner",
-      "format": "webp",
-      "quality": 82,
-      "outputSha256": "1c214f64199f7c24799e1a2b060f80a0ee85a060484147005c55b8fa28a39057",
-      "bytes": 43592,
-      "barCropped": 0,
-      "trim": 0,
-      "compose": "crop"
-    },
     "front_place_moyuan_gate": {
       "category": "place",
       "source": "art/generated/v3_batchB_20261204/front_place_moyuan_gate.png",
@@ -531,22 +515,6 @@
       "quality": 82,
       "outputSha256": "a24b55a21dd197dd42f443bd9f0a36a3ca7cf2cec05b003342b274bc459cd89d",
       "bytes": 84198,
-      "barCropped": 0,
-      "trim": 0,
-      "compose": "crop"
-    },
-    "front_place_tianji_market": {
-      "category": "place",
-      "source": "art/generated/v3_batchB_20261204/front_place_tianji_market.png",
-      "sourceSha256": "ebd08322cdf30599d6703348c4827eb85e0633ac3b205f6408e4f28a399faf64",
-      "file": "front_place_tianji_market.webp",
-      "width": 1320,
-      "height": 570,
-      "shape": "banner",
-      "format": "webp",
-      "quality": 82,
-      "outputSha256": "6b0cf75a3c173fa891aaa7b755aace6eb66776c07f948992dea9c914db4f8325",
-      "bytes": 92072,
       "barCropped": 0,
       "trim": 0,
       "compose": "crop"

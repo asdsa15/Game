@@ -68,5 +68,11 @@ export default defineConfig({
       name: 'portable-chromium',
       testMatch: '**/portable.spec.ts',
     },
+    {
+      // 视觉验收探针：只截图不断言，**不进 CI**（CI 只跑 chromium/mobile-chromium）。
+      // 手动跑：npx playwright test --project=style-probe
+      name: 'style-probe',
+      testMatch: '**/style-probe.spec.ts',
+    },
   ],
 });

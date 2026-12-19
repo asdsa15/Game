@@ -1,0 +1,80 @@
+{
+  "format": "wendao-b2-story-shots-spec",
+  "version": 1,
+  "batch": "b2_story_shots_v2_20261217",
+  "sourceDir": "b2_story_shots_v2_20261217",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.b2-story-shots.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "story": { "width": 1600, "height": 900 }
+  },
+  "assets": {
+    "front_story_ruin_r01": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_ruin_r01.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "遗迹开启：山壁裂口远景，门缝金光内层被遮挡，崖脚修士仰望",
+      "mark": "遗"
+    },
+    "front_story_ruin_r02": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_ruin_r02.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "遗迹普通进入：塌陷巨殿与退路，天窗倾泻，提灯背影",
+      "mark": "遗"
+    },
+    "front_story_ruin_r03": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_ruin_r03.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "遗迹异门分支：门内深处异常安静，纵深尘光，青衫修士停步",
+      "mark": "门"
+    },
+    "front_story_ruin_r04": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_ruin_r04.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "遗迹温石分支：衣摆上的温石近景，底部暖光细缝",
+      "mark": "石"
+    },
+    "front_story_ruin_r05": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_ruin_r05.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "遣灵兽探路：灵兽沿侧道回首，青衫修士提灯随后",
+      "mark": "兽"
+    },
+    "front_story_birthday_b01": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_birthday_b01.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人生辰开始：临崖大殿云海巨月，长案留出的席位与远处宾客",
+      "mark": "寿"
+    },
+    "front_story_birthday_b02": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_birthday_b02.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人生辰赴约：壶嘴注酒入青玉杯，烛台锦盒在旁",
+      "mark": "酒"
+    },
+    "front_story_birthday_b03": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_story_birthday_b03.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人生辰错过：同一长案已用过，原席位由宾客落座，晚霞穿纱幔",
+      "mark": "席"
+    }
+  },
+  "_notes": "v1.2 B2 首批叙事镜头八张（2026-12-17 商汤 v2 交付，2026-12-18 接入）：R01–R04 遗迹四镜 + R05 遣灵兽探路（D3 二批分支）+ B01–B03 生辰三镜，落地即替换 packages/content/world-ext/tables/timed-stories.json 的 shots.artKey。shape story=1600×900（16:9，StoryCard 宽幅画框；与 world spec wide 同比例，scene-registry shapeMap 映射 banner）。源图 1536×917、底部导出白条精确 53px 且贴着月白/云海亮画面，自动裁条判定不可靠，八张全部写显式 trim。取舍：final/ 为定稿目录；哈希比对确认 b03/r03/r05 取 redo_* 版、r04 取 redo3 版（与 final 同哈希），根目录同名件为 final 同哈希副本不入 spec；旧批 b2_story_shots_20261217 已按 _作废说明 全部作废不得接入。已知限制（交付说明 §四，记录在案）：R05 灵兽体型偏大、R03 色相偏靛蓝（异常安静分支保留）、R04 以衣摆承托替代掌中（避手部缺陷）、生辰三镜器物形制一致但非像素级同源。"
+}

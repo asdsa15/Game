@@ -24,6 +24,7 @@ export const CombatOriginSchema = z.union([
     })
     .strict(),
   z.object({ kind: z.literal('shadow') }).strict(),
+  z.object({ kind: z.literal('practice') }).strict(),
 ]);
 
 export type CombatOrigin = z.infer<typeof CombatOriginSchema>;
@@ -47,6 +48,7 @@ export type FoeState = z.infer<typeof FoeSchema>;
 export const CombatStateSchema = z
   .object({
     origin: CombatOriginSchema.optional(),
+    practiceSnapshot: z.record(z.string(), z.unknown()).optional(),
     foe: FoeSchema.nullable().optional(),
     round: z.number().int().nonnegative().optional(),
     prevSkillName: z.string().nullable().optional(),
@@ -58,6 +60,8 @@ export const CombatStateSchema = z
     stance: z.string().nullable().optional(),
     stanceUsed: z.record(z.string(), z.unknown()).optional(),
     shiLayers: z.number().int().nonnegative().optional(),
+    bossPhase2: z.boolean().optional(),
+    tacticHealAt: z.number().int().nonnegative().optional(),
     ver: z.literal(2).optional(),
     clock: z.number().int().nonnegative().optional(),
     phase: z.enum(['player', 'cast', 'enemy', 'settle']).optional(),

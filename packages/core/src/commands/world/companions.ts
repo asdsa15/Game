@@ -136,6 +136,11 @@ export const cmdBeastTrain: Command = (ctx) => {
     const beast = rec(value);
     beast.bond = clamp(num(beast.bond) + num(care.trainBond, -2), -99, 100);
   }
+  const activeIdx = clamp(Math.trunc(num(v(ctx).warBeast)), 0, list.length - 1);
+  const activeBeast = rec(list[activeIdx]);
+  activeBeast.trainCount = num(activeBeast.trainCount) + 1;
+  const newlyLearned = num(activeBeast.trainCount) >= 3 && !activeBeast.learnedOrder;
+  if (newlyLearned) activeBeast.learnedOrder = true;
   set(ctx, 'barn', list);
   set(
     ctx,
@@ -147,7 +152,14 @@ export const cmdBeastTrain: Command = (ctx) => {
     ),
   );
   set(ctx, 'beastBond', clamp(vn(ctx, 'beastBond') + num(care.trainBond, -2), -99, 100));
-  log(ctx, '你以神识引着妖力沿周天运转。', 'good', 'misc');
+  log(
+    ctx,
+    newlyLearned
+      ? `你以神识引着妖力沿周天运转，「${String(activeBeast.name ?? '灵兽')}」已熟谙兽令协同，战中施令威力再增！`
+      : '你以神识引着妖力沿周天运转。',
+    'good',
+    'misc',
+  );
   advance(ctx, 1);
 };
 

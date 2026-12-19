@@ -30,6 +30,8 @@ import {
   settleWin,
 } from './combat-effects.ts';
 import { companionAction } from './companions.ts';
+import { executeCombatBodyOrSwap } from './body-root.ts';
+import { executeCombatBeastOrder } from './beast-orders.ts';
 import {
   combatRangeBlockReason,
   nextCombatPosition,
@@ -54,6 +56,7 @@ import {
   executeTalk,
   executeTalisman,
 } from './combat-action-items.ts';
+import { applyBuildTacticOnAction, maybeTriggerBossPhase2 } from './combat-tactics.ts';
 
 export type { CombatActionResult } from './combat-action-skills.ts';
 
@@ -149,7 +152,21 @@ export function executeCombatAction(
       return result;
     }
     applyEffect(ctx, c, 'me', { type: 'moveUsed', source: 'move', value: 1 });
-    result = { damage: 0, note: `你移至${target}距离。`, accepted: true };
+    let moveNote = `你移至${target === 'near' ? '近' : target === 'far' ? '远' : '中'}距离。`;
+    if (target === 'near' && n(c.shiLayers) < 4) {
+      c.shiLayers = n(c.shiLayers) + 1;
+      moveNote = '你踏步贴近，气势暗蓄（势 +1）。';
+    } else if (target === 'far') {
+      const before = vnum(ctx, 'mp');
+      const gain = Math.max(8, Math.round(vnum(ctx, 'mpMax') * 0.08));
+      setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), before + gain));
+      const added = vnum(ctx, 'mp') - before;
+      if (added > 0) moveNote = `你飘然拉远，趁隙调匀灵息（灵力 +${added}）。`;
+    } else if (target === 'mid' && hasEffect(c, 'me', 'slow')) {
+      reduceEffectTicks(c, 'me', 'slow');
+      moveNote = '你收步居中，化解迟滞，进退皆宜。';
+    }
+    result = { damage: 0, note: moveNote, accepted: true };
   } else if (sub === 'ext') {
     const companion = companionAction(ctx, c, String(arg ?? ''));
     if (!companion) {
@@ -157,8 +174,14 @@ export function executeCombatAction(
       return result;
     }
     result = { damage: companion.damage, note: companion.note, accepted: true };
+  } else if (sub === 'body_natal' || sub === 'swap_skill')
+    result = executeCombatBodyOrSwap(ctx, c, sub, arg);
+  else if (sub === 'beast_order' || sub === 'beast_combo' || sub === 'beast_swap') {
+    result = executeCombatBeastOrder(ctx, c, sub);
+    if (!result.accepted) notice(ctx, '灵兽此刻无法响应');
   } else if (sub === 'attack') result = executeAttack(ac);
-  else if (sub === 'skill') result = executeSkill(ac, arg);
+  else if (sub === 'skill' || sub === 'zhiquan')
+    result = executeSkill(ac, sub === 'zhiquan' ? '直取' : arg);
   else if (sub === 'shentong') result = executeShentong(ac, arg);
   else if (sub === 'cast') result = executeCast(ac);
   else if (sub === 'quanbing') result = executeQuanbing(ac);
@@ -193,18 +216,7 @@ export function executeCombatAction(
   if (!result.accepted || result.ended) return result;
   if (
     !result.skillName &&
-    [
-      'attack',
-      'shentong',
-      'cast',
-      'pill',
-      'defend',
-      'rest',
-      'tal',
-      'quanbing',
-      'shi',
-      'ext',
-    ].includes(sub)
+    ['attack', 'shentong', 'cast', 'pill', 'rest', 'tal', 'quanbing', 'shi', 'ext'].includes(sub)
   )
     c.prevSkillName = null;
   if (result.damage > 0 && ['attack', 'skill', 'shentong', 'cast', 'tal'].includes(sub))
@@ -218,6 +230,9 @@ export function executeCombatAction(
     const beastExtra = beastOnHit(ctx, c, result.damage);
     if (beastExtra > 0) result.damage += beastExtra;
   }
+  const tactic = applyBuildTacticOnAction(ctx, c, sub, result.damage, !!result.combo);
+  if (tactic.extraDamage > 0) result.damage += tactic.extraDamage;
+  if (tactic.note) result.note = result.note ? `${result.note}；${tactic.note}` : tactic.note;
   // 高阶战斗描述（增量文本第二批）：金丹以上按结果出气氛句，不参与数值结算。
   if (result.damage > 0) {
     const highCategory = highCombatCategoryFor({
@@ -239,5 +254,6 @@ export function executeCombatAction(
     result.combo,
   );
   if (finished) return finished;
+  maybeTriggerBossPhase2(ctx, c, foe);
   return result;
 }

@@ -153,6 +153,7 @@ const DISASTER_SHORT: Record<string, string> = {
 
 const game = useGame();
 const tab = ref<PanelTab>((allowedTabs.value[0]?.id ?? 'titles') as PanelTab);
+const selectedTitleId = ref('');
 const bannerSrc = computed(() => (props.banner ? resolveUiBanner(props.banner) : null));
 const expanded = ref(false);
 const pages = computed(() => buildPlanBPages(game.state, runtimeContent));
@@ -197,6 +198,21 @@ const seasonChips = computed(() => {
 const tabLabel = computed(() => tabs.find((item) => item.id === tab.value)?.label ?? '仙途');
 const panelTitle = computed(() => props.title || '仙途');
 const visibleCards = computed(() => active.value.cards);
+const titleCards = computed(() => pages.value.titles.cards);
+const ownedTitleCards = computed(() =>
+  titleCards.value.filter((card) => card.tags.includes('已获得')),
+);
+const wornTitleCard = computed(
+  () => titleCards.value.find((card) => card.tags.includes('佩戴中')) ?? null,
+);
+const selectedTitle = computed(
+  () =>
+    titleCards.value.find((card) => card.id === selectedTitleId.value) ??
+    wornTitleCard.value ??
+    ownedTitleCards.value[0] ??
+    titleCards.value[0] ??
+    null,
+);
 /**
  * 空态文案键：只接**真实存在**的空态——兽苑无灵虫、福地未解锁。
  * 道号等模型空态没有对应文案键，继续用模型旧文案；福地「已辟但无设施」当前不可区分，按终审 §3.1 不强套。
@@ -629,6 +645,129 @@ const daotraceRing = computed(() => {
             </div>
 
             <WarBeastPanel v-if="tab === 'warBeasts'" />
+            <section
+              v-else-if="tab === 'titles'"
+              class="pb-titles"
+              data-testid="titles-panel"
+              aria-label="道号册"
+            >
+              <div v-if="wornTitleCard" class="pb-title-current" data-testid="title-current">
+                <div class="pb-current-main">
+                  <PlanBArt
+                    v-if="wornTitleCard.artKey"
+                    :art-key="wornTitleCard.artKey"
+                    :label="wornTitleCard.title"
+                    size="sm"
+                  />
+                  <div>
+                    <span class="pb-eyebrow">当前佩戴</span>
+                    <b>{{ wornTitleCard.title }}</b>
+                    <p>{{ wornTitleCard.description }}</p>
+                  </div>
+                </div>
+                <dl class="pb-current-facts">
+                  <template v-for="fact in wornTitleCard.facts" :key="fact.label">
+                    <dt>{{ fact.label }}</dt>
+                    <dd>{{ fact.value }}</dd>
+                  </template>
+                </dl>
+              </div>
+              <div v-else class="pb-title-current is-empty" data-testid="title-current">
+                <b>当前未佩戴道号</b>
+                <p v-if="ownedTitleCards.length">从已获道号中择一佩戴，加持随即生效。</p>
+                <p v-else>尚无道号：达成下列条件后会自动授予，佩戴后加持生效。</p>
+              </div>
+
+              <div v-if="titleCards.length" class="pb-title-layout">
+                <div class="pb-title-list" role="list" aria-label="道号列表">
+                  <article
+                    v-for="card in titleCards"
+                    :key="card.id"
+                    class="pb-card pb-title-row"
+                    :class="{
+                      'is-worn': card.tags.includes('佩戴中'),
+                      'is-active': selectedTitle?.id === card.id,
+                      'is-locked': !card.tags.includes('已获得'),
+                    }"
+                  >
+                    <button
+                      type="button"
+                      class="pb-title-row-btn"
+                      :data-testid="`title-row-${card.id}`"
+                      :aria-pressed="selectedTitle?.id === card.id"
+                      @click="selectedTitleId = card.id"
+                    >
+                      <PlanBArt
+                        v-if="card.artKey"
+                        :art-key="card.artKey"
+                        :label="card.title"
+                        size="sm"
+                      />
+                      <span class="pb-title-row-copy">
+                        <b>{{ card.title }}</b>
+                        <small>{{ card.facts[0]?.value ?? card.tags[0] }}</small>
+                      </span>
+                      <span
+                        v-for="(badge, index) in cardBadges(card)"
+                        :key="`${badge.label}-${index}`"
+                        class="wd-badge"
+                        :class="badge.tone"
+                      >
+                        {{ badge.label }}
+                      </span>
+                    </button>
+                  </article>
+                </div>
+
+                <aside v-if="selectedTitle" class="pb-title-detail" data-testid="title-detail">
+                  <header>
+                    <span class="pb-eyebrow">道号细目</span>
+                    <h5>{{ selectedTitle.title }}</h5>
+                    <p v-if="selectedTitle.description">{{ selectedTitle.description }}</p>
+                  </header>
+                  <dl class="pb-title-facts">
+                    <template v-for="fact in selectedTitle.facts" :key="fact.label">
+                      <dt>{{ fact.label }}</dt>
+                      <dd>{{ fact.value }}</dd>
+                    </template>
+                    <dt>状态</dt>
+                    <dd>
+                      {{
+                        selectedTitle.tags.includes('佩戴中')
+                          ? '佩戴中'
+                          : selectedTitle.tags.includes('已获得')
+                            ? '已获得'
+                            : '未获得（达成来源条件后自动授予）'
+                      }}
+                    </dd>
+                  </dl>
+                  <button
+                    v-if="selectedTitle.actions[0]"
+                    type="button"
+                    class="pb-button"
+                    data-testid="title-wear"
+                    :disabled="game.phase !== 'play' || !!selectedTitle.actions[0].disabledReason"
+                    @click="run(selectedTitle.actions[0])"
+                  >
+                    {{
+                      selectedTitle.tags.includes('佩戴中')
+                        ? '佩戴中'
+                        : `佩戴「${selectedTitle.title}」`
+                    }}
+                  </button>
+                  <p v-else class="note pb-title-hint">尚未获得，条件达成后自动授予。</p>
+                </aside>
+              </div>
+              <EmptyState
+                v-else
+                :copy-key="emptyCopyKey"
+                :variant="emptyVariant"
+                :art="emptyArtKey"
+              >
+                <b>{{ active.empty?.title ?? '尚无道号' }}</b>
+                <p>{{ active.empty?.text ?? '继续修行，达成条件后会自动授予。' }}</p>
+              </EmptyState>
+            </section>
             <EmptyState
               v-else-if="active.empty"
               :copy-key="emptyCopyKey"
@@ -815,7 +954,7 @@ const daotraceRing = computed(() => {
 }
 .pb-anchor--banner {
   grid-template-columns: minmax(0, 1fr);
-  min-height: clamp(190px, 28vh, 300px);
+  min-height: clamp(140px, 20vh, 210px);
   isolation: isolate;
 }
 .pb-anchor--banner .pb-anchor__art {
@@ -932,9 +1071,10 @@ const daotraceRing = computed(() => {
   min-width: 0;
 }
 .pb-cards.is-collapsed {
-  max-height: 560px;
-  overflow: hidden;
-  mask-image: linear-gradient(#000 0 82%, transparent 100%);
+  max-height: clamp(280px, 52vh, 460px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .pb-card {
   position: relative;
@@ -1059,6 +1199,165 @@ const daotraceRing = computed(() => {
   .pb-actionbar .pb-button,
   .pb-card-actions .pb-button {
     min-height: 44px;
+  }
+}
+/* C1：道号册 = 当前佩戴置顶 + 已获列行 + 独立佩戴详情。 */
+.pb-titles {
+  display: grid;
+  gap: 10px;
+}
+.pb-title-current {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--edge-faint));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
+}
+.pb-title-current.is-empty {
+  border-style: dashed;
+  background: var(--paper2);
+  font-size: 12.5px;
+}
+.pb-title-current.is-empty b {
+  color: var(--strong);
+  font-size: 14px;
+}
+.pb-title-current.is-empty p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.pb-current-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pb-current-main b {
+  display: block;
+  margin-top: 2px;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.pb-current-main p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pb-current-facts,
+.pb-title-facts {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+  font-size: 12px;
+}
+.pb-current-facts dt,
+.pb-title-facts dt {
+  color: var(--muted);
+}
+.pb-current-facts dd,
+.pb-title-facts dd {
+  margin: 0;
+  color: var(--strong);
+  overflow-wrap: anywhere;
+}
+.pb-title-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.78fr);
+  gap: 10px;
+  align-items: start;
+}
+.pb-title-list {
+  display: grid;
+  gap: 5px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+.pb-title-row {
+  display: block;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.pb-title-row.is-active {
+  border-color: var(--jade);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--jade) 35%, transparent);
+}
+.pb-title-row.is-worn {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--edge));
+}
+.pb-title-row.is-locked {
+  opacity: 0.78;
+}
+.pb-title-row-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pb-title-row-copy {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.pb-title-row-copy b {
+  color: var(--strong);
+  font-size: 13px;
+}
+.pb-title-row-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-title-detail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
+}
+.pb-title-detail h5 {
+  margin: 2px 0 0;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.pb-title-detail p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pb-title-hint {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .pb-title-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pb-title-detail {
+    position: static;
+  }
+  .pb-title-list {
+    max-height: none;
   }
 }
 </style>

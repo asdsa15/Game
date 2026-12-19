@@ -1,0 +1,258 @@
+{
+  "format": "wendao-d3-ondemand-spec",
+  "version": 1,
+  "batch": "d3_ondemand_20261218",
+  "sourceDir": "d3_ondemand_20261218",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.d3-ondemand.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "story": { "width": 1600, "height": 900 },
+    "banner": { "width": 1320, "height": 570 },
+    "square": { "width": 512, "height": 512 }
+  },
+  "assets": {
+    "front_place_yaowang_gate": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_yaowang_gate.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "药王谷口：青金巨岩夹谷，藤蔓吞没的无字石阙，药圃与采药人",
+      "mark": "药"
+    },
+    "front_place_tianji_market": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_tianji_market.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "天机坊市：依山层叠的市镇，石桥乌篷船，灯笼成串与人群剪影",
+      "mark": "坊"
+    },
+    "front_place_qinglu_lingyuan": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_qinglu_lingyuan.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "青麓灵原：黄昏落日下的灵草草浪，坡上牧兽人剪影与远山",
+      "mark": "原"
+    },
+    "front_place_mountain_village": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_mountain_village.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "山脚村落：白墙黛瓦，炊烟香火，云中宗门山门遥望",
+      "mark": "村"
+    },
+    "front_place_qingyue_post": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_qingyue_post.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "青岳古驿：前朝驿站残垣，荒草没阶，苔痕覆面的无字石碑",
+      "mark": "驿"
+    },
+    "front_place_qingyue_wild": {
+      "shape": "banner",
+      "category": "place",
+      "sourceFile": "final/front_place_qingyue_wild.png",
+      "trim": { "top": 0, "bottom": 42 },
+      "alt": "青岳野径：崖壁盘旋的山野长径，云谷，行脚散修与荒兽剪影",
+      "mark": "野"
+    },
+    "front_event_herb_gather": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_herb_gather.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "谷中寻草：崖壁悬索采药，灵草透光，崖下药雾",
+      "mark": "采"
+    },
+    "front_event_dan_brew": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_dan_brew.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "疫病济世·炼药：八卦紫金丹台，鎏金丹鼎，丹火与青碧丹烟",
+      "mark": "丹"
+    },
+    "front_event_herb_deliver": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_herb_deliver.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "谷口交货：木棚长案药筐，药师验药，散修交货，阴天漫射与棚下暖灯",
+      "mark": "货"
+    },
+    "front_event_notice_board": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_notice_board.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "坊市告示墙：木制告示墙，空白素纸，围观人群背影，午后侧逆光",
+      "mark": "榜"
+    },
+    "front_event_sect_meet_stage": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_sect_meet_stage.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "宗门大比开场：云海之上的圆形擂台，望楼幡旗，弟子列阵，正午顶光",
+      "mark": "台"
+    },
+    "front_event_sect_meet_duel": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_sect_meet_duel.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "宗门大比·亲自上场：擂台边缘近身交锋，剑光火花，逆光剪影",
+      "mark": "斗"
+    },
+    "front_event_sect_meet_watch": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_sect_meet_watch.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "宗门大比·赴会观战：暮色看台弟子背影，远处擂台与初上灯笼",
+      "mark": "观"
+    },
+    "front_event_sect_meet_after": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_sect_meet_after.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "宗门大比散场：夜色余烬与未熄灯笼，两人并肩背影，多点灯火",
+      "mark": "暮"
+    },
+    "front_event_rel_yaochenzi": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_rel_yaochenzi.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人再遇·药尘子：药棚内一包药推过案面，灰袍老药师与弟子，窗棂暖光斑",
+      "mark": "药"
+    },
+    "front_event_rel_luzhiwei": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_rel_luzhiwei.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人再遇·陆知微：藏书阁高书架，青衫抱卷老者与弟子，冷调窗格光斑",
+      "mark": "书"
+    },
+    "front_event_rel_qinhenian": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_rel_qinhenian.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "故人再遇·秦鹤年：戒律堂石阶，玄袍长老持戒尺，弟子垂手阶下，晨雾冷灰散射",
+      "mark": "戒"
+    },
+    "front_event_beast_warm_stove": {
+      "shape": "story",
+      "category": "story_shot",
+      "sourceFile": "final/front_event_beast_warm_stove.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "丹房温炉：暗调丹房，焰雀吐焰入炉，炉火为主光",
+      "mark": "炉"
+    },
+    "front_npc_yaochenzi": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_yaochenzi.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "药尘子 · 守谷药师：灰袍药葫芦，暖光侧逆，双手捧药葫芦与纸包",
+      "mark": "药"
+    },
+    "front_npc_luzhiwei": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_luzhiwei.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "陆知微 · 守阁人：青衫抱卷，冷调窗光，双手展开一卷书",
+      "mark": "陆"
+    },
+    "front_npc_qinhenian": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_qinhenian.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "秦鹤年 · 戒律堂长老：玄袍戒尺，冷灰散射，右手握戒尺",
+      "mark": "秦"
+    },
+    "front_npc_liusanniang": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_liusanniang.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "柳三娘 · 丹药铺掌事：绛紫襦裙，暖灯，右手拨算盘",
+      "mark": "柳"
+    },
+    "front_npc_gelaogen": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_gelaogen.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "葛老根 · 猎户头：皮袄背弓，林间暖褐，双手抱臂",
+      "mark": "葛"
+    },
+    "front_npc_miaoqinghe": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_miaoqinghe.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "苗青禾 · 采药女：粗布短打药篓，清晨冷雾，右手扶背带",
+      "mark": "苗"
+    },
+    "front_npc_guqingxuan": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_guqingxuan.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "顾清玄 · 青云宗真传：青衫缓带长剑，月白侧逆，右手按剑柄",
+      "mark": "顾"
+    },
+    "front_npc_yunqi": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_yunqi.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "云栖 · 坊市老板娘：海棠红褙子，暖灯，右手翻账册",
+      "mark": "云"
+    },
+    "front_npc_xiewujiu": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_xiewujiu.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "谢无咎 · 血魔宗少主：玄红长袍，暗红夜色血月，右手执白玉杯",
+      "mark": "谢"
+    },
+    "front_npc_shenqingheng": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_shenqingheng.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "沈青蘅 · 丹殿执事：素白道袍，冷白窗光，右手托青瓷丹瓶",
+      "mark": "沈"
+    },
+    "front_npc_peizhao": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_peizhao.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "裴照 · 叛刀客：深褐披风缠布刀鞘，冷月风尘，右手握刀柄",
+      "mark": "裴"
+    },
+    "front_npc_bainingshuang": {
+      "shape": "square",
+      "category": "npc",
+      "sourceFile": "final/front_npc_bainingshuang.png",
+      "trim": { "top": 0, "bottom": 62 },
+      "alt": "白凝霜 · 北原雪族圣女：雪白裘衣银冠，雪原冷白，右手拢裘领",
+      "mark": "白"
+    }
+  },
+  "_notes": "v1.2 D3 按需高清补图三十位置（2026-12-18 商汤交付，2026-12-18 接入）：A 地方生活 6（banner 1320×570，画面区 1552×688≈2.26:1）+ B 青岳供药与大比 8 + C 关键关系与灵兽互动 4 + D 人物肖像 12（square 512×512）。其中 front_place_tianji_market/front_place_mountain_village 两键由 v3.json 挪入本批（同名高清替换），front_npc_luzhiwei/qinhenian/liusanniang/gelaogen/miaoqinghe/yaochenzi 六键由 npc-ext.json 挪入本批（同名替换），其余 22 键为新键。源图实测：场景 18 张 1536×917（底部白条 53px）、横幅 6 张 1552×730（白条 42px）、肖像 12 张 1024×1086（白条 62px），白条均贴画面亮部，全部显式 trim 跳过自动裁条。哈希比对：场景 18 张 final=根目录首版；肖像 12 张 final 取 redo（bainingshuang/gelaogen/guqingxuan/peizhao/xiewujiu/yunqi）或 redo2（liusanniang/luzhiwei/miaoqinghe/qinhenian/shenqingheng/yaochenzi），根目录同名首版弃用。光位口径：横幅与场景按交付说明逐张错开（阴天漫射/顶光/逆光剪影/夜景灯火等无光柱位均按单交付），肖像 12 张手部逐张放大复核通过（谢无咎执杯手偏细长属风格化）。已知限制（交付说明 §四）：药王谷口偏浓艳、青麓灵原日轮与星点并存（灵地氛围保留）、谢无咎手部风格化。"
+}

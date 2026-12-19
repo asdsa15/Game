@@ -23,6 +23,7 @@ import {
 import { gainSkillDaotrace } from './combat-daotrace.ts';
 import { clampHealBonus, combatCaps } from './combat-caps.ts';
 import { beastSurgeBonus } from './beast-passive.ts';
+import { advanceRootCombo } from './body-root.ts';
 import { resolveDamage, resolveShentong, resolveSkill } from './combat-resolvers.ts';
 import {
   applyEffect,
@@ -232,6 +233,10 @@ export function executeSkill(ac: CombatActionContext, arg: unknown): CombatActio
   }
   if (usesCap > 0) c.stUsed = { ...rec(c.stUsed), [usedKey]: usedCount + 1 };
   const resolved = resolveSkill(common, skill, fireMul);
+  const rootCombo = advanceRootCombo(ctx, c, skill.kind);
+  if (rootCombo.extraMul !== 1) {
+    resolved.damage = Math.round(resolved.damage * rootCombo.extraMul);
+  }
   const fx = rec(resolved.combo?.fx);
   if (fx.shredV)
     applyEffect(ctx, c, 'foe', { type: 'shred', turns: n(fx.shredTurns, 3), v: n(fx.shredV) });
@@ -241,7 +246,9 @@ export function executeSkill(ac: CombatActionContext, arg: unknown): CombatActio
   if (fx.burnBurst && hasEffect(c, 'foe', 'burn')) removeEffect(c, 'foe', 'burn');
   else if (skill.kind === 'thunder' && hasEffect(c, 'foe', 'burn'))
     reduceEffectTicks(c, 'foe', 'burn');
+  const brokeGuard = hasEffect(c, 'foe', 'guard');
   removeEffect(c, 'foe', 'guard');
+  if (brokeGuard) applyEffect(ctx, c, 'foe', { type: 'shred', turns: 2, v: 0.2 });
   for (const ef of skill.effects ?? []) {
     if (ef.type === 'guard') {
       applyEffect(ctx, c, 'me', { type: 'defending', source: skill.name });
@@ -253,7 +260,11 @@ export function executeSkill(ac: CombatActionContext, arg: unknown): CombatActio
   if (!ctx.isolateWorld) gainSkillDaotrace(ctx, c, name);
   return {
     damage: resolved.damage,
-    note: resolved.note + fireNote,
+    note:
+      resolved.note +
+      fireNote +
+      (rootCombo.note ? `；${rootCombo.note}` : '') +
+      (brokeGuard ? '；击破敌方护体，对方门户大开（破甲）' : ''),
     skillName: skill.name,
     combo: !!resolved.combo,
     accepted: true,
@@ -335,10 +346,19 @@ export function executeShentong(ac: CombatActionContext, arg: unknown): CombatAc
     applyEffect(ctx, c, 'foe', { type: 'mark', turns: 3, value: 3 });
     c.stanceUsed = { ...rec(c.stanceUsed), stMark: true };
   }
+  const brokeGuard = hasEffect(c, 'foe', 'guard');
+  if (brokeGuard) {
+    removeEffect(c, 'foe', 'guard');
+    applyEffect(ctx, c, 'foe', { type: 'shred', turns: 2, v: 0.2 });
+  }
   const resolved = resolveShentong(common, name);
   removeEffect(c, 'me', 'observed');
   if (!ctx.isolateWorld) gainSkillDaotrace(ctx, c, name);
-  return { damage: resolved.damage, note: resolved.note, accepted: true };
+  return {
+    damage: resolved.damage,
+    note: resolved.note + (brokeGuard ? '；神通破开敌方护体（破甲）' : ''),
+    accepted: true,
+  };
 }
 
 export function executeCast(ac: CombatActionContext): CombatActionResult {

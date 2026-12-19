@@ -1,0 +1,320 @@
+[
+  {
+    "id": "birthday",
+    "name": "故人生辰",
+    "desc": "门缝里压着一张帖子：故人生辰，请你过府一叙。",
+    "secret": "你看出帖上的墨是今天才干的——不是忘了送，是犹豫了很久才送。",
+    "insightHint": "",
+    "missNote": "不去，对方会记得。",
+    "deadline": "本月之内",
+    "artKey": "front_ui_timed",
+    "branches": [
+      {
+        "id": "go",
+        "kind": "go",
+        "label": "赴约",
+        "artKey": "front_event_human_1",
+        "hint": "占一旬"
+      },
+      {
+        "id": "rush",
+        "kind": "rush",
+        "label": "连夜赶路",
+        "artKey": "front_event_human_2",
+        "hint": "不占旬 · 气血 −8"
+      },
+      {
+        "id": "skip",
+        "kind": "skip",
+        "label": "不去",
+        "artKey": "",
+        "hint": ""
+      }
+    ],
+    "shots": [
+      {
+        "id": "B01",
+        "stage": "intro",
+        "desc": "席面、酒壶、杯盏与留出的席位；建立座次和机位，尚未决定玩家到场",
+        "artKey": "front_story_birthday_b01"
+      },
+      {
+        "id": "B02",
+        "stage": "go",
+        "desc": "同机位，一只手斟满杯，礼物在旁；通用版聚焦手部",
+        "artKey": "front_story_birthday_b02"
+      },
+      {
+        "id": "B03",
+        "stage": "miss",
+        "desc": "同一席位后来被旁人坐下，桌面延续前图；回顾视角，不画主角在场",
+        "artKey": "front_story_birthday_b03"
+      }
+    ],
+    "clues": [
+      {
+        "source": "beast",
+        "text": "{beast}围着帖子嗅了嗅，尾巴轻轻一摆，像是认出了上面的墨香。"
+      },
+      {
+        "source": "body",
+        "text": "你盯着那行字看了许久，指尖在帖角停了一停。"
+      },
+      {
+        "source": "scar",
+        "text": "旧伤被墨香一激，隐隐作痛——这帖子送来的时辰，比字面上要早。"
+      }
+    ]
+  },
+  {
+    "id": "sect_meet",
+    "name": "宗门大比",
+    "desc": "宗门大比开了擂台。同门都在看，长老也在看。",
+    "secret": "你看出台上那几位看你的眼神，不像在看一个弟子。",
+    "insightHint": "",
+    "missNote": "不去，位次会被别人顶上去。",
+    "deadline": "本月之内",
+    "artKey": "front_event_sect_meet_stage",
+    "branches": [
+      {
+        "id": "go",
+        "kind": "go",
+        "label": "赴会",
+        "artKey": "front_event_danger_1",
+        "hint": "占一旬 · 声望 +8 · 贡献 +10"
+      },
+      {
+        "id": "manual",
+        "kind": "manual",
+        "label": "亲自上场",
+        "artKey": "front_event_danger_2",
+        "hint": "演武隔离 · 首胜贡献 +15 · 可押 10 石再战"
+      },
+      {
+        "id": "rush",
+        "kind": "rush",
+        "label": "连夜赶回",
+        "artKey": "front_event_danger_2",
+        "hint": "不占旬 · 气血 −8"
+      },
+      {
+        "id": "skip",
+        "kind": "skip",
+        "label": "不去",
+        "artKey": "",
+        "hint": ""
+      }
+    ],
+    "shots": [
+      {
+        "id": "M01",
+        "stage": "go",
+        "desc": "暮色看台，弟子背影，远处擂台与初上灯笼；赴会观战镜",
+        "artKey": "front_event_sect_meet_watch"
+      },
+      {
+        "id": "M02",
+        "stage": "manual",
+        "desc": "擂台边缘近身交锋，剑光火花，逆光剪影；亲自上场镜",
+        "artKey": "front_event_sect_meet_duel"
+      },
+      {
+        "id": "M03",
+        "stage": "miss",
+        "desc": "夜色散场，余烬与未熄灯笼，两人并肩背影；大比照常落幕镜",
+        "artKey": "front_event_sect_meet_after"
+      }
+    ],
+    "clues": [
+      {
+        "source": "beast",
+        "text": "{beast}在擂台外低低伏着，耳朵一直朝着长老席的方向。"
+      },
+      {
+        "source": "orthodoxy",
+        "text": "山门里有人在议你的道统，声音不大，却恰好让你听见。"
+      }
+    ]
+  },
+  {
+    "id": "ruin_open",
+    "name": "遗迹开启",
+    "desc": "西边的山壁裂了一道门。有人说是上古洞府，本月内合上。",
+    "secret": "你看出山壁上的符纹是新的——这一处，才被人动过。",
+    "insightHint": "你看这开启的时辰，像是有人预先算过。里面未必只有机缘。",
+    "missNote": "错过就是错过，遗迹不等人。",
+    "deadline": "本月内合上",
+    "artKey": "front_ui_timed",
+    "branches": [
+      {
+        "id": "go",
+        "kind": "go",
+        "label": "前往遗迹",
+        "artKey": "front_event_secret_2",
+        "hint": "占一旬 · 气血 −15"
+      },
+      {
+        "id": "fate",
+        "kind": "fate",
+        "label": "循仙缘深入",
+        "artKey": "front_event_secret_3",
+        "hint": "需仙缘 ≥ 13"
+      },
+      {
+        "id": "beast",
+        "kind": "beast",
+        "label": "遣灵兽探路",
+        "artKey": "front_event_secret_2",
+        "hint": "需随行灵兽 · 占一旬"
+      },
+      {
+        "id": "skip",
+        "kind": "skip",
+        "label": "放弃本次机会",
+        "artKey": "",
+        "hint": ""
+      }
+    ],
+    "shots": [
+      {
+        "id": "R01",
+        "stage": "intro",
+        "desc": "山壁裂口，远景引向门缝，内层被遮挡；不能显露宝物或隐藏线索",
+        "artKey": "front_story_ruin_r01"
+      },
+      {
+        "id": "R02",
+        "stage": "go",
+        "desc": "塌陷甬道与退路，前景碎石，衣背划痕；延续 R01 石材，不画未知战斗",
+        "artKey": "front_story_ruin_r02"
+      },
+      {
+        "id": "R03",
+        "stage": "fate_enter",
+        "desc": "门内深处异常安静，纵深、尘光与异门轮廓；只在此分支出现",
+        "artKey": "front_story_ruin_r03"
+      },
+      {
+        "id": "R04",
+        "stage": "fate_warm",
+        "desc": "近景掌中温石，后景同一处门影；视觉焦点是石头，避免开宝箱画面",
+        "artKey": "front_story_ruin_r04"
+      },
+      {
+        "id": "R05",
+        "stage": "beast_scout",
+        "desc": "灵兽在前探路，沿未塌侧道回望；沿用 R01 石材与裂隙光向",
+        "artKey": "front_story_ruin_r05"
+      }
+    ],
+    "clues": [
+      {
+        "source": "beast",
+        "text": "{beast}羽毛微炸，盯着裂隙左侧的碎石，不肯再往前。"
+      },
+      {
+        "source": "body",
+        "text": "你体内的灵根微微一热——门后有什么东西在应和它。"
+      },
+      {
+        "source": "scar",
+        "text": "旧伤在靠近裂隙时隐隐作痛，像是被什么引动了。"
+      }
+    ]
+  },
+  {
+    "id": "old_feud",
+    "name": "旧仇约期",
+    "desc": "旧仇把约期写在闹市：十一月，城西，只你一人来。",
+    "secret": "你看出约期故意写在人多的地方——他要的是让人看见。",
+    "insightHint": "",
+    "missNote": "不去，这笔账会跟着你过冬。",
+    "deadline": "本月之内",
+    "artKey": "front_ui_timed",
+    "branches": [
+      {
+        "id": "go",
+        "kind": "go",
+        "label": "赴约",
+        "artKey": "front_event_danger_1",
+        "hint": "占一旬"
+      },
+      {
+        "id": "fate",
+        "kind": "fate",
+        "label": "以仙缘化敌",
+        "artKey": "front_event_danger_2",
+        "hint": "需仙缘 ≥ 13 · 200 石"
+      },
+      {
+        "id": "skip",
+        "kind": "skip",
+        "label": "不去",
+        "artKey": "",
+        "hint": ""
+      }
+    ],
+    "shots": [],
+    "clues": [
+      {
+        "source": "scar",
+        "text": "旧伤认得这个约期——它比你先想起了那一夜。"
+      },
+      {
+        "source": "beast",
+        "text": "{beast}朝着城西的方向低吼了一声，又安静下来。"
+      }
+    ]
+  },
+  {
+    "id": "plague_aid",
+    "name": "疫病济世",
+    "desc": "山下起了疫病。有人跪在山门外，求你出手。",
+    "secret": "你看出病气里有术法的手笔，不是天灾。",
+    "insightHint": "",
+    "missNote": "不去，道统的名声也会跟着病。",
+    "deadline": "本月之内",
+    "artKey": "front_ui_timed",
+    "branches": [
+      {
+        "id": "go",
+        "kind": "go",
+        "label": "出手济世",
+        "artKey": "front_event_spirit_1",
+        "hint": "占一旬 · 60 石"
+      },
+      {
+        "id": "rush",
+        "kind": "rush",
+        "label": "连夜赶去",
+        "artKey": "front_event_spirit_2",
+        "hint": "不占旬 · 气血 −8"
+      },
+      {
+        "id": "skip",
+        "kind": "skip",
+        "label": "不去",
+        "artKey": "",
+        "hint": ""
+      }
+    ],
+    "shots": [
+      {
+        "id": "P01",
+        "stage": "go",
+        "desc": "八卦紫金丹台，鎏金丹鼎，丹火与青碧丹烟；出手济世炼药镜",
+        "artKey": "front_event_dan_brew"
+      }
+    ],
+    "clues": [
+      {
+        "source": "body",
+        "text": "你嗅出病气里那一缕不属于天灾的味道。"
+      },
+      {
+        "source": "orthodoxy",
+        "text": "道统的名声系在这扇山门上，去与不去，山下都会传开。"
+      }
+    ]
+  }
+]

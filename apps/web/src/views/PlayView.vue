@@ -168,7 +168,7 @@ if (!game.hasGame) game.loadLocal();
             <MainNav :model-value="mainTab" @update:model-value="selectMainTab" />
           </aside>
 
-          <main class="center-col panel">
+          <main class="center-col panel" :class="{ 'layout-compact': tab === 'actions' }">
             <EndingCard
               v-if="game.phase === 'over'"
               :scene="endingScene"
@@ -239,14 +239,14 @@ if (!game.hasGame) game.loadLocal();
             :cultivation-path="cultivationPath"
             :drawer-open="railOpen"
             @relations="selectTab('relations')"
-            @expansion="selectTab('expansion')"
+            @expansion="selectTab('cave')"
             @close="closeRail"
           />
         </div>
       </div>
 
       <GameModal
-        v-if="game.prompt"
+        v-if="game.prompt && game.prompt.promptId !== 'dying'"
         :open="true"
         :title="game.prompt.title"
         test-id="game-prompt"

@@ -1,1459 +1,1725 @@
 /**
  * 斗法界面样式（Arch-1 · A3-1：从 CombatView.vue 外置）。
  *
- * 为什么是「根类命名空间 + 全局」而不是 scoped：
- * 战斗界面已按域拆成 CombatStage / CombatStatusPanel / CombatLogDrawer / CombatCommandRail。
- * scoped 样式只作用于**本组件模板**的元素（Vue 只把 data-v 打在子组件根节点上），
- * 拆出去的子组件拿不到父组件的 scoped 规则；若每个子组件各带一份 scoped 样式，
- * 三档媒体查询（1080 / 720 / 420，同时改战场、立牌、行动栏、日志）就得在四个文件里各写一遍。
- *
- * 所以统一加 `.combat-shell` 前缀：一条规则覆盖整棵子树，媒体查询保持单点，
- * 且所有选择器都被根类限定，等价于原来的作用域隔离，不会外泄到别的界面。
- * 纪律：**新增战斗样式必须带 `.combat-shell` 前缀**，否则会退化成全站规则。
+ * 所有选择器统一以 `.combat-shell` 为根命名空间前缀，覆盖四个子组件且不外泄到全站。
+ * 纪律：新增战斗样式必须带 `.combat-shell` 前缀（仅 @keyframes 名称除外）。
  */
+
+@keyframes combat-hit {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(-6px);
+  }
+  52% {
+    transform: translateX(5px);
+  }
+  78% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes combat-heal {
+  0% {
+    box-shadow: 0 0 0 0 rgba(58, 138, 114, 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 8px rgba(58, 138, 114, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(58, 138, 114, 0);
+  }
+}
+
+@keyframes combat-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -32px) scale(0.96);
+  }
+}
+
+@keyframes combat-meter-pulse {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 .combat-shell {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
 }
 
 .combat-shell .combat-main {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  align-content: start;
-}
-
-.combat-shell .battlefield {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 14px;
-  overflow: hidden;
-  border: 1px solid var(--edge-faint);
-  border-radius: 8px;
-  background: var(--paper2);
-  box-shadow: var(--shadow-ink);
-}
-
-.combat-shell .wd-vignette,
-.combat-shell .wd-cutscene {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-}
-
-.combat-shell .wd-vignette {
-  background: radial-gradient(
-    ellipse at center,
-    transparent 38%,
-    color-mix(in srgb, var(--cinnabar) 46%, transparent) 100%
-  );
-  animation: wd-hit-vignette var(--dur-2, 200ms) ease-out both;
-}
-
-.combat-shell .wd-cutscene {
-  z-index: 7;
-}
-/* 空槽位不吃全局过场底色：未注入突破结算内容前保持透明，战场立绘可见。 */
-
-.combat-shell .wd-cutscene[data-cutscene-slot]:empty {
-  visibility: hidden;
-}
-
-@keyframes wd-hit-vignette {
-  from {
-    opacity: 0.92;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-.combat-shell .battlefield::before,
-.combat-shell .battlefield::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.combat-shell .battlefield::before {
-  background:
-    radial-gradient(
-      ellipse at 50% 42%,
-      transparent 18%,
-      rgba(24, 23, 18, 0.12) 62%,
-      rgba(24, 23, 18, 0.4) 100%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--paper) 26%, transparent),
-      transparent 28%,
-      transparent 72%,
-      color-mix(in srgb, var(--paper) 72%, transparent)
-    );
-}
-
-.combat-shell .battlefield::after {
-  background: linear-gradient(
-    90deg,
-    var(--paper) 0%,
-    color-mix(in srgb, var(--paper) 58%, transparent) 13%,
-    transparent 34%,
-    transparent 66%,
-    color-mix(in srgb, var(--paper) 58%, transparent) 87%,
-    var(--paper) 100%
-  );
-  opacity: 0.82;
-}
-
-.combat-shell .battlefield__backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.combat-shell .battlefield .battlefield__art {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto !important;
-  border: 0;
-  border-radius: 0;
-  opacity: 0.34;
-  filter: grayscale(0.72) contrast(0.92);
-}
-
-.combat-shell .battlefield__art img {
-  object-fit: cover;
-  object-position: center;
-}
-
-.combat-shell .battlefield .battlefield__art::after {
-  border: 0;
-}
-
-.combat-shell .combat-header {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-  background: color-mix(in srgb, var(--panel-surface) 90%, transparent);
-  backdrop-filter: blur(5px);
-}
-
-.combat-shell .combat-header h1 {
-  margin: 2px 0 0;
-  font-size: 22px;
-  letter-spacing: 4px;
-}
-
-.combat-shell .combat-header p {
-  margin: 2px 0;
-}
-
-.combat-shell .combatant-stage {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  width: min(100%, 880px);
-  min-width: 0;
-  margin: 0 auto;
-}
-
-.combat-shell .combatant {
-  position: relative;
-  min-width: 0;
-  /* §6.7：立绘 280–340px，避免把行动区挤出首屏 */
-  height: clamp(280px, 40vh, 340px);
-  overflow: hidden;
-  border: 1px solid var(--gold-dim);
-  border-radius: 8px;
-  background: var(--paper2);
-  box-shadow: 0 12px 28px rgba(24, 23, 18, 0.18);
-  isolation: isolate;
-  transition:
-    border-color var(--dur-2, 200ms) ease,
-    box-shadow var(--dur-2, 200ms) ease;
-}
-
-.combat-shell .combatant.is-hit {
-  border-color: var(--cinnabar);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--cinnabar) 24%, transparent);
-}
-
-.combat-shell .combatant.is-heal {
-  border-color: var(--jade);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--jade) 22%, transparent);
-}
-
-.combat-shell .combatant .combatant__art {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto !important;
-  border: 0;
-  border-radius: 0;
-}
-
-.combat-shell .combatant__art img {
-  object-fit: cover;
-  object-position: center top;
-  filter: saturate(0.88) contrast(1.03);
-}
-
-.combat-shell .combatant--foe .combatant__art img {
-  transform: scaleX(-1);
-}
-
-.combat-shell .combatant .combatant__art::after {
-  border: 0;
-}
-
-.combat-shell .combatant-fx {
-  z-index: 2;
-  --fx-width: 92%;
-  --fx-height: 92%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .combat-shell .combatant-fx {
-    --fx-width: 64%;
-    --fx-height: 64%;
-  }
-}
-
-.combat-shell .combatant__shade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 28%, transparent 12%, rgba(24, 23, 18, 0.12) 68%),
-    linear-gradient(
-      180deg,
-      rgba(24, 23, 18, 0.08),
-      transparent 28%,
-      rgba(24, 23, 18, 0.28) 48%,
-      rgba(24, 23, 18, 0.94) 100%
-    );
-}
-
-.combat-shell .combatant__banner {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 2;
-  padding: 1px 9px;
-  border: 1px solid var(--gold-dim);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--panel-surface) 84%, transparent);
-  color: var(--jade-deep);
-  font-size: 11px;
-  letter-spacing: 3px;
-}
-
-.combat-shell .combatant--foe .combatant__banner {
-  right: 12px;
-  left: auto;
-  color: var(--cinnabar);
-}
-
-.combat-shell .combatant__veil {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 2;
-  min-width: 0;
-  padding: 18px 16px 14px;
-  color: var(--strong);
-}
-
-.combat-shell .combatant__identity {
-  min-width: 0;
-  text-shadow:
-    0 2px 12px rgba(24, 23, 18, 0.92),
-    0 1px 3px rgba(24, 23, 18, 0.9);
-}
-
-.combat-shell .combatant__identity b {
-  display: block;
-  overflow: hidden;
-  color: var(--paper);
-  font-family: var(--font-title);
-  font-size: clamp(21px, 2.4vw, 30px);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: 3px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.combat-shell .combatant__identity small {
-  display: -webkit-box;
-  min-width: 0;
-  margin-top: 2px;
-  overflow: hidden;
-  color: var(--gold-bright);
-  font-size: 12px;
-  line-height: 1.45;
-  letter-spacing: 1px;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.combat-shell .wd-meter {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  margin: 10px 0 0;
-  font-size: 12px;
-}
-
-.combat-shell .wd-meter > b {
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 4px rgba(24, 23, 18, 0.8);
-}
-
-.combat-shell .meter--portrait .wd-bar {
-  grid-column: 1 / -1;
-  height: 7px;
-  margin-top: 3px;
-  /* 立牌暗底上的轨道压暗；配色与 scaleX 基线归 A 线 styles.css，过渡归 motion.css */
-  background: rgba(24, 23, 18, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(250, 246, 238, 0.16);
-}
-
-.combat-shell .meter--mp .wd-bar {
-  grid-column: 1 / -1;
-  height: 4px;
-  margin-top: 3px;
-  background: rgba(24, 23, 18, 0.42);
-}
-
-.combat-shell .meter-pulse {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.combat-shell .meter-pulse.is-damage {
-  background: color-mix(in srgb, var(--cinnabar) 72%, transparent);
-  animation: meter-damage 620ms ease-out both;
-}
-
-.combat-shell .meter-pulse.is-heal {
-  background: color-mix(in srgb, var(--jade) 68%, transparent);
-  animation: meter-heal 720ms ease-out both;
-}
-
-.combat-shell .vital-float {
-  position: absolute;
-  top: 37%;
-  right: 12px;
-  z-index: 4;
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
-  text-shadow: 0 1px 8px var(--paper);
-}
-
-.combat-shell .vital-float.is-damage {
-  color: var(--cinnabar);
-}
-
-.combat-shell .vital-float.is-heal {
-  color: var(--jade);
-}
-
-.combat-shell .combatant > .vital-float.is-heal {
-  color: var(--jade);
-}
-
-@keyframes meter-damage {
-  0% {
-    opacity: 0.92;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes meter-heal {
-  0% {
-    opacity: 0.86;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-.combat-shell .standoff-seal {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 7px;
   min-width: 0;
-  color: var(--gold);
-  text-shadow: 0 1px 10px var(--paper);
 }
 
-.combat-shell .standoff-seal span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  aspect-ratio: 1;
-  border: 1px solid var(--gold);
-  outline: 1px solid var(--gold-dim);
-  outline-offset: 3px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--panel-surface) 82%, transparent);
-  font-family: var(--font-title);
-  font-size: 23px;
-  line-height: 1;
-}
-
-.combat-shell .standoff-seal i {
-  width: 1px;
-  height: 38px;
-  background: linear-gradient(var(--gold), transparent);
-}
-
-.combat-shell .standoff-seal small {
-  font-family: var(--font-title);
-  font-size: 13px;
-  letter-spacing: 5px;
-}
-
-.combat-shell .intent-card--stage {
-  min-width: 0;
-  width: 100%;
-  max-width: none;
-  padding: 10px 12px;
-  border: 1px solid var(--edge-faint);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
-}
-
-.combat-shell .intent-card__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.combat-shell .intent-card__head .hint {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.combat-shell .intent-card b {
-  display: block;
-  color: var(--cinnabar);
-  letter-spacing: 1px;
-}
-
-.combat-shell .intent-card p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.combat-shell .intent-timeline {
-  list-style: none;
-  display: flex;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0 0 4px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-}
-
-.combat-shell .intent-timeline li {
-  position: relative;
-  isolation: isolate;
-  flex: 0 0 232px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 9px;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--panel-surface);
-  scroll-snap-align: start;
-}
-
-.combat-shell .intent-timeline li > * {
-  position: relative;
-  z-index: 1;
-}
-
-.combat-shell .intent-timeline li::before {
-  content: '';
-  position: absolute;
-  inset: -35%;
-  z-index: 0;
-  background: radial-gradient(circle, var(--gold-dim), transparent 62%);
-  pointer-events: none;
-  animation: intent-condense var(--dur-4, 400ms) ease-out both;
-}
-
-.combat-shell .intent-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--cinnabar);
-}
-
-.combat-shell .intent-chip__body {
-  min-width: 0;
-}
-
-.combat-shell .intent-chip__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.combat-shell .intent-chip__top small {
-  flex: none;
-  color: var(--gold);
-  font-size: 12px;
-}
-
-.combat-shell .intent-chip__body p {
-  display: -webkit-box;
-  margin-top: 3px;
-  overflow: hidden;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.combat-shell .intent-timeline li.current {
-  /* 下一拍最醒目：更宽的卡身 + 朱砂描边 + 微光 */
-  flex-basis: 268px;
-  border-color: var(--cinnabar);
-  box-shadow:
-    inset 0 -2px 0 var(--cinnabar),
-    0 0 0 1px color-mix(in srgb, var(--cinnabar) 34%, transparent);
-}
-
-.combat-shell .intent-timeline li.current .intent-chip__top b {
-  font-size: 15px;
-  letter-spacing: 2px;
-}
-
-.combat-shell .intent-timeline li.current::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 1px solid var(--cinnabar);
-  border-radius: 5px;
-  pointer-events: none;
-  animation: intent-pulse 2.6s ease-in-out infinite;
-}
-
-.combat-shell .intent-timeline li.charge {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 13%, var(--panel-surface));
-}
-
-.combat-shell .intent-timeline li.charge::before {
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--gold) 48%, transparent),
-    transparent 66%
-  );
-}
-
-.combat-shell .intent-timeline li.charge .intent-icon,
-.combat-shell .intent-timeline li.charge b {
-  color: var(--gold-bright);
-}
-
-.combat-shell .intent-timeline li.current.charge::after {
-  border-color: var(--gold);
-}
-/* 可打断朱砂标记：与行动键徽标同语言的小徽章 */
-
-.combat-shell .intent-break {
-  grid-column: 1 / -1;
-  justify-self: end;
-  display: inline-grid;
-  place-items: center;
-  min-width: 44px;
-  padding: 1px 8px;
-  border: 1px solid var(--cinnabar);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--cinnabar) 8%, var(--panel-surface));
-  color: var(--cinnabar);
-  font-size: 11px;
-  font-style: normal;
-  letter-spacing: 2px;
-}
-
-.combat-shell .intent-timeline li.charge .intent-break {
-  border-color: var(--cinnabar);
-  color: var(--cinnabar);
-}
-
-@keyframes intent-condense {
-  from {
-    opacity: 0.9;
-    transform: scale(0.45);
-    filter: blur(5px);
-  }
-
-  to {
-    opacity: 0.42;
-    transform: scale(1);
-    filter: blur(0);
-  }
-}
-
-@keyframes intent-pulse {
-  0%,
-  100% {
-    opacity: 0.28;
-    box-shadow: inset 0 0 0 0 color-mix(in srgb, var(--cinnabar) 18%, transparent);
-  }
-
-  50% {
-    opacity: 0.9;
-    box-shadow: inset 0 0 16px 0 color-mix(in srgb, var(--cinnabar) 20%, transparent);
-  }
-}
-
-.combat-shell .intent-timeline b {
-  display: block;
-  color: var(--strong);
-  font-size: 13px;
-}
-
-.combat-shell .intent-timeline small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.combat-shell .combat-command-rail {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  align-content: start;
-}
-
-.combat-shell .combat-side {
-  min-width: 0;
-}
-
-.combat-shell .action-state {
-  flex: none;
-  padding: 1px 9px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--paper2);
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.combat-shell .action-state.is-ready {
-  border-color: color-mix(in srgb, var(--jade) 55%, transparent);
-  background: color-mix(in srgb, var(--jade) 10%, var(--paper2));
-  color: var(--jade-deep);
-}
-
-.combat-shell .key-hint {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-
-.combat-shell .status-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
-.combat-shell .status-group {
-  min-width: 0;
-}
-
-.combat-shell .status-group h3 {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 2px;
-}
-
-.combat-shell .status-grid .chips {
-  margin-top: 6px;
-}
-
-.combat-shell .status-grid .chips span.is-empty {
-  color: var(--muted);
-  background: transparent;
-}
-
-.combat-shell .distance-strip {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.combat-shell .distance-track {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-}
-
-.combat-shell .distance-track i {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 34px;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  background: var(--paper2);
-  font-style: normal;
-}
-
-.combat-shell .distance-track i.active {
-  border-color: var(--jade);
-  box-shadow: inset 0 -2px 0 var(--jade);
-}
-
-.combat-shell .distance-track i.foe {
-  border-color: var(--cinnabar);
-  box-shadow: inset 0 -2px 0 var(--cinnabar);
-}
-
-.combat-shell .distance-track b {
-  color: var(--strong);
-}
-
-.combat-shell .distance-track small,
-.combat-shell .distance-track em {
-  position: absolute;
-  top: 2px;
-  font-size: 10px;
-  font-style: normal;
-}
-
-.combat-shell .distance-track small {
-  left: 4px;
-  color: var(--jade);
-}
-
-.combat-shell .distance-track em {
-  right: 4px;
-  color: var(--cinnabar);
-}
-
-.combat-shell .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 12px;
-}
-
-.combat-shell .chips span {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--paper2);
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.combat-shell .chips span.good {
-  color: var(--jade-deep);
-  background: color-mix(in srgb, var(--jade) 12%, var(--paper2));
-}
-
-.combat-shell .chips span.danger {
-  color: var(--cinnabar);
-  background: color-mix(in srgb, var(--cinnabar) 10%, var(--paper2));
-}
-
-.combat-shell .combat-main-panel .panel-body {
-  padding: 12px 14px;
-}
-
-.combat-shell .combat-log {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0 0;
-  max-height: 430px;
-  overflow: auto;
-}
-
-/* UI-4：顶部 3 行半透明战报条与完整日志抽屉 */
+/* ===== 顶部战报条 + 可展开完整日志 ===== */
 .combat-shell .combat-log-strip {
   display: grid;
-  gap: 4px;
-  padding: 8px 12px;
-  border: 1px solid var(--edge-faint);
+  gap: 3px;
+  padding: 5px 11px;
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--panel-surface) 78%, transparent);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
 }
 
 .combat-shell .combat-log-strip__head {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 20px;
 }
 
 .combat-shell .combat-log-strip__title {
-  color: var(--jade-deep);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 2px;
+  font-weight: 700;
+  color: var(--strong);
+  letter-spacing: 0.06em;
+}
+
+.combat-shell .combat-log-strip__head .hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .combat-shell .combat-log-strip__toggle {
   margin-left: auto;
+  padding: 1px 8px;
+  min-height: 20px;
+  font-size: 11px;
 }
 
-.combat-shell .combat-log--strip {
+.combat-shell .combat-log-strip .err,
+.combat-shell .combat-log-strip .ok,
+.combat-shell .combat-log-strip .interrupt-banner {
   margin: 0;
-  max-height: none;
-  overflow: visible;
+  padding: 2px 8px;
+  border-radius: var(--radius-soft);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.combat-shell .combat-log-strip .err {
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 28%, transparent);
+}
+
+.combat-shell .combat-log-strip .ok {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+}
+
+.combat-shell .combat-log-strip .interrupt-banner {
+  color: var(--strong);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 44%, transparent);
+}
+
+.combat-shell .combat-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  min-width: 0;
 }
 
 .combat-shell .combat-log--strip li {
-  padding-block: 3px;
-  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .combat-shell .combat-log--full {
-  margin-top: 6px;
-  max-height: 260px;
-  padding-top: 6px;
+  margin-top: 4px;
+  padding-top: 5px;
   border-top: 1px dashed var(--edge-faint);
-}
-
-.combat-shell .combat-log li {
-  position: relative;
-  border-bottom: 1px dotted var(--edge);
-  border-left: 2px solid transparent;
-  padding: 6px 8px 6px 10px;
-  font-size: 13px;
+  max-height: 180px;
+  overflow-y: auto;
+  gap: 3px;
+  scrollbar-width: thin;
 }
 
 .combat-shell .combat-log li.good {
-  border-left-color: color-mix(in srgb, var(--jade) 58%, transparent);
-  background: color-mix(in srgb, var(--jade) 5%, transparent);
+  color: var(--jade-deep, var(--jade));
 }
 
 .combat-shell .combat-log li.danger {
-  border-left-color: color-mix(in srgb, var(--cinnabar) 62%, transparent);
-  background: color-mix(in srgb, var(--cinnabar) 5%, transparent);
-}
-
-.combat-shell .combat-log li.combo {
-  border-left-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 8%, transparent);
-}
-
-.combat-shell .combat-log li.is-latest-key {
-  animation: key-log-arrive var(--dur-4, 400ms) ease-out both;
-}
-
-.combat-shell .combat-log p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.combat-shell .combat-log .good p {
-  color: var(--jade-deep);
-}
-
-.combat-shell .combat-log .danger p {
   color: var(--cinnabar);
 }
 
-.combat-shell .combat-log .combo p {
-  color: var(--gold);
-  font-weight: 700;
-  letter-spacing: 1px;
+.combat-shell .combat-log li.combo {
+  color: var(--gold-dim, var(--gold));
+  font-weight: 600;
 }
 
-@keyframes key-log-arrive {
-  from {
-    opacity: 0.3;
-    transform: translateY(-4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.combat-shell .combat-log li.is-latest-key {
+  font-weight: 600;
+  color: var(--strong);
 }
 
-.combat-shell .interrupt-banner {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--gold);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--gold) 12%, var(--panel-surface));
-  color: var(--gold-bright);
-  font-weight: 700;
-  letter-spacing: 1px;
-  animation: interrupt-flash 520ms ease-out;
+.combat-shell .combat-log li.is-latest-key.good {
+  color: var(--jade-deep, var(--jade));
 }
 
-@keyframes interrupt-flash {
-  0% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-
-  45% {
-    opacity: 1;
-    transform: scale(1.02);
-  }
-
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.combat-shell .combat-log li.is-latest-key.danger {
+  color: var(--cinnabar);
 }
 
-.combat-shell .wait-action {
-  width: 100%;
+.combat-shell .combat-log-strip .empty {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ===== 战场主舞台 ===== */
+.combat-shell .battlefield {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  text-align: left;
-  font: inherit;
-  color: var(--ink);
-  border: 1px solid var(--gold);
-  border-radius: 6px;
-  background: var(--paper2);
-  cursor: pointer;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--edge);
+  background: var(--paper2, var(--panel-surface));
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
-.combat-shell .wait-action b {
-  color: var(--gold);
-  letter-spacing: 1px;
+.combat-shell .battlefield__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-.combat-shell .wait-action small {
+.combat-shell .battlefield__art,
+.combat-shell .battlefield__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.3;
+  filter: grayscale(0.42) contrast(0.96) saturate(0.8);
+}
+
+/* 柔和宣纸雾晕：退居 z-index: 1，严禁压住任何前景 HUD */
+.combat-shell .battlefield::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--paper) 64%, transparent) 0%,
+    color-mix(in srgb, var(--paper) 28%, transparent) 46%,
+    color-mix(in srgb, var(--paper) 68%, transparent) 100%
+  );
+}
+
+.combat-shell .battlefield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 36px color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: inherit;
+}
+
+.combat-shell .battlefield > .wd-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.combat-shell .battlefield > .wd-cutscene {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 空槽位不吃全局过场底色：未注入突破结算内容前保持透明，战场立绘可见。 */
+.combat-shell .battlefield > .wd-cutscene[data-cutscene-slot]:empty {
+  visibility: hidden;
+}
+
+/* 统一抬升所有前景模块，彻底避免雾层遮灰 */
+.combat-shell .battlefield > :not(.battlefield__backdrop):not(.wd-vignette):not(.wd-cutscene) {
+  position: relative;
+  z-index: 2;
+}
+
+/* 顶部单行标题带 */
+.combat-shell .combat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(4px);
+}
+
+.combat-shell .combat-header__main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.combat-shell .combat-phase-pill {
+  align-self: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
   color: var(--muted);
-  font-size: 12px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--field-surface));
+  border: 1px solid var(--edge-faint);
+  white-space: nowrap;
 }
 
-.combat-shell .wait-action:disabled,
-.combat-shell .combat-action:disabled {
+.combat-shell .combat-phase-pill.is-ready {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 42%, transparent);
+}
+
+.combat-shell .combat-header h1 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(16px, 1.65vw, 20px);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--strong);
+  letter-spacing: 0.04em;
+}
+
+.combat-shell .combat-header__meta {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.combat-shell .combat-header__tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.combat-shell .combat-build-pill,
+.combat-shell .combat-risk-tag,
+.combat-shell .combat-beat-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.combat-shell .combat-build-pill {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 11%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--jade) 38%, transparent);
+  cursor: help;
+}
+
+.combat-shell .combat-risk-tag {
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 11%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 36%, transparent);
+}
+
+.combat-shell .combat-risk-tag.is-practice {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 12%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 42%, transparent);
+}
+
+.combat-shell .combat-beat-pill {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 16%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 44%, transparent);
+}
+
+/* 秘境连战进度 */
+.combat-shell .dungeon-progress {
+  display: grid;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge-faint);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.combat-shell .dungeon-progress__bar {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+
+.combat-shell .dungeon-progress__bar em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--jade-deep, var(--jade)), var(--gold));
+}
+
+/* ===== 敌我对峙立牌 ===== */
+.combat-shell .combatant-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.combat-shell .combatant {
+  position: relative;
+  isolation: isolate;
+  height: clamp(198px, 31vh, 264px);
+  min-width: 0;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid rgba(40, 36, 28, 0.42);
+  background: radial-gradient(circle at 50% 24%, #403d34 0%, #24231e 64%, #171612 100%);
+  box-shadow: var(--shadow-ink, 0 8px 20px rgba(20, 18, 14, 0.22));
+}
+
+.combat-shell .combatant--me {
+  border-color: color-mix(in srgb, var(--jade) 56%, rgba(26, 24, 20, 0.65));
+}
+
+.combat-shell .combatant--foe {
+  border-color: color-mix(in srgb, var(--cinnabar) 56%, rgba(26, 24, 20, 0.65));
+}
+
+.combat-shell .combatant--foe.is-phase2 {
+  border-color: var(--cinnabar);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cinnabar) 55%, transparent),
+    var(--shadow-ink, 0 8px 20px rgba(20, 18, 14, 0.28));
+}
+
+.combat-shell .combatant.is-hit {
+  animation: combat-hit 0.34s ease-out;
+}
+
+.combat-shell .combatant.is-heal {
+  animation: combat-heal 0.55s ease-out;
+}
+
+.combat-shell .combatant__art,
+.combat-shell .combatant__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 0;
+}
+
+.combat-shell .combatant--me .combatant__art,
+.combat-shell .combatant--me .combatant__art img {
+  object-position: center 18%;
+}
+
+.combat-shell .combatant--foe .combatant__art {
+  transform: scaleX(-1);
+}
+
+.combat-shell .combatant--foe .combatant__art,
+.combat-shell .combatant--foe .combatant__art img {
+  object-position: center 20%;
+}
+
+.combat-shell .combatant-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 顶轻压暗 + 底深墨过渡：兼顾浅底敌图与亮字高对比 */
+.combat-shell .combatant__shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 17, 14, 0.34) 0%,
+    rgba(18, 17, 14, 0.04) 28%,
+    rgba(18, 17, 14, 0.42) 56%,
+    rgba(16, 15, 12, 0.94) 100%
+  );
+}
+
+.combat-shell .combatant__banner {
+  position: absolute;
+  top: 8px;
+  z-index: 3;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fffaf0;
+  background: rgba(20, 22, 20, 0.72);
+  border: 1px solid rgba(255, 248, 232, 0.26);
+  backdrop-filter: blur(4px);
+}
+
+.combat-shell .combatant--me .combatant__banner {
+  left: 9px;
+  border-color: rgba(114, 198, 172, 0.62);
+}
+
+.combat-shell .combatant--foe .combatant__banner {
+  right: 9px;
+  border-color: rgba(232, 122, 108, 0.65);
+}
+
+.combat-shell .combatant__banner.is-phase2 {
+  background: color-mix(in srgb, var(--cinnabar) 86%, #181412);
+  border-color: rgba(255, 214, 158, 0.78);
+  color: #fffaf0;
+}
+
+.combat-shell .combatant-loadout {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 62%;
+  pointer-events: auto;
+}
+
+.combat-shell .loadout-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fffaf0;
+  background: rgba(18, 22, 20, 0.72);
+  border: 1px solid rgba(255, 248, 232, 0.24);
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combat-shell .loadout-chip.is-beast {
+  padding-left: 3px;
+  border-color: rgba(114, 198, 172, 0.56);
+}
+
+.combat-shell .loadout-chip.is-natal {
+  border-color: rgba(235, 198, 122, 0.58);
+  color: #f8de9d;
+}
+
+.combat-shell .loadout-beast-art {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+
+.combat-shell .loadout-beast-art .scene-image,
+.combat-shell .loadout-beast-art .plan-b-art {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+/* 固定浅象牙字色，彻底解决日间模式黑字叠黑底 */
+.combat-shell .combatant__veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 5px;
+  padding: 16px 12px 10px;
+  color: #f8f2e4;
+}
+
+.combat-shell .combatant__identity {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.combat-shell .combatant__identity b {
+  font-family: var(--font-title);
+  font-size: clamp(16px, 1.55vw, 20px);
+  line-height: 1.15;
+  color: #fffaf0;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.combat-shell .combatant__identity small {
+  font-size: 11px;
+  color: #f0d090;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+}
+
+.combat-shell .combatant__veil .wd-meter {
+  margin: 0;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: rgba(248, 242, 228, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.combat-shell .combatant__veil .wd-meter span,
+.combat-shell .combatant__veil .wd-meter small,
+.combat-shell .combatant__veil .wd-meter label {
+  color: rgba(248, 242, 228, 0.88);
+}
+
+.combat-shell .combatant__veil .wd-meter b,
+.combat-shell .combatant__veil .wd-meter strong {
+  color: #fffaf0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.combat-shell .combatant__veil .wd-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.22);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.combat-shell .combatant__veil .wd-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.26s ease;
+}
+
+.combat-shell .combatant__veil .meter--portrait .wd-bar-fill {
+  background: linear-gradient(90deg, #ab392d, #dc624e);
+}
+
+.combat-shell .combatant__veil .meter--mp .wd-bar-fill {
+  background: linear-gradient(90deg, #2d7a78, #5ab6ae);
+}
+
+.combat-shell .combatant__veil .meter-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: combat-meter-pulse 0.4s ease-out forwards;
+}
+
+.combat-shell .combatant__veil .meter-pulse.is-damage {
+  background: rgba(255, 198, 184, 0.72);
+}
+
+.combat-shell .combatant__veil .meter-pulse.is-heal {
+  background: rgba(164, 240, 214, 0.72);
+}
+
+.combat-shell .vital-float {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 4;
+  pointer-events: none;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+  animation: combat-float-up 0.9s ease-out forwards;
+}
+
+.combat-shell .vital-float.is-damage {
+  color: #ff9a8b;
+}
+
+.combat-shell .vital-float.is-heal {
+  color: #8ee8c8;
+}
+
+/* 中央竖向「对峙」印 */
+.combat-shell .standoff-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.combat-shell .standoff-seal span {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--strong);
+  background: color-mix(in srgb, var(--panel-surface) 95%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 68%, var(--edge));
+  box-shadow: var(--shadow-1);
+}
+
+.combat-shell .standoff-seal i {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(
+    180deg,
+    var(--gold),
+    color-mix(in srgb, var(--edge) 40%, transparent)
+  );
+}
+
+.combat-shell .standoff-seal small {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--strong);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--panel-surface) 84%, transparent);
+}
+
+/* ===== 战术时钟 + 距离并排条 ===== */
+.combat-shell .combat-telemetry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.combat-shell .clock-strip,
+.combat-shell .distance-strip {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 6px 11px 7px;
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 94%, transparent);
+  border: 1px solid var(--edge);
+  min-width: 0;
+}
+
+.combat-shell .clock-strip__head,
+.combat-shell .distance-strip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.combat-shell .clock-strip__head > span,
+.combat-shell .distance-strip__head > span {
+  font-weight: 700;
+  color: var(--strong);
+  white-space: nowrap;
+}
+
+.combat-shell .clock-strip__nums {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.combat-shell .clock-strip__nums em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.combat-shell .clock-strip__nums em.is-me {
+  color: var(--jade-deep, var(--jade));
+}
+
+.combat-shell .clock-strip__nums em.is-foe {
+  color: var(--cinnabar);
+}
+
+.combat-shell .clock-strip__nums i {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.combat-shell .clock-track {
+  position: relative;
+  height: 7px;
+  margin: 17px 14px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--field-surface));
+  border: 1px solid var(--edge-faint);
+}
+
+.combat-shell .clock-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 45%, transparent),
+    color-mix(in srgb, var(--gold) 82%, transparent)
+  );
+  pointer-events: none;
+}
+
+.combat-shell .clock-cursor {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 0.22s ease;
+}
+
+/* 当前拍标记：落在轨道下方金色菱形，不与上方「我/敌」徽标重叠 */
+.combat-shell .clock-cursor.is-now {
+  top: calc(100% + 4px);
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--gold-dim, var(--gold));
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 0 1.5px var(--panel-surface);
+}
+
+.combat-shell .clock-cursor.is-me,
+.combat-shell .clock-cursor.is-foe {
+  width: 3px;
+  height: 13px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px var(--panel-surface);
+}
+
+.combat-shell .clock-cursor.is-me {
+  z-index: 4;
+  background: var(--jade-deep, var(--jade));
+}
+
+.combat-shell .clock-cursor.is-foe {
+  z-index: 3;
+  background: var(--cinnabar);
+}
+
+.combat-shell .clock-cursor b {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fffaf0;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.combat-shell .clock-cursor.is-me b {
+  background: var(--jade-deep, var(--jade));
+}
+
+.combat-shell .clock-cursor.is-foe b {
+  background: var(--cinnabar);
+}
+
+/* 三档距离格 */
+.combat-shell .distance-strip__head > small {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combat-shell .distance-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.combat-shell .distance-track > i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 6px;
+  font-style: normal;
+  border-radius: var(--radius-soft);
+  background: var(--field-surface);
+  border: 1px solid var(--edge-faint);
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.combat-shell .distance-track > i b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.combat-shell .distance-track > i small,
+.combat-shell .distance-track > i em {
+  padding: 0 4px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  color: #fffaf0;
+}
+
+.combat-shell .distance-track > i small {
+  background: var(--jade-deep, var(--jade));
+}
+
+.combat-shell .distance-track > i em {
+  background: var(--cinnabar);
+}
+
+.combat-shell .distance-track > i.active {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 55%, var(--edge));
+}
+
+.combat-shell .distance-track > i.foe {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--cinnabar) 9%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--cinnabar) 55%, var(--edge));
+}
+
+.combat-shell .distance-track > i.both {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--gold) 58%, var(--edge));
+}
+
+.combat-shell .distance-track > i.both::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--jade-deep, var(--jade)) 50%, var(--cinnabar) 50%);
+}
+
+/* ===== 敌方意图时间线 ===== */
+.combat-shell .intent-card--stage {
+  display: grid;
+  gap: 5px;
+  padding: 7px 11px 8px;
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--panel-surface) 95%, transparent);
+  border: 1px solid var(--edge);
+  min-width: 0;
+}
+
+.combat-shell .intent-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.combat-shell .intent-card__title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--strong);
+  letter-spacing: 0.04em;
+}
+
+.combat-shell .intent-card__head .hint {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.combat-shell .intent-counter-tip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 78%;
+}
+
+.combat-shell .intent-counter-tip.is-cinnabar {
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 10%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 38%, transparent);
+}
+
+.combat-shell .intent-counter-tip.is-gold {
+  color: var(--gold-dim, var(--gold));
+  background: color-mix(in srgb, var(--gold) 15%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+}
+
+.combat-shell .intent-counter-tip.is-jade {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 11%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--jade) 40%, transparent);
+}
+
+.combat-shell .intent-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.combat-shell .intent-timeline > li {
+  flex: 1 0 190px;
+  max-width: 310px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: var(--radius-soft);
+  background: var(--field-surface);
+  border: 1px solid var(--edge);
+  min-width: 0;
+}
+
+.combat-shell .intent-timeline > li.current {
+  background: color-mix(in srgb, var(--cinnabar) 8%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--cinnabar) 58%, var(--edge));
+}
+
+.combat-shell .intent-timeline > li.charge {
+  background: color-mix(in srgb, var(--gold) 14%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--gold) 68%, var(--edge));
+}
+
+.combat-shell .intent-timeline > li.interruptible {
+  box-shadow: inset 3px 0 0 var(--cinnabar);
+}
+
+.combat-shell .intent-icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 12%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 28%, transparent);
+}
+
+.combat-shell .intent-timeline > li.charge .intent-icon {
+  color: var(--gold-dim, var(--gold));
+  background: color-mix(in srgb, var(--gold) 16%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--gold) 42%, transparent);
+}
+
+.combat-shell .intent-chip__body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.combat-shell .intent-chip__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.combat-shell .intent-chip__top b {
+  font-size: 12px;
+  color: var(--strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combat-shell .intent-chip__top small {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.combat-shell .intent-chip__body p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.32;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combat-shell .intent-break {
+  align-self: center;
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  color: #fffaf0;
+  background: var(--cinnabar);
+}
+
+/* ===== 敌我异状横条 ===== */
+.combat-shell .rail-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  padding: 7px 12px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-1);
+}
+
+.combat-shell .rail-status .status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.combat-shell .rail-status .status-group h3 {
+  margin: 0;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.combat-shell .rail-status .status-group h3.is-me {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--jade) 36%, transparent);
+}
+
+.combat-shell .rail-status .status-group h3.is-foe {
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 36%, transparent);
+}
+
+.combat-shell .rail-status .chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.combat-shell .rail-status .chips > span {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--field-surface);
+  border: 1px solid var(--edge-faint);
+}
+
+.combat-shell .rail-status .chips > span.good {
+  color: var(--jade-deep, var(--jade));
+  border-color: color-mix(in srgb, var(--jade) 42%, transparent);
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+}
+
+.combat-shell .rail-status .chips > span.danger {
+  color: var(--cinnabar);
+  border-color: color-mix(in srgb, var(--cinnabar) 44%, transparent);
+  background: color-mix(in srgb, var(--cinnabar) 10%, var(--panel-surface));
+}
+
+.combat-shell .rail-status .chips > span.is-empty {
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+  color: var(--muted);
+}
+
+/* ===== 右侧指令栏 ===== */
+.combat-shell .combat-command-rail {
+  min-width: 0;
+  min-height: 0;
+}
+
+.combat-shell .rail-actions {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.combat-shell .rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--edge-faint);
+  background: color-mix(in srgb, var(--paper2, var(--panel-surface)) 76%, transparent);
+  flex-shrink: 0;
+}
+
+.combat-shell .rail-head__left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.combat-shell .rail-head h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--strong);
+  padding-left: 7px;
+  border-left: 2.5px solid var(--jade-deep, var(--jade));
+  line-height: 1.2;
+}
+
+.combat-shell .action-state {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--muted);
+  background: var(--field-surface);
+  border: 1px solid var(--edge-faint);
+  white-space: nowrap;
+}
+
+.combat-shell .action-state.is-ready {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 13%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 42%, transparent);
+  font-weight: 600;
+}
+
+/* 顶栏常驻「遁走」快捷入口 */
+.combat-shell .rail-flee-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cinnabar);
+  background: color-mix(in srgb, var(--cinnabar) 9%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--cinnabar) 48%, var(--edge));
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
+}
+
+.combat-shell .rail-flee-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cinnabar) 18%, var(--panel-surface));
+  border-color: var(--cinnabar);
+}
+
+.combat-shell .rail-flee-btn.is-practice {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 48%, var(--edge));
+}
+
+.combat-shell .rail-flee-btn.is-practice:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jade) 20%, var(--panel-surface));
+  border-color: var(--jade-deep, var(--jade));
+}
+
+.combat-shell .rail-flee-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.combat-shell .rail-flee-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.combat-shell .action-list {
+.combat-shell .rail-flee-btn kbd,
+.combat-shell .wait-action kbd {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  opacity: 0.72;
+}
+
+.combat-shell .rail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px 10px;
+  min-height: 0;
+  flex: 1;
+}
+
+.combat-shell .wait-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-soft);
+  text-align: left;
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 14%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 52%, var(--edge));
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.combat-shell .wait-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--gold) 24%, var(--panel-surface));
+  border-color: var(--gold);
+}
+
+.combat-shell .wait-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.combat-shell .wait-action > span {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
+  gap: 1px;
+  min-width: 0;
+}
+
+.combat-shell .wait-action b {
+  font-size: 12.5px;
+  color: var(--strong);
+  line-height: 1.25;
+}
+
+.combat-shell .wait-action small {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+/* 分类筛选胶囊 */
+.combat-shell .rail-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.combat-shell .rail-tab {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--field-surface);
+  border: 1px solid var(--edge-faint);
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.combat-shell .rail-tab:hover {
+  border-color: var(--edge);
+  color: var(--strong);
+}
+
+.combat-shell .rail-tab.on {
+  background: var(--jade-deep, var(--jade));
+  border-color: var(--jade-deep, var(--jade));
+  color: #fffaf0;
+}
+
+.combat-shell .rail-scroll {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 0;
+}
+
+.combat-shell .action-group {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.combat-shell .action-group h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.combat-shell .dynamic-action-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .combat-shell .combat-action {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-content: center;
-  gap: 2px 8px;
-  min-height: 66px;
-  padding: 8px;
-  text-align: left;
-  font: inherit;
-  color: var(--ink);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--panel-surface);
-  cursor: pointer;
-}
-
-.combat-shell .combat-action:hover:not(:disabled) {
-  border-color: var(--jade);
-  background: color-mix(in srgb, var(--jade) 8%, var(--panel-surface));
-}
-
-.combat-shell .combat-action.is-blocked {
-  background: var(--paper2);
-}
-
-.combat-shell .dynamic-action-list {
-  max-height: 520px;
-  overflow: auto;
-  padding-right: 2px;
-}
-
-.combat-shell .combat-action:not(.has-art) {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 2px;
+  min-height: 48px;
+  padding: 7px 9px;
+  border-radius: var(--radius-soft);
+  text-align: left;
+  background: var(--field-surface);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.12s ease,
+    box-shadow 0.15s ease;
 }
 
-.combat-shell .combat-action.has-key {
-  padding-left: 30px;
+.combat-shell .combat-action:hover:not(:disabled):not(.is-blocked) {
+  background: color-mix(in srgb, var(--jade) 8%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 58%, var(--edge));
+  box-shadow: var(--shadow-1);
 }
 
-.combat-shell .combat-action > .plan-b-art {
+.combat-shell .combat-action:active:not(:disabled):not(.is-blocked) {
+  transform: translateY(1px);
+}
+
+.combat-shell .combat-action.is-escape:hover:not(:disabled):not(.is-blocked) {
+  background: color-mix(in srgb, var(--cinnabar) 9%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--cinnabar) 58%, var(--edge));
+}
+
+.combat-shell .combat-action.has-art {
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 7px;
+  row-gap: 1px;
+}
+
+.combat-shell .combat-action.is-combo-next:not(:disabled):not(.is-blocked) {
+  background: color-mix(in srgb, var(--gold) 13%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--gold) 64%, var(--edge));
+}
+
+.combat-shell .combat-action.is-counter-rec:not(:disabled):not(.is-blocked) {
+  background: color-mix(in srgb, var(--jade) 10%, var(--panel-surface));
+  border-color: color-mix(in srgb, var(--jade) 58%, var(--edge));
+}
+
+.combat-shell .combat-action.has-art > :not(.key):not(.combat-action__title):not(b):not(small) {
+  grid-column: 1;
   grid-row: 1 / span 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+  align-self: center;
 }
 
-.combat-shell .combat-action b {
-  color: var(--jade-deep);
-  letter-spacing: 1px;
+.combat-shell .combat-action.has-art > .combat-action__title,
+.combat-shell .combat-action.has-art > b,
+.combat-shell .combat-action.has-art > small {
+  grid-column: 2;
 }
 
-.combat-shell .combat-action small {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-/* 数字键提示：辅助级，不与行动名称和消耗竞争 */
-
-.combat-shell .key {
+.combat-shell .combat-action > .key {
   position: absolute;
-  left: 7px;
-  top: 8px;
-  width: 16px;
-  height: 16px;
+  top: 4px;
+  right: 5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
-  border-radius: 3px;
-  background: transparent;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
   color: var(--muted);
-  font:
-    11px ui-monospace,
-    monospace;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border: 1px solid var(--edge-faint);
+  pointer-events: none;
 }
 
-.combat-shell .combat-gear {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--edge);
+.combat-shell .combat-action__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 17px;
 }
 
-.combat-shell .combat-gear h3 {
-  margin: 0 0 6px;
-  font-size: 12px;
+.combat-shell .combat-action > b,
+.combat-shell .combat-action__title > b {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.combat-shell .combat-action > b {
+  padding-right: 17px;
+}
+
+.combat-shell .action-tactic-badge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.combat-shell .action-tactic-badge.is-combo {
+  color: var(--strong);
+  background: color-mix(in srgb, var(--gold) 28%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 62%, transparent);
+}
+
+.combat-shell .action-tactic-badge.is-counter {
+  color: var(--jade-deep, var(--jade));
+  background: color-mix(in srgb, var(--jade) 16%, var(--panel-surface));
+  border: 1px solid color-mix(in srgb, var(--jade) 48%, transparent);
+}
+
+.combat-shell .combat-action > small {
+  font-size: 10.5px;
+  line-height: 1.3;
   color: var(--muted);
-  letter-spacing: 2px;
-  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
+.combat-shell .combat-action.is-blocked,
+.combat-shell .combat-action:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--ink) 3%, var(--field-surface));
+}
+
+/* ===== 桌面单屏双栏（消除右侧双滚动条） ===== */
 @media (min-width: 1081px) {
   .combat-shell {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 336px;
+    gap: 10px;
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
   }
 
-  .combat-shell .battlefield {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .combat-shell .combatant-stage {
-    flex: 1;
-    width: 100%;
-  }
-
-  .combat-shell .combat-command-rail {
-    position: sticky;
-    top: 14px;
-    max-height: calc(100vh - 28px);
-    overflow: auto;
+  .combat-shell .combat-main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
     padding-right: 2px;
+    scrollbar-width: thin;
   }
 
   .combat-shell .rail-actions {
-    order: 0;
+    height: 100%;
+    min-height: 0;
   }
 
-  .combat-shell .status-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .combat-shell .dynamic-action-list {
-    max-height: none;
-    overflow: visible;
-  }
-
-  .combat-shell .rail-log .combat-log {
-    max-height: 260px;
+  .combat-shell .rail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
   }
 }
 
+/* ===== 中窄屏堆叠 ===== */
 @media (max-width: 1080px) {
-  /* 真实滚动容器是外层 .stage；单列网格里行动区的网格行=自身高，sticky 无行程。
-     改纵向 flex 后包含块=整个 shell，行动区才能全程贴底。 */
-
   .combat-shell {
-    display: flex;
-    flex-direction: column;
+    padding: 8px;
   }
 
   .combat-shell .combat-command-rail {
-    /* §6.7：移动端主行动区贴底常驻，内部滚动，避免反复纵向滚动 */
     position: sticky;
-    bottom: 0;
-    z-index: 6;
-    max-height: min(56vh, 480px);
-    overflow: auto;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--edge);
-    background: color-mix(in srgb, var(--panel-surface) 96%, transparent);
-    box-shadow: 0 -8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+    bottom: 6px;
+    z-index: 4;
   }
 
-  .combat-shell .action-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .combat-shell .rail-scroll {
+    max-height: 36vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .combat-shell .dynamic-action-list {
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
   }
 }
 
 @media (max-width: 720px) {
-  .combat-shell .battlefield {
-    gap: 10px;
-    padding: 10px;
-  }
-
-  .combat-shell .combat-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px;
-  }
-
-  .combat-shell .combat-header h1 {
-    font-size: 24px;
-    letter-spacing: 3px;
-  }
-
-  .combat-shell .intent-card--stage {
-    padding: 8px;
-  }
-
-  .combat-shell .intent-timeline li {
-    flex-basis: 210px;
-  }
-
-  .combat-shell .intent-timeline li.current {
-    flex-basis: 240px;
+  .combat-shell .combatant {
+    height: 186px;
   }
 
   .combat-shell .combatant-stage {
-    grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .combat-shell .combatant {
-    height: 280px;
-    border-radius: 6px;
-  }
-
-  .combat-shell .combatant__banner {
-    top: 8px;
-    left: 8px;
-    padding: 1px 6px;
-    font-size: 10px;
-    letter-spacing: 2px;
-  }
-
-  .combat-shell .combatant--foe .combatant__banner {
-    right: 8px;
-  }
-
-  .combat-shell .combatant__veil {
-    padding: 10px;
-  }
-
-  .combat-shell .combatant__identity b {
-    font-size: 17px;
-    letter-spacing: 1px;
-  }
-
-  .combat-shell .combatant__identity small {
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-
-  .combat-shell .meter--portrait .wd-bar,
-  .combat-shell .meter--mp .wd-bar {
-    height: 6px;
-    margin-top: 2px;
-  }
-
-  .combat-shell .meter--mp .wd-bar {
-    height: 4px;
-  }
-
-  .combat-shell .wd-meter {
-    font-size: 11px;
-    gap: 3px;
-  }
-
-  .combat-shell .combatant > .vital-float {
-    right: 8px;
-    font-size: 12px;
-  }
-
-  .combat-shell .standoff-seal {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
     gap: 5px;
   }
 
   .combat-shell .standoff-seal span {
-    width: 28px;
-    font-size: 17px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
   }
 
-  .combat-shell .standoff-seal i {
-    height: 28px;
-  }
-
-  .combat-shell .standoff-seal small {
-    font-size: 10px;
-    letter-spacing: 2px;
-  }
-
-  .combat-shell .action-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .combat-shell .combat-log {
-    max-height: 300px;
-  }
-
-  .combat-shell .distance-strip {
+  .combat-shell .combat-telemetry {
     grid-template-columns: 1fr;
+  }
+
+  .combat-shell .rail-status {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .combat-shell .combat-log--strip li {
+    white-space: normal;
   }
 }
 
 @media (max-width: 420px) {
-  .combat-shell .battlefield {
-    gap: 8px;
-    padding: 8px;
-    border-radius: 6px;
-  }
-
-  .combat-shell .combat-header {
-    padding: 12px;
-  }
-
-  .combat-shell .combat-header h1 {
-    font-size: 22px;
-  }
-
-  .combat-shell .combatant-stage {
-    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
-    gap: 4px;
-  }
-
   .combat-shell .combatant {
-    height: 264px;
+    height: 164px;
   }
 
   .combat-shell .combatant__veil {
-    padding: 8px;
+    padding: 12px 8px 8px;
   }
 
-  .combat-shell .combatant__identity b {
-    font-size: 16px;
-  }
-
-  .combat-shell .combatant__identity small {
-    -webkit-line-clamp: 1;
-  }
-
-  .combat-shell .combat-command-rail {
-    max-height: 48vh;
-  }
-
-  .combat-shell .standoff-seal span {
-    width: 25px;
-    font-size: 16px;
+  .combat-shell .dynamic-action-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .combat-shell .combatant {
-    transition: none;
-  }
-
-  .combat-shell .wd-vignette {
-    display: none;
-  }
-
-  .combat-shell .intent-timeline li::before,
-  .combat-shell .intent-timeline li.current::after,
-  .combat-shell .combat-log li.is-latest-key,
-  .combat-shell .interrupt-banner {
-    animation: none;
-  }
-
-  .combat-shell .intent-timeline li::before {
-    opacity: 0.24;
-  }
-
-  .combat-shell .intent-timeline li.current::after {
-    opacity: 0.5;
-  }
-
-  .combat-shell .meter-pulse {
-    display: none;
-  }
-}
-
-/* Feat-3：战术时钟双游标 + 秘境房间进度（根类命名空间，禁止裸选择器） */
-.combat-shell .clock-strip {
-  position: relative;
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-soft);
-  background: color-mix(in srgb, var(--panel-surface) 88%, transparent);
-}
-.combat-shell .clock-strip__head,
-.combat-shell .clock-strip__legend {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-.combat-shell .clock-strip__head b {
-  color: var(--gold);
-  font-family: var(--font-title);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.combat-shell .clock-track {
-  position: relative;
-  height: 12px;
-  margin: 4px 2px 10px;
-  border: 1px solid var(--edge-faint);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 18%, transparent);
-}
-.combat-shell .clock-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px 0 0 999px;
-  background: linear-gradient(90deg, var(--jade-deep, var(--jade)), var(--gold));
-  opacity: 0.45;
-}
-.combat-shell .clock-cursor {
-  position: absolute;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 1px;
-  height: 18px;
-  transform: translate(-50%, -50%);
-  background: currentColor;
-  color: var(--muted);
-}
-.combat-shell .clock-cursor b {
-  position: absolute;
-  bottom: calc(100% + 1px);
-  padding: 0 3px;
-  border-radius: 2px;
-  background: var(--panel-surface);
-  color: currentColor;
-  font-size: 10px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.combat-shell .clock-cursor.is-now {
-  color: var(--gold);
-}
-.combat-shell .clock-cursor.is-me {
-  color: var(--jade);
-}
-.combat-shell .clock-cursor.is-foe {
-  color: var(--cinnabar);
-}
-.combat-shell .dungeon-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge-faint));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--gold) 6%, var(--panel-surface));
-  color: var(--muted);
-  font-size: 11px;
-}
-.combat-shell .dungeon-progress b {
-  color: var(--gold);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.combat-shell .dungeon-progress__bar {
-  flex: 1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 20%, transparent);
-}
-.combat-shell .dungeon-progress__bar em {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--gold);
-  transform: scaleX(var(--bar-value, 0));
-  transform-origin: left center;
-}
-@media (prefers-reduced-motion: reduce) {
-  .combat-shell .clock-fill,
-  .combat-shell .dungeon-progress__bar em {
-    transition: none;
+  .combat-shell *,
+  .combat-shell *::before,
+  .combat-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

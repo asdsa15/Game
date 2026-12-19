@@ -2,17 +2,18 @@
 /**
  * 行事页（从 PlayView.vue 拆出）。
  *
- * 修炼卡、试炼/外出/尘世三组行动。派生数值由父层传入；
- * 行动与闭关直接走 core 命令，破境/奇遇只发意图。
+ * 桌面采用「左画右卷」单屏布局：左舱展示行事画境、修为圆环与舆图/奇遇入口；
+ * 右舱聚合因果链、修炼卡与试炼/外出/尘世行动面板。
  */
-import PageHeader from '../../components/ui/PageHeader.vue';
-import CultivateCard from './CultivateCard.vue';
+import { ref } from 'vue';
 import EventChainCard from '../../components/EventChainCard.vue';
+import CultivateCard from './CultivateCard.vue';
+import SanctuaryStage from './SanctuaryStage.vue';
 import { microNotice } from '../../copy';
 import { useGame } from '../../stores/game';
 import { useModals } from '../../stores/modals';
 
-defineProps<{
+const props = defineProps<{
   realmName: string;
   xiuwei: readonly (string | number)[];
   cultivatePrep: boolean;
@@ -34,143 +35,379 @@ defineEmits<{
 
 const game = useGame();
 const modals = useModals();
+const secludeOpen = ref(false);
+const actionGroup = ref<'practice' | 'outside'>('practice');
 </script>
 
 <template>
-  <section class="tab-page">
-    <!-- P5：统一页头，合并原「场景条 + 正文标题」的双重页头（规格书 §5.4）。 -->
-    <PageHeader title="行事" note="尘世诸事，各占一旬。" banner="ui_banner_xingshi" art-key="wild">
-      <template #side>
-        <button
-          class="page-link"
-          type="button"
-          data-testid="link-world-map"
-          @click="modals.open('map')"
-        >
-          世界舆图 · 五州形胜 →
-        </button>
-        <button
-          class="page-link"
-          type="button"
-          data-testid="link-encounter"
-          @click="$emit('open-encounter')"
-        >
-          奇遇事件 · 眼前机缘 →
-        </button>
-      </template>
-    </PageHeader>
-    <p v-if="error" class="err">{{ error }}</p>
-    <p v-else-if="notice" class="ok" role="status">{{ microNotice(notice) }}</p>
-    <EventChainCard />
-    <CultivateCard
-      :realm-name="realmName"
-      :xiuwei="xiuwei"
-      :cultivate-prep="cultivatePrep"
-      :break-ready="breakReady"
-      :break-need="breakNeed"
-      :break-gap="breakGap"
-      :xiuwei-now="xiuweiNow"
-      :xiuwei-ratio="xiuweiRatio"
-      :highlight="highlight"
-      @open-break="$emit('open-break')"
-    />
-    <div class="section-title world-title">
-      <h2>试炼</h2>
-      <span class="hint">与同阶敌手斗法</span>
-    </div>
-    <div class="action-grid">
-      <button
-        class="action-card"
-        data-testid="action-start-combat"
-        @click="game.dispatch('start-combat')"
-      >
-        <b>主动斗法</b><span>查看敌方意图，以术法、符箓或身法取胜</span>
-      </button>
-    </div>
-    <div class="section-title world-title">
-      <h2>外出</h2>
-      <span class="hint">山野历练与坊市打探</span>
-    </div>
-    <div class="action-grid">
-      <button
-        class="action-card"
-        data-testid="action-wild"
-        @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
-      >
-        <b>山野历练</b><span>占一旬 · 可能遇敌</span>
-      </button>
-      <button
-        class="action-card"
-        data-testid="action-market"
-        @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
-      >
-        <b>坊市打探</b><span>占一旬 · 听闻世情</span>
-      </button>
-    </div>
-    <div class="section-title world-title">
-      <h2>尘世</h2>
-      <span class="hint">尘世诸事，各占一旬。</span>
-    </div>
-    <div class="action-grid">
-      <button
-        class="action-card"
-        data-testid="action-rest"
-        @click="game.dispatch('world-action', { name: 'do_rest', args: [1] })"
-      >
-        <b>静养一月</b><span>调养气血 · 世界行动</span></button
-      ><button
-        class="action-card"
-        data-testid="action-meet"
-        @click="game.dispatch('world-action', { name: 'do_meetnp' })"
-      >
-        <b>外出访友</b><span>结识有缘之人</span>
-      </button>
-      <button
-        v-if="cultivation !== 'xian'"
-        class="action-card"
-        data-testid="action-trustee"
-        @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
-      >
-        <b>请故人守庙</b><span>好感 ≥40 · 稳固人锚</span>
-      </button>
+  <section class="tab-page actions-tab">
+    <div class="play-split actions-split">
+      <SanctuaryStage
+        :realm-name="realmName"
+        :xiuwei="xiuwei"
+        :break-ready="breakReady"
+        :break-need="breakNeed"
+        :break-gap="breakGap"
+        :xiuwei-now="xiuweiNow"
+        :xiuwei-ratio="xiuweiRatio"
+        :cultivation="cultivation"
+        :seclude-open="secludeOpen"
+        @open-map="modals.open('map')"
+        @open-encounter="$emit('open-encounter')"
+        @open-seclude="secludeOpen = true"
+      />
+
+      <div class="play-split-pane ac-pane">
+        <p v-if="error" class="err ac-msg">{{ error }}</p>
+        <p v-else-if="notice" class="ok ac-msg" role="status">{{ microNotice(notice) }}</p>
+
+        <CultivateCard
+          :realm-name="realmName"
+          :xiuwei="xiuwei"
+          :cultivate-prep="cultivatePrep"
+          :break-ready="breakReady"
+          :break-need="breakNeed"
+          :break-gap="breakGap"
+          :xiuwei-now="xiuweiNow"
+          :xiuwei-ratio="xiuweiRatio"
+          :highlight="highlight"
+          :seclude-open="secludeOpen"
+          @update:seclude-open="secludeOpen = $event"
+          @open-break="$emit('open-break')"
+        />
+
+        <EventChainCard />
+
+        <section class="play-card ac-board" aria-label="历练行动">
+          <div class="play-kicker">
+            <h3>历练行事</h3>
+            <div class="ac-groups" role="tablist" aria-label="行动分组">
+              <button
+                type="button"
+                role="tab"
+                class="ac-group-btn"
+                :class="{ on: actionGroup === 'practice' }"
+                :aria-selected="actionGroup === 'practice'"
+                data-testid="action-group-practice"
+                @click="actionGroup = 'practice'"
+              >
+                演武
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="ac-group-btn"
+                :class="{ on: actionGroup === 'outside' }"
+                :aria-selected="actionGroup === 'outside'"
+                data-testid="action-group-outside"
+                @click="actionGroup = 'outside'"
+              >
+                外出
+              </button>
+            </div>
+          </div>
+
+          <template v-if="actionGroup === 'practice'">
+            <button
+              type="button"
+              class="ac-combat-row"
+              data-testid="action-start-combat"
+              @click="game.dispatch('start-combat', { origin: { kind: 'practice' } })"
+            >
+              <span class="ac-combat-copy">
+                <span class="ac-row-head">
+                  <span class="wd-badge jade">演武</span>
+                  <b>模拟斗法</b>
+                </span>
+                <span class="ac-row-note"
+                  >检验当前手段的同境切磋；可随时退出，气血、灵力、丹符与寿元战后尽数复原</span
+                >
+              </span>
+              <span class="ac-combat-cta">迎战 →</span>
+            </button>
+
+            <div class="ac-practice-presets" aria-label="演武试炼题">
+              <span class="ac-practice-label">演武题：</span>
+              <button
+                type="button"
+                class="wd-chip"
+                data-testid="practice-preset-sword"
+                @click="
+                  game.dispatch('start-combat', {
+                    origin: { kind: 'practice' },
+                    foe: { name: '演武剑傀', style: 'sword', el: 'metal' },
+                  })
+                "
+              >
+                剑与盾
+              </button>
+              <button
+                type="button"
+                class="wd-chip"
+                data-testid="practice-preset-fire"
+                @click="
+                  game.dispatch('start-combat', {
+                    origin: { kind: 'practice' },
+                    foe: { name: '演武炎傀', style: 'fire', el: 'fire' },
+                  })
+                "
+              >
+                火与潮
+              </button>
+              <button
+                type="button"
+                class="wd-chip"
+                data-testid="practice-preset-water"
+                @click="
+                  game.dispatch('start-combat', {
+                    origin: { kind: 'practice' },
+                    foe: { name: '演武寒傀', style: 'water', el: 'water' },
+                  })
+                "
+              >
+                水与镜
+              </button>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="ac-grid">
+              <button
+                type="button"
+                class="action-card"
+                data-testid="action-wild"
+                @click="game.dispatch('world-action', { name: 'do_xing', args: ['wild'] })"
+              >
+                <span class="ac-card-head">
+                  <b>山野历练</b>
+                  <small>外出</small>
+                </span>
+                <span>占一旬 · 可能遇敌</span>
+              </button>
+              <button
+                type="button"
+                class="action-card"
+                data-testid="action-market"
+                @click="game.dispatch('world-action', { name: 'do_xing', args: ['market'] })"
+              >
+                <span class="ac-card-head">
+                  <b>坊市打探</b>
+                  <small>外出</small>
+                </span>
+                <span>占一旬 · 听闻世情</span>
+              </button>
+              <button
+                type="button"
+                class="action-card"
+                data-testid="action-rest"
+                @click="game.dispatch('world-action', { name: 'do_rest', args: [1] })"
+              >
+                <span class="ac-card-head">
+                  <b>静养一月</b>
+                  <small>尘世</small>
+                </span>
+                <span>调养气血 · 世界行动</span>
+              </button>
+              <button
+                type="button"
+                class="action-card"
+                data-testid="action-meet"
+                @click="game.dispatch('world-action', { name: 'do_meetnp' })"
+              >
+                <span class="ac-card-head">
+                  <b>外出访友</b>
+                  <small>尘世</small>
+                </span>
+                <span>结识有缘之人</span>
+              </button>
+              <button
+                v-if="cultivation !== 'xian'"
+                type="button"
+                class="action-card"
+                data-testid="action-trustee"
+                @click="game.dispatch('world-action', { name: 'do_trustee', args: [] })"
+              >
+                <span class="ac-card-head">
+                  <b>请故人守庙</b>
+                  <small>尘世</small>
+                </span>
+                <span>好感 ≥40 · 稳固人锚</span>
+              </button>
+            </div>
+            <p class="ac-board-hint">入市行事占一旬；逛坊市货架请切到「炼艺 · 百工」。</p>
+          </template>
+        </section>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.action-grid {
+.ac-msg {
+  margin: 0;
+}
+.ac-board {
   display: grid;
-  /* G1：auto-fill 而非 auto-fit——孤卡不撑满整行（1355px 横条根因）。 */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 340px));
-  justify-content: start;
+  gap: 9px;
+  padding: 11px 13px;
+}
+.ac-groups {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  background: var(--paper2);
+}
+.ac-group-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ac-group-btn.on {
+  background: var(--jade-deep);
+  color: var(--paper);
+  font-weight: 600;
+}
+.ac-board-hint {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.ac-combat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--jade) 42%, var(--edge));
+  border-radius: var(--radius-soft);
+  background: linear-gradient(
+    96deg,
+    color-mix(in srgb, var(--jade) 10%, var(--panel-surface)),
+    var(--paper2)
+  );
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.ac-combat-row:hover {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+}
+.ac-combat-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ac-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ac-row-head b {
+  color: var(--jade-deep);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+}
+.ac-row-note {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.ac-combat-cta {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--jade-deep);
+  color: var(--button-ink, #fff);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ac-practice-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ac-practice-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ac-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .action-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  padding: 14px;
-  font: inherit;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
   color: var(--ink);
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: var(--panel-surface);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 .action-card:hover {
   border-color: var(--jade);
   background: var(--row-hover);
 }
-.action-card b {
+.ac-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ac-card-head b {
   color: var(--jade-deep);
-  letter-spacing: 2px;
+  font-size: 13.5px;
+  letter-spacing: 1.2px;
 }
-.action-card span {
+.ac-card-head small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10.5px;
 }
-.world-title {
-  margin-top: 24px;
+.action-card > span:last-child {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+@media (max-width: 520px) {
+  .ac-practice-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ac-practice-label {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ac-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-combat-row,
+  .action-card {
+    transition: none;
+  }
 }
 </style>

@@ -34,7 +34,7 @@ import {
 import { npcArtKey, realmArtKey } from '../../plan-b-art';
 import { usePromptVisual } from '../../prompt-visual';
 import { endingSceneKey, type SceneAssetKey } from '../../scene-assets';
-import { resolveUiBanner } from '../../ui-art';
+import { resolveUiBanner, type UiBannerKey } from '../../ui-art';
 import { endingText as endingTextOf } from '../../ending-texts';
 import { useGame, type GameCommand } from '../../stores/game';
 import { useModals } from '../../stores/modals';
@@ -92,6 +92,15 @@ export function usePlayModel() {
   const mainTab = ref<MainTab>('trial');
   const tab = ref<PlayTab>('actions');
   const railOpen = ref(false);
+  /** 道况抽屉只在 721–1360 存在：跨出断点时关闭，避免残留遮罩或展开态。 */
+  const railDrawerQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 721px) and (max-width: 1360px)')
+      : null;
+  const closeRailOutsideDrawer = (event: MediaQueryListEvent): void => {
+    if (!event.matches) railOpen.value = false;
+  };
+  railDrawerQuery?.addEventListener('change', closeRailOutsideDrawer);
   /** 面板内页签归位后的分组：一处只留一页的就不再带 chips（方案 §2.4）。 */
   const currentSubTabs = computed(() => mainTabItems[mainTab.value]);
 
@@ -145,8 +154,15 @@ export function usePlayModel() {
       ...record(value),
     })),
   );
-  const bodies = computed(() => rows<ContentRow>('BODIES'));
-  const gongfas = computed(() => rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'));
+  const extraRows = computed(() => rows<ContentRow>('CREATION_EXTRA'));
+  const bodies = computed(() => [
+    ...rows<ContentRow>('BODIES'),
+    ...extraRows.value.filter((row) => row.kind === 'body'),
+  ]);
+  const gongfas = computed(() => [
+    ...rows<ContentRow>('GONGFA').filter((g) => g.role === 'dao'),
+    ...extraRows.value.filter((row) => row.kind === 'gongfa'),
+  ]);
   const realms = computed(() => rows<Realm>('XIAN_REALMS'));
 
   const cultivate = computed<CultivateState | null>(() => {
@@ -256,8 +272,10 @@ export function usePlayModel() {
     }));
   });
   const railLingqiName = computed(() => {
-    const row = record(CONTENT.LINGQI)[String(legacy.value.lingqi)];
-    return row ? String(record(row).name ?? legacy.value.lingqi) : String(legacy.value.lingqi);
+    // LINGQI 是**数组**（按 lingqi 索引取值），record() 对数组会返回 {}——须按数组读。
+    const list = Array.isArray(CONTENT.LINGQI) ? (CONTENT.LINGQI as Record<string, unknown>[]) : [];
+    const row = list[Number(legacy.value.lingqi ?? 1)];
+    return row ? String(row.name ?? legacy.value.lingqi) : String(legacy.value.lingqi ?? '');
   });
   const railTribName = computed(() =>
     cultivate.value?.trib ? String(record(cultivate.value.trib).name ?? '') : '',
@@ -523,13 +541,39 @@ export function usePlayModel() {
     },
     { immediate: true },
   );
+  const MAIN_TAB_BANNERS: Record<MainTab, UiBannerKey> = {
+    base: 'ui_banner_xingshi',
+    trial: 'ui_banner_xingshi',
+    aperture: 'ui_banner_daozang',
+    craft: 'ui_banner_fangshi',
+    bag: 'ui_banner_xingnang',
+    person: 'ui_banner_renwu',
+  };
+  watch(
+    () => [game.hasGame, game.phase, mainTab.value] as const,
+    ([hasGame, phase, group]) => {
+      const root = document.documentElement;
+      if (!hasGame || phase === 'create') {
+        root.style.removeProperty('--play-bg-image');
+        return;
+      }
+      const url = resolveUiBanner(MAIN_TAB_BANNERS[group]);
+      if (url) root.style.setProperty('--play-bg-image', `url('${url}')`);
+      else root.style.removeProperty('--play-bg-image');
+    },
+    { immediate: true },
+  );
   watch(
     () => game.phase,
     (phase) => {
       if (phase === 'combat') railOpen.value = false;
     },
   );
-  onBeforeUnmount(() => window.clearTimeout(highlightTimer));
+  onBeforeUnmount(() => {
+    railDrawerQuery?.removeEventListener('change', closeRailOutsideDrawer);
+    window.clearTimeout(highlightTimer);
+    document.documentElement.style.removeProperty('--play-bg-image');
+  });
 
   return {
     game,

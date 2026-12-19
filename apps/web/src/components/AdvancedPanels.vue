@@ -63,6 +63,34 @@ function run(action: AdvancedAction | null | undefined): void {
 // B10：族运分配二选一（助修 / 泽信），选中即执行，替代原两枚独立键。
 const luckMode = ref<'xiuwei' | 'shen'>('xiuwei');
 const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value] ?? null);
+
+// C1：元系统按目录切换；可操作的教程 / 讨还人情与奖励优先排前。
+const META_SECTION_ORDER = ['tutorial', 'rewards', 'goals', 'chronicle', 'achievements'];
+const metaSectionTab = ref('');
+const metaSections = computed(() => {
+  if (activePage.value.id !== 'meta') return [];
+  const sections = activePage.value.sections;
+  return [...sections].sort((a, b) => {
+    const rank = (id: string) => {
+      const at = META_SECTION_ORDER.indexOf(id);
+      return at < 0 ? META_SECTION_ORDER.length : at;
+    };
+    return rank(a.id) - rank(b.id);
+  });
+});
+const activeMetaSection = computed(
+  () =>
+    metaSections.value.find((section) => section.id === metaSectionTab.value) ??
+    metaSections.value[0] ??
+    null,
+);
+const displayedSections = computed(() =>
+  activePage.value.id === 'meta'
+    ? activeMetaSection.value
+      ? [activeMetaSection.value]
+      : []
+    : activePage.value.sections,
+);
 </script>
 
 <template>
@@ -119,6 +147,7 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
           <button
             class="ap-button btn"
             type="button"
+            :data-testid="`ap-action-${action.name}`"
             :disabled="!!action.disabledReason"
             :title="action.disabledReason ?? action.hint"
             @click="run(action)"
@@ -156,8 +185,28 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
         <small v-if="luckCurrent?.hint" class="note">{{ luckCurrent.hint }}</small>
       </div>
 
+      <nav
+        v-if="activePage.id === 'meta' && metaSections.length > 1"
+        class="ap-meta-dir"
+        aria-label="元系统目录"
+      >
+        <button
+          v-for="section in metaSections"
+          :key="section.id"
+          type="button"
+          class="wd-chip ap-meta-dir-btn"
+          :class="{ on: activeMetaSection?.id === section.id }"
+          :aria-pressed="activeMetaSection?.id === section.id"
+          :data-testid="`meta-dir-${section.id}`"
+          @click="metaSectionTab = section.id"
+        >
+          {{ section.title }}
+          <span class="wd-badge ink">{{ section.cards.length }}</span>
+        </button>
+      </nav>
+
       <section
-        v-for="section in activePage.sections"
+        v-for="section in displayedSections"
         :key="section.id"
         class="ap-section wd-section"
         :aria-labelledby="`ap-${activePage.id}-${section.id}`"
@@ -202,6 +251,7 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
                 :key="`${action.name}:${action.args.join(':')}`"
                 class="ap-button btn ghost"
                 type="button"
+                :data-testid="`ap-card-${card.id}-${action.name}`"
                 :disabled="!!action.disabledReason"
                 :title="action.disabledReason ?? action.hint"
                 @click="run(action)"
@@ -281,9 +331,9 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
 .ap-card-facts {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
-  gap: 6px 12px;
-  margin: 0 0 14px;
-  padding: 12px;
+  gap: 5px 12px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
   font-variant-numeric: tabular-nums;
 }
 .ap-facts dt,
@@ -325,11 +375,11 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
   margin-bottom: 10px;
 }
 .ap-scene :deep(.scene-image) {
-  height: clamp(90px, 14vw, 140px);
+  height: clamp(72px, 11vh, 108px);
 }
 .ap-section {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: 10px;
 }
 .wd-section-head {
   align-items: center;
@@ -354,6 +404,10 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  max-height: clamp(220px, 42vh, 360px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .ap-card-grid > .panel {
   margin-top: 0;
@@ -405,6 +459,33 @@ const luckCurrent = computed(() => activePage.value.luckActions?.[luckMode.value
 .ap-disclosure-button {
   width: auto;
   min-width: 96px;
+}
+/* C1：元系统目录与三传并列。 */
+.ap-meta-dir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.ap-meta-dir-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.ap-meta-dir-btn.on {
+  border-color: var(--jade-deep);
+  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.ap-section[aria-labelledby='ap-life-legacy'] .ap-card-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 680px) {
+  .ap-section[aria-labelledby='ap-life-legacy'] .ap-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 680px) {
   .ap-card-grid {

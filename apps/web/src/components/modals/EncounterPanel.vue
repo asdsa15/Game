@@ -1,13 +1,18 @@
 <script setup lang="ts">
+/**
+ * 奇遇与事件弹窗（v1.2 B1）：四个叙事块统一收敛到 `StoryCard`，
+ * 保留 `encounter-open-save` / 标题 / 插画 alt / 选项文案等既有语义以兼容 e2e。
+ */
 import { computed } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { toLegacyView } from '@wendao/core';
+import { readOnlyClues, toLegacyView } from '@wendao/core';
 import { useGame } from '../../stores/game';
 import { useModals } from '../../stores/modals';
 import { transmissionSceneKey } from '../../scene-assets';
-import SceneImage from '../SceneImage.vue';
-import { buildEncounterModel, makeModalWorldAction } from '../modal-model';
+import { buildEncounterModel, makeModalWorldAction, type ModalAction } from '../modal-model';
 import { runModalAction } from './useModalActions';
+import StoryCard from '../story/StoryCard.vue';
+import { calendarTextOf, type StoryCardModel, type StoryOption } from '../story/story-card';
 
 const game = useGame();
 const modals = useModals();
@@ -18,25 +23,8 @@ const record = (value: unknown): Record<string, unknown> =>
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildEncounterModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
-const MONTHS = [
-  '正月',
-  '二月',
-  '三月',
-  '四月',
-  '五月',
-  '六月',
-  '七月',
-  '八月',
-  '九月',
-  '十月',
-  '冬月',
-  '腊月',
-];
-const calendarText = computed(() => {
-  const m = game.state?.meta;
-  if (!m) return '';
-  return `${m.year}年 · ${MONTHS[m.month - 1] ?? m.month}${['上旬', '中旬', '下旬'][m.xun] ?? ''}`;
-});
+const clues = computed(() => readOnlyClues(legacy.value, CONTENT));
+const calendarText = computed(() => calendarTextOf(game.state?.meta));
 const pendingTxId = computed(() => {
   const value = legacy.value.pendingTx;
   if (typeof value === 'string') return value;
@@ -71,20 +59,132 @@ const hasContent = computed(
     !!model.value.unknownAction,
 );
 
-function run(action: Parameters<typeof runModalAction>[0]): void {
+function run(action: ModalAction | null): void {
   runModalAction(action);
+}
+
+function optionOf(
+  action: ModalAction | null,
+  id: string,
+  label: string,
+  effect?: string,
+): StoryOption {
+  return {
+    id,
+    label,
+    effect,
+    disabled: !action || !!action.disabledReason,
+    disabledReason: action?.disabledReason ?? (!action ? '未知动作，暂不可用' : undefined),
+  };
+}
+
+const transmissionModel = computed<StoryCardModel | null>(() => {
+  const tx = transmission.value;
+  if (!tx || !transmissionScene.value) return null;
+  const options = transmissionOptions.value.map((option) => ({
+    ...optionOf(option.action, option.id, option.label, option.effect),
+    hint: option.action.hint,
+  }));
+  return {
+    id: `tx-${pendingTxId.value}`,
+    eyebrow: '碑前传道',
+    title: String(tx.name ?? '碑前传道'),
+    calendar: calendarText.value,
+    artKey: transmissionScene.value,
+    artAlt: String(tx.name ?? '碑前传道'),
+    prose: typeof tx.verse === 'string' ? tx.verse : '',
+    poem: typeof tx.poem === 'string' ? tx.poem : '',
+    verdict: typeof tx.hint === 'string' ? tx.hint : '',
+    options,
+    wide: true,
+    testId: 'encounter-transmission-card',
+  };
+});
+
+const pendingModel = computed<StoryCardModel | null>(() => {
+  if (!model.value.pending) return null;
+  const options = model.value.options.map((option) => ({
+    ...optionOf(option.action, option.id, option.label, option.effect),
+    hint: option.action?.hint,
+  }));
+  return {
+    id: `enc-${model.value.title}`,
+    eyebrow: '奇遇',
+    title: model.value.title,
+    calendar: calendarText.value,
+    artKey: model.value.encounterArt,
+    artAlt: model.value.title,
+    prose: model.value.description,
+    poem: model.value.poem,
+    clues: clues.value,
+    options,
+    wide: true,
+    testId: 'encounter-pending-card',
+  };
+});
+
+const vengeanceModel = computed<StoryCardModel | null>(() => {
+  if (!model.value.vengeance) return null;
+  const options = model.value.vengeanceActions.map((action, index) =>
+    optionOf(action, `veng-${index}`, action.label),
+  );
+  return {
+    id: 'enc-vengeance',
+    eyebrow: '旧怨',
+    title: `${model.value.vengeanceSource}寻上门来`,
+    calendar: calendarText.value,
+    artKey: model.value.vengeanceArt,
+    artAlt: `${model.value.vengeanceSource}寻仇`,
+    prose: '一战可雪旧恨，也可破财平息；取舍在你。',
+    options,
+    wide: true,
+    testId: 'encounter-vengeance-card',
+  };
+});
+
+const eventModel = computed<StoryCardModel | null>(() => {
+  if (!model.value.eventTitle && !model.value.eventDescription) return null;
+  const action = model.value.eventAction;
+  const options: StoryOption[] = action ? [optionOf(action, 'event', action.label, undefined)] : [];
+  return {
+    id: `event-${model.value.eventTitle}`,
+    eyebrow: '事件',
+    title: model.value.eventTitle || '途中遇事',
+    calendar: calendarText.value,
+    artKey: model.value.eventArt,
+    artAlt: model.value.eventTitle,
+    prose: model.value.eventDescription,
+    clues: clues.value,
+    options,
+    testId: 'encounter-event-card',
+  };
+});
+
+function onTransmissionSelect(id: string): void {
+  run(transmissionOptions.value.find((option) => option.id === id)?.action ?? null);
+}
+function onPendingSelect(id: string): void {
+  run(model.value.options.find((option) => option.id === id)?.action ?? null);
+}
+function onVengeanceSelect(id: string): void {
+  const index = Number(id.replace('veng-', ''));
+  run(model.value.vengeanceActions[index] ?? null);
+}
+function onEventSelect(): void {
+  run(model.value.eventAction);
 }
 </script>
 
 <template>
   <section class="encounter-modal modal-panel" aria-label="奇遇与事件">
     <template v-if="hasContent">
-      <article v-if="transmission && transmissionScene" class="enc-card">
-        <header class="enc-card-head">
-          <div class="enc-head-left">
-            <span v-if="calendarText" class="enc-cal">{{ calendarText }}</span>
-            <span class="modal-eyebrow">碑前传道</span>
-          </div>
+      <StoryCard
+        v-if="transmissionModel"
+        :model="transmissionModel"
+        :can-act="canAct"
+        @select="onTransmissionSelect"
+      >
+        <template #head-extra>
           <button
             type="button"
             class="btn ghost sm enc-save-btn"
@@ -93,39 +193,16 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           >
             存档
           </button>
-        </header>
-        <h3 class="enc-title">{{ transmission.name }}</h3>
-        <div class="enc-art-frame">
-          <SceneImage :asset-key="transmissionScene" eager />
-        </div>
-        <p class="enc-prose">{{ transmission.verse }}</p>
-        <blockquote v-if="transmission.poem" class="enc-poem">{{ transmission.poem }}</blockquote>
-        <p v-if="transmission.hint" class="enc-verdict">{{ transmission.hint }}</p>
-        <div v-if="transmissionOptions.length" class="enc-choices">
-          <button
-            v-for="option in transmissionOptions"
-            :key="option.id"
-            type="button"
-            class="modal-choice enc-choice-btn"
-            :disabled="!canAct || !!option.action.disabledReason"
-            :title="option.action.disabledReason"
-            @click="run(option.action)"
-          >
-            <b>{{ option.label }}</b>
-            <span>{{ option.effect }}</span>
-            <small v-if="option.action.disabledReason" class="wd-badge cinnabar">
-              {{ option.action.disabledReason }}
-            </small>
-          </button>
-        </div>
-      </article>
+        </template>
+      </StoryCard>
 
-      <article v-if="model.pending" class="enc-card">
-        <header class="enc-card-head">
-          <div class="enc-head-left">
-            <span v-if="calendarText" class="enc-cal">{{ calendarText }}</span>
-            <span class="modal-eyebrow">奇遇</span>
-          </div>
+      <StoryCard
+        v-if="pendingModel"
+        :model="pendingModel"
+        :can-act="canAct"
+        @select="onPendingSelect"
+      >
+        <template #head-extra>
           <button
             type="button"
             class="btn ghost sm enc-save-btn"
@@ -134,39 +211,16 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           >
             存档
           </button>
-        </header>
-        <h3 class="enc-title">{{ model.title }}</h3>
-        <div v-if="model.encounterArt" class="enc-art-frame">
-          <SceneImage :asset-key="model.encounterArt" :alt="model.title" eager />
-        </div>
-        <p class="enc-prose">{{ model.description }}</p>
-        <blockquote v-if="model.poem" class="enc-poem">{{ model.poem }}</blockquote>
-        <div v-if="model.options.length" class="enc-choices">
-          <button
-            v-for="option in model.options"
-            :key="option.id"
-            type="button"
-            class="modal-choice enc-choice-btn"
-            :disabled="!canAct || !option.action || !!option.action?.disabledReason"
-            :title="option.action?.disabledReason"
-            @click="run(option.action)"
-          >
-            <b>{{ option.label }}</b>
-            <span>{{ option.effect || (option.action ? '回应此缘' : '未知动作，暂不可用') }}</span>
-            <small v-if="option.action?.disabledReason" class="wd-badge cinnabar">
-              {{ option.action.disabledReason }}
-            </small>
-          </button>
-        </div>
-        <p v-else class="empty">此奇遇暂无可执行选项。</p>
-      </article>
+        </template>
+      </StoryCard>
 
-      <article v-if="model.vengeance" class="enc-card">
-        <header class="enc-card-head">
-          <div class="enc-head-left">
-            <span v-if="calendarText" class="enc-cal">{{ calendarText }}</span>
-            <span class="modal-eyebrow">旧怨</span>
-          </div>
+      <StoryCard
+        v-if="vengeanceModel"
+        :model="vengeanceModel"
+        :can-act="canAct"
+        @select="onVengeanceSelect"
+      >
+        <template #head-extra>
           <button
             type="button"
             class="btn ghost sm enc-save-btn"
@@ -175,36 +229,11 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           >
             存档
           </button>
-        </header>
-        <h3 class="enc-title">{{ model.vengeanceSource }}寻上门来</h3>
-        <div v-if="model.vengeanceArt" class="enc-art-frame">
-          <SceneImage :asset-key="model.vengeanceArt" :alt="`${model.vengeanceSource}寻仇`" eager />
-        </div>
-        <p class="enc-prose">一战可雪旧恨，也可破财平息；取舍在你。</p>
-        <div class="enc-choices">
-          <button
-            v-for="action in model.vengeanceActions"
-            :key="action.command + action.args[0]"
-            type="button"
-            class="modal-choice enc-choice-btn"
-            :disabled="!canAct || !!action.disabledReason"
-            :title="action.disabledReason"
-            @click="run(action)"
-          >
-            <b>{{ action.label }}</b>
-            <small v-if="action.disabledReason" class="wd-badge cinnabar">
-              {{ action.disabledReason }}
-            </small>
-          </button>
-        </div>
-      </article>
+        </template>
+      </StoryCard>
 
-      <article v-if="model.eventTitle" class="enc-card">
-        <header class="enc-card-head">
-          <div class="enc-head-left">
-            <span v-if="calendarText" class="enc-cal">{{ calendarText }}</span>
-            <span class="modal-eyebrow">事件</span>
-          </div>
+      <StoryCard v-if="eventModel" :model="eventModel" :can-act="canAct" @select="onEventSelect">
+        <template #head-extra>
           <button
             type="button"
             class="btn ghost sm enc-save-btn"
@@ -213,27 +242,8 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
           >
             存档
           </button>
-        </header>
-        <h3 class="enc-title">{{ model.eventTitle }}</h3>
-        <div v-if="model.eventArt" class="enc-art-frame">
-          <SceneImage :asset-key="model.eventArt" :alt="model.eventTitle" eager />
-        </div>
-        <p v-if="model.eventDescription" class="enc-prose">{{ model.eventDescription }}</p>
-        <div v-if="model.eventAction" class="enc-choices">
-          <button
-            type="button"
-            class="modal-choice enc-choice-btn"
-            :disabled="!canAct || !!model.eventAction.disabledReason"
-            :title="model.eventAction.disabledReason"
-            @click="run(model.eventAction)"
-          >
-            <b>{{ model.eventAction.label }}</b>
-            <small v-if="model.eventAction.disabledReason" class="wd-badge cinnabar">
-              {{ model.eventAction.disabledReason }}
-            </small>
-          </button>
-        </div>
-      </article>
+        </template>
+      </StoryCard>
 
       <footer class="enc-meta-bar">
         <p v-if="game.error" class="modal-message error" role="alert">{{ game.error }}</p>
@@ -255,107 +265,12 @@ function run(action: Parameters<typeof runModalAction>[0]): void {
   display: grid;
   gap: 14px;
 }
-.enc-card {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 16px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-card);
-  background: var(--panel-surface);
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 7%, transparent);
-}
-.enc-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.enc-head-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.enc-cal {
-  padding: 2px 8px;
-  border: 1px solid var(--edge-faint);
-  border-radius: 999px;
-  background: var(--paper2);
-  color: var(--muted);
-  font-size: 11.5px;
-}
 .enc-save-btn {
   border-color: var(--gold-dim);
   color: var(--gold);
 }
-.enc-title {
-  margin: 0;
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 20px;
-  letter-spacing: 3px;
-}
-.enc-art-frame {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--edge-faint);
-  border-radius: var(--radius-soft);
-}
-.enc-art-frame :deep(.scene-image) {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-}
-.enc-art-frame :deep(img) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.enc-prose {
-  margin: 0;
-  max-width: 62ch;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.85;
-  text-indent: 2em;
-}
-.enc-poem {
-  margin: 0;
-  padding: 6px 12px;
-  border-left: 2px solid var(--gold);
-  background: color-mix(in srgb, var(--gold) 6%, transparent);
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 13.5px;
-  line-height: 1.8;
-  white-space: pre-line;
-}
-.enc-verdict {
-  margin: 0;
-  color: var(--gold);
-  font-size: 12.5px;
-  letter-spacing: 0.5px;
-}
-.enc-choices {
-  display: grid;
-  gap: 8px;
-}
-.enc-choice-btn {
-  width: 100%;
-  min-height: 44px;
-  border-radius: var(--radius-soft);
-}
-.enc-choice-btn small {
-  display: block;
-  margin-top: 4px;
-}
 .enc-meta-bar {
-  max-width: 680px;
+  max-width: 700px;
   width: 100%;
   margin: 0 auto;
   padding: 8px 12px;

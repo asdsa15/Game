@@ -26,6 +26,11 @@ import {
   view,
 } from '../../rules/combat-model.ts';
 import { executeCombatAction } from '../../rules/combat-action.ts';
+import {
+  capturePracticeSnapshot,
+  finishPracticeCombat,
+  isPracticeCombat,
+} from '../../rules/combat-practice.ts';
 import { refreshCombatActions } from '../../rules/combat-actions.ts';
 import { ensureIntentQueue } from '../../rules/combat-intent.ts';
 import { combatRangeBlockReason } from '../../rules/combat-position.ts';
@@ -55,11 +60,13 @@ export interface StartCombatArgs {
 export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) => {
   requirePlay(ctx);
   const foeOverride = FoeSchema.partial().parse(args?.foe ?? {});
+  const isPractice = args?.origin?.kind === 'practice';
+  const practiceSnapshot = isPractice ? capturePracticeSnapshot(ctx) : undefined;
   const counter = !!args?.counter;
   const maxRealm = isShen(ctx)
     ? 7
     : table<Record<string, unknown>[]>(ctx, 'XIAN_REALMS').length - 1;
-  const up = counter ? 1 : ctx.rng.next() < 0.28 ? 1 : 0;
+  const up = isPractice ? 0 : counter ? 1 : ctx.rng.next() < 0.28 ? 1 : 0;
   const foeRealm = Math.min(maxRealm, Math.max(0, realmIdxRank(ctx, positionRank(ctx)) + up));
   const pool = isShen(ctx)
     ? table<Record<string, unknown>[]>(ctx, 'PILLARS')
@@ -159,6 +166,7 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
   if (foeOverride.hpMax !== undefined && foeOverride.hp === undefined) foe.hp = foeOverride.hpMax;
   const combat: CombatState = {
     ...(args?.origin ? { origin: args.origin } : {}),
+    ...(practiceSnapshot ? { practiceSnapshot } : {}),
     foe,
     round: 0,
     pillCount: 0,
@@ -183,9 +191,11 @@ export const cmdStartCombat: Command<StartCombatArgs | undefined> = (ctx, args) 
   refreshCombatActions(ctx, combat);
   setv(ctx, 'combat', combat);
   ctx.s.meta.phase = 'combat';
-  const tally = rec(view(ctx).tally);
-  tally.warFight = n(tally.warFight) + 1;
-  setv(ctx, 'tally', tally);
+  if (!isPractice) {
+    const tally = rec(view(ctx).tally);
+    tally.warFight = n(tally.warFight) + 1;
+    setv(ctx, 'tally', tally);
+  }
   ctx.emit({ type: 'phase', from: 'play', to: 'combat' });
 };
 
@@ -202,6 +212,14 @@ export function doCbt(ctx: CmdCtx, args: CombatActionArgs): void {
   )
     return;
   const combat = requireCombat(ctx.s);
+  if (args.sub === 'exit-practice') {
+    if (!isPracticeCombat(combat)) {
+      notice(ctx, '实战之中不可直接退出，请以遁走脱身');
+      return;
+    }
+    finishPracticeCombat(ctx, combat, 'exit');
+    return;
+  }
   ensureCombatClock(combat);
   const blocked =
     combatActionBlockReason(combat, args.sub, args.arg) ??
@@ -369,6 +387,17 @@ export const cmdCombatPill: Command<{ id: string }> = (ctx, args) => {
   doCbt(ctx, { sub: 'pill', arg: args.id });
 };
 
+export function skillEquipLimit(ctx: CmdCtx): number {
+  const cult = requireCultivate(ctx.s);
+  const v = view(ctx);
+  const cleared = rec(v.dungeonCleared);
+  const hasDungeonClear = Object.values(cleared).some((row) => n(rec(row).count) > 0);
+  const inSect = !!v.sect && n(rec(v.sect).rank) >= 1;
+  if (cult.xRealm >= 1 || cult.quench >= 1 || inSect) return 6;
+  if (hasDungeonClear) return 5;
+  return 4;
+}
+
 export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {
   requirePlay(ctx);
   if (
@@ -379,20 +408,13 @@ export const cmdEquipSkill: Command<{ id: string }> = (ctx, args) => {
   const equipped = arr(view(ctx).skillsEquip).map(String);
   const index = equipped.indexOf(args.id);
   if (index >= 0) {
-    if (args.id === 'zhiquan') {
-      notice(ctx, '直取是最后的退路，卸不得');
-      return;
-    }
     equipped.splice(index, 1);
     log(ctx, `卸下「${args.id}」。`);
   } else {
-    const cult = requireCultivate(ctx.s);
-    const rankRows = arr(table<Record<string, unknown>>(ctx, 'SECT').ranks).map(rec);
-    const limit = view(ctx).sect
-      ? n(rankRows[n(rec(view(ctx).sect).rank)]?.equip, 2)
-      : Math.min(4, 2 + Math.floor(cult.xRealm / 2));
-    if (equipped.length >= limit) {
-      notice(ctx, '装配已满');
+    const limit = skillEquipLimit(ctx);
+    const usedSlots = equipped.filter((id) => id !== 'zhiquan').length;
+    if (args.id !== 'zhiquan' && usedSlots >= limit) {
+      notice(ctx, `装配已满（当前上限 ${limit} 格）`);
       return;
     }
     equipped.push(args.id);

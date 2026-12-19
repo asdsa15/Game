@@ -21,7 +21,12 @@ const API_PREFIXES = [
   '/healthz',
   '/content',
   '/analytics',
-  '/admin',
+  // 管理端只代理接口前缀：`/admin` 本身是前端路由，整段代理会吞掉 /admin 页面直开。
+  '/admin/content',
+  '/admin/backup',
+  '/admin/stats',
+  '/admin/audit',
+  '/admin/grants',
 ];
 const PUBLIC_ICONS = [
   './icons/icon-192.png',

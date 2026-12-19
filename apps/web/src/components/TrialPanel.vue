@@ -47,7 +47,7 @@ const totalStars = computed(() => trials.value.reduce((sum, trial) => sum + tria
 const claimableMilestonesCount = computed(
   () => milestones.value.filter((m) => m.claimable && !m.claimed).length,
 );
-const milestonesOpen = ref(true);
+const milestonesOpen = ref(false);
 
 const selected = ref<TrialView | null>(null);
 function select(trial: TrialView): void {
@@ -103,6 +103,9 @@ function claim(milestone: TrialMilestoneView): void {
         </span>
         <span>
           ★<b>{{ starSum }}/{{ starMax }}</b>
+        </span>
+        <span class="tp-total-stars" data-testid="trial-total-stars">
+          诸州合计 ★<b>{{ totalStars }}</b>
         </span>
       </div>
     </header>
@@ -246,6 +249,7 @@ function claim(milestone: TrialMilestoneView): void {
         <button
           type="button"
           class="btn ghost sm"
+          data-testid="trial-milestone-toggle"
           :aria-expanded="milestonesOpen"
           @click="milestonesOpen = !milestonesOpen"
         >
@@ -287,6 +291,30 @@ function claim(milestone: TrialMilestoneView): void {
   gap: 10px;
   min-width: 0;
 }
+.tp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-summary span {
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel-surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.tp-summary b {
+  color: var(--gold);
+}
+.tp-total-stars {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 42%, var(--edge-faint));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 8%, var(--paper2));
+}
 .tp-head {
   display: flex;
   flex-wrap: wrap;
@@ -312,22 +340,6 @@ function claim(milestone: TrialMilestoneView): void {
   font-size: 12px;
   color: var(--muted);
 }
-.tp-summary {
-  display: flex;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.tp-summary span {
-  padding: 4px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  background: var(--panel-surface);
-  color: var(--muted);
-  font-size: 12px;
-}
-.tp-summary b {
-  color: var(--gold);
-}
 .tp-regions {
   display: flex;
   flex-wrap: wrap;
@@ -336,11 +348,15 @@ function claim(milestone: TrialMilestoneView): void {
 /* 历练山水路径舞台 */
 .tp-path-stage {
   position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 252px;
   overflow: hidden;
-  padding: 20px 14px;
-  border: 1px solid var(--edge-faint);
+  padding: 18px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
   border-radius: var(--radius-card);
   background: var(--paper2);
+  box-shadow: var(--shadow-1);
 }
 .tp-region-art {
   position: absolute;
@@ -349,7 +365,12 @@ function claim(milestone: TrialMilestoneView): void {
   height: 100%;
   border: 0;
   border-radius: inherit;
-  opacity: 0.26;
+  opacity: 0.62;
+}
+.tp-region-art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .tp-stage-veil {
   position: absolute;
@@ -357,16 +378,18 @@ function claim(milestone: TrialMilestoneView): void {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--paper) 65%, transparent),
-    color-mix(in srgb, var(--paper) 45%, transparent) 50%,
-    color-mix(in srgb, var(--paper) 75%, transparent)
+    color-mix(in srgb, var(--paper) 54%, transparent),
+    color-mix(in srgb, var(--paper) 28%, transparent) 50%,
+    color-mix(in srgb, var(--paper) 66%, transparent)
   );
 }
 .tp-node-map {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  /* B4：单功能节点按钮上限 240px，宽屏不把列拉到 255px。 */
+  grid-template-columns: repeat(auto-fit, minmax(112px, 240px));
+  justify-content: center;
   align-items: start;
   gap: 14px 18px;
 }

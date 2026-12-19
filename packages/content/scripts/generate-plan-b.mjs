@@ -371,7 +371,9 @@ for (const [index, row] of spiritCombos.entries()) {
 const skillAllowlist = source.SKILL_ALLOWLIST;
 assertRows(skillAllowlist, ROWS.SKILL_ALLOWLIST, 'SKILL_ALLOWLIST');
 uniqueIds(skillAllowlist, 'id', 'SKILL_ALLOWLIST');
-const skillIds = idsOf(base.SKILLS);
+// 白名单可覆盖 legacy SKILLS 与扩展表 SKILL_EXT（P1 新增流派招）——
+// 新招不在 legacy 基线里，但同样要走「转数·道脉」门禁，故一并纳入可选项集合。
+const skillIds = new Set([...idsOf(base.SKILLS), ...idsOf(source.SKILL_EXT ?? [])]);
 const skillGates = new Set();
 for (const [index, row] of skillAllowlist.entries()) {
   const at = `SKILL_ALLOWLIST[${index}]`;
@@ -501,7 +503,10 @@ for (const row of prefRows) {
   );
   assert(npcIds.has(row.id), `social overlay NPC 不存在：${row.id}`);
   assert(['zheng', 'mo', 'none'].includes(row.pref), `social overlay pref 非法：${row.id}`);
-  assert(row.art === `npc_${row.id}`, `social overlay art 必须与 NPC ID 对应：${row.id}`);
+  assert(
+    row.art === `front_npc_${row.id}` || row.art === `npc_${row.id}`,
+    `social overlay art 必须与 NPC ID 对应：${row.id}`,
+  );
   npcPatchById.set(row.id, row);
 }
 assert(npcPatchById.size === npcs.length, 'social overlay 必须覆盖每个 NPC 且不得重复');

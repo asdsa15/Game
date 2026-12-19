@@ -1,5 +1,7 @@
 /** 方案 B 图片键注册表：组件只消费稳定键，不猜测生成目录或修订版本。 */
 import { runtimeContent } from '@wendao/content';
+import { resolveSceneAsset, SCENE_ASSETS } from './scene-loader';
+import type { SceneAssetKey } from './scene-assets.generated';
 const modules = import.meta.glob<string>(
   '../../../art/plan-b/{spirits,npcs,celestial,skills,badges,cave,cave_map,cave_vortex,realms,totems,achievements,shentong,combos,spirit_combos,cave_foundations,cave_facilities,cave_plants}/*.jpg',
   {
@@ -22,6 +24,11 @@ const SAFE_KEY = /^[a-z][a-zA-Z0-9_]*$/;
 /** 图片缺失时返回 null，由调用方显示文字回退，不阻塞游戏。 */
 export async function resolvePlanBArt(key: string): Promise<string | null> {
   if (!SAFE_KEY.test(key)) return null;
+  // D3 起人物/场景立绘走 scenes 管线注册键（front_npc_* / front_place_* 等），优先查注册表。
+  if (Object.hasOwn(SCENE_ASSETS, key)) {
+    const resolved = await resolveSceneAsset(key as SceneAssetKey);
+    return resolved.src;
+  }
   return assets.get(key) ?? null;
 }
 
@@ -34,7 +41,9 @@ export function spiritArtKey(id: string): string | null {
 }
 
 export function npcArtKey(id: string): string | null {
-  return SAFE_KEY.test(id) ? `npc_${id}` : null;
+  if (!SAFE_KEY.test(id)) return null;
+  // D3 起旧 19 位中 6 人的立绘升级为 scenes 注册键（front_npc_*），注册键优先于 plan-b jpg。
+  return Object.hasOwn(SCENE_ASSETS, `front_npc_${id}`) ? `front_npc_${id}` : `npc_${id}`;
 }
 
 export function skillArtKey(id: string): string | null {

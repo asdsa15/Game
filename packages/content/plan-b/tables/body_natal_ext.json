@@ -1,0 +1,69 @@
+[
+  {
+    "id": "sword",
+    "category": "innate",
+    "name": "剑灵体",
+    "natalSkillId": "jiemai_sword",
+    "natalSkillName": "截脉一剑",
+    "mpCost": 22,
+    "cooldown": 20,
+    "summary": "天生剑骨通明，剑招锐利（战力 +10%）",
+    "costNote": "护体偏薄，忌硬吃蓄力重击",
+    "acquiredHint": "可兼修「断剑之体」",
+    "desc": "凝剑意直截气脉并破甲 2 回合；目标带破绽时顺势打断其蓄力。"
+  },
+  {
+    "id": "ice",
+    "category": "innate",
+    "name": "冰魄灵体",
+    "natalSkillId": "mirror_ice_robe",
+    "natalSkillName": "镜水凝衣",
+    "mpCost": 20,
+    "cooldown": 20,
+    "summary": "首元素水系倍率 +15%，守御自生寒镜",
+    "costNote": "火系术法灵力消耗略增",
+    "acquiredHint": "可兼修「玉髓药体」",
+    "desc": "寒魄化镜护周身（减伤 30%），寒气反震并迟滞敌方 2 回合。"
+  },
+  {
+    "id": "plain",
+    "category": "innate",
+    "name": "凡体",
+    "natalSkillId": "bailian_edge",
+    "natalSkillName": "百炼藏锋",
+    "mpCost": 16,
+    "cooldown": 15,
+    "summary": "首阶淬皮成本减半，蓄势越高锋芒越盛",
+    "costNote": "高阶淬体耗费偏高，须靠药体化解",
+    "acquiredHint": "极宜兼修「玉髓药体 / 断剑之体」",
+    "desc": "倾尽当前势层化作百炼重斩，每层势额外增伤 18%。"
+  },
+  {
+    "id": "jade_marrow",
+    "category": "acquired",
+    "name": "玉髓药体",
+    "forgeItemId": "yusuidan",
+    "natalSkillId": "yusui_breath",
+    "natalSkillName": "玉髓回春",
+    "mpCost": 18,
+    "cooldown": 25,
+    "summary": "解除凡体高阶淬体枷锁，丹药回复与增益 +25%",
+    "costNote": "需以玉髓丹（骨灵花 1 + 蓝幽草 2 + 补气草 2）洗髓成体",
+    "acquiredHint": "后天药体 · 可与先天本命战外切换",
+    "desc": "催动经脉中玉髓药力，回复 16% 气血并涤去中毒/灼烧。"
+  },
+  {
+    "id": "broken_sword_body",
+    "category": "acquired",
+    "name": "断剑之体",
+    "forgeItemId": "duanjian_canfeng",
+    "natalSkillId": "broken_edge_burst",
+    "natalSkillName": "残锋问心",
+    "mpCost": 24,
+    "cooldown": 20,
+    "summary": "剑系招式与普攻伤害 +18%，徒手亦含剑气",
+    "costNote": "施展残锋时自损 4% 气血以锋养意",
+    "acquiredHint": "后天剑体 · 可与先天本命战外切换",
+    "desc": "以身作鞘吐出残锋剑气，无视守势减伤并破甲 3 回合。"
+  }
+]

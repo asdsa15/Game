@@ -2,7 +2,7 @@
  "format": "wendao-ui-art",
  "version": 1,
  "pipelineVersion": 1,
- "count": 94,
+ "count": 97,
  "assets": [
   {
    "key": "ui_banner_xingshi",
@@ -943,6 +943,36 @@
    "height": 768,
    "sourceSha256": "176d07ab6c7b484fb609992962ce34f66394565411e686d2a3c4e42d77a767c2",
    "outputSha256": "8d87c9cd2a7b74b6077b06852dfb610c35c54ba1596f031658ec55231dc36e84"
+  },
+  {
+   "key": "ui_stage_bag_tray",
+   "source": "art/generated/p0_batchS1_sample_20261216/redo5_ui_stage_bag_tray.png",
+   "file": "stage/ui_stage_bag_tray.webp",
+   "format": "webp",
+   "width": 640,
+   "height": 480,
+   "sourceSha256": "22c7337815a8cd86ac4e6d96bf8f9fd8c7577226ac6c13218564e23dc0343139",
+   "outputSha256": "497eff79131295fa96d24bdd4ff1b56e8cf7136fd1ecefc6130a68c2a415998b"
+  },
+  {
+   "key": "ui_stage_portrait_scroll",
+   "source": "art/generated/p0_batchS1_sample_20261216/ui_stage_portrait_scroll.png",
+   "file": "stage/ui_stage_portrait_scroll.webp",
+   "format": "webp",
+   "width": 640,
+   "height": 896,
+   "sourceSha256": "a67e2ea8391d1f1347de87f52406f9a87e056d893e9d84b577086d10e5cdc68a",
+   "outputSha256": "546279fc6c814cba2970ea100fc73be86a629e5a5796b8696bc536d875940e9b"
+  },
+  {
+   "key": "ui_header_market_strip",
+   "source": "art/generated/p0_batchS1_sample_20261216/ui_header_market_strip.png",
+   "file": "stage/ui_header_market_strip.webp",
+   "format": "webp",
+   "width": 960,
+   "height": 200,
+   "sourceSha256": "0bf4d93568c1ab3b2c5cadfb1bd6a6baaac8ea995fb8b84c50b822a8eb6328ac",
+   "outputSha256": "30e6b8d6c88a0e0ecc93fe24bdb515be55fa71deb8a4e571a232be03ec83591d"
   }
  ]
 }

@@ -124,30 +124,39 @@ const emit = defineEmits<{
       </div>
     </template>
 
-    <div class="cp-domain-layers">
-      <article
-        v-for="layer in domainView.layers"
-        :key="layer.level"
-        class="cp-domain-layer"
-        :class="{ reached: layer.reached, next: layer.isNext }"
-      >
-        <SceneImage
-          v-if="sceneKey(layer.art)"
-          class="cp-domain-layer-art"
-          :asset-key="sceneKey(layer.art)!"
-          :alt="layer.name"
-        />
-        <div class="cp-domain-layer-body">
-          <div class="acard-head">
-            <b>{{ layer.name }}</b>
-            <span class="wd-badge" :class="layer.reached ? 'jade' : layer.isNext ? 'gold' : 'ink'">
-              {{ layer.reached ? '已开' : layer.isNext ? '待渡' : '未开' }}
-            </span>
+    <details class="cp-layers-disclosure">
+      <summary class="cp-layers-summary">
+        <span>器域三重图录</span>
+        <small class="tnum">已开 {{ domainView.domain }} / {{ domainView.layers.length }}</small>
+      </summary>
+      <div class="cp-domain-layers">
+        <article
+          v-for="layer in domainView.layers"
+          :key="layer.level"
+          class="cp-domain-layer"
+          :class="{ reached: layer.reached, next: layer.isNext }"
+        >
+          <SceneImage
+            v-if="sceneKey(layer.art)"
+            class="cp-domain-layer-art"
+            :asset-key="sceneKey(layer.art)!"
+            :alt="layer.name"
+          />
+          <div class="cp-domain-layer-body">
+            <div class="acard-head">
+              <b>{{ layer.name }}</b>
+              <span
+                class="wd-badge"
+                :class="layer.reached ? 'jade' : layer.isNext ? 'gold' : 'ink'"
+              >
+                {{ layer.reached ? '已开' : layer.isNext ? '待渡' : '未开' }}
+              </span>
+            </div>
+            <small>{{ layer.passive }}</small>
+            <small class="note">所需：{{ layer.itemName }} × {{ layer.count }}</small>
           </div>
-          <small>{{ layer.passive }}</small>
-          <small class="note">所需：{{ layer.itemName }} × {{ layer.count }}</small>
-        </div>
-      </article>
-    </div>
+        </article>
+      </div>
+    </details>
   </section>
 </template>

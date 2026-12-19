@@ -62,6 +62,7 @@ test('道脉图腾图鉴加载 11 张图片', async ({ page }) => {
 test('元系统成就卡显示分类图标', async ({ page }) => {
   await createCharacter(page);
   await gameNav(page, 'meta');
+  await page.getByTestId('meta-dir-achievements').click();
   const art = page.locator('.ap-card img').first();
   await expect(art).toBeVisible();
   await expect
@@ -89,7 +90,7 @@ test('称号徽章与福地品阶场景按内容映射显示', async ({ page }) 
     .poll(() => banner.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   const gallery = page.locator('.pb-art-gallery img');
-  await expect(gallery).toHaveCount(2);
+  await expect(gallery).toHaveCount(4);
   await expect
     .poll(() =>
       gallery.evaluateAll((imgs) =>
@@ -228,8 +229,7 @@ test('@smoke 百工坊市购买回春丹后灵石减少', async ({ page }) => {
   const id = String(row?.id ?? '');
   const buy = page.getByTestId(`buy-${id}`);
   await expect(buy).toBeEnabled();
-  const card = page.getByTestId(`buy-card-${id}`);
-  const owned = card.getByText(/^持有 \d+$/);
+  const owned = page.getByTestId(`buy-owned-${id}`);
   await expect(owned).toBeVisible();
   const before = Number((await owned.textContent())?.replaceAll(/\D/g, ''));
   const bundle = Number(row?.bundle ?? 1);
@@ -265,7 +265,7 @@ test('三件核心法宝与传道横幅加载真实场景图', async ({ page }) 
   await gameNav(page, 'bag');
   const bag = page.locator('main.center-col .bag-tab');
   await expect(bag.getByRole('heading', { name: '核心法宝', exact: true })).toBeVisible();
-  const artifacts = bag.locator('.artifact-card img');
+  const artifacts = bag.locator('.bag-artifact-list img');
   await expect(artifacts).toHaveCount(3);
   for (let index = 0; index < 3; index += 1) {
     await expect

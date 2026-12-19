@@ -2,6 +2,7 @@
 import type { CmdCtx } from '../../engine/ctx.ts';
 import { arr, log, n, notice, rec, set, v } from '../../rules/world.ts';
 import { cmdTitleWear } from '../../rules/titles.ts';
+import { readLetter, replyLetter } from '../../rules/letters.ts';
 import {
   arg,
   doSect,
@@ -17,6 +18,12 @@ export function dispatchSocial(ctx: CmdCtx, name: string, values: unknown[]): bo
   switch (name) {
     case 'do_title_wear':
       cmdTitleWear(ctx, arg(values));
+      return true;
+    case 'do_letter_read':
+      readLetter(ctx, arg(values));
+      return true;
+    case 'do_letter_reply':
+      replyLetter(ctx, arg(values), arg(values, 1));
       return true;
     case 'do_joinsect':
       doSect(ctx, values, 'join');

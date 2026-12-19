@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   WORLD_ACTIONS,
@@ -11,6 +11,7 @@ import {
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
 import InkIcon from './InkIcon.vue';
+import InkSelect, { type InkSelectOption } from './ui/InkSelect.vue';
 import {
   dungeonBossSceneKey,
   dungeonSceneKey,
@@ -96,6 +97,20 @@ const bossSceneKey = (dungeon: DungeonRow | null): SceneAssetKey | null =>
 // P3：当前所在州的小横幅（zhou_*），不在五州或无图时回退。
 const regionBannerKey = computed<SceneAssetKey | null>(() => regionSceneKey(legacy.value.place));
 const windowUntil = (dungeon: DungeonRow): number => num(info.value.window[dungeon.id]);
+const regionFilter = ref<'all' | 'here'>('all');
+const filterOptions = computed<InkSelectOption[]>(() => [
+  { value: 'all', label: '全部州境', count: dungeons.value.length },
+  {
+    value: 'here',
+    label: '当前所在州',
+    count: dungeons.value.filter((d) => d.region === legacy.value.place).length,
+  },
+]);
+const shownDungeons = computed(() =>
+  regionFilter.value === 'here'
+    ? dungeons.value.filter((d) => d.region === legacy.value.place)
+    : dungeons.value,
+);
 
 function can(action: string): boolean {
   return game.phase === 'play' && (WORLD_ACTIONS as readonly string[]).includes(action);
@@ -177,26 +192,28 @@ function rewardKind(kind: string): string {
 
 <template>
   <section class="dungeon-panel" aria-label="秘境副本面板">
-    <!-- P3：当前所在州小横幅。 -->
-    <SceneImage
-      v-if="regionBannerKey"
-      :asset-key="regionBannerKey"
-      :alt="`${regionName(String(legacy.place ?? ''))}州境`"
-      class="dungeon-region-art"
-    />
-    <header class="dungeon-header">
-      <div>
-        <span class="eyebrow">重复试炼</span>
+    <header class="dungeon-hero">
+      <SceneImage
+        v-if="regionBannerKey"
+        :asset-key="regionBannerKey"
+        :alt="`${regionName(String(legacy.place ?? ''))}州境`"
+        class="dungeon-hero-art"
+      />
+      <div class="dungeon-hero-wash" aria-hidden="true"></div>
+      <div class="dungeon-hero-copy">
+        <span class="dungeon-hero-eyebrow">重复试炼</span>
         <h2>秘境副本</h2>
         <p>选本、备物、入局；房间推进与真实战斗共用同一套存档和战术时钟。</p>
       </div>
       <div class="dungeon-summary">
-        <span class="pill jade"
+        <span class="dungeon-stat"
           >已通关
-          <b>{{ Object.values(info.cleared).reduce((sum, item) => sum + item.count, 0) }}</b></span
+          <b class="tnum">{{
+            Object.values(info.cleared).reduce((sum, item) => sum + item.count, 0)
+          }}</b></span
         >
-        <span
-          >进行中 <b>{{ current ? 1 : 0 }}</b></span
+        <span class="dungeon-stat"
+          >进行中 <b class="tnum">{{ current ? 1 : 0 }}</b></span
         >
       </div>
     </header>
@@ -324,8 +341,19 @@ function rewardKind(kind: string): string {
     </template>
 
     <template v-else>
+      <div class="dungeon-toolbar">
+        <span class="note tnum">共 {{ shownDungeons.length }} 处秘境</span>
+        <InkSelect
+          :model-value="regionFilter"
+          :options="filterOptions"
+          prefix="筛选"
+          aria-label="筛选秘境州境"
+          :active-highlight="regionFilter !== 'all'"
+          @update:model-value="(v) => (regionFilter = v as 'all' | 'here')"
+        />
+      </div>
       <div class="dungeon-grid">
-        <article v-for="dungeon in dungeons" :key="dungeon.id" class="dungeon-card">
+        <article v-for="dungeon in shownDungeons" :key="dungeon.id" class="dungeon-card">
           <div class="dungeon-card__art">
             <SceneImage
               v-if="sceneKey(dungeon)"
@@ -413,46 +441,98 @@ function rewardKind(kind: string): string {
   min-width: 0;
   color: var(--ink);
 }
-.dungeon-header {
+.dungeon-hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 18px;
-  margin-bottom: 16px;
+  gap: 14px;
+  min-height: 94px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
+  border-radius: var(--radius-card);
+  background: #1d2521;
+  box-shadow: var(--shadow-1);
 }
-/* P3：当前州境小横幅。 */
-.dungeon-region-art {
-  height: clamp(88px, 13vw, 132px);
-  margin-bottom: 12px;
+.dungeon-hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
 }
-.dungeon-header h2 {
-  margin: 2px 0 4px;
-  color: var(--strong);
+.dungeon-hero-art :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dungeon-hero-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    96deg,
+    rgba(14, 19, 17, 0.88) 0%,
+    rgba(14, 19, 17, 0.54) 56%,
+    rgba(14, 19, 17, 0.34) 100%
+  );
+}
+.dungeon-hero-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+.dungeon-hero-eyebrow {
+  display: inline-block;
+  color: #e7c98f;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.dungeon-hero-copy h2 {
+  margin: 2px 0 3px;
+  color: #fff6e6;
   font-family: var(--font-title);
-  font-size: 30px;
-  font-weight: 400;
-  letter-spacing: 6px;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 4px;
 }
-.dungeon-header p,
+.dungeon-hero-copy p {
+  margin: 0;
+  color: rgba(255, 246, 230, 0.82);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .dungeon-card__body p {
   margin: 0;
   color: var(--muted);
-  line-height: 1.7;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .dungeon-summary {
+  position: relative;
+  z-index: 2;
   display: flex;
-  gap: 8px;
+  flex: none;
+  gap: 6px;
 }
-.dungeon-summary span {
-  padding: 7px 10px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-soft);
-  background: var(--panel-surface);
-  color: var(--muted);
+.dungeon-stat {
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 244, 224, 0.28);
+  border-radius: 999px;
+  background: rgba(16, 22, 19, 0.62);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 246, 230, 0.88);
   font-size: 12px;
+  white-space: nowrap;
 }
-.dungeon-summary b {
-  color: var(--gold);
+.dungeon-stat b {
+  margin-left: 3px;
+  color: #f2d394;
 }
 .dungeon-run {
   overflow: hidden;
@@ -700,21 +780,32 @@ function rewardKind(kind: string): string {
   color: var(--muted);
   font-size: 12px;
 }
+.dungeon-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 .dungeon-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  gap: 10px;
+  max-height: clamp(280px, 56vh, 490px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
 }
 .dungeon-card {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--edge);
-  border-radius: var(--radius-soft);
+  border-radius: var(--radius-card);
   background: var(--panel-surface);
   box-shadow: var(--shadow-ink);
 }
 .dungeon-card__art {
-  height: 210px;
+  height: 160px;
 }
 .dungeon-card__boss {
   position: absolute;
@@ -743,6 +834,8 @@ function rewardKind(kind: string): string {
 }
 .dungeon-card__title {
   right: 38%;
+  bottom: 12px;
+  left: 14px;
 }
 .dungeon-card__seal {
   position: absolute;
@@ -760,13 +853,13 @@ function rewardKind(kind: string): string {
   font-family: var(--font-title);
 }
 .dungeon-card__body {
-  padding: 14px;
+  padding: 10px 12px;
 }
 .dungeon-card dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px 12px;
-  margin: 12px 0;
+  gap: 5px 10px;
+  margin: 8px 0;
 }
 .dungeon-card dl div {
   min-width: 0;
@@ -776,7 +869,7 @@ function rewardKind(kind: string): string {
   font-size: 10px;
 }
 .dungeon-card dd {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--strong);
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -784,29 +877,32 @@ function rewardKind(kind: string): string {
 .enter-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px;
+  gap: 6px;
+}
+.enter-actions .btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
 }
 .enter-reason {
-  min-height: 18px;
-  margin-top: 8px !important;
+  min-height: 16px;
+  margin-top: 6px !important;
   color: var(--cinnabar) !important;
   font-size: 11px;
 }
-@media (max-width: 1080px) {
-  .dungeon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 720px) {
-  .dungeon-header {
+  .dungeon-hero {
     align-items: flex-start;
     flex-direction: column;
+    padding: 14px;
   }
   .dungeon-summary {
     width: 100%;
   }
-  .dungeon-summary span {
+  .dungeon-stat {
     flex: 1;
+    text-align: center;
   }
   .run-art {
     height: 190px;
@@ -814,10 +910,10 @@ function rewardKind(kind: string): string {
   .run-art__title,
   .dungeon-card__title {
     left: 14px;
-    bottom: 14px;
+    bottom: 12px;
   }
   .dungeon-card__art {
-    height: 220px;
+    height: 176px;
   }
   .dungeon-card__boss {
     width: 46%;

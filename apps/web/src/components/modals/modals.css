@@ -82,7 +82,9 @@
 }
 
 .game-modal-body {
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 22px 24px;
@@ -381,10 +383,11 @@
 
 .modal-empty {
   margin: 0;
-  padding: 18px 14px;
+  padding: 12px;
   border: 1px dashed var(--edge);
   border-radius: 8px;
   color: var(--muted);
+  font-size: 12.5px;
   text-align: center;
 }
 
@@ -687,6 +690,14 @@
   .game-modal-ritual.game-modal-small,
   .game-modal-ritual.game-modal-large {
     width: 100%;
+  }
+
+  /* 手机长内容弹层用全高视图；短操作仍保持底部面板。 */
+  .game-modal-dialog.game-modal-large {
+    align-self: stretch;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
   }
 
   .game-modal-art {

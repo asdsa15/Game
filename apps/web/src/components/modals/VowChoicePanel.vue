@@ -27,7 +27,7 @@ function choose(id: string): void {
 </script>
 
 <template>
-  <div class="vow-panel">
+  <div class="vow-panel" data-testid="vow-panel">
     <SceneImage v-if="art" :asset-key="art" alt="" class="vow-panel__art" />
     <p class="vow-panel__text">{{ payload.text }}</p>
     <div class="vow-panel__actions">

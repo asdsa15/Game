@@ -25,7 +25,7 @@ import {
 import { clampBurnMul, clampPoisonPct, combatCaps } from './combat-caps.ts';
 import { ensureIntentQueue, takeIntent } from './combat-intent.ts';
 import { highCombatLine } from './high-combat-text.ts';
-import { setCombatPosition } from './combat-position.ts';
+import { combatPosition, setCombatPosition } from './combat-position.ts';
 import {
   DOT_TYPES,
   EFFECT_TICK_INTERVAL,
@@ -43,6 +43,7 @@ import { resolveDungeonVictory } from './dungeon.ts';
 import { settleTrialVictory } from './trial.ts';
 import { failEventChain, resolveEventChainVictory } from './event-chain.ts';
 import { resolveShadowVictory } from './shadow.ts';
+import { finishPracticeCombat, isPracticeCombat } from './combat-practice.ts';
 
 export {
   EFFECT_TICK_INTERVAL,
@@ -158,6 +159,9 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
     if (c.noFoeFlee) {
       log(ctx, `${foe.name}欲遁，为锁灵阵所遏。`, 'good');
       foe.trait = 'normal';
+    } else if (isPracticeCombat(c)) {
+      finishPracticeCombat(ctx, c, 'exit', `${foe.name}收招退去，演武结束`);
+      return false;
     } else {
       setv(ctx, 'combat', null);
       ctx.s.meta.phase = 'play';
@@ -180,7 +184,10 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
       log(ctx, `${foe.name}摆出反击架势。`);
     } else if (intent.type === 'flee') {
       if (c.noFoeFlee) log(ctx, `${foe.name}欲遁，为锁灵阵所遏。`, 'good');
-      else {
+      else if (isPracticeCombat(c)) {
+        finishPracticeCombat(ctx, c, 'exit', `${foe.name}收招退去，演武结束`);
+        return false;
+      } else {
         setv(ctx, 'combat', null);
         ctx.s.meta.phase = 'play';
         log(ctx, `${foe.name}虚晃一招，转身遁走了。`);
@@ -226,6 +233,12 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
   if (c.stance === 'shouzhong' && !rec(c.stanceUsed).stGuard) {
     base *= 0.7;
     c.stanceUsed = { ...rec(c.stanceUsed), stGuard: true };
+  }
+  const rangedEvade =
+    intent.type === 'burst' && intent.targetPosition === 'near' && combatPosition(c).me === 'far';
+  if (rangedEvade) {
+    base *= 0.55;
+    log(ctx, '你早早拉远身位避开锋芒，重击威力大减。', 'good');
   }
   const reduction = Math.max(
     hasEffect(c, 'me', 'defending') ? effectValue(c, 'me', 'defending', 0.5) : 0,
@@ -274,6 +287,21 @@ export function foeTurn(ctx: CmdCtx, c: CombatState): boolean {
         }
       }
     }
+    const heavyHit = intent.type === 'burst' || n(intent.mul, 1) >= 1.2 || n(intent.hits, 1) >= 2;
+    if (hasEffect(c, 'me', 'defending') && heavyHit) {
+      const beforeMp = vnum(ctx, 'mp');
+      const mpGain = Math.max(12, Math.round(vnum(ctx, 'mpMax') * 0.1));
+      setv(ctx, 'mp', Math.min(vnum(ctx, 'mpMax'), beforeMp + mpGain));
+      const gained = vnum(ctx, 'mp') - beforeMp;
+      applyEffect(ctx, c, 'me', { type: 'observed', source: 'parry', value: 1 });
+      log(
+        ctx,
+        gained > 0
+          ? `借力打力，卸去来势（灵力 +${gained}，看破敌手破绽）。`
+          : '借力打力，卸去来势（看破敌手破绽）。',
+        'good',
+      );
+    }
   }
   for (const ef of intent.effects ?? []) applyEffect(ctx, c, 'me', ef);
   removeEffect(c, 'me', 'defending');
@@ -292,6 +320,10 @@ function addMat(ctx: CmdCtx, id: string, count: number): void {
   setv(ctx, 'bagMat', bag);
 }
 export function settleWin(ctx: CmdCtx, c: CombatState): void {
+  if (isPracticeCombat(c)) {
+    finishPracticeCombat(ctx, c, 'win');
+    return;
+  }
   const foe = rec(c.foe) as unknown as FoeState;
   const tally = rec(view(ctx).tally);
   tally.warWin = n(tally.warWin) + 1;
@@ -400,6 +432,10 @@ export function settleWin(ctx: CmdCtx, c: CombatState): void {
 }
 
 export function settleLose(ctx: CmdCtx, c: CombatState): void {
+  if (isPracticeCombat(c)) {
+    finishPracticeCombat(ctx, c, 'lose');
+    return;
+  }
   const dungeonOrigin = rec(c.origin).kind === 'dungeon';
   if (rec(c.origin).kind === 'chain') failEventChain(ctx);
   // 所有败北出口都先清理战斗态；秘境单局进度与死亡处置各自保留。

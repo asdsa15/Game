@@ -12,6 +12,7 @@ import {
   subNavTestId,
 } from './play-tabs';
 import { COPY_ENTRIES, isPlayTarget, parseTarget } from './copy';
+import { PANEL_TAB_IDS } from './views/play/panel-pages';
 
 /**
  * 契约 §3.5 的 22 条清单（第三份副本，故意留在测试里）。
@@ -73,6 +74,26 @@ describe('页签模型', () => {
       const [, main, tab] = target.split('/');
       expect(mainTabOf(tab!), target).toBe(main);
     }
+  });
+});
+
+describe('页签落点映射', () => {
+  it('15 个面板页 + 8 个 TabHost 特例恰好覆盖 23 子页', () => {
+    const allIds = MAIN_TABS.flatMap((main) => PLAY_TABS[main].map((tab) => tab.id));
+    const panelIds = PANEL_TAB_IDS as readonly string[];
+    expect(panelIds).toHaveLength(15);
+    expect(new Set(panelIds).size).toBe(15);
+    for (const id of panelIds) expect(allIds, id).toContain(id);
+
+    const special = allIds.filter((id) => !panelIds.includes(id)).sort();
+    expect(special).toEqual(
+      ['actions', 'bag', 'build', 'chronicle', 'craft', 'foundation', 'ledger', 'relations'].sort(),
+    );
+
+    // 特例分支必须真的落在 TabHost 模板上，面板集合统一走 isPanelTab。
+    const host = readFileSync(new URL('./views/play/TabHost.vue', import.meta.url), 'utf8');
+    expect(host).toContain('isPanelTab(tab)');
+    for (const id of special) expect(host, id).toContain(`tab === '${id}'`);
   });
 });
 

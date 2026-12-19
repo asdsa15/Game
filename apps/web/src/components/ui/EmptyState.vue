@@ -46,7 +46,11 @@ watch(artSrc, () => {
 </script>
 
 <template>
-  <div class="wd-empty" :class="{ 'is-compact': compact }" role="note">
+  <div
+    class="wd-empty"
+    :class="{ 'is-compact': compact, 'has-art': Boolean(artSrc && artVisible) }"
+    role="note"
+  >
     <img
       v-if="artSrc && artVisible"
       class="wd-empty-art"
@@ -66,15 +70,61 @@ watch(artSrc, () => {
 </template>
 
 <style scoped>
+.wd-empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.wd-empty.has-art {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 3px 12px;
+  text-align: left;
+}
+
+.wd-empty.has-art > :not(.wd-empty-art) {
+  grid-column: 2;
+}
+
 .wd-empty-art {
-  width: clamp(84px, 16vw, 116px);
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  width: 74px;
   height: auto;
-  align-self: flex-start;
+  align-self: center;
   border-radius: var(--r-card, 8px);
   opacity: 0.92;
 }
 
+.wd-empty-title {
+  color: var(--strong);
+  font-size: 13.5px;
+}
+
+.wd-empty-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.wd-empty-cta {
+  margin-top: 4px;
+  justify-self: start;
+}
+
+.wd-empty:not(.has-art) .wd-empty-cta {
+  justify-self: center;
+}
+
+.wd-empty.is-compact {
+  padding: 8px 10px;
+}
+
 .wd-empty.is-compact .wd-empty-art {
-  width: 64px;
+  width: 52px;
 }
 </style>

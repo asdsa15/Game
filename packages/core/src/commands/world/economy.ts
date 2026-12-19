@@ -49,8 +49,14 @@ import type { Rows } from './shared.ts';
 
 export function doBuy(ctx: CmdCtx, args: unknown[]): void {
   const id = arg(args);
+  const rawQty = args.length > 1 ? Number(args[1]) : 1;
+  const qty = Number.isFinite(rawQty) && rawQty >= 1 ? Math.min(99, Math.trunc(rawQty)) : 1;
   const land = rows<Rows[number]>(ctx, 'SHOP').find((row) => row.id === id && row.type === 'land');
   if (land) {
+    if (qty > 1) {
+      notice(ctx, '此物仅可单件购入');
+      return;
+    }
     const price = buyPrice(ctx, land);
     if (!spend(ctx, price, '灵脉契')) {
       notice(ctx, '灵石不足');
@@ -77,21 +83,27 @@ export function doBuy(ctx: CmdCtx, args: unknown[]): void {
     notice(ctx, '已拥有此法宝');
     return;
   }
-  const price = buyPrice(ctx, row);
-  if (!spend(ctx, price, '购 ' + String(row.name))) {
-    notice(ctx, '灵石不足');
+  if (row.cat === 'art' && qty > 1) {
+    notice(ctx, '法宝仅可单件购入');
+    return;
+  }
+  const unitPrice = buyPrice(ctx, row);
+  const totalPrice = unitPrice * qty;
+  if (!spend(ctx, totalPrice, '购 ' + String(row.name))) {
+    notice(ctx, qty > 1 ? `灵石不足（整单需 ${totalPrice}）` : '灵石不足');
     return;
   }
   const bundle = ctx.isolateWorld ? 1 : itemBundle(row);
+  const totalCount = bundle * qty;
   if (row.cat === 'art') {
     const arts = arr(v(ctx).arts);
     arts.push(id);
     set(ctx, 'arts', arts);
   } else if (rows<Rows[number]>(ctx, 'TALISMANS').some((item) => item.id === id))
-    addTalisman(ctx, id, bundle);
-  else if (row.cat === 'mat' || row.type === 'mat') addMat(ctx, id, bundle);
-  else addBag(ctx, id, bundle);
-  const metadata = bundle > 1 || itemUnit(row) ? ` ×${bundle}${unitText(row)}` : '';
+    addTalisman(ctx, id, totalCount);
+  else if (row.cat === 'mat' || row.type === 'mat') addMat(ctx, id, totalCount);
+  else addBag(ctx, id, totalCount);
+  const metadata = totalCount > 1 || itemUnit(row) ? ` ×${totalCount}${unitText(row)}` : '';
   log(ctx, `购得「${row.name}」${metadata}。`, 'good', 'trade');
   maybeAcquireSpirit(ctx, 'shop', 0.08);
 }

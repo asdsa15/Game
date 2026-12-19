@@ -56,6 +56,14 @@ export type UiIconKey = (typeof UI_ICON_KEYS)[number];
 export const UI_SAMPLE_KEYS = ['sample_xiuwei', 'sample_jingjie'] as const;
 export type UiSampleKey = (typeof UI_SAMPLE_KEYS)[number];
 
+/** P1 舞台/横幅资源（ui/stage/）：坊市轻横幅、人物立绘挂轴底框、行囊器物展窗。 */
+export const UI_STAGE_KEYS = [
+  'ui_header_market_strip',
+  'ui_stage_portrait_scroll',
+  'ui_stage_bag_tray',
+] as const;
+export type UiStageKey = (typeof UI_STAGE_KEYS)[number];
+
 export interface UiFxSheet {
   event: UiFxEvent;
   frameCount: number;
@@ -92,6 +100,12 @@ const iconSources = import.meta.glob<string>('../../../art/ui/icon/*.webp', {
   eager: true,
 });
 
+const stageSources = import.meta.glob<string>('../../../art/ui/stage/*.webp', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+
 /** FX 帧惰性加载：首次触发事件才拉取该组 9 帧，平时不进网络与内存。 */
 const fxFrameLoaders = import.meta.glob<string>('../../../art/ui/fx/*/fx_*_*.webp', {
   query: '?url',
@@ -123,6 +137,10 @@ export function resolveUiIcon(key: UiIconKey): string | null {
 
 export function resolveUiSample(key: UiSampleKey): string | null {
   return resolveFrom(iconSources, key, 'icon');
+}
+
+export function resolveUiStage(key: UiStageKey): string | null {
+  return resolveFrom(stageSources, key, 'stage');
 }
 
 const fxCache = new Map<UiFxEvent, Promise<string[]>>();

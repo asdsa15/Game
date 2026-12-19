@@ -48,7 +48,12 @@
       "TRIAL_MILESTONES",
       "COMBAT_BALANCE",
       "NPC_LIFE",
-      "EVENT_CHAINS"
+      "EVENT_CHAINS",
+      "SKILL_EXT",
+      "BODY_NATAL_EXT",
+      "ROOT_COMBO_EXT",
+      "ELEMENT_STARTER_SOURCES",
+      "BEAST_ORDER_EXT"
     ],
     "overlayTables": ["DAOTRACE_CAP"],
     "itemPatchTables": ["SHOP", "MATERIAL_EXT", "PILL_EXT"],
@@ -56,7 +61,19 @@
     "endingOverlayIds": ["zhengjue", "mojue", "xieju", "shenjun", "shenge", "yinsi"]
   },
   "worldExt": {
-    "tables": ["LOCATIONS", "ROUTES", "TRIALS", "EVENT_THEMES", "QUESTS", "TRIB_LAYERS", "NPC_EXT"]
+    "tables": [
+      "LOCATIONS",
+      "ROUTES",
+      "TRIALS",
+      "EVENT_THEMES",
+      "QUESTS",
+      "TRIB_LAYERS",
+      "NPC_EXT",
+      "TIMED_STORIES",
+      "STORY_NEWS",
+      "REUNION_STORIES",
+      "SMALL_MATTERS"
+    ]
   },
   "enums": {
     "daotraceKeys": ["lianqi", "zhuji", "zifu", "jindan", "daotai"],
@@ -90,7 +107,7 @@
     "SPIRITS_RECIPES": 46,
     "SPIRITS_TEXTS": 66,
     "SPIRIT_COMBOS": 24,
-    "SKILL_ALLOWLIST": 60,
+    "SKILL_ALLOWLIST": 70,
     "CAVE_FOUNDATION_OUT": 8,
     "CAVE_FACILITIES": 5,
     "CAVE_FACILITIES_MIN": 4,
@@ -101,7 +118,12 @@
     "TIANJIANG_DUTIES": 4,
     "TRIAL_MILESTONES": 3,
     "NPC_LIFE": 4,
-    "EVENT_CHAINS": 1,
+    "EVENT_CHAINS": 4,
+    "SKILL_EXT": 10,
+    "BODY_NATAL_EXT": 5,
+    "ROOT_COMBO_EXT": 2,
+    "ELEMENT_STARTER_SOURCES": 5,
+    "BEAST_ORDER_EXT": 6,
     "CREATION_EXTRA": 3,
     "SHEN_REALMS": 8,
     "XIESI_ACTS": 2,
@@ -115,8 +137,12 @@
     "ROUTES": 28,
     "TRIALS": 15,
     "EVENT_THEMES": 135,
-    "QUESTS": 16,
+    "QUESTS": 17,
     "TRIB_LAYERS": 10,
-    "NPC_EXT": 26
+    "NPC_EXT": 26,
+    "TIMED_STORIES": 5,
+    "STORY_NEWS": 60,
+    "REUNION_STORIES": 25,
+    "SMALL_MATTERS": 12
   }
 }

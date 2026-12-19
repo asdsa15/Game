@@ -17,6 +17,13 @@ export const WORLD_ACTIONS = [
   'do_beastgroom',
   'do_beastevo',
   'do_beastformation',
+  'do_beast_stance',
+  'do_beast_branch',
+  'do_beast_support',
+  'do_body_switch',
+  'do_body_forge',
+  'do_body_track',
+  'do_reserve_skill',
   'do_vow',
   'do_xiangqi',
   'do_vowpick',
@@ -34,6 +41,11 @@ export const WORLD_ACTIONS = [
   'do_setgf',
   'do_use',
   'do_gather',
+  'do_supply_accept',
+  'do_supply_deliver',
+  'do_supply_abandon',
+  'do_letter_read',
+  'do_letter_reply',
   'do_travel',
   'do_free',
   'do_rest',
@@ -102,7 +114,14 @@ export const WORLD_ACTIONS = [
   'do_tmgo',
   'do_tmrush',
   'do_tmfate',
+  'do_tmbeast',
   'do_tmskip',
+  'do_sectmeet_enter',
+  'do_sectmeet_retry',
+  'do_sectmeet_end',
+  'do_smallmatter',
+  'do_swordlegacy_choose',
+  'do_floodrelief',
   'do_beastfeed',
   'do_feed_batch',
   'do_spirit_feed_batch',
@@ -197,6 +216,7 @@ import { dispatchSocial } from './dispatch-social.ts';
 import { dispatchFate } from './dispatch-fate.ts';
 import { dispatchExplore } from './dispatch-explore.ts';
 import { dispatchMisc } from './dispatch-misc.ts';
+import { dispatchBodyRoot } from './dispatch-body.ts';
 
 export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (!args?.name) throw new CoreError('COMMAND_PRECONDITION', '世界动作缺少 name');
@@ -227,6 +247,7 @@ export const cmdWorldAction: Command<WorldActionArgs> = (ctx, args) => {
   if (dispatchSocial(ctx, name, values)) return;
   if (dispatchFate(ctx, name, values)) return;
   if (dispatchExplore(ctx, name, values)) return;
+  if (dispatchBodyRoot(ctx, name, values)) return;
   if (dispatchMisc(ctx, name, values)) return;
   throw new CoreError('COMMAND_PRECONDITION', `未知世界动作：${name}`);
 };

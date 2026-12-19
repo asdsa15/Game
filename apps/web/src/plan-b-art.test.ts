@@ -34,15 +34,31 @@ describe('方案 B 图片注册表', () => {
     await expect(resolvePlanBArt(spirits[0]!.art)).resolves.toBeTypeOf('string');
   });
 
-  it('19 个 NPC 的图像键与内容 ID 全部对应', () => {
+  it('19 个 NPC 的图像键与内容 ID 全部对应（D3 起 6 位升级为 scenes 注册键）', async () => {
     const npcs = CONTENT.NPC_POOL as Array<{ id: string; art: string }>;
     expect(npcs).toHaveLength(19);
+    const upgraded: string[] = [];
     for (const npc of npcs) {
       const key = npcArtKey(npc.id);
-      expect(key).toBe(`npc_${npc.id}`);
-      expect(npc.art).toBe(key);
-      expect(hasPlanBArt(key!)).toBe(true);
+      expect(key).toBe(npc.art);
+      if (npc.art.startsWith('front_npc_')) {
+        upgraded.push(npc.id);
+        // 升级键走 scenes 注册表高清图，plan-b 同名旧 jpg 保留为回退。
+        expect(hasPlanBArt(`npc_${npc.id}`)).toBe(true);
+      } else {
+        expect(hasPlanBArt(key!)).toBe(true);
+      }
+      await expect(resolvePlanBArt(npc.art)).resolves.toBeTypeOf('string');
     }
+    // 升级名单固定，防漂移：d3-ondemand 批同名接管的 6 位。
+    expect(upgraded).toEqual([
+      'guqingxuan',
+      'yunqi',
+      'xiewujiu',
+      'bainingshuang',
+      'shenqingheng',
+      'peizhao',
+    ]);
   });
 
   it('14 个战斗神通与 SKILL_ALLOWLIST 的 art 键全部对应', () => {

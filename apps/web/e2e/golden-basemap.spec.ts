@@ -20,9 +20,10 @@ test('@smoke 据点页显示当前州的节点图与「此处可做」', async (
   await expect(map.getByTestId('base-node-map-region')).not.toBeEmpty();
 
   // 创角州（青岳）至少有三处地点，且节点带机器键。
-  const nodes = map.getByTestId('base-node-list').locator('li');
-  await expect(nodes.first()).toBeVisible();
-  expect(await nodes.count()).toBeGreaterThanOrEqual(3);
+  // 节点是舆图上的绝对定位古印，按 testid 计数（li 包裹层本身无尺寸）。
+  const pins = map.getByTestId('base-node-list').locator('[data-testid^="base-node-"]');
+  await expect(pins.first()).toBeVisible();
+  expect(await pins.count()).toBeGreaterThanOrEqual(3);
   await expect(map.getByTestId('base-node-qingyun_sect')).toBeVisible();
 
   // 「此处可做」至少给出一枚可点的动作 chip。

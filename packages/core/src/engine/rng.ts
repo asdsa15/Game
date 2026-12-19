@@ -19,6 +19,8 @@ export interface Rng {
   state(): number;
   /** 已掷次数（与进入时相比） */
   draws(): number;
+  /** 演武退出等无消耗沙盒回滚随机游标用 */
+  restore?(nextState: number): void;
 }
 
 export function makeRng(seed: number): Rng {
@@ -35,6 +37,10 @@ export function makeRng(seed: number): Rng {
     },
     state: () => a,
     draws: () => draws,
+    restore(nextState: number): void {
+      a = nextState >>> 0;
+      draws = 0;
+    },
   };
 }
 

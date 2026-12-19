@@ -6,6 +6,7 @@
  * 行功/闭关直接走 core 命令，破境只发意图（弹窗由父层编排）。
  */
 import { computed, ref } from 'vue';
+import { toLegacyView } from '@wendao/core';
 import { btnLabel } from '../../copy';
 import { useGame } from '../../stores/game';
 
@@ -21,9 +22,10 @@ const props = defineProps<{
   xiuweiNow: number;
   xiuweiRatio: string | number;
   highlight: boolean;
+  secludeOpen?: boolean;
 }>();
 
-defineEmits<{ 'open-break': [] }>();
+defineEmits<{ 'open-break': []; 'update:secludeOpen': [value: boolean] }>();
 
 const game = useGame();
 const spans: { id: CultivateSpanId; label: string; hint: string }[] = [
@@ -33,7 +35,23 @@ const spans: { id: CultivateSpanId; label: string; hint: string }[] = [
 ];
 const span = ref<CultivateSpanId>('month');
 const years = ref(1);
+const rationDeferred = ref(false);
 const spanLabel = computed(() => spans.find((item) => item.id === span.value)?.label ?? '一月');
+const rationWarn = computed(() => {
+  if (!game.state || rationDeferred.value) return null;
+  const view = toLegacyView(game.state);
+  const barn = Array.isArray(view.barn) ? view.barn : [];
+  const spirits = Array.isArray(view.spirits) ? view.spirits : [];
+  if (!barn.length && !spirits.length) return null;
+  const stones = Number(view.stones ?? 0);
+  const sustainedXun = Math.max(0, Math.floor(stones / 40));
+  const needXun = Math.max(1, Number(years.value || 1)) * 36;
+  return {
+    sustainedXun,
+    shortage: sustainedXun < needXun,
+    hasBeast: barn.length > 0,
+  };
+});
 
 function runCultivate(): void {
   if (span.value === 'xun') game.dispatch('advance-xun', { n: 1 });
@@ -113,6 +131,38 @@ function runCultivate(): void {
       </button>
     </div>
     <div class="cultivate-sub">
+      <button
+        type="button"
+        class="btn ghost sm cultivate-seclude-toggle"
+        data-testid="cultivate-seclude-toggle"
+        :aria-expanded="secludeOpen === true"
+        @click="$emit('update:secludeOpen', !secludeOpen)"
+      >
+        {{ secludeOpen ? '收起闭关' : '修行台 · 闭关' }}
+      </button>
+      <p
+        v-if="rationWarn"
+        class="note cultivate-ration-warn"
+        :class="{ 'is-short': rationWarn.shortage }"
+        data-testid="cultivate-ration-warn"
+      >
+        <span>
+          灵兽/灵虫口粮可撑至第 {{ rationWarn.sustainedXun }} 旬{{
+            rationWarn.shortage ? '（闭关期间恐断粮）' : ''
+          }}
+        </span>
+        <button
+          v-if="rationWarn.hasBeast"
+          type="button"
+          class="btn ghost xs"
+          @click="game.dispatch('world-action', { name: 'do_beastfeed', args: [] })"
+        >
+          先喂灵兽
+        </button>
+        <button type="button" class="btn ghost xs" @click="rationDeferred = true">暂缓</button>
+      </p>
+    </div>
+    <div v-if="secludeOpen" class="cultivate-seclude" data-testid="cultivate-seclude-panel">
       <span class="cultivate-years">
         <span class="cultivate-years-label">闭关</span>
         <input
@@ -143,60 +193,16 @@ function runCultivate(): void {
    G2/C3 紧凑化：左＝头/条/分段(≤360)，右＝行功+破境竖排与闭关行内，不再通栏臃肿。 */
 .cultivate-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'head run'
-    'bar run'
-    'seg sub';
-  gap: 8px 14px;
-  padding: 12px 14px 11px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: linear-gradient(180deg, var(--panel-surface), var(--paper2));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 11px 13px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-card);
+  background: var(--panel-surface);
+  box-shadow: var(--shadow);
   transition:
     border-color 200ms ease,
     box-shadow 200ms ease;
-}
-.cultivate-head {
-  grid-area: head;
-}
-.cultivate-bar {
-  grid-area: bar;
-}
-.cultivate-seg {
-  grid-area: seg;
-  max-width: 360px;
-}
-.cultivate-run {
-  grid-area: run;
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  justify-items: stretch;
-}
-.cultivate-sub {
-  grid-area: sub;
-  display: grid;
-  gap: 4px;
-  justify-items: end;
-  align-content: start;
-}
-@media (max-width: 720px) {
-  .cultivate-card {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'head'
-      'bar'
-      'seg'
-      'run'
-      'sub';
-  }
-  .cultivate-seg {
-    max-width: none;
-  }
-  .cultivate-sub {
-    justify-items: start;
-  }
 }
 .cultivate-card.is-goal {
   border-color: var(--gold-bright);
@@ -235,18 +241,19 @@ function runCultivate(): void {
 .cultivate-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
   max-width: 360px;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-ctrl, 5px);
+  padding: 3px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 10px;
   background: var(--paper2);
 }
 .cultivate-seg-item {
   display: grid;
   gap: 1px;
-  padding: 6px 4px;
-  border: 0;
-  border-right: 1px solid var(--edge-faint);
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -254,53 +261,53 @@ function runCultivate(): void {
   cursor: pointer;
   transition:
     background-color 160ms ease,
+    border-color 160ms ease,
     color 160ms ease;
-}
-.cultivate-seg-item:last-child {
-  border-right: 0;
 }
 .cultivate-seg-item b {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 1px;
 }
 .cultivate-seg-item span {
-  font-size: 12px;
+  font-size: 10.5px;
 }
 .cultivate-seg-item:hover {
   background: color-mix(in srgb, var(--jade) 6%, transparent);
 }
 .cultivate-seg-item.on {
-  background: color-mix(in srgb, var(--jade) 14%, var(--panel-surface));
-  box-shadow: inset 0 -2px 0 var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 48%, transparent);
+  background: var(--panel-surface);
   color: var(--jade-deep);
+  box-shadow: var(--shadow);
 }
 .cultivate-seg-item.on b {
   color: var(--jade-deep);
 }
 .cultivate-run {
   display: grid;
-  gap: 6px;
-  align-content: start;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
 }
-/* S59：行功＝青瓷主键，hug 内容 160–240px；余宽留给 tip 文案，不再通栏。 */
 .cultivate-go {
-  flex: none;
-  min-width: 160px;
-  max-width: 240px;
-  min-height: 40px;
-  font-size: 15px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 14px;
   letter-spacing: 2px;
 }
 .cultivate-break {
-  flex: none;
+  min-height: 36px;
+  border-radius: 999px;
 }
 .cultivate-sub {
-  display: grid;
-  gap: 4px;
-  justify-items: end;
-  align-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--edge-faint);
 }
 .cultivate-years {
   display: inline-flex;
@@ -317,5 +324,13 @@ function runCultivate(): void {
 .cultivate-tip {
   margin: 0;
   font-size: 12px;
+}
+.cultivate-seclude {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--jade) 5%, var(--paper2));
 }
 </style>

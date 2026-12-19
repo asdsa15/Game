@@ -11,12 +11,6 @@
     "square": { "width": 512, "height": 512 }
   },
   "assets": {
-    "front_npc_luzhiwei": { "shape": "square", "category": "npc" },
-    "front_npc_qinhenian": { "shape": "square", "category": "npc" },
-    "front_npc_liusanniang": { "shape": "square", "category": "npc" },
-    "front_npc_gelaogen": { "shape": "square", "category": "npc" },
-    "front_npc_miaoqinghe": { "shape": "square", "category": "npc" },
-    "front_npc_yaochenzi": { "shape": "square", "category": "npc" },
     "front_npc_yanwuji": { "shape": "square", "category": "npc" },
     "front_npc_zhujiuli": { "shape": "square", "category": "npc" },
     "front_npc_kuangnuashi": { "shape": "square", "category": "npc" },
@@ -37,5 +31,6 @@
     "front_npc_hantandiaosou": { "shape": "square", "category": "npc" },
     "front_npc_jitianshu": { "shape": "square", "category": "npc" },
     "front_npc_taixuzi": { "shape": "square", "category": "npc" }
-  }
+  },
+  "_notes": "2026-12-18：front_npc_luzhiwei/qinhenian/liusanniang/gelaogen/miaoqinghe/yaochenzi 六键挪入 d3-ondemand spec（d3_ondemand_20261218 高清 1024 源图同名替换），本 spec 余 20 键不变。"
 }

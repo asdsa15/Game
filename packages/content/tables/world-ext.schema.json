@@ -284,5 +284,224 @@
         }
       }
     }
+  },
+  "TIMED_STORIES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "name": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "secret": {
+          "t": "string"
+        },
+        "insightHint": {
+          "t": "string"
+        },
+        "missNote": {
+          "t": "string"
+        },
+        "deadline": {
+          "t": "string"
+        },
+        "artKey": {
+          "t": "string"
+        },
+        "branches": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "kind": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "artKey": {
+                "t": "string"
+              },
+              "hint": {
+                "t": "string"
+              }
+            }
+          }
+        },
+        "shots": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "stage": {
+                "t": "string"
+              },
+              "desc": {
+                "t": "string"
+              },
+              "artKey": {
+                "t": "string"
+              }
+            }
+          }
+        },
+        "clues": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "source": {
+                "t": "string"
+              },
+              "text": {
+                "t": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "STORY_NEWS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "region": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        }
+      }
+    }
+  },
+  "REUNION_STORIES": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "kind": {
+          "t": "string"
+        },
+        "requires": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "text": {
+          "t": "string"
+        }
+      },
+      "optional": [
+        "art"
+      ]
+    }
+  },
+  "SMALL_MATTERS": {
+    "t": "array",
+    "of": {
+      "t": "object",
+      "fields": {
+        "id": {
+          "t": "string"
+        },
+        "place": {
+          "t": "string"
+        },
+        "npcId": {
+          "t": "string"
+        },
+        "title": {
+          "t": "string"
+        },
+        "desc": {
+          "t": "string"
+        },
+        "art": {
+          "t": "string"
+        },
+        "options": {
+          "t": "array",
+          "of": {
+            "t": "object",
+            "fields": {
+              "id": {
+                "t": "string"
+              },
+              "label": {
+                "t": "string"
+              },
+              "hint": {
+                "t": "string"
+              },
+              "requires": {
+                "t": "string"
+              },
+              "stones": {
+                "t": "integer"
+              },
+              "favor": {
+                "t": "integer"
+              },
+              "items": {
+                "t": "array",
+                "of": {
+                  "t": "object",
+                  "fields": {
+                    "id": {
+                      "t": "string"
+                    },
+                    "count": {
+                      "t": "integer"
+                    }
+                  }
+                }
+              },
+              "result": {
+                "t": "string"
+              },
+              "merit": {
+                "t": "integer"
+              }
+            },
+            "optional": [
+              "merit"
+            ]
+          }
+        }
+      },
+      "optional": [
+        "art"
+      ]
+    }
   }
 }

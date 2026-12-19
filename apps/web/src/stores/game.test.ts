@@ -4,7 +4,7 @@ import { STATE_VERSION, type GameState } from '@wendao/core';
 import { api, ApiError, type SaveDetail, type User } from '../api';
 import { useSession } from './session';
 import { CLOUD_SLOT, SAVE_KEY, useGame } from './game';
-import { MAX_COMMAND_HISTORY } from './local-save';
+import { MAX_COMMAND_HISTORY, saveKeyFor } from './local-save';
 
 vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api')>();
@@ -150,20 +150,31 @@ describe('game store', () => {
     expect(game.cloudStatus).toBe('success');
   });
 
-  it('命令史达到上限后拒绝继续记录，且不改变当前状态', () => {
+  it('命令史达到上限后仍可继续本地游玩与存档，但标记命令史已截断', () => {
     const game = useGame();
-    game.create({ name: '命令上限', rootEls: ['earth'] });
+    game.create({
+      name: '命令上限',
+      mode: 'legacy',
+      root: 'true_',
+      rootEls: ['earth'],
+      body: 'plain',
+      gongfa: 'juqi',
+    });
     for (let i = game.commands.length; i < MAX_COMMAND_HISTORY; i += 1) {
       game.commands.push({ name: 'log' });
     }
-    const before = JSON.stringify(game.state);
+    const beforeTurn = game.state?.meta.turn ?? 0;
 
-    expect(game.dispatch('cultivate')).toBe(false);
-    expect(game.error).toContain(String(MAX_COMMAND_HISTORY));
-    expect(JSON.stringify(game.state)).toBe(before);
-
-    game.commands.push({ name: 'log' });
+    expect(game.dispatch('cultivate')).toBe(true);
+    expect(game.state?.meta.turn).toBeGreaterThan(beforeTurn);
+    expect(game.commands.length).toBe(MAX_COMMAND_HISTORY);
     expect(game.historyComplete).toBe(false);
+
+    setActivePinia(createPinia());
+    const restored = useGame();
+    expect(restored.loadLocal()).toBe(true);
+    expect(restored.historyComplete).toBe(false);
+    expect(restored.dispatch('cultivate')).toBe(true);
   });
 
   it('重开 store 后可恢复本地状态、命令与纪事', () => {
@@ -342,9 +353,7 @@ describe('game store', () => {
     expect(game.cloudStatus).toBe('idle');
   });
 
-  it('登出或直接切换账号会清空上一账号的本地进度', async () => {
-    const game = useGame();
-    game.create({ name: '账号A', rootEls: ['water'] });
+  it('登出或切换账号会清空内存并隔离槽位，但保留原账号本地存档', async () => {
     const userA: User = {
       id: 'u1',
       email: 'a@b.c',
@@ -352,13 +361,17 @@ describe('game store', () => {
       role: 'player',
       createdAt: '',
     };
+    const game = useGame();
     useSession().user = userA;
     await flushPromises();
-    expect(putSave).toHaveBeenCalled();
+    game.create({ name: '账号A', rootEls: ['water'] });
+    await flushPromises();
+    expect(globalThis.localStorage.getItem(saveKeyFor('u1'))).toBeTruthy();
 
     useSession().user = null;
     await flushPromises();
     expect(game.hasGame).toBe(false);
+    expect(globalThis.localStorage.getItem(saveKeyFor('u1'))).toBeTruthy();
     expect(globalThis.localStorage.getItem(SAVE_KEY)).toBeNull();
 
     putSave.mockClear();
@@ -367,6 +380,68 @@ describe('game store', () => {
     await flushPromises();
     expect(game.hasGame).toBe(false);
     expect(putSave).not.toHaveBeenCalled();
+
+    useSession().user = userA;
+    await flushPromises();
+    expect(game.loadLocal()).toBe(true);
+    expect(game.state?.domains.meta).toMatchObject({ name: '账号A' });
+  });
+
+  it('损坏存档不被创角预览覆盖，且可从滚动备份恢复', () => {
+    const game = useGame();
+    game.create({ name: '待恢复道友', rootEls: ['wood'] });
+    game.dispatch('cultivate');
+    globalThis.localStorage.setItem(SAVE_KEY, '{broken-json');
+
+    setActivePinia(createPinia());
+    const next = useGame();
+    expect(next.loadLocal()).toBe(false);
+    expect(next.corruptedSaveRaw).toBe('{broken-json');
+    expect(next.hasBackupSave).toBe(true);
+
+    expect(next.previewCreation(false)).toBe(true);
+    expect(globalThis.localStorage.getItem(SAVE_KEY)).toBe('{broken-json');
+
+    expect(next.restoreBackup()).toBe(true);
+    expect(next.state?.domains.meta).toMatchObject({ name: '待恢复道友' });
+    expect(next.corruptedSaveRaw).toBeNull();
+  });
+
+  it('导入文本码时若本地落盘失败，返回 false 并标记 saving error', async () => {
+    const game = useGame();
+    game.create({ name: '导出源', rootEls: ['fire'] });
+    const code = await game.exportSaveCode();
+    game.reset();
+
+    const rawStorage = globalThis.localStorage;
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => rawStorage.getItem(k),
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: (k: string) => rawStorage.removeItem(k),
+      clear: () => rawStorage.clear(),
+    });
+
+    expect(await game.importSaveCode(code!)).toBe(false);
+    expect(game.saving).toBe('error');
+    expect(game.notice).toContain('本机保存失败');
+  });
+
+  it('双标签页并发修改时拒绝静默覆盖较新的本地存档', () => {
+    const tabA = useGame();
+    tabA.create({ name: '双开甲', rootEls: ['water'] });
+    const savedBefore = globalThis.localStorage.getItem(SAVE_KEY)!;
+    const bumped = JSON.parse(savedBefore) as { rev: number };
+    bumped.rev += 3;
+    globalThis.localStorage.setItem(SAVE_KEY, JSON.stringify(bumped));
+
+    expect(tabA.dispatch('cultivate')).toBe(true);
+    expect(tabA.saving).toBe('error');
+    expect(tabA.error).toContain('另一窗口');
+    expect((JSON.parse(globalThis.localStorage.getItem(SAVE_KEY)!) as { rev: number }).rev).toBe(
+      bumped.rev,
+    );
   });
 
   it('登录后自动把当前本地存档上传到固定槽 0', async () => {

@@ -343,21 +343,28 @@
 
 /* 三回卷宗：图像只做章回封面，数据始终落在可读的纸面上。 */
 .home .chapters {
-  display: flex;
-  gap: 14px;
+  display: block;
   min-width: 0;
   padding-bottom: 8px;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scroll-snap-type: inline mandatory;
-  scroll-padding-inline: 2px;
+}
+
+.home .home-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.home .home-tab small {
+  margin-left: 4px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
 }
 
 .home .chapter {
-  flex: 0 0 min(86vw, 370px);
+  width: 100%;
   min-width: 0;
   margin: 0;
-  scroll-snap-align: start;
 }
 
 .home .chapter + .chapter {
@@ -369,14 +376,6 @@
 }
 
 @media (min-width: 1081px) {
-  .home .chapters {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    padding-bottom: 0;
-    overflow: visible;
-  }
-
   .home .chapter {
     min-width: 0;
   }

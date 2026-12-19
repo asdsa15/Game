@@ -95,6 +95,7 @@ test('@smoke Feat-4 群仙谱榜单支持切换群仙正榜与天官赐福榜', 
   });
 
   await page.goto('/home');
+  await page.getByTestId('home-section-board').click();
   await expect(page.getByTestId('board-track-fair')).toBeVisible();
   await expect(page.getByTestId('board-track-granted')).toBeVisible();
   await expect(page.locator('.board-table')).toContainText('正榜道友');

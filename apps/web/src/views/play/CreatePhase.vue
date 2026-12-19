@@ -10,6 +10,7 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
+import { bodySpecById, rootComboSpecOf } from '@wendao/core';
 import { api, ApiError } from '../../api';
 import SceneImage from '../../components/SceneImage.vue';
 import { sceneKey, wuxingSceneKey, type SceneAssetKey } from '../../scene-assets';
@@ -48,6 +49,7 @@ const elements = computed(() => record<ContentRow>(CONTENT.ELEMENTS));
 
 const pool = computed(() => game.creationDraft);
 const selected = ref(0);
+const selectedCandidate = computed(() => pool.value?.candidates[selected.value] ?? null);
 
 /* P0 批次一：投胎帖卡背（三张）与逆命符。字面量数组供 check-art-wiring 识别接线；
    键缺失回 null，SceneImage 不渲染。 */
@@ -138,6 +140,11 @@ function originName(id: string): string {
 }
 function faxiangName(id: string | null): string {
   return id ? nameIn(faxiangs.value, id) : '无法相';
+}
+function bodySummary(bodyId: string, rootId: string): string {
+  const b = bodySpecById(bodyId);
+  const r = rootComboSpecOf(rootId);
+  return [b?.natalSkillName, r?.name, b?.acquiredHint].filter(Boolean).join(' · ');
 }
 
 const form = ref({
@@ -261,184 +268,306 @@ function submitCreate(): void {
 </script>
 
 <template>
-  <section class="create-intro">
-    <div class="create-scene" aria-hidden="true">
-      <SceneImage asset-key="front_moment_create" alt="问法残碑" eager />
-    </div>
-    <span class="eyebrow">离线可玩 · 自动存档</span>
-    <h1>一世修真</h1>
-    <p>道号初定，灵根已生。此界不问你姓名，只问你能走多远。</p>
-    <div class="row create-links">
-      <button class="btn ghost" @click="game.loadLocal">读取本地进度</button>
-      <button v-if="session.user" class="btn ghost" @click="$router.push('/home')">
-        返回云存档
-      </button>
-      <RouterLink v-else class="btn ghost" to="/login">登录 / 立册</RouterLink>
-    </div>
-    <p class="note">进度保存在当前浏览器；登录后可上报结局，未登录也能完整游玩。</p>
-  </section>
-
-  <section v-if="inheritance" class="panel inherit-card" data-testid="inherit-card">
-    <label class="inherit-toggle">
-      <input v-model="inheritChecked" type="checkbox" data-testid="inherit-accept" />
-      <b>承此道痕</b><span>悟性 +10 · 声望 +5</span>
-    </label>
-    <p class="note">前世：{{ inheritance.name }} · {{ inheritance.ending }}</p>
-  </section>
-
-  <form class="panel create-panel" @submit.prevent="submitCreate">
-    <div class="panel-head">
-      <h2>立道籍</h2>
-      <span class="hint">一世一行，道籍立而仙途启。</span>
-    </div>
-    <div class="panel-body create-grid">
-      <div class="field">
-        <label for="dao">道号</label
-        ><input
-          id="dao"
-          v-model.trim="form.name"
-          maxlength="20"
-          placeholder="青玄"
-          data-testid="create-name"
-        />
-      </div>
-      <div class="field">
-        <label for="age">开局年龄</label
-        ><input id="age" v-model.number="form.age" type="number" min="16" max="60" />
-      </div>
-      <div class="field choice-field">
-        <label for="path">道途</label
-        ><select id="path" v-model="form.cultivation">
-          <option value="xian">仙道</option>
-          <option value="shen">神道</option>
-          <option value="both">仙神双修</option>
-        </select>
-      </div>
-      <div class="field choice-field">
-        <label for="gender">性别</label
-        ><select id="gender" v-model="form.gender" data-testid="create-gender">
-          <option value="男">男</option>
-          <option value="女">女</option>
-        </select>
-      </div>
-      <fieldset class="fate-pool">
-        <legend>投胎帖（三选一）</legend>
-        <div class="fate-head">
-          <p class="fate-note">天定其命，你只选走哪一条。</p>
-          <button
-            type="button"
-            class="link-btn"
-            data-testid="create-redeem-toggle"
-            @click="showRedeem = !showRedeem"
-          >
-            {{ showRedeem ? '收起授权码' : '我有授权码' }}
-          </button>
+  <form class="create-shell" @submit.prevent="submitCreate">
+    <div class="create-aside">
+      <section class="create-intro">
+        <div class="create-scene" aria-hidden="true">
+          <SceneImage asset-key="front_moment_create" alt="问法残碑" eager />
         </div>
-        <div v-if="showRedeem" class="redeem-box">
-          <div class="redeem-row">
-            <input
-              v-model.trim="redeemCode"
-              data-testid="create-redeem-input"
-              placeholder="输入 WDRC1... 授权码"
-            />
+        <div class="create-intro-copy">
+          <span class="eyebrow">离线可玩 · 自动存档</span>
+          <h1>一世修真</h1>
+          <p>道号初定，灵根已生。此界不问你姓名，只问你能走多远。</p>
+          <div class="row create-links">
+            <button type="button" class="btn ghost sm" @click="game.loadLocal">读取本地进度</button>
             <button
+              v-if="session.user"
               type="button"
               class="btn ghost sm"
-              data-testid="create-redeem-submit"
-              :disabled="redeemBusy || !redeemCode"
-              @click="submitRedeem"
+              @click="$router.push('/home')"
             >
-              {{ redeemBusy ? '核销中…' : '核销' }}
+              返回云存档
+            </button>
+            <RouterLink v-else class="btn ghost sm" to="/login">登录 / 立册</RouterLink>
+          </div>
+          <p class="note">进度保存在当前浏览器；登录后可上报结局，未登录也能完整游玩。</p>
+        </div>
+      </section>
+
+      <section class="panel create-identity" aria-label="道籍">
+        <div class="panel-head">
+          <h2>立道籍</h2>
+          <span class="hint">一世一行，道籍立而仙途启。</span>
+        </div>
+        <div class="panel-body create-fields">
+          <div class="field">
+            <label for="dao">道号</label
+            ><input
+              id="dao"
+              v-model.trim="form.name"
+              maxlength="20"
+              placeholder="青玄"
+              data-testid="create-name"
+            />
+          </div>
+          <div class="field">
+            <label for="age">开局年龄</label
+            ><input id="age" v-model.number="form.age" type="number" min="16" max="60" />
+          </div>
+          <div class="field choice-field">
+            <label for="path">道途</label
+            ><select id="path" v-model="form.cultivation">
+              <option value="xian">仙道</option>
+              <option value="shen">神道</option>
+              <option value="both">仙神双修</option>
+            </select>
+          </div>
+          <div class="field choice-field">
+            <label for="gender">性别</label
+            ><select id="gender" v-model="form.gender" data-testid="create-gender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+
+          <div v-if="inheritance" class="inherit-card" data-testid="inherit-card">
+            <label class="inherit-toggle">
+              <input v-model="inheritChecked" type="checkbox" data-testid="inherit-accept" />
+              <b>承此道痕</b><span>悟性 +10 · 声望 +5</span>
+            </label>
+            <p class="note">前世：{{ inheritance.name }} · {{ inheritance.ending }}</p>
+          </div>
+
+          <div class="fate-head">
+            <p class="fate-note">投胎帖 · 天定其命，你只选走哪一条。</p>
+            <button
+              type="button"
+              class="link-btn"
+              data-testid="create-redeem-toggle"
+              @click="showRedeem = !showRedeem"
+            >
+              {{ showRedeem ? '收起授权码' : '我有授权码' }}
             </button>
           </div>
-          <p v-if="redeemErr" class="err" data-testid="create-redeem-err">{{ redeemErr }}</p>
-          <p v-else-if="redeemNote" class="note" data-testid="create-redeem-ok">{{ redeemNote }}</p>
-        </div>
-        <div v-if="activeGrant" class="grant-preview" data-testid="create-grant-preview">
-          <span class="grant-tag">
-            {{ activeGrant.origin === 'admin' ? '天官赐福' : '授权指定' }}
-            {{ activeGrant.verified ? '（已验签）' : '（未验签）' }}
-          </span>
-          <span v-if="activeGrantSpec.root">
-            灵根：{{ rootName(String(activeGrantSpec.root)) }}
-          </span>
-          <span v-if="activeGrantSpec.body">
-            体质：{{ bodyName(String(activeGrantSpec.body)) }}
-          </span>
-          <span v-if="activeGrantSpec.gongfa">
-            功法：《{{ gongfaName(String(activeGrantSpec.gongfa)) }}》
-          </span>
-        </div>
-        <div class="fate-grid">
-          <button
-            v-for="(candidate, index) in pool?.candidates ?? []"
-            :key="index"
-            type="button"
-            class="fate-card"
-            :class="{ on: selected === index }"
-            :data-testid="`create-pool-${index}`"
-            @click="selected = index"
-          >
-            <SceneImage
-              v-if="cardArtKey(index)"
-              :asset-key="cardArtKey(index)!"
-              alt=""
-              class="fate-card-art"
-            />
-            <SceneImage
-              v-if="elementArtKey(candidate.rootEls)"
-              :asset-key="elementArtKey(candidate.rootEls)!"
-              :alt="`本命${elementNames([String((candidate.rootEls ?? [])[0] ?? '')])}图腾`"
-              class="fate-card-element"
-            />
-            <span class="fate-root">
-              {{ rootName(candidate.root) }} · {{ elementNames(candidate.rootEls) }}
+          <div v-if="showRedeem" class="redeem-box">
+            <div class="redeem-row">
+              <input
+                v-model.trim="redeemCode"
+                data-testid="create-redeem-input"
+                placeholder="输入 WDRC1... 授权码"
+              />
+              <button
+                type="button"
+                class="btn ghost sm"
+                data-testid="create-redeem-submit"
+                :disabled="redeemBusy || !redeemCode"
+                @click="submitRedeem"
+              >
+                {{ redeemBusy ? '核销中…' : '核销' }}
+              </button>
+            </div>
+            <p v-if="redeemErr" class="err" data-testid="create-redeem-err">{{ redeemErr }}</p>
+            <p v-else-if="redeemNote" class="note" data-testid="create-redeem-ok">
+              {{ redeemNote }}
+            </p>
+          </div>
+          <div v-if="activeGrant" class="grant-preview" data-testid="create-grant-preview">
+            <span class="grant-tag">
+              {{ activeGrant.origin === 'admin' ? '天官赐福' : '授权指定' }}
+              {{ activeGrant.verified ? '（已验签）' : '（未验签）' }}
             </span>
-            <span class="fate-line">{{ bodyName(candidate.body) }}</span>
-            <span
-              class="fate-line fate-gongfa"
-              :class="`tier-${gongfaTier(candidate.gongfa)}`"
-              :title="gongfaTierLabel(candidate.gongfa)"
-              >《{{ gongfaName(candidate.gongfa) }}》</span
-            >
-            <span class="fate-line">
-              {{ originName(candidate.origin) }} · {{ faxiangName(candidate.faxiang) }}
+            <span v-if="activeGrantSpec.root">
+              灵根：{{ rootName(String(activeGrantSpec.root)) }}
             </span>
-          </button>
+            <span v-if="activeGrantSpec.body">
+              体质：{{ bodyName(String(activeGrantSpec.body)) }}
+            </span>
+            <span v-if="activeGrantSpec.gongfa">
+              功法：《{{ gongfaName(String(activeGrantSpec.gongfa)) }}》
+            </span>
+          </div>
         </div>
-        <p v-if="!pool" class="note">正在推演命数…</p>
-      </fieldset>
+      </section>
     </div>
-    <div class="create-footer">
-      <p v-if="game.error" class="err">{{ game.error }}</p>
-      <button
-        class="btn ghost reroll-btn"
-        type="button"
-        data-testid="create-reroll"
-        :disabled="rerollsLeft <= 0"
-        @click="reroll"
-      >
-        <SceneImage v-if="rerollArtKey" :asset-key="rerollArtKey" alt="" class="reroll-mark" />
-        {{ rerollButtonLabel }}
-      </button>
-      <button class="btn" type="submit" data-testid="create-submit" :disabled="!pool">
-        踏入仙途
-      </button>
+
+    <div class="create-main">
+      <section class="panel create-panel" aria-label="投胎帖">
+        <div class="panel-head">
+          <h2>投胎帖（三选一）</h2>
+          <span class="hint">先选一帖，再看命格详情</span>
+        </div>
+        <div class="panel-body create-fate-body">
+          <div class="fate-grid">
+            <button
+              v-for="(candidate, index) in pool?.candidates ?? []"
+              :key="index"
+              type="button"
+              class="fate-card"
+              :class="{ on: selected === index }"
+              :aria-pressed="selected === index"
+              :data-testid="`create-pool-${index}`"
+              @click="selected = index"
+            >
+              <SceneImage
+                v-if="cardArtKey(index)"
+                :asset-key="cardArtKey(index)!"
+                alt=""
+                class="fate-card-art"
+              />
+              <SceneImage
+                v-if="elementArtKey(candidate.rootEls)"
+                :asset-key="elementArtKey(candidate.rootEls)!"
+                :alt="`本命${elementNames([String((candidate.rootEls ?? [])[0] ?? '')])}图腾`"
+                class="fate-card-element"
+              />
+              <span class="fate-root">
+                {{ rootName(candidate.root) }} · {{ elementNames(candidate.rootEls) }}
+              </span>
+              <span class="fate-line">{{ bodyName(candidate.body) }}</span>
+              <span
+                class="fate-line fate-gongfa"
+                :class="`tier-${gongfaTier(candidate.gongfa)}`"
+                :title="gongfaTierLabel(candidate.gongfa)"
+                >《{{ gongfaName(candidate.gongfa) }}》</span
+              >
+              <span class="fate-line">
+                {{ originName(candidate.origin) }} · {{ faxiangName(candidate.faxiang) }}
+              </span>
+              <span
+                v-if="bodySummary(candidate.body, candidate.root)"
+                class="fate-line fate-micro"
+                :title="bodySummary(candidate.body, candidate.root)"
+              >
+                {{ bodySummary(candidate.body, candidate.root) }}
+              </span>
+            </button>
+          </div>
+          <p v-if="!pool" class="note">正在推演命数…</p>
+          <div
+            v-if="selectedCandidate"
+            class="fate-detail"
+            data-testid="create-detail"
+            aria-live="polite"
+          >
+            <h3>
+              当前命格 · {{ rootName(selectedCandidate.root) }} ·
+              {{ elementNames(selectedCandidate.rootEls) }}
+            </h3>
+            <dl>
+              <div>
+                <dt>灵根</dt>
+                <dd>
+                  {{ rootName(selectedCandidate.root) }} ·
+                  {{ elementNames(selectedCandidate.rootEls) }}
+                </dd>
+              </div>
+              <div>
+                <dt>体质</dt>
+                <dd>
+                  {{ bodyName(selectedCandidate.body) }}
+                  <span v-if="bodySummary(selectedCandidate.body, selectedCandidate.root)">
+                    · {{ bodySummary(selectedCandidate.body, selectedCandidate.root) }}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>本命功法</dt>
+                <dd>
+                  《{{ gongfaName(selectedCandidate.gongfa) }}》 ·
+                  {{ gongfaTierLabel(selectedCandidate.gongfa) }}
+                </dd>
+              </div>
+              <div>
+                <dt>出身</dt>
+                <dd>{{ originName(selectedCandidate.origin) }}</dd>
+              </div>
+              <div>
+                <dt>法相</dt>
+                <dd>{{ faxiangName(selectedCandidate.faxiang) }}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <div class="create-footer">
+        <p v-if="game.error" class="err">{{ game.error }}</p>
+        <button
+          class="btn ghost reroll-btn"
+          type="button"
+          data-testid="create-reroll"
+          :disabled="rerollsLeft <= 0"
+          @click="reroll"
+        >
+          <SceneImage v-if="rerollArtKey" :asset-key="rerollArtKey" alt="" class="reroll-mark" />
+          {{ rerollButtonLabel }}
+        </button>
+        <button class="btn" type="submit" data-testid="create-submit" :disabled="!pool">
+          踏入仙途
+        </button>
+      </div>
     </div>
   </form>
 </template>
 
 <style scoped>
+.create-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  align-items: start;
+}
+.create-aside,
+.create-main {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 920px) {
+  .create-shell {
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+/* 窄屏：先看候选帖，再展开命格详情，最后才是道籍字段与提交，提交不压住末项。 */
+@media (max-width: 919px) {
+  .create-aside,
+  .create-main {
+    display: contents;
+  }
+  .create-intro {
+    order: 1;
+  }
+  .create-panel {
+    order: 2;
+  }
+  .create-identity {
+    order: 3;
+  }
+  .create-footer {
+    order: 4;
+  }
+}
+
 .inherit-card {
+  grid-column: 1 / -1;
   display: grid;
   gap: 4px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border-color: color-mix(in srgb, var(--gold) 35%, var(--edge-faint));
+  margin-bottom: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge-faint));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gold) 6%, transparent);
 }
 .inherit-toggle {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   color: var(--strong);
   font-size: 13px;
@@ -456,21 +585,27 @@ function submitCreate(): void {
   color: var(--muted);
   font-size: 12px;
 }
-/* 创角段样式随组件迁移（原 PlayView.vue <style scoped> 内的 .create-* / .element-* 段）。
-   令牌（--gold/--jade/--panel-surface 等）来自全局 styles.css，此处不重复定义。 */
+
+/* 左侧页头：碑影只占一小段，不再撑满整列。 */
 .create-intro {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  text-align: center;
-  padding: 34px 18px 22px;
-  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 170px;
+  padding: 20px 16px 16px;
   border: 1px solid var(--edge-faint);
   border-radius: 8px;
   background: var(--panel-surface);
   box-shadow: var(--shadow-ink);
 }
-/* 上墨下纸：标题落墨区用纸白，按钮与注脚落纸区用墨色，首屏不再一半灰。 */
+@media (min-width: 920px) {
+  .create-intro {
+    min-height: 190px;
+  }
+}
 .create-intro::before {
   content: '';
   position: absolute;
@@ -481,14 +616,20 @@ function submitCreate(): void {
     linear-gradient(
       180deg,
       rgba(15, 20, 16, 0.5) 0%,
-      rgba(13, 18, 14, 0.6) 46%,
-      rgba(10, 14, 11, 0.8) 100%
+      rgba(13, 18, 14, 0.62) 46%,
+      rgba(10, 14, 11, 0.82) 100%
     ),
     radial-gradient(92% 120% at 50% 0%, transparent 18%, rgba(0, 0, 0, 0.34) 100%);
 }
 .create-intro > :not(.create-scene) {
   position: relative;
   z-index: 2;
+}
+.create-intro-copy {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .create-scene {
   position: absolute;
@@ -511,27 +652,28 @@ function submitCreate(): void {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
 .create-intro h1 {
-  margin: 10px 0 8px;
+  margin: 6px 0 4px;
   color: #fff3d6;
   font-family: var(--font-title);
-  font-size: 40px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
-  letter-spacing: 12px;
-  text-indent: 12px;
+  letter-spacing: 8px;
+  text-indent: 8px;
   text-shadow: 0 4px 22px rgba(0, 0, 0, 0.55);
 }
-.create-intro > p:not(.note) {
+.create-intro > .create-intro-copy > p:not(.note) {
   max-width: 720px;
   margin: 0 auto;
   color: #f6ecd2;
-  font-size: 14.5px;
-  letter-spacing: 1px;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0.6px;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.62);
 }
 .create-links {
   justify-content: center;
-  margin: 22px 0 14px;
+  margin: 12px 0 8px;
 }
 .create-links .btn.ghost {
   border-color: rgba(246, 236, 210, 0.42);
@@ -546,17 +688,36 @@ function submitCreate(): void {
 }
 .create-intro .note {
   color: rgba(246, 236, 210, 0.68);
+  font-size: 12px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+.create-identity .panel-head,
+.create-panel .panel-head {
+  padding: 12px 16px 10px;
+}
+.create-identity .panel-body {
+  padding: 12px 16px 16px;
+}
+.create-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.create-fields .inherit-card,
+.create-fields .fate-head,
+.create-fields .redeem-box,
+.create-fields .grant-preview {
+  grid-column: 1 / -1;
 }
 .create-panel {
   flex: none;
-  max-width: 860px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
-.create-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 18px;
+.create-fate-body {
+  padding: 12px 16px 16px;
 }
 .choice-field {
   position: relative;
@@ -584,123 +745,42 @@ function submitCreate(): void {
 }
 .choice-field select {
   width: 100%;
-  min-height: 44px;
+  min-height: 38px;
 }
-.elements {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  padding: 12px;
-}
-.elements legend {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0 6px;
-}
-.element-limit {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: right;
-}
-.element-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-.element-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 7px 5px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: var(--panel-surface);
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 120ms ease;
-}
-.element-card:hover:not(.is-limit) {
-  border-color: var(--gold);
-  transform: translateY(-1px);
-}
-.element-card.on {
-  border-color: var(--jade);
-  background: color-mix(in srgb, var(--jade) 12%, var(--panel-surface));
-  box-shadow: inset 0 -2px 0 var(--jade);
-}
-.element-card.is-limit {
-  opacity: 0.52;
-  cursor: not-allowed;
-}
-.element-check {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-.element-card:has(.element-check:focus-visible) {
-  outline: 2px solid var(--jade);
-  outline-offset: 2px;
-}
-.element-art {
-  display: block;
-  width: 100%;
-}
-.element-art :deep(.scene-image) {
-  border-radius: 5px;
-}
-.element-name {
-  color: var(--strong);
-  font-family: var(--font-title);
-  font-size: 17px;
-  line-height: 1.1;
-}
-.element-state {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.element-card.on .element-state {
+.fate-micro {
+  font-size: 11px;
   color: var(--jade-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .create-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  padding: 0 16px 16px;
-  gap: 16px;
+  flex-wrap: wrap;
+  padding: 0 2px 4px;
+  gap: 12px;
+}
+.create-footer .err {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.create-footer .reroll-btn {
+  margin-right: auto;
 }
 
-/* ===== 投胎帖三选一（R2 交互 + P0 批次一卡背图）。
-   符纸图铺满卡背，中部压字；暗化渐变保文字对比；选中态翡翠描边。 ===== */
-.fate-pool {
-  grid-column: 1 / -1;
-  width: 100%;
-  margin: 0;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  padding: 12px;
-}
-.fate-pool legend {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0 6px;
+/* ===== 投胎帖三选一（卡背图铺满、中部压字、选中态翡翠描边）。 ===== */
+.fate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 10px;
 }
 .fate-note {
-  margin: 0 0 10px;
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
 }
@@ -708,11 +788,6 @@ function submitCreate(): void {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-}
-@media (max-width: 720px) {
-  .fate-grid {
-    grid-template-columns: 1fr;
-  }
 }
 .fate-card {
   position: relative;
@@ -722,7 +797,7 @@ function submitCreate(): void {
   align-content: end;
   justify-items: start;
   gap: 4px;
-  min-height: 170px;
+  min-height: 176px;
   padding: 12px;
   border: 1px solid var(--edge);
   border-radius: 8px;
@@ -762,7 +837,6 @@ function submitCreate(): void {
 .fate-card-art :deep(img) {
   object-position: center 32%;
 }
-/* 五行图腾角标：卡背之上的小图，纯展示，不参与选卡命中区。 */
 .fate-card-element {
   position: absolute;
   top: 8px;
@@ -826,6 +900,45 @@ function submitCreate(): void {
 .fate-card.on .fate-root {
   color: #ffe9b0;
 }
+
+/* 选中命格详情：盘外实色区，字段成对排布。 */
+.fate-detail {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--paper2);
+}
+.fate-detail h3 {
+  margin: 0 0 8px;
+  color: var(--strong);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+.fate-detail dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+.fate-detail dl > div {
+  min-width: 0;
+}
+.fate-detail dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.fate-detail dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .reroll-btn {
   display: inline-flex;
   align-items: center;
@@ -840,13 +953,6 @@ function submitCreate(): void {
 .reroll-mark :deep(img) {
   border-radius: 50%;
 }
-.fate-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .link-btn {
   border: 0;
   background: transparent;
@@ -857,7 +963,7 @@ function submitCreate(): void {
   text-decoration: underline;
 }
 .redeem-box {
-  margin: 8px 0 12px;
+  margin: 0 0 12px;
   padding: 10px 12px;
   border: 1px dashed var(--edge-faint);
   border-radius: 6px;
@@ -869,7 +975,8 @@ function submitCreate(): void {
   align-items: center;
 }
 .redeem-row input {
-  flex: 1 1 220px;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 .grant-preview {
   display: flex;
@@ -886,5 +993,52 @@ function submitCreate(): void {
 .grant-tag {
   font-weight: 600;
   color: var(--gold, #c9a45c);
+}
+
+@media (max-width: 720px) {
+  .create-intro {
+    min-height: 140px;
+    padding: 16px 14px 14px;
+  }
+  .create-intro h1 {
+    font-size: 26px;
+    letter-spacing: 6px;
+  }
+  .create-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fate-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* 窄屏候选帖收成紧凑行，先选后看详情。 */
+  .fate-card {
+    min-height: 108px;
+    padding: 10px 12px;
+  }
+  .fate-card-element {
+    width: 38px;
+    height: 38px;
+    top: 6px;
+    right: 6px;
+  }
+  .fate-micro {
+    display: none;
+  }
+  .fate-detail dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .create-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .create-footer .reroll-btn {
+    margin-right: 0;
+    justify-content: center;
+  }
+  .create-footer .btn {
+    width: 100%;
+    min-height: 44px;
+  }
 }
 </style>

@@ -11,10 +11,11 @@
  */
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS, toLegacyView } from '@wendao/core';
+import { WORLD_ACTIONS, seasonOf, toLegacyView } from '@wendao/core';
 import { useGame } from '../stores/game';
 import SceneImage from './SceneImage.vue';
-import { SCENE_ASSETS, type SceneAssetKey } from '../scene-assets';
+import SeasonWeather from './SeasonWeather.vue';
+import { SCENE_ASSETS, regionSceneKey, type SceneAssetKey } from '../scene-assets';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -71,8 +72,16 @@ const currentRegion = computed(() => {
   const place = String(legacy.value.place ?? '');
   return regions.value.some((row) => row.id === place) ? place : 'qingyue';
 });
+const seasonName = computed(() => (game.state ? seasonOf(game.state.meta) : '春'));
 const selected = ref(currentRegion.value);
 const travelNotice = ref('');
+const selectedRegionScene = computed<SceneAssetKey | null>(() => regionSceneKey(selected.value));
+const regionHasHotspot = (regionId: string): boolean =>
+  locations.value.some(
+    (row) =>
+      row.region === regionId &&
+      (row.kind === 'dungeon_gate' || row.kind === 'ruin' || row.kind === 'spirit_land'),
+  );
 
 /** 舆图节点坐标（纯表现层：与内容表无关，换图只改这里）。 */
 const REGION_POINTS: Record<string, { x: number; y: number }> = {
@@ -202,6 +211,7 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
   <div class="world-map" data-testid="world-map">
     <figure class="map-figure">
       <SceneImage asset-key="front_world_map" alt="九州舆图" eager />
+      <SeasonWeather :season="seasonName" ambient class="map-particles" />
       <svg class="map-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line
           v-for="link in links"
@@ -210,7 +220,13 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
           :y1="link.from.y"
           :x2="link.to.x"
           :y2="link.to.y"
-          :class="{ locked: link.needRealm > realmIndex }"
+          :class="{
+            locked: link.needRealm > realmIndex,
+            active:
+              link.needRealm <= realmIndex &&
+              (link.a === currentRegion || link.b === currentRegion) &&
+              (link.a === selected || link.b === selected),
+          }"
           :stroke-width="strokeWidth(link.days)"
           vector-effect="non-scaling-stroke"
         />
@@ -229,6 +245,13 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
         :aria-pressed="region.id === selected"
         @click="selectRegion(region.id)"
       >
+        <span v-if="region.id === currentRegion" class="map-pulse" aria-hidden="true"></span>
+        <i
+          v-if="regionHasHotspot(region.id)"
+          class="node-beacon"
+          title="此州有秘境、遗迹或灵地"
+          aria-hidden="true"
+        ></i>
         <b>{{ region.name }}</b>
         <span v-if="region.id === currentRegion" class="node-tag">所在</span>
         <span v-else class="node-tag muted">危 {{ region.danger }}</span>
@@ -236,6 +259,11 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
     </figure>
 
     <section v-if="regionRow" class="map-region" :data-testid="`map-region-${regionRow.id}`">
+      <div v-if="selectedRegionScene" class="region-banner" aria-hidden="true">
+        <SceneImage :asset-key="selectedRegionScene" :alt="`${regionRow.name}风物`" eager />
+        <span class="region-banner-scrim"></span>
+        <span class="region-banner-tag">{{ seasonName }}季 · {{ regionRow.name }}</span>
+      </div>
       <header class="region-head">
         <div>
           <h3>{{ regionRow.name }}</h3>
@@ -349,16 +377,49 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
   height: 100%;
   pointer-events: none;
 }
+@keyframes map-route-flow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes map-node-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.map-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 .map-links line {
   stroke: var(--jade-deep);
-  opacity: 0.55;
+  opacity: 0.58;
   stroke-dasharray: 5 4;
+  animation: map-route-flow 2.8s linear infinite;
+}
+.map-links line.active {
+  stroke: var(--gold-bright, #e6c67e);
+  opacity: 0.92;
 }
 .map-links line.locked {
   stroke: var(--muted);
   opacity: 0.35;
+  animation: none;
 }
 .map-node {
+  z-index: 2;
   position: absolute;
   transform: translate(-50%, -50%);
   display: grid;
@@ -386,6 +447,64 @@ const strokeWidth = (days: number): number => Math.min(3, 0.8 + days / 12);
 }
 .map-node.current {
   background: color-mix(in srgb, var(--gold) 18%, var(--paper));
+}
+.map-pulse {
+  position: absolute;
+  inset: -4px;
+  border: 1.5px solid var(--gold-bright, #e6c67e);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: map-node-pulse 2.2s ease-out infinite;
+}
+.node-beacon {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--jade);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.region-banner {
+  position: relative;
+  height: 76px;
+  border-radius: var(--radius-soft);
+  overflow: hidden;
+  border: 1px solid var(--edge-faint);
+}
+.region-banner :deep(.scene-image) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.region-banner :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+}
+.region-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(14, 20, 17, 0.72), rgba(14, 20, 17, 0.14));
+}
+.region-banner-tag {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #fff6e6;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-links line,
+  .map-pulse {
+    animation: none;
+  }
 }
 .node-tag {
   font-size: 10px;

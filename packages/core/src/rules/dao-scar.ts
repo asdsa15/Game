@@ -10,6 +10,11 @@ export interface DaoScarClearPathView {
   label: string;
   desc: string;
   costText: string;
+  balanceText: string;
+  afterText: string;
+  missingText?: string;
+  targetTab: 'craft' | 'expansion' | 'companion';
+  targetFocus: 'clear_scar' | 'shrine' | 'natal';
   available: boolean;
   disabledReason?: string;
 }
@@ -67,11 +72,34 @@ export function daoScarView(
   const luckCost = hasShrineDiscount(view) ? 80 : 120;
   const clanStoneCost = 150;
 
+  const pillMissing: string[] = [];
+  if (count > 0) {
+    if (heshen < 2) pillMissing.push(`缺合神花 ${2 - heshen} 株`);
+    if (lanyou < 2) pillMissing.push(`缺蓝幽草 ${2 - lanyou} 株`);
+    if (stones < pillStoneCost) pillMissing.push(`缺灵石 ${pillStoneCost - stones}`);
+  }
+  const pillBalanceText = `合神花 ${heshen}/2 · 蓝幽草 ${lanyou}/2 · 灵石 ${Math.floor(stones)}/${pillStoneCost}`;
+  const pillAfterText = `灵石余 ${Math.max(0, Math.floor(stones - pillStoneCost))}`;
+
   let clanReason: string | undefined;
   if (count <= 0) clanReason = '当前无道伤';
   else if (!hasClan || clanLv < 1) clanReason = '尚未立族建祠';
   else if (clanLuck < luckCost) clanReason = `族运不足 ${luckCost}`;
   else if (stones < clanStoneCost) clanReason = `灵石不足 ${clanStoneCost}`;
+
+  const clanMissing: string[] = [];
+  if (count > 0) {
+    if (!hasClan || clanLv < 1) clanMissing.push('需先立族建祠');
+    else {
+      if (clanLuck < luckCost) clanMissing.push(`缺族运 ${Math.ceil(luckCost - clanLuck)}`);
+      if (stones < clanStoneCost) clanMissing.push(`缺灵石 ${clanStoneCost - Math.floor(stones)}`);
+    }
+  }
+  const clanBalanceText =
+    !hasClan || clanLv < 1
+      ? '尚未立族'
+      : `族运 ${Math.floor(clanLuck)}/${luckCost} · 灵石 ${Math.floor(stones)}/${clanStoneCost}`;
+  const clanAfterText = `族运余 ${Math.max(0, Math.floor(clanLuck - luckCost))} · 灵石余 ${Math.max(0, Math.floor(stones - clanStoneCost))}`;
 
   const benming = rec(view.benming);
   const domain = Math.max(0, Math.trunc(n(benming.domain)));
@@ -85,12 +113,35 @@ export function daoScarView(
   else if (dmg >= 80) natalReason = '本命器损过重（≥80），需先修复';
   else if (domainXp < 20) natalReason = `器域感悟不足 20（现 ${Math.round(domainXp)}）`;
 
+  const natalMissing: string[] = [];
+  if (count > 0) {
+    if (!benming.form) natalMissing.push('需铸就本命法宝');
+    else if (domain < 1) natalMissing.push('需先开启一重器域');
+    else {
+      if (dmg >= 80) natalMissing.push('器损已达 80 禁用');
+      if (domainXp < 20) natalMissing.push(`缺感悟 ${Math.ceil(20 - domainXp)}`);
+    }
+  }
+  const natalBalanceText = !benming.form
+    ? '未铸本命器'
+    : `感悟 ${Math.round(domainXp)}/20 · 器损 ${Math.round(dmg)}/80`;
+  const nextDmg = Math.round(dmg + 10);
+  const natalAfterText =
+    nextDmg >= 80
+      ? `感悟余 ${Math.max(0, Math.round(domainXp - 20))} · 器损升至 ${nextDmg}（下次受限）`
+      : `感悟余 ${Math.max(0, Math.round(domainXp - 20))} · 器损升至 ${nextDmg}`;
+
   const paths: DaoScarClearPathView[] = [
     {
       id: 'pill',
       label: '丹房炼清道丹',
       desc: '取合神花、蓝幽草合炼清道丹，祛骨脉沉疴。',
       costText: `合神花 ×2 · 蓝幽草 ×2 · 灵石 ${pillStoneCost}`,
+      balanceText: pillBalanceText,
+      afterText: pillAfterText,
+      ...(pillMissing.length ? { missingText: pillMissing.join(' · ') } : {}),
+      targetTab: 'craft',
+      targetFocus: 'clear_scar',
       available: !pillReason,
       ...(pillReason ? { disabledReason: pillReason } : {}),
     },
@@ -99,6 +150,11 @@ export function daoScarView(
       label: '家族宗祠温养',
       desc: '借祖祠香火与族运温养经脉，抚平道伤。',
       costText: `族运 ${luckCost} · 灵石 ${clanStoneCost}`,
+      balanceText: clanBalanceText,
+      afterText: clanAfterText,
+      ...(clanMissing.length ? { missingText: clanMissing.join(' · ') } : {}),
+      targetTab: 'expansion',
+      targetFocus: 'shrine',
       available: !clanReason,
       ...(clanReason ? { disabledReason: clanReason } : {}),
     },
@@ -107,6 +163,11 @@ export function daoScarView(
       label: '本命器域洗练',
       desc: '以合道器域灵性反哺自身，洗去破境暗伤。',
       costText: '器域感悟 20 · 本命器损 +10',
+      balanceText: natalBalanceText,
+      afterText: natalAfterText,
+      ...(natalMissing.length ? { missingText: natalMissing.join(' · ') } : {}),
+      targetTab: 'companion',
+      targetFocus: 'natal',
       available: !natalReason,
       ...(natalReason ? { disabledReason: natalReason } : {}),
     },
@@ -118,6 +179,21 @@ export function daoScarView(
     penaltyPct,
     paths,
   };
+}
+
+/** 按是否可行与偏好排序三条祛伤路径（纯函数）。 */
+export function sortDaoScarPaths(
+  paths: readonly DaoScarClearPathView[],
+  preferredId?: DaoScarClearPathId,
+): DaoScarClearPathView[] {
+  return [...paths].sort((a, b) => {
+    if (a.available !== b.available) return a.available ? -1 : 1;
+    if (preferredId && a.id !== b.id) {
+      if (a.id === preferredId) return -1;
+      if (b.id === preferredId) return 1;
+    }
+    return 0;
+  });
 }
 
 /** 清除一道伤（三种路径共用入口，校验与扣费均走单一真源）。 */

@@ -1,5 +1,6 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { rec, set, v } from './base.ts';
+import { appendLedger } from './world-ledger.ts';
 
 /**
  * NPC 自主生命线（Feat-5 · 方向四）。
@@ -150,6 +151,39 @@ export function syncNpcLives(ctx: CmdCtx): { changed: number; notes: string[] } 
 /** 月结口径留空：生命线按月推演，但不写状态、不消耗 RNG（避免黄金漂移）。 */
 export function npcLifeOf(ctx: CmdCtx, npcId: string): NpcLifeView {
   return npcLifeViewOf(ctx.c, npcId, Math.max(0, ctx.s.meta.turn), rec(rec(v(ctx).npcs)[npcId]));
+}
+
+/**
+ * 年结：把背景层「这一年新坐化」的已结识人物写进世界因果簿（C1 / M2）。
+ * 只记事实，不擅自把 `alive` 改成 false（那仍由玩家「探听近况」确认，见 syncNpcLives）；
+ * 黄金对照（contentDraw:false）不写。
+ */
+export function settleNpcLedgerYear(ctx: CmdCtx): void {
+  if (ctx.contentDraw === false) return;
+  const meta = ctx.s.meta;
+  if (meta.month !== 12) return;
+  const turn = Math.max(0, meta.turn);
+  const npcs = rec(v(ctx).npcs);
+  for (const [id, value] of Object.entries(npcs)) {
+    const npc = rec(value);
+    if (npc.met !== true || npc.alive === false) continue;
+    const before = npcLifeStateOf(id, Math.max(0, turn - 12));
+    const now = npcLifeStateOf(id, turn);
+    if (before === now || now !== 'fallen') continue;
+    const life = npcLifeViewOf(ctx.c, id, turn, npc);
+    const ext = (Array.isArray(ctx.c.NPC_EXT) ? ctx.c.NPC_EXT : []).find(
+      (row) => rec(row).id === id,
+    );
+    const region = ext ? String(rec(ext).region ?? '') : '';
+    appendLedger(ctx, {
+      id: `ledger:npc_fallen:${id}:${meta.year}`,
+      kind: 'npc_fallen',
+      ...(region ? { region } : {}),
+      actorIds: [id],
+      summary: `${life.name}坐化了，${life.role}的位置空了出来。`,
+      data: { npcId: id, role: life.role },
+    });
+  }
 }
 
 /** 交互前守卫：坐化者不可见，闭关者不见外客。 */

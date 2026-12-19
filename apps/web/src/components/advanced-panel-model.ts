@@ -6,6 +6,7 @@ import {
   orthodoxyView,
   shenxingMortalOf,
   shenxingPointsOf,
+  shintoVowPreview,
   tianjiangDutyPerksFromView,
 } from '@wendao/core';
 import { achievementArtKey } from '../plan-b-art';
@@ -493,6 +494,16 @@ export function buildFamilyModel(
       ]
     : [];
 
+  // C2：首行先读族运、预计月产与五年族议（待裁决置顶）。
+  const FAMILY_FACT_ORDER = ['家族', '族阶', '族运', '预计月产', '五年族议'];
+  facts.sort((a, b) => {
+    const rank = (label: string) => {
+      const index = FAMILY_FACT_ORDER.indexOf(label);
+      return index < 0 ? FAMILY_FACT_ORDER.length : index;
+    };
+    return rank(a.label) - rank(b.label);
+  });
+
   return {
     id: 'family',
     title: '家族',
@@ -592,6 +603,7 @@ export function buildShintoModel(
   const shenxingRow = shenxingList[shenxingIndex] ?? {};
   const shenxingPoints = shenxingPointsOf(legacy);
   const ortho = orthodoxyView(legacy);
+  const vowPreview = shintoVowPreview(legacy, num(legacy.turn, 1), content);
   const facts: AdvancedFact[] = [
     fact('香火', format(xianghuo)),
     fact('信徒', format(followers)),
@@ -608,6 +620,8 @@ export function buildShintoModel(
     fact('神性', text(shenxingRow.name, '无名野祀')),
     fact('神性点数', `${format(shenxingPoints)} / 100`),
     fact('祀脉判定', ortho.statusLabel),
+    ...(vowPreview.vowDebt > 0 ? [fact('愿债月结', vowPreview.nextSettlementText)] : []),
+    ...(vowPreview.personalVowConflict ? [fact('履愿提醒', vowPreview.personalVowConflict)] : []),
     fact('当前阶段', PHASE_NAMES[text(phase)] ?? text(phase, '未知')),
   ];
 
@@ -1038,10 +1052,17 @@ export function buildLifeModel(
     title: LEGACY_NAMES[kind],
     description:
       kind === 'treasure'
-        ? '为来世留下一笔灵石。'
+        ? '代价：百世书 −1 页 · 血债 +10%；来世启程灵石 +400。'
         : kind === 'xiuwei'
-          ? '为来世留下修行根基。'
-          : '为来世留下更多寿元。',
+          ? '代价：百世书 −1 页 · 血债 +10%；为来世保留修行根基。'
+          : '代价：百世书 −1 页 · 血债 +10%；为来世留下更多寿元。',
+    facts: [
+      fact('代价', pages > 0 ? '焚去 1 页 · 血债 +10%' : '需要至少 1 页'),
+      fact(
+        '所得',
+        kind === 'treasure' ? '来世灵石 400' : kind === 'xiuwei' ? '来世修行根基' : '来世寿元加成',
+      ),
+    ],
     action: makeAdvancedWorldAction(
       'do_legacy',
       [kind],

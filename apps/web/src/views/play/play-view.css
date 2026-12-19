@@ -1,6 +1,7 @@
 .play {
   animation: none;
-  max-width: 1480px;
+  max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
   height: 100%;
   min-height: 0;
@@ -23,15 +24,16 @@
 }
 .game-grid {
   display: grid;
-  /* UI-1 三档响应式：窄桌面 2 列（右栏抽屉化）、宽屏 ≥1361px 3 列（左 80 / 中弹性 / 右 312）。 */
+  /* 三档响应式：721–1360px 右栏抽屉化以保住中区双舱；≥1361px 三列（左 80 / 中双舱 / 右 268）。 */
   grid-template-columns:
-    var(--wd-col-left, 80px) minmax(0, 1fr)
-    var(--wd-col-right, 312px);
+    var(--wd-col-left, 72px) minmax(0, 1fr)
+    var(--wd-col-right, 268px);
   justify-content: center;
-  gap: var(--wd-col-gap, 12px);
+  gap: var(--wd-col-gap, 10px);
   align-items: stretch;
   flex: 1;
   min-height: 0;
+  padding: 8px 10px 8px;
 }
 .left-col,
 .right-col {
@@ -48,8 +50,8 @@
 }
 @media (min-width: 721px) {
   .play {
-    max-width: none;
-    padding: 4px 12px 0;
+    max-width: 1280px;
+    padding: 8px 10px 10px;
   }
   .left-col {
     align-self: stretch;
@@ -75,6 +77,9 @@
     grid-template-columns: var(--wd-col-left, 80px) minmax(0, 1fr);
   }
   .play[data-phase='combat'] .right-col {
+    display: none;
+  }
+  .play[data-phase='combat'] .play-topline {
     display: none;
   }
   .play[data-phase='combat'] .play-statusbar {
@@ -103,11 +108,11 @@
   }
   .right-col {
     position: fixed;
-    top: 68px;
+    top: 74px;
     right: 12px;
     bottom: 12px;
     z-index: 45;
-    width: 312px;
+    width: 280px;
     max-width: calc(100vw - 24px);
     overflow-y: auto;
     transform: translateX(calc(100% + 24px));
@@ -119,7 +124,7 @@
 }
 @media (min-width: 1361px) {
   .play {
-    padding: 6px 16px;
+    padding: 10px 14px;
   }
   .right-col {
     align-self: stretch;
@@ -136,7 +141,9 @@
   justify-content: flex-start;
   gap: var(--sp-2);
   min-width: 0;
-  padding: 4px var(--sp-3) 0;
+  min-height: 44px;
+  padding: 2px 14px 6px;
+  border-bottom: 1px solid var(--edge-faint);
 }
 .subtabs {
   flex: none;
@@ -189,6 +196,17 @@
 .combat-embed :deep(.combat-shell) {
   width: 100%;
   min-width: 0;
+}
+@media (min-width: 1081px) {
+  .combat-embed {
+    padding: 8px 10px 10px;
+    overflow: hidden;
+  }
+  .combat-embed :deep(.combat-shell) {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+  }
 }
 .async-panel-state {
   min-height: 160px;
@@ -300,56 +318,6 @@
   color: var(--strong);
   border-bottom-color: var(--gold);
 }
-.ending-card {
-  display: grid;
-  place-content: center;
-  min-height: 480px;
-  padding: 70px 30px;
-}
-.ending-card h2 {
-  font-size: 32px;
-  letter-spacing: 8px;
-  margin: 10px 0 24px;
-}
-.ending-card .btn {
-  margin-top: 20px;
-}
-/* §5：结局长文本——题诗 + 留白 + 可展开正文。 */
-.ending-poem {
-  display: grid;
-  gap: 2px;
-  max-width: 420px;
-  margin: 0 auto 14px;
-  color: var(--strong);
-  font-size: 13px;
-  line-height: 1.9;
-  letter-spacing: 2px;
-}
-.ending-poem footer {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.ending-full {
-  max-width: 480px;
-  margin: 0 auto;
-  text-align: left;
-}
-.ending-full summary {
-  color: var(--muted);
-  font-size: 12px;
-  cursor: pointer;
-  text-align: center;
-  letter-spacing: 1px;
-}
-.ending-full p {
-  margin: 8px 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.9;
-  text-indent: 2em;
-}
 /* P4（方案 A §4.3）：karma 强调色偏移。轴至 ±100 起效：魔道鎏金向暗朱、正道向青金，
    仅偏主强调 --gold，纸面与辅助色不动，避免大范围改主题。 */
 .play.alignment-mo {
@@ -377,6 +345,7 @@
   .game-grid {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
+    padding: 0;
   }
   .left-col {
     display: contents;
@@ -447,22 +416,6 @@
   }
   .center-col {
     min-height: 420px;
-  }
-  .ending-card {
-    min-height: 420px;
-    padding: 48px 18px;
-  }
-  .ending-card h2 {
-    font-size: 27px;
-    letter-spacing: 5px;
-  }
-  .dying-card {
-    margin: 24px auto;
-    padding: 36px 18px;
-  }
-  .dying-card h2 {
-    font-size: 27px;
-    letter-spacing: 5px;
   }
   .tab-scene {
     height: 72px;

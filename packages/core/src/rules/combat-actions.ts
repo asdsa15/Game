@@ -3,6 +3,9 @@ import { requireCultivate } from '../state/cultivate.ts';
 import type { CombatState } from '../state/combat.ts';
 import { table } from './cultivate.ts';
 import { beastPower, warBeast } from './companions.ts';
+import { activeBodyNatalSpec, readReserveSkills } from './body-root.ts';
+import { beastOrderForWithContent, supportBeastIndexOf } from './beast-orders.ts';
+import { optionalTable } from './base.ts';
 import {
   arr,
   isShen,
@@ -130,14 +133,33 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   const data = view(ctx);
   const drafts: ActionDraft[] = [
     { source: 'base', label: '普攻', sub: 'attack', group: '基础', hint: '稳妥一击，不耗灵力' },
-    { source: 'base', label: '防御', sub: 'defend', group: '基础', hint: '维持守势，降低受击伤害' },
+    {
+      source: 'base',
+      label: '直取',
+      sub: 'zhiquan',
+      group: '基础',
+      hint: '基础搏杀之招，不占招式格（镇压八方后可连携）',
+      tags: ['base', 'zhiquan'],
+    },
+    {
+      source: 'base',
+      label: '防御',
+      sub: 'defend',
+      group: '基础',
+      hint: '守势减伤且不断连招；接重击/连击触发卸力回灵并看破破绽',
+    },
     ...(['near', 'mid', 'far'] as const).map((target) => ({
       source: 'base' as const,
       label: `移至${target === 'near' ? '近' : target === 'mid' ? '中' : '远'}距离`,
       sub: 'move',
       arg: target,
       group: '基础',
-      hint: '调整三档距离，每个敌方意图周期一次',
+      hint:
+        target === 'near'
+          ? '贴近蓄势（势 +1），解锁近战招式'
+          : target === 'far'
+            ? '拉远调息（回灵力），可避近身蓄力重击'
+            : '收步居中（可解迟滞），兼顾进退',
       targetPosition: target,
       reason: hasEffect(combat, 'me', 'moveUsed')
         ? '本轮意图已移动过'
@@ -197,6 +219,9 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
   ];
 
   const equippedSkills = new Set(arr(data.skillsEquip).map(String));
+  if (typeof combat.swappedInSkill === 'string' && combat.swappedInSkill) {
+    equippedSkills.add(combat.swappedInSkill);
+  }
   /**
    * 术法每场次数上限（路线图第 3 周 `SKILLS.uses`）。
    *
@@ -211,8 +236,15 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
     if (cap <= 0) return undefined;
     return Math.max(0, cap - skillUsedOf(name));
   };
-  for (const row of table<Record<string, unknown>[]>(ctx, 'SKILLS')) {
+  // 术法来源两张表：legacy SKILLS（深冻结基线）+ 扩展表 SKILL_EXT（P1 新增流派招）。
+  // 扩展表优先，缺失时只剩基线表（旧内容包 / 精简测试桩仍能跑）。
+  const skillRows: Record<string, unknown>[] = [
+    ...(optionalTable<Record<string, unknown>[]>(ctx, 'SKILL_EXT') ?? []),
+    ...table<Record<string, unknown>[]>(ctx, 'SKILLS'),
+  ];
+  for (const row of skillRows) {
     const name = String(row.name ?? '');
+    if (row.id === 'zhiquan' || name === '直取') continue;
     if (!name || (!equippedSkills.has(String(row.id)) && !equippedSkills.has(name))) continue;
     const skill = skillSpec(ctx, name);
     if (!skill) continue;
@@ -268,6 +300,23 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
         });
       }
     }
+  }
+
+  for (const reserveId of readReserveSkills(data)) {
+    if (equippedSkills.has(reserveId)) continue;
+    const spec = skillSpec(ctx, reserveId.startsWith('fa:') ? reserveId.slice(3) : reserveId);
+    if (!spec) continue;
+    drafts.push({
+      source: 'skill',
+      label: `换招·${spec.name}`,
+      sub: 'swap_skill',
+      arg: reserveId,
+      group: '术法',
+      hint: '临阵换用备用招式（耗 2 拍，每战限 1 次）',
+      tags: ['skill', 'swap'],
+      usesLeft: combat.skillSwapUsed ? 0 : 1,
+      reason: combat.skillSwapUsed ? '本场已换过招式' : null,
+    });
   }
 
   const stUsed = rec(combat.stUsed);
@@ -386,6 +435,77 @@ export function generateCombatActions(ctx: CmdCtx, combat: CombatState): CombatA
           : null),
     },
   );
+
+  const orderSpec = beastOrderForWithContent(ctx, beast.id ?? activeBeast?.id);
+  if (orderSpec) {
+    drafts.push({
+      source: 'beast',
+      label: `${beastName}·${orderSpec.orderName}`,
+      sub: 'beast_order',
+      arg: orderSpec.beastId,
+      group: '灵兽',
+      hint: orderSpec.desc,
+      mp: orderSpec.mpCost,
+      tags: ['beast', 'beast_order'],
+      reason:
+        beastReason ??
+        (vnum(ctx, 'mp') < orderSpec.mpCost ? `灵力不足（需 ${orderSpec.mpCost}）` : null),
+    });
+  }
+  drafts.push({
+    source: 'beast',
+    label: '人兽协击',
+    sub: 'beast_combo',
+    group: '灵兽',
+    hint: '与主战灵兽合力夹击（每战限 1 次，需亲密 30、灵力 12）',
+    mp: 12,
+    tags: ['beast', 'beast_combo'],
+    usesLeft: combat.beastComboUsed ? 0 : 1,
+    reason:
+      beastReason ??
+      (combat.beastComboUsed
+        ? '本场已施展过协击'
+        : n(activeBeast?.bond) < 30
+          ? '亲密不足（需 30）'
+          : vnum(ctx, 'mp') < 12
+            ? '灵力不足（需 12）'
+            : null),
+  });
+  const supIdx = supportBeastIndexOf(data);
+  if (supIdx >= 0) {
+    const supBeast = rec(arr(data.barn)[supIdx]);
+    drafts.push({
+      source: 'beast',
+      label: `换阵·${String(supBeast.name ?? '援兽')}`,
+      sub: 'beast_swap',
+      group: '灵兽',
+      hint: '鸣哨换入援兽出战（每战限 1 次，耗 1 拍）',
+      tags: ['beast', 'beast_swap'],
+      usesLeft: combat.beastSwapUsed ? 0 : 1,
+      reason: combat.beastSwapUsed ? '本场已换过援兽' : null,
+    });
+  }
+
+  const bodyNatal = activeBodyNatalSpec(ctx);
+  if (bodyNatal) {
+    const cd = n(rec(combat.cooldowns)[`body_natal:${bodyNatal.natalSkillId}`]);
+    drafts.push({
+      source: 'natal',
+      label: bodyNatal.natalSkillName,
+      sub: 'body_natal',
+      arg: bodyNatal.natalSkillId,
+      group: '本命',
+      hint: `${bodyNatal.desc}（耗灵 ${bodyNatal.mpCost} · 冷却 ${bodyNatal.cooldown} 拍）`,
+      mp: bodyNatal.mpCost,
+      tags: ['natal', 'body_natal', bodyNatal.id],
+      reason:
+        cd > n(combat.clock)
+          ? `尚需 ${cd - n(combat.clock)} 拍恢复`
+          : vnum(ctx, 'mp') < bodyNatal.mpCost
+            ? `灵力不足（需 ${bodyNatal.mpCost}）`
+            : null,
+    });
+  }
 
   const benming = rec(data.benming);
   const natalForm = rec(

@@ -22,7 +22,7 @@ describe('内容包结构', () => {
     expect(Object.keys(CONTENT).length).toBe(TOTAL_TABLE_COUNT);
     expect(CONTENT_MANIFEST.contentVersion).toBe('0.3.0');
     expect(CONTENT_MANIFEST.tables).toBe(TOTAL_TABLE_COUNT);
-    expect(CONTENT_MANIFEST.records).toBe(1976);
+    expect(CONTENT_MANIFEST.records).toBe(2120);
     expect(CONTENT_MANIFEST.domains.dungeons).toBe(TABLES_CONTRACT.dungeonTables.length);
     expect(CONTENT_MANIFEST.domains.realm).toBe(18);
     expect(CONTENT_MANIFEST.domains.plan_b).toBe(TABLES_CONTRACT.planB.tables.length);
@@ -50,11 +50,12 @@ describe('内容包结构', () => {
     expect(stats.textChars).toBe(CONTENT_MANIFEST.textChars);
   });
 
-  it('汇总指纹是实际 162 表内容，并保留旧版独立指纹', () => {
+  it('汇总指纹是实际 171 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('8625020e8122004c');
+    expect(CONTENT_DIGEST).toBe('c91f4ddb9b4b37e3');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    expect(CONTENT_MANIFEST.baseDigest).toBe('c8e027da4a76bb24');
+    // 2026-12-18 D3 补图接线：overlay social 六行 art 升级 front_npc_* 键，plan-b 指纹随之变化。
+    expect(CONTENT_MANIFEST.baseDigest).toBe('89e46eaabfd41357');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -325,7 +326,12 @@ describe('方案 B 内容契约', () => {
     const npcs = asArray(CONTENT.NPC_POOL);
     expect(npcs).toHaveLength(19);
     expect(npcs.every((row) => ['zheng', 'mo', 'none'].includes(String(row.pref)))).toBe(true);
-    expect(npcs.every((row) => row.art === `npc_${String(row.id)}`)).toBe(true);
+    // D3 补图起 art 键升级 front_npc_*（scenes 管线注册），未升级的仍为 npc_* 占位。
+    expect(
+      npcs.every((row) =>
+        [`npc_${String(row.id)}`, `front_npc_${String(row.id)}`].includes(String(row.art)),
+      ),
+    ).toBe(true);
   });
 
   it('v1.1 双表、连招、按转白名单与 items/dungeons overlay 全部接入', () => {
@@ -354,7 +360,11 @@ describe('方案 B 内容契约', () => {
       expect(members.every((id) => spiritById.get(id)?.turn === combo.turn)).toBe(true);
     }
 
-    const skillIds = new Set(asArray(CONTENT.SKILLS).map((row) => row.id));
+    // 白名单可覆盖 legacy SKILLS 与扩展表 SKILL_EXT（P1 新增流派招）。
+    const skillIds = new Set([
+      ...asArray(CONTENT.SKILLS).map((row) => row.id),
+      ...asArray(CONTENT.SKILL_EXT).map((row) => row.id),
+    ]);
     const allowlist = asArray(CONTENT.SKILL_ALLOWLIST);
     expect(allowlist).toHaveLength(TABLES_CONTRACT.rows.SKILL_ALLOWLIST);
     expect(new Set(allowlist.map((row) => `${row.skill}:${row.turn}`)).size).toBe(
@@ -508,14 +518,15 @@ describe('世界扩展层契约（地点 / 路线）', () => {
     for (const count of perRegion.values()) expect(count).toBeGreaterThanOrEqual(8);
   });
 
-  it('30 张已有地点图全部有出处，其余走与类型同名的兜底图', () => {
+  it('33 张已有地点图全部有出处，其余走与类型同名的兜底图', () => {
     const withPlaceArt = locations().filter((row) => String(row.art).startsWith('front_place_'));
     const withKindArt = locations().filter((row) => String(row.art).startsWith('front_kind_'));
-    expect(withPlaceArt).toHaveLength(30);
-    expect(withKindArt).toHaveLength(19);
+    // 2026-12-18 D3 补图：药王谷口 / 青麓灵原 / 青岳古驿 / 青岳野径四地由 front_kind_* 兑底升级专属图。
+    expect(withPlaceArt).toHaveLength(33);
+    expect(withKindArt).toHaveLength(16);
     for (const row of withKindArt) expect(row.art).toBe(`front_kind_${String(row.kind)}`);
-    // 25 张图各归一处，不允许两地点共用同一张专属图。
-    expect(new Set(withPlaceArt.map((row) => row.art)).size).toBe(30);
+    // 专图各归一处，不允许两地点共用同一张专属图。
+    expect(new Set(withPlaceArt.map((row) => row.art)).size).toBe(33);
   });
 
   it('地点动作只指向既有 core 命令，且每个地点至少一个入口', () => {

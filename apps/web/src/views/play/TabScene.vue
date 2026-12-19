@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 页签场景条：有横幅用横幅，缺图回退场景图（原 PlayView 内联样式）。 */
+/** 页签场景条：全宽全景横幅，有横幅用横幅，缺图回退场景图。 */
 import SceneImage from '../../components/SceneImage.vue';
 import type { SceneAssetKey } from '../../scene-assets';
 
@@ -23,14 +23,14 @@ withDefaults(
 </template>
 
 <style scoped>
-/* S7 插画卡：全宽扁条 → 16:9 圆角卡 + 底部渐变遮罩 + 标题嵌图内。 */
+/* 全宽圆角景条：显式 width: 100% 与定高，避免 aspect-ratio + max-height 在宽屏缩成左偏窄块。 */
 .tab-scene {
   position: relative;
-  aspect-ratio: 16 / 9;
-  max-height: 220px;
-  margin: 0 0 16px;
+  width: 100%;
+  height: clamp(128px, 16vw, 168px);
+  margin: 0 0 12px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--edge-faint));
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge-faint));
   border-radius: var(--radius-card);
   background: var(--paper2);
   box-shadow: var(--shadow-1);
@@ -42,19 +42,25 @@ withDefaults(
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    transparent 38%,
-    color-mix(in srgb, var(--ink) 30%, transparent) 78%,
-    color-mix(in srgb, var(--ink) 52%, transparent)
+    transparent 34%,
+    color-mix(in srgb, var(--ink) 28%, transparent) 74%,
+    color-mix(in srgb, var(--ink) 56%, transparent)
   );
 }
 .tab-scene :deep(.scene-image) {
+  width: 100%;
   height: 100%;
   border: 0;
   border-radius: 0;
 }
+.tab-scene :deep(.scene-image img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+}
 .tab-scene :deep(.scene-image.is-loaded img) {
   opacity: 1;
-  object-position: center 46%;
 }
 .tab-scene > img.tab-scene-banner {
   position: absolute;
@@ -73,10 +79,10 @@ withDefaults(
   padding: 4px 12px;
   border-left: 2px solid var(--gold-bright);
   color: #fff;
-  background: color-mix(in srgb, var(--ink) 34%, transparent);
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
   font-family: var(--font-title);
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 2px;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 </style>
