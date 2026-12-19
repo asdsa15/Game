@@ -18,7 +18,7 @@
       "category": "place",
       "sourceFile": "final/front_place_yaowang_gate.png",
       "trim": { "top": 0, "bottom": 42 },
-      "alt": "药王谷口：青金巨岩夹谷，藤蔓吞没的无字石阙，药圃青碧药雾与采药人",
+      "alt": "药王谷口：青金巨岩夹谷，藤蔓吞没的无字石阙，药圃与采药人",
       "mark": "药"
     },
     "front_place_tianji_market": {
@@ -34,7 +34,7 @@
       "category": "place",
       "sourceFile": "final/front_place_qinglu_lingyuan.png",
       "trim": { "top": 0, "bottom": 42 },
-      "alt": "青麓灵原：灵草野原草浪，荧光点点，远处灵兽群与巨日云海",
+      "alt": "青麓灵原：黄昏落日下的灵草草浪，坡上牧兽人剪影与远山",
       "mark": "原"
     },
     "front_place_mountain_village": {

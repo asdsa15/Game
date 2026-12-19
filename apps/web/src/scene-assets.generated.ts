@@ -1059,7 +1059,7 @@ export const SCENE_ASSET_DEFINITIONS = {
   front_place_paimai_hall: def('front_place_paimai_hall', '拍卖行', '拍', 1320, 570, 'banner'),
   front_place_qinglu_lingyuan: def(
     'front_place_qinglu_lingyuan',
-    '青麓灵原：灵草野原草浪，荧光点点，远处灵兽群与巨日云海',
+    '青麓灵原：黄昏落日下的灵草草浪，坡上牧兽人剪影与远山',
     '原',
     1320,
     570,
@@ -1200,7 +1200,7 @@ export const SCENE_ASSET_DEFINITIONS = {
   front_place_yanmai_mine: def('front_place_yanmai_mine', '炎脉矿场', '矿', 1320, 570, 'banner'),
   front_place_yaowang_gate: def(
     'front_place_yaowang_gate',
-    '药王谷口：青金巨岩夹谷，藤蔓吞没的无字石阙，药圃青碧药雾与采药人',
+    '药王谷口：青金巨岩夹谷，藤蔓吞没的无字石阙，药圃与采药人',
     '药',
     1320,
     570,
