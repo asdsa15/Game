@@ -1,6 +1,6 @@
 [Unit]
 Description=Wendao Changsheng API
-After=network-online.target
+After=network-online.target tailscaled.service
 Wants=network-online.target
 
 [Service]

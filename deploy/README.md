@@ -14,6 +14,7 @@
 | Tailscale | 不改名、不重启 tailscaled | 只新增 `:443` serve 配置，不占 3000 |
 
 - `install.sh` 只操作 `/srv/wendao`、`wendao` 用户、`wendao.service`、`/etc/wendao`、`/etc/cron.d/wendao-backup`，**不执行任何 Docker / `/opt/lifeos` 操作，不重启 journald**。
+- **当前机实际入口**：`http://100.115.133.107:8787`（Tailscale IP 直连 HTTP，与 LifeOS 的 `http://100.115.133.107:3000` 同一模式）。原因：Tailscale Serve 已启用但证书 ACME 报 `CreateOrder 404 Certificate not found` 签不下来；因此 `wendao.env` 用 `HOST=100.115.133.107`、`COOKIE_SECURE=false`、`CORS_ORIGINS` 同时含 HTTP 与 `https://izbqcfkflzz65mz.tail60a5a.ts.net`，service 加 `After=tailscaled.service`。证书恢复后可改回 `HOST=127.0.0.1`、`COOKIE_SECURE=true` 走 `https://...`（需重跑 `tailscale serve --bg --https=443 http://127.0.0.1:8787`）。
 - **当前服务器不要执行 `tailscale set --hostname`**（会改变 LifeOS 的访问域名）；该命令只在未来迁移到新机时用于保持原域名。
 - 不要清理 Docker 镜像 / build cache / `lifeos-data` 卷。
 
@@ -84,7 +85,7 @@ mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-YYYYMMDD.tgz -C /srv/wendao
 
 原则：**数据 + 密钥（`wendao.env`）整体搬，origin 域名保持不变**；同版本先迁完验证，再单独升级版本。4C4G 仍跑单实例（PGlite 单写），`install.sh` 会按内存自动把 2G 档调到 `MemoryHigh=1000M/MemoryMax=1400M`、4G 档调到 `MemoryHigh=1800M/MemoryMax=3000M`（Node 堆 512M / 1536M），无需改代码。
 
-> **LifeOS 是主项目**：迁移新机时 LifeOS 需单独迁（`/opt/lifeos` 的 compose 与 `.env` + Docker 卷 `lifeos-data`，用 `docker compose up -d` 重建，端口仍绑新机 Tailscale IP:3000）。建议**先迁 LifeOS 并验证健康/手机端，再迁问道长生**；两者共用同一个 Tailscale 主机名，保持 `izbqcfkflzz65mz.tail60a5.ts.net` 不变即可让 LifeOS（3000）与问道长生（443）互不影响。本包迁移脚本只处理问道长生，不会动 `/opt/lifeos` 与 Docker 卷。
+> **LifeOS 是主项目**：迁移新机时 LifeOS 需单独迁（`/opt/lifeos` 的 compose 与 `.env` + Docker 卷 `lifeos-data`，用 `docker compose up -d` 重建，端口仍绑新机 Tailscale IP:3000）。建议**先迁 LifeOS 并验证健康/手机端，再迁问道长生**；两者共用同一个 Tailscale 主机名，保持 `izbqcfkflzz65mz.tail60a5a.ts.net` 不变即可让 LifeOS（3000）与问道长生（443）互不影响。本包迁移脚本只处理问道长生，不会动 `/opt/lifeos` 与 Docker 卷。
 
 **① 旧服务器导出（会停服，导出后保持停止）**
 
@@ -120,10 +121,10 @@ curl -s http://127.0.0.1:8787/healthz
 # 先在 Tailscale 控制台移除旧节点（或旧机执行 tailscale set --hostname=old-wendao 释放名字）
 tailscale set --hostname=izbqcfkflzz65mz
 tailscale serve --bg --https=443 http://127.0.0.1:8787
-curl -s https://izbqcfkflzz65mz.tail60a5.ts.net/healthz
+curl -s https://izbqcfkflzz65mz.tail60a5a.ts.net/healthz
 ```
 
-手机继续打开 `https://izbqcfkflzz65mz.tail60a5.ts.net` 即可：`JWT_SECRET` 与 `refresh_tokens` 表随迁移保留，旧会话不用重登；同源保留，浏览器本地存档与 PWA 缓存仍在。确认新机稳定运行 1 周后再释放旧实例（回滚：旧机 `systemctl start wendao` 即可）。
+手机继续打开 `https://izbqcfkflzz65mz.tail60a5a.ts.net` 即可：`JWT_SECRET` 与 `refresh_tokens` 表随迁移保留，旧会话不用重登；同源保留，浏览器本地存档与 PWA 缓存仍在。确认新机稳定运行 1 周后再释放旧实例（回滚：旧机 `systemctl start wendao` 即可）。
 
 > 若放弃原域名：新机用默认 Tailscale 名字，改 `wendao.env` 的 `CORS_ORIGINS` 并重启；云存档登录后仍在，浏览器本地存档需用 WDS2 文本码导出/导入。
 
