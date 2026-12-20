@@ -65,6 +65,51 @@ mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-YYYYMMDD.tgz -C /srv/wendao
 
 `install.sh` 会保留现有 `/etc/wendao/wendao.env` 与 `/srv/wendao/data/pg`，只更新代码与依赖。
 
+## 服务器迁移（2C2G 试用机 → 4C4G 正式机）
+
+原则：**数据 + 密钥（`wendao.env`）整体搬，origin 域名保持不变**；同版本先迁完验证，再单独升级版本。4C4G 仍跑单实例（PGlite 单写），`install.sh` 会按内存自动把 `MemoryMax` 调到 3000M、Node 堆调到 2048M，无需改代码。
+
+**① 旧服务器导出（会停服，导出后保持停止）**
+
+```bash
+bash /srv/wendao/deploy/migrate-export.sh
+# 生成 /srv/backups/wendao-migrate-YYYYMMDD-HHMM.tgz（含 data/pg 与 wendao.env）
+```
+
+**② 新服务器准备（先装 Tailscale，用临时名字入网，先不抢旧名字）**
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+tailscale up --ssh
+```
+
+**③ 传两个包到新服务器 `/tmp/`**
+
+- 发布包 `wendao-release-20261220.tgz`；
+- 迁移包 `wendao-migrate-YYYYMMDD-HHMM.tgz`（从旧机 `scp` 回本地再传，或旧机与新机都入网后直接 `scp root@<新机Tailscale IP>:/tmp/`）。
+
+**④ 新服务器恢复 + 安装（自动建 Node/swap/env/systemd/备份）**
+
+```bash
+mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-20261220.tgz -C /srv/wendao
+bash /srv/wendao/deploy/migrate-import.sh /tmp/wendao-migrate-YYYYMMDD-HHMM.tgz
+bash /srv/wendao/deploy/install.sh
+curl -s http://127.0.0.1:8787/healthz
+```
+
+**⑤ 切回原访问域名（手机端 PWA/localStorage 不丢）**
+
+```bash
+# 先在 Tailscale 控制台移除旧节点（或旧机执行 tailscale set --hostname=old-wendao 释放名字）
+tailscale set --hostname=izbqcfkflzz65mz
+tailscale serve --bg --https=443 http://127.0.0.1:8787
+curl -s https://izbqcfkflzz65mz.tail60a5.ts.net/healthz
+```
+
+手机继续打开 `https://izbqcfkflzz65mz.tail60a5.ts.net` 即可：`JWT_SECRET` 与 `refresh_tokens` 表随迁移保留，旧会话不用重登；同源保留，浏览器本地存档与 PWA 缓存仍在。确认新机稳定运行 1 周后再释放旧实例（回滚：旧机 `systemctl start wendao` 即可）。
+
+> 若放弃原域名：新机用默认 Tailscale 名字，改 `wendao.env` 的 `CORS_ORIGINS` 并重启；云存档登录后仍在，浏览器本地存档需用 WDS2 文本码导出/导入。
+
 ## 排障
 
 | 现象 | 处理 |

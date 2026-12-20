@@ -178,7 +178,18 @@ EOF
 
 setup_systemd() {
   log "安装并启动 systemd 服务（单实例）"
-  cp "$APP_DIR/deploy/wendao.service" "$SERVICE_FILE"
+  local mem_mb mem_max heap_mb
+  mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+  if [ "${mem_mb:-0}" -ge 3500 ]; then
+    mem_max="3000M"
+    heap_mb="2048"
+  else
+    mem_max="1500M"
+    heap_mb="1024"
+  fi
+  log "按内存 ${mem_mb}MB 设置 MemoryMax=$mem_max / Node 堆 ${heap_mb}MB（仍为单实例）"
+  sed -e "s/^MemoryMax=.*/MemoryMax=$mem_max/" -e "s/--max-old-space-size=[0-9]*/--max-old-space-size=$heap_mb/" "$APP_DIR/deploy/wendao.service" >"$SERVICE_FILE"
+  chmod 644 "$SERVICE_FILE"
   chown -R "$APP_USER:$APP_USER" "$APP_DIR"
   systemctl daemon-reload
   systemctl enable wendao >/dev/null
