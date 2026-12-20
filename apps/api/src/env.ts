@@ -58,6 +58,8 @@ const Schema = z
     // Vite 实际绑定 127.0.0.1；localhost 与 127.0.0.1 是不同源，默认两者都放行。
     CORS_ORIGINS: z.string().default('http://127.0.0.1:5173,http://localhost:5173'),
     COOKIE_SECURE: z.enum(['true', 'false']).default('false'),
+    /** 自用服务器可设 false 关闭公开注册（登录/存档不受影响）。 */
+    REGISTRATION_ENABLED: z.enum(['true', 'false']).default('true'),
     BODY_LIMIT: z.coerce
       .number()
       .int()
@@ -114,6 +116,7 @@ export interface Config {
   refreshTtl: number;
   corsOrigins: string[];
   cookieSecure: boolean;
+  registrationEnabled: boolean;
   bodyLimit: number;
   saveBytesMax: number;
   pgliteQueueMax: number;
@@ -145,6 +148,7 @@ export function loadConfig(src: NodeJS.ProcessEnv = process.env): Config {
       .map((s) => s.trim())
       .filter(Boolean),
     cookieSecure: e.COOKIE_SECURE === 'true',
+    registrationEnabled: e.REGISTRATION_ENABLED === 'true',
     bodyLimit: e.BODY_LIMIT,
     saveBytesMax: e.SAVE_BYTES_MAX,
     pgliteQueueMax: e.PGLITE_QUEUE_MAX,

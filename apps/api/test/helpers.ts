@@ -23,6 +23,7 @@ export const testConfig: Config = {
   refreshTtl: 2_592_000,
   corsOrigins: ['http://localhost:5173'],
   cookieSecure: false,
+  registrationEnabled: true,
   bodyLimit: 2 * 1024 * 1024,
   saveBytesMax: 64 * 1024,
   pgliteQueueMax: 100,

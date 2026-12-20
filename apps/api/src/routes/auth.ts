@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { users, toPublic } from '../repo/users.ts';
 import { refreshTokens } from '../repo/refresh.ts';
 import { hashPassword, verifyDummyPassword, verifyPassword } from '../lib/password.ts';
-import { conflict, unauthorized } from '../lib/errors.ts';
+import { conflict, forbidden, unauthorized } from '../lib/errors.ts';
 import {
   type Deps,
   type Register,
@@ -42,6 +42,9 @@ export const registerAuthRoutes: Register = (app, deps: Deps) => {
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     },
     async (req, reply) => {
+      if (!deps.config.registrationEnabled) {
+        throw forbidden('REGISTRATION_DISABLED', '本服未开放注册');
+      }
       const body = parseBody(RegisterBody, req.body);
       if (await users.byEmail(deps.db, body.email)) {
         throw conflict('EMAIL_TAKEN', '这个邮箱已经注册过了');

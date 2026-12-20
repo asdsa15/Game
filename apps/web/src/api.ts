@@ -334,7 +334,7 @@ export const api = {
       }[];
     }>('/admin/grants'),
 
-  getContentVersion: () => request<ContentVersion>('/content/version'),
+  getContentVersion: (init?: RequestInit) => request<ContentVersion>('/content/version', init),
 
   getContentSnapshot: (init?: RequestInit) => request<ContentSnapshot>('/content/snapshot', init),
 

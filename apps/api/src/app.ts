@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
@@ -35,6 +36,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
 
   // API 只回 JSON，CSP 交给前端站点管；helmet 其余头照常加
   await app.register(helmet, { contentSecurityPolicy: false });
+  // 20GB 流量预算：JSON / JS / CSS 统一 gzip/br，小于 1KB 的不压（压了反而更大）。
+  await app.register(compress, { global: true, threshold: 1024, encodings: ['gzip', 'br'] });
   await app.register(cors, {
     origin: deps.config.corsOrigins,
     credentials: true,
@@ -48,7 +51,26 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   if (deps.config.nodeEnv === 'production') {
     const webRoot = fileURLToPath(new URL('../../web/dist/', import.meta.url));
     if (existsSync(webRoot)) {
-      await app.register(fastifyStatic, { root: webRoot, index: ['index.html'] });
+      await app.register(fastifyStatic, {
+        root: webRoot,
+        index: ['index.html'],
+        // 带内容哈希的 assets 可永久强缓存；入口与 SW 必须每次回源校验。
+        setHeaders(reply, filePath) {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.includes('/assets/')) {
+            reply.header('cache-control', 'public, max-age=31536000, immutable');
+          } else if (
+            normalized.endsWith('/index.html') ||
+            normalized.endsWith('/sw.js') ||
+            normalized.endsWith('/manifest.webmanifest') ||
+            normalized.endsWith('/build-info.json')
+          ) {
+            reply.header('cache-control', 'no-cache');
+          } else if (normalized.includes('/icons/')) {
+            reply.header('cache-control', 'public, max-age=86400');
+          }
+        },
+      });
     }
   }
 

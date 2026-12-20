@@ -90,6 +90,33 @@ describe('公开内容版本', () => {
       digest: CONTENT_DIGEST,
     });
     expect(body.digest).toHaveLength(16);
+    expect(res.headers.etag).toBe(`"${CONTENT_DIGEST}"`);
+    expect(res.headers['cache-control']).toBe('private, no-cache');
+  });
+
+  it('内容快照带 ETag 与私有校验缓存，命中 If-None-Match 返回 304 空体', async () => {
+    const first = await ctx.app.inject({ method: 'GET', url: '/content/snapshot' });
+    expect(first.statusCode).toBe(200);
+    const etag = String(first.headers.etag);
+    expect(etag).toBe(`"${CONTENT_DIGEST}"`);
+    expect(first.headers['cache-control']).toBe('private, no-cache');
+    const again = await ctx.app.inject({
+      method: 'GET',
+      url: '/content/snapshot',
+      headers: { 'if-none-match': etag },
+    });
+    expect(again.statusCode).toBe(304);
+    expect(again.body).toBe('');
+  });
+
+  it('大 JSON 响应支持 gzip 压缩', async () => {
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/content/snapshot',
+      headers: { 'accept-encoding': 'gzip' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-encoding']).toBe('gzip');
   });
 });
 

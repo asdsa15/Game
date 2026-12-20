@@ -245,3 +245,20 @@ describe('账号与令牌', () => {
     expect(ok.json()).toMatchObject({ user: { email: 'me@example.com' } });
   });
 });
+
+describe('注册开关', () => {
+  it('REGISTRATION_ENABLED=false 时注册返回 403 REGISTRATION_DISABLED', async () => {
+    const closed = await makeTestCtx({ registrationEnabled: false });
+    try {
+      const res = await closed.app.inject({
+        method: 'POST',
+        url: '/auth/register',
+        payload: { email: 'closed@example.com', nickname: '闭关', password: 'password123' },
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toMatchObject({ error: { code: 'REGISTRATION_DISABLED' } });
+    } finally {
+      await closed.close();
+    }
+  });
+});

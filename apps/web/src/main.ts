@@ -10,7 +10,7 @@ import './views/play/play-shared.css';
 // 不用 chinese-simplified-400.css（那是 1.5M 整包，无 range 切片）。本地/PWA 离线可用。
 import '@fontsource/noto-serif-sc/400.css';
 import '@fontsource/noto-serif-sc/700.css';
-import { replaceRuntimeContent } from '@wendao/content';
+import { CONTENT_DIGEST, replaceRuntimeContent } from '@wendao/content';
 import { api } from './api';
 import { installObservability } from './observability';
 import { getThemeController } from './theme';
@@ -29,6 +29,9 @@ createApp(App).use(createPinia()).use(router).mount('#app');
 async function hydrateContent(): Promise<void> {
   if (window.location.protocol === 'file:') return;
   try {
+    // 先问小体积版本号：与构建内指纹一致就跳过 0.57MiB 快照，省流量也省首屏等待。
+    const remote = await api.getContentVersion({ signal: AbortSignal.timeout(5_000) });
+    if (remote.digest === CONTENT_DIGEST) return;
     const snapshot = await api.getContentSnapshot({ signal: AbortSignal.timeout(5_000) });
     // 已开局时不再替换内容，避免运行中的存档与内容版本中途漂移。
     if (useGame().hasGame) return;
