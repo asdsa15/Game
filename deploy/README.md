@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | 目录 / 运行方式 | `/opt/lifeos` + Docker 容器/卷 | `/srv/wendao` + systemd 服务 `wendao`（不用 Docker） |
 | 端口 | `100.115.133.107:3000` | `127.0.0.1:8787`，经 `tailscale serve :443` 对外 |
-| 资源优先级 | Docker `mem_limit=512m` | 2G 机：`MemoryHigh=600M` / `MemoryMax=900M`、Node 堆 512M、`Nice=5`、`CPUWeight=50`、`OOMScoreAdjust=500`（内存紧张先牺牲本服务） |
+| 资源优先级 | Docker `mem_limit=512m` | 2G 机：`MemoryHigh=1000M` / `MemoryMax=1400M`、Node 堆 512M、`Nice=5`、`CPUWeight=50`、`OOMScoreAdjust=500`（内存紧张先牺牲本服务） |
 | Tailscale | 不改名、不重启 tailscaled | 只新增 `:443` serve 配置，不占 3000 |
 
 - `install.sh` 只操作 `/srv/wendao`、`wendao` 用户、`wendao.service`、`/etc/wendao`、`/etc/cron.d/wendao-backup`，**不执行任何 Docker / `/opt/lifeos` 操作，不重启 journald**。
@@ -82,7 +82,7 @@ mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-YYYYMMDD.tgz -C /srv/wendao
 
 ## 服务器迁移（2C2G 试用机 → 4C4G 正式机）
 
-原则：**数据 + 密钥（`wendao.env`）整体搬，origin 域名保持不变**；同版本先迁完验证，再单独升级版本。4C4G 仍跑单实例（PGlite 单写），`install.sh` 会按内存自动把 2G 档调到 `MemoryHigh=600M/MemoryMax=900M`、4G 档调到 `MemoryHigh=1800M/MemoryMax=3000M`（Node 堆 512M / 1536M），无需改代码。
+原则：**数据 + 密钥（`wendao.env`）整体搬，origin 域名保持不变**；同版本先迁完验证，再单独升级版本。4C4G 仍跑单实例（PGlite 单写），`install.sh` 会按内存自动把 2G 档调到 `MemoryHigh=1000M/MemoryMax=1400M`、4G 档调到 `MemoryHigh=1800M/MemoryMax=3000M`（Node 堆 512M / 1536M），无需改代码。
 
 > **LifeOS 是主项目**：迁移新机时 LifeOS 需单独迁（`/opt/lifeos` 的 compose 与 `.env` + Docker 卷 `lifeos-data`，用 `docker compose up -d` 重建，端口仍绑新机 Tailscale IP:3000）。建议**先迁 LifeOS 并验证健康/手机端，再迁问道长生**；两者共用同一个 Tailscale 主机名，保持 `izbqcfkflzz65mz.tail60a5.ts.net` 不变即可让 LifeOS（3000）与问道长生（443）互不影响。本包迁移脚本只处理问道长生，不会动 `/opt/lifeos` 与 Docker 卷。
 

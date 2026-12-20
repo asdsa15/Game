@@ -34,33 +34,28 @@ install_node() {
     log "Node.js $(node -v) 已满足（>= 22.18）"
     return
   fi
-  log "安装 Node.js 22（要求 >= 22.18）"
-  if ! command -v curl >/dev/null 2>&1; then
-    apt-get update -y && apt-get install -y curl ca-certificates
-  fi
-  if command -v apt-get >/dev/null 2>&1; then
-    if curl -fsSL --connect-timeout 15 --max-time 60 https://deb.nodesource.com/setup_22.x -o /tmp/nodesource_setup.sh; then
-      bash /tmp/nodesource_setup.sh
-      apt-get install -y nodejs
-      rm -f /tmp/nodesource_setup.sh
-    else
-      warn "NodeSource 不可达，改用 npmmirror 二进制包"
+  log "安装 Node.js 22（官方二进制包，不依赖 apt 源）"
+  local base="" file="" sha=""
+  for base in "https://cdn.npmmirror.com/binaries/node/latest-v22.x" "https://nodejs.org/dist/latest-v22.x"; do
+    if curl -fsSL --connect-timeout 15 --max-time 60 "$base/SHASUMS256.txt" -o /tmp/node-SHASUMS256.txt; then
+      file=$(awk '/linux-x64\.tar\.gz$/ {print $2}' /tmp/node-SHASUMS256.txt | head -1)
+      [ -n "$file" ] && break
     fi
+  done
+  [ -n "$file" ] || die "无法获取 Node 22 下载清单（npmmirror / nodejs.org 均不可达）"
+  sha=$(awk -v f="$file" '$2 == f {print $1}' /tmp/node-SHASUMS256.txt | head -1)
+  log "下载 $base/$file"
+  curl -fL --connect-timeout 15 --retry 3 --retry-delay 2 "$base/$file" -o "/tmp/$file"
+  if [ -n "$sha" ]; then
+    echo "$sha  /tmp/$file" | sha256sum -c - >/dev/null || die "Node 安装包校验失败"
   fi
-  if ! node_ok; then
-    local base="https://npmmirror.com/mirrors/node/latest-v22.x"
-    local file
-    file=$(curl -fsSL --connect-timeout 15 "$base/SHASUMS256.txt" | awk '/linux-x64\.tar\.gz$/ {print $2}' | head -1)
-    [ -n "$file" ] || die "无法从 npmmirror 获取 Node 22 文件名"
-    curl -fL --connect-timeout 15 "$base/$file" -o "/tmp/$file"
-    mkdir -p /usr/local/lib/nodejs
-    tar -xzf "/tmp/$file" -C /usr/local/lib/nodejs
-    ln -sfn "/usr/local/lib/nodejs/${file%.tar.gz}" /usr/local/node
-    ln -sf /usr/local/node/bin/node /usr/local/bin/node
-    ln -sf /usr/local/node/bin/npm /usr/local/bin/npm
-    ln -sf /usr/local/node/bin/npx /usr/local/bin/npx
-    rm -f "/tmp/$file"
-  fi
+  mkdir -p /usr/local/lib/nodejs
+  tar -xzf "/tmp/$file" -C /usr/local/lib/nodejs
+  ln -sfn "/usr/local/lib/nodejs/${file%.tar.gz}" /usr/local/node
+  ln -sf /usr/local/node/bin/node /usr/local/bin/node
+  ln -sf /usr/local/node/bin/npm /usr/local/bin/npm
+  ln -sf /usr/local/node/bin/npx /usr/local/bin/npx
+  rm -f "/tmp/$file" /tmp/node-SHASUMS256.txt
   node_ok || die "Node.js 安装失败，请手动安装 Node 22.18+ 后重跑本脚本"
   log "Node.js $(node -v) 就绪"
 }
@@ -99,9 +94,9 @@ setup_user() {
 install_deps() {
   log "安装运行时依赖（npm ci --omit=dev，约 163MB）"
   cd "$APP_DIR"
-  if ! npm ci --omit=dev --no-audit --no-fund; then
-    warn "默认 npm 源失败，改用 npmmirror 重试"
-    npm ci --omit=dev --no-audit --no-fund --registry=https://registry.npmmirror.com
+  if ! npm ci --omit=dev --no-audit --no-fund --registry=https://registry.npmmirror.com --replace-registry-host=always; then
+    warn "npmmirror 失败，改用默认 npm 源重试"
+    npm ci --omit=dev --no-audit --no-fund
   fi
 }
 
