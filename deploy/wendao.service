@@ -9,11 +9,16 @@ User=wendao
 Group=wendao
 WorkingDirectory=/srv/wendao
 EnvironmentFile=/etc/wendao/wendao.env
-Environment=NODE_OPTIONS=--max-old-space-size=1024
+Environment=NODE_OPTIONS=--max-old-space-size=512
 ExecStart=/usr/bin/env node apps/api/src/server.ts
 Restart=on-failure
 RestartSec=3
-MemoryMax=1500M
+# 与服务器现有 LifeOS 共存：降低本服务优先级并限制内存，OOM 时优先牺牲本服务。
+Nice=5
+CPUWeight=50
+OOMScoreAdjust=500
+MemoryHigh=600M
+MemoryMax=900M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
