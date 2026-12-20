@@ -9,7 +9,8 @@ User=wendao
 Group=wendao
 WorkingDirectory=/srv/wendao
 EnvironmentFile=/etc/wendao/wendao.env
-ExecStart=/usr/bin/node apps/api/src/server.ts
+Environment=NODE_OPTIONS=--max-old-space-size=1024
+ExecStart=/usr/bin/env node apps/api/src/server.ts
 Restart=on-failure
 RestartSec=3
 MemoryMax=1500M

@@ -1,116 +1,76 @@
-# 服务器部署包 · 上传解压即用
+# 服务器部署 · 两条命令
 
-包内已含：`apps/api` 源码、`apps/web/dist`（前端构建产物）、`packages/core/dist`、`packages/contracts/dist`、`packages/content` 真源、`deploy/` 模板。**服务器上不需要构建**。
+包内已含：`apps/api` 源码、`apps/web/dist`（前端产物）、`packages/core/dist`、`packages/contracts/dist`、`packages/content`、`deploy/`。**服务器上不需要构建**；`data/` 与 `.env` 不在包里，解压不会覆盖线上数据。
 
-## 1. 服务器首次初始化（Ubuntu 22.04，root 执行）
+## 依赖清单
 
-```bash
-# Node 22（要求 >= 22.18）
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt-get install -y nodejs
-node -v
+| 依赖 | 是否需要 | 说明 |
+| :--- | :--- | :--- |
+| Node.js 22（≥22.18） | 需要 | 唯一必装运行时；npm 随附；`install.sh` 会自动检测安装（NodeSource 失败自动切 npmmirror） |
+| PGlite | 不需要单独装 | 随 `npm ci` 安装，WASM 进程内数据库 |
+| PostgreSQL / Redis / Nginx / Docker / Python | 不需要 | 全部不用装 |
+| Tailscale | 已有 | 你的服务器已入网；脚本会调用 `tailscale serve` 开 HTTPS 反代 |
+| swap 2GB / 运行用户 / systemd / 备份 cron | 脚本自动处理 | 无 swap 时自动创建；已有则跳过 |
 
-# 2GB swap 兜底
-fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
+## 第 1 条命令：PowerShell 上传
 
-# 运行用户与目录
-adduser --system --group --home /srv/wendao wendao
-mkdir -p /srv/wendao /etc/wendao /srv/backups
+在项目根目录（Windows PowerShell）：
+
+```powershell
+scp .\release\wendao-release-20261220.tgz root@47.109.198.146:/tmp/
 ```
 
-## 2. 上传并解压
+> 会提示输入 root 密码；若你用密钥登录，在 `scp` 前加 `-i <私钥路径>`。若 22 端口不通，改用阿里云控制台 Workbench 上传到 `/tmp/`。
+
+## 第 2 条命令：服务器解压 + 安装 + 删除包
+
+用 root 登录服务器后，整行复制执行：
 
 ```bash
-# 本地（Windows Git Bash / PowerShell）
-scp release/wendao-release-20261220.tgz root@47.109.198.146:/tmp/
-
-# 服务器
-tar -xzf /tmp/wendao-release-20261220.tgz -C /srv/wendao
-cd /srv/wendao && npm ci --omit=dev
-chown -R wendao:wendao /srv/wendao
+mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-20261220.tgz -C /srv/wendao && bash /srv/wendao/deploy/install.sh && rm -f /tmp/wendao-release-20261220.tgz
 ```
 
-## 3. 配置密钥
+这一条会依次完成：装 Node 22 → 建 2GB swap → 建 `wendao` 用户 → `npm ci --omit=dev` → 生成 `/etc/wendao/wendao.env`（随机 `JWT_SECRET`、自动填 Tailscale 域名到 `CORS_ORIGINS`）→ 装备份脚本与每日 03:30 cron → 配 `tailscale serve` HTTPS → 启 systemd 单实例 → `/healthz` 健康检查 → 打印访问地址。
+
+## 部署后（可选）
 
 ```bash
-cp /srv/wendao/deploy/wendao.env.example /etc/wendao/wendao.env
-openssl rand -base64 48          # 填进 JWT_SECRET
-nano /etc/wendao/wendao.env      # 同时改 CORS_ORIGINS 为最终 Tailscale 域名
-chmod 600 /etc/wendao/wendao.env
-```
-
-`CORS_ORIGINS` 填 Tailscale serve 的入口域名（不带末尾斜杠）。如果暂时不知道，先执行下一步拿到域名再回填并重启服务。
-
-## 4. systemd 启动
-
-```bash
-cp /srv/wendao/deploy/wendao.service /etc/systemd/system/wendao.service
-systemctl daemon-reload
-systemctl enable --now wendao
-curl -s http://127.0.0.1:8787/healthz
-journalctl -u wendao -n 50 --no-pager
-```
-
-## 5. Tailscale 入口（无域名、无备案、公网零端口）
-
-```bash
-curl -fsSL https://tailscale.com/install.sh | sh
-tailscale up --ssh
-tailscale serve --bg --https=443 http://127.0.0.1:8787
-tailscale serve status            # 复制这里的 https://xxx.ts.net 域名
-tailscale status --json | grep -o '"DNSName":"[^"]*"' | head -1
-```
-
-把域名填回 `/etc/wendao/wendao.env` 的 `CORS_ORIGINS`，然后：
-
-```bash
+# 1) 打开打印出来的 https://xxx.ts.net 注册账号
+# 2) 关闭公开注册：编辑 /etc/wendao/wendao.env 改 REGISTRATION_ENABLED=false，然后
 systemctl restart wendao
-```
 
-手机（已连 Tailscale）浏览器打开 `https://<上面拿到的域名>` 即可；云存档与榜单同源可用。
-
-## 6. 注册账号 / 设为管理员
-
-- 首次打开页面注册自己的账号（注册完建议把 `REGISTRATION_ENABLED` 改成 `false` 并重启，关闭陌生人注册）。
-- 设为管理员（必须停服，PGlite 单写）：
-
-```bash
+# 3) 设为管理员（PGlite 单写，需先停服）
 systemctl stop wendao
-cd /srv/wendao && sudo -u wendao PGLITE_DIR=/srv/wendao/data/pg node deploy/set-role.mjs you@example.com admin
+cd /srv/wendao && sudo -u wendao PGLITE_DIR=/srv/wendao/data/pg node deploy/set-role.mjs 你的邮箱 admin
 systemctl start wendao
 ```
 
-## 7. 备份
+## 日常运维
 
 ```bash
-install -m 755 /srv/wendao/deploy/wendao-backup.sh /usr/local/bin/wendao-backup.sh
-/usr/local/bin/wendao-backup.sh
-# 每日 03:30
-(crontab -l 2>/dev/null; echo '30 3 * * * /usr/local/bin/wendao-backup.sh >> /var/log/wendao-backup.log 2>&1') | crontab -
+systemctl status wendao
+journalctl -u wendao -n 100 --no-pager
+/usr/local/bin/wendao-backup.sh          # 停服 → tar data/pg → 起服，保留 4 份
+ss -lntp | grep 8787                     # 只应有一个 node 进程
 ```
 
-## 8. 升级（后续发新包）
+## 升级（后续发新包）
 
 ```bash
-systemctl stop wendao
-tar -C /srv/wendao -czf /srv/backups/wendao-pg-$(date +%F-%H%M).tgz data/pg
-tar -xzf /tmp/wendao-release-YYYYMMDD.tgz -C /srv/wendao   # 不会覆盖 data/pg 与 /etc/wendao
-cd /srv/wendao && npm ci --omit=dev
-chown -R wendao:wendao /srv/wendao
-systemctl start wendao
-curl -s http://127.0.0.1:8787/healthz
+scp .\release\wendao-release-YYYYMMDD.tgz root@47.109.198.146:/tmp/
+# 服务器：
+systemctl stop wendao && tar -C /srv/wendao -czf /srv/backups/wendao-pg-$(date +%F-%H%M).tgz data/pg
+mkdir -p /srv/wendao && tar -xzf /tmp/wendao-release-YYYYMMDD.tgz -C /srv/wendao && bash /srv/wendao/deploy/install.sh && rm -f /tmp/wendao-release-YYYYMMDD.tgz
 ```
 
-> 发布包里不含 `data/`，解压不会动线上数据库；`/etc/wendao/wendao.env` 也在包外。
+`install.sh` 会保留现有 `/etc/wendao/wendao.env` 与 `/srv/wendao/data/pg`，只更新代码与依赖。
 
-## 9. 排障
+## 排障
 
 | 现象 | 处理 |
 | :--- | :--- |
-| 启动即退出 | `journalctl -u wendao -n 100`；多半是 `JWT_SECRET` 仍是默认值或 `CORS_ORIGINS` 写错 |
-| 手机打不开 | 确认手机 Tailscale 已连接；`tailscale serve status` 是否有 443→8787；`curl -s https://<域名>/healthz` |
-| 登录后马上掉线 | `COOKIE_SECURE=true` 必须走 HTTPS（用 `https://xxx.ts.net`，不要用 http） |
-| 限流误伤 | 反代后确认 `TRUST_PROXY=1` |
-| 页面 404 / 无样式 | 确认 `apps/web/dist/index.html` 与 `assets/` 存在；不要在服务器上删 dist |
-| 端口占用 | `ss -lntp \| grep 8787`；单实例，不要起第二个 |
+| 启动即退出 | `journalctl -u wendao -n 100`；多半是 `JWT_SECRET` 仍是默认值 |
+| 手机打不开 | 确认手机 Tailscale 已连接；`tailscale serve status` 是否有 443→8787 |
+| 登录后马上掉线 | 必须走 `https://xxx.ts.net`，不要用 `http://` |
+| 限流误伤 | 确认 `TRUST_PROXY=1` |
+| 页面 404 / 无样式 | 确认 `apps/web/dist/index.html` 与 `assets/` 存在 |
