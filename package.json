@@ -91,6 +91,8 @@
     "check:art:p0-batch8": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec p0-batch8 --check",
     "art:d3-ondemand": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec d3-ondemand",
     "check:art:d3-ondemand": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec d3-ondemand --check",
+    "art:cave-stage": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec cave-stage",
+    "check:art:cave-stage": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec cave-stage --check",
     "art:b2-story-shots": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec b2-story-shots",
     "check:art:b2-story-shots": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec b2-story-shots --check",
     "art:p0-batch9": "node scripts/py.mjs art/pipeline/prepare_scenes_art.py --spec p0-batch9",

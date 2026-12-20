@@ -90,6 +90,24 @@ test('外出访友派发 do_meetnp', async ({ page }) => {
     .toEqual({ name: 'world-action', args: { name: 'do_meetnp' } });
 });
 
+test('洞府行事舞台按视口切横竖专图', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await createCharacter(page);
+  await gameNav(page, 'actions');
+
+  const art = page.locator('.sanctuary-bg img');
+  const wideSrc = await art.getAttribute('src');
+  expect(wideSrc).toContain('front_scene_dongfu_stage');
+  expect(wideSrc).not.toContain('front_scene_dongfu_stage_vert');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => art.getAttribute('src')).toContain('front_scene_dongfu_stage_vert');
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(() => art.getAttribute('src')).toContain('front_scene_dongfu_stage');
+  expect(await art.getAttribute('src')).not.toContain('front_scene_dongfu_stage_vert');
+});
+
 test('神道可见请故人守庙并派发 do_trustee；仙道不显示', async ({ page }) => {
   await seedGame(page, {
     cultivation: 'shen',

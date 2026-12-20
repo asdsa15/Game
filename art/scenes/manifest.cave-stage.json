@@ -1,0 +1,43 @@
+{
+  "format": "wendao-scenes-art",
+  "version": 1,
+  "pipelineVersion": 3,
+  "spec": "cave-stage",
+  "imageFormat": "webp",
+  "quality": 82,
+  "count": 2,
+  "assets": {
+    "front_scene_dongfu_stage": {
+      "category": "cave_stage",
+      "source": "art/generated/cave_stage_20261219/final/front_scene_dongfu_stage.png",
+      "sourceSha256": "4f64c56a9dd3e3430a721c646b31be6498b2886dcfcd1a1fcb2a0a9a64b83f48",
+      "file": "front_scene_dongfu_stage.webp",
+      "width": 1600,
+      "height": 900,
+      "shape": "story",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "740783a028a6bfb72b235d95e2c23071faa48490721a4a3b23bedfdd4fdce121",
+      "bytes": 206912,
+      "barCropped": 0,
+      "trim": 53,
+      "compose": "crop"
+    },
+    "front_scene_dongfu_stage_vert": {
+      "category": "cave_stage",
+      "source": "art/generated/cave_stage_20261219/final/front_scene_dongfu_stage_vert.png",
+      "sourceSha256": "6511a49cdb34a72132ff1c30521267229920138fbcbf0ca14813be606d0e652e",
+      "file": "front_scene_dongfu_stage_vert.webp",
+      "width": 900,
+      "height": 1200,
+      "shape": "portrait_scene",
+      "format": "webp",
+      "quality": 82,
+      "outputSha256": "ebf5a8ec53cd6a38bab8ec0ba885e1f00022416e2d45c4e8e725a485030d6aa3",
+      "bytes": 234304,
+      "barCropped": 0,
+      "trim": 71,
+      "compose": "crop"
+    }
+  }
+}

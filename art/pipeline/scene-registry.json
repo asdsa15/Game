@@ -26,7 +26,8 @@
     "square": "square",
     "canvas": "banner",
     "stage": "banner",
-    "story": "banner"
+    "story": "banner",
+    "portrait_scene": "portrait"
   },
   "staticAssets": {
     "artifact_jiuzhuan": [

@@ -59,6 +59,20 @@ const {
   num,
 } = usePlayContext();
 
+// 洞府行事舞台：宽屏取横版原画，窄屏 / 竖屏（390px 冒烟与手机竖持）取竖版；
+// 福地升阶 dongtian 与旧灵机洞府图保留为回落。神道分支不取本组图（pillarSceneKey 优先）。
+const NARROW_STAGE_MQ = '(max-width: 900px), (orientation: portrait)';
+const narrowStageMql =
+  typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_STAGE_MQ) : null;
+const isNarrowStage = ref(narrowStageMql?.matches ?? false);
+const onNarrowStageChange = (event: MediaQueryListEvent): void => {
+  isNarrowStage.value = event.matches;
+};
+narrowStageMql?.addEventListener('change', onNarrowStageChange);
+onBeforeUnmount(() => {
+  narrowStageMql?.removeEventListener('change', onNarrowStageChange);
+});
+
 const stageSceneKey = computed<SceneAssetKey>(() => {
   if (props.cultivation === 'shen') {
     return (
@@ -68,7 +82,12 @@ const stageSceneKey = computed<SceneAssetKey>(() => {
       'wild'
     );
   }
-  return sceneKey('dongtian') ?? fixedSceneKey('dongfu') ?? 'wild';
+  return (
+    sceneKey(isNarrowStage.value ? 'front_scene_dongfu_stage_vert' : 'front_scene_dongfu_stage') ??
+    sceneKey('dongtian') ??
+    fixedSceneKey('dongfu') ??
+    'wild'
+  );
 });
 
 const seasonTone = computed(() => {

@@ -56,13 +56,24 @@ describe('scene asset registry', () => {
     // 2026-12-17 P0 批次九：洞府罗盘 1 + 神道香火/神域 2，410 → 413。
     // 2026-12-18 B2 叙事镜头八张：遗迹五镜 + 生辰三镜（story 1600×900），413 → 421。
     // 2026-12-18 D3 按需补图三十张：地方生活六 + 供药大比与关系灵兽十二 + 人物肖像十二（含 v3/npc-ext 挪键八张同名替换），421 → 443。
-    expect(Object.keys(SCENE_ASSETS)).toHaveLength(443);
+    // 2026-12-19 洞府行事舞台横竖原画两张：横版 story 1600×900 + 竖版 portrait_scene 900×1200，443 → 445。
+    expect(Object.keys(SCENE_ASSETS)).toHaveLength(445);
     for (const key of Object.keys(SCENE_ASSETS) as SceneAssetKey[]) {
       const asset = SCENE_ASSETS[key];
       expect(asset.width).toBeGreaterThan(0);
       expect(asset.height).toBeGreaterThan(0);
     }
     expect(SCENE_ASSETS.tx_di).toMatchObject({ width: 1320, height: 570, shape: 'banner' });
+    expect(SCENE_ASSETS.front_scene_dongfu_stage).toMatchObject({
+      width: 1600,
+      height: 900,
+      shape: 'banner',
+    });
+    expect(SCENE_ASSETS.front_scene_dongfu_stage_vert).toMatchObject({
+      width: 900,
+      height: 1200,
+      shape: 'portrait',
+    });
     expect(SCENE_ASSETS.natal_sword).toMatchObject({ width: 768, height: 768, shape: 'square' });
     expect(SCENE_ASSETS.artifact_wanling).toMatchObject({
       width: 640,

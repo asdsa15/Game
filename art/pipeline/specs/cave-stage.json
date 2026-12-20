@@ -1,0 +1,32 @@
+{
+  "format": "wendao-cave-stage-spec",
+  "version": 1,
+  "batch": "cave_stage_20261219",
+  "sourceDir": "cave_stage_20261219",
+  "outputDir": "art/scenes",
+  "manifest": "art/scenes/manifest.cave-stage.json",
+  "imageFormat": "webp",
+  "quality": 82,
+  "shapes": {
+    "story": { "width": 1600, "height": 900 },
+    "portrait_scene": { "width": 900, "height": 1200 }
+  },
+  "assets": {
+    "front_scene_dongfu_stage": {
+      "shape": "story",
+      "category": "cave_stage",
+      "sourceFile": "final/front_scene_dongfu_stage.png",
+      "trim": { "top": 0, "bottom": 53 },
+      "alt": "洞府行事舞台横版：临崖修行石台横贯下三分之一，草编蒲团与青铜小灯、粗陶茶盏，台外云海远山，左上松枝压角",
+      "mark": "洞"
+    },
+    "front_scene_dongfu_stage_vert": {
+      "shape": "portrait_scene",
+      "category": "cave_stage",
+      "sourceFile": "final/front_scene_dongfu_stage_vert.png",
+      "trim": { "top": 0, "bottom": 71 },
+      "alt": "洞府行事舞台竖版：上部远山云海，中部崖壁老松，蒲团居中偏下，右侧灯与茶盏，底部平整石台操作带",
+      "mark": "府"
+    }
+  }
+}
