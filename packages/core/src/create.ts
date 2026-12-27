@@ -2,6 +2,7 @@ import { systemNow } from './engine/clock.ts';
 import { seedToInt } from './engine/rng.ts';
 import { STATE_FORMAT, STATE_VERSION, type GameState } from './state/types.ts';
 import { DUNGEON_DEFAULTS } from './state/dungeon.ts';
+import { STORY_RULES_VERSION } from './state/story-ledger.ts';
 
 /**
  * 创建一局空状态。
@@ -43,6 +44,8 @@ export function createGame(options: CreateGameOptions): GameState {
     },
     domains: {
       encounter: structuredClone(DUNGEON_DEFAULTS),
+      // C1：新局明确标为新规则版本（v2）。旧档无此标记，一律按 legacy 处理。
+      meta: { storyRules: { version: STORY_RULES_VERSION } },
     },
   };
 }

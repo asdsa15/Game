@@ -10,6 +10,7 @@ import { SpiritsStateSchema } from './spirits.ts';
 import { TitlesStateSchema } from './titles.ts';
 import { CombatStateSchema } from './combat.ts';
 import { dungeonOf } from './dungeon.ts';
+import { STORY_LEDGER_VERSION, StoryLedgerSchema, StoryRulesMarkerSchema } from './story-ledger.ts';
 
 /**
  * 域级结构校验。
@@ -76,6 +77,27 @@ export function domainIssue(state: GameState): string | null {
   if (isDomainRecord(meta) && meta.titles != null) {
     const issue = issueOf(TitlesStateSchema, meta.titles);
     if (issue) return `domains.meta.titles 不合法（${issue}）`;
+  }
+
+  // C1：规则版本标记必须存在且版本为正整数（缺省 = legacy 旧档，合法）。
+  if (isDomainRecord(meta) && meta.storyRules !== undefined) {
+    const issue = issueOf(StoryRulesMarkerSchema, meta.storyRules);
+    if (issue) return `domains.meta.storyRules 不合法（${issue}）`;
+  }
+  // C1：选择账本。本内核认识的版本做完整校验；更高版本只验版本号（不当作 v2 解读）。
+  if (isDomainRecord(meta) && meta.storyLedger !== undefined) {
+    const raw = meta.storyLedger;
+    const ledgerVersion = isDomainRecord(raw) ? raw.version : undefined;
+    if (ledgerVersion === STORY_LEDGER_VERSION) {
+      const issue = issueOf(StoryLedgerSchema, raw);
+      if (issue) return `domains.meta.storyLedger 不合法（${issue}）`;
+    } else if (!(
+      typeof ledgerVersion === 'number' &&
+      Number.isInteger(ledgerVersion) &&
+      ledgerVersion > STORY_LEDGER_VERSION
+    )) {
+      return 'domains.meta.storyLedger 不合法（version 必须是正整数）';
+    }
   }
 
   return null;
