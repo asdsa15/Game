@@ -1867,6 +1867,30 @@
         "title": {
           "t": "string"
         },
+        "volume": {
+          "t": "string"
+        },
+        "teaserTitle": {
+          "t": "string"
+        },
+        "teaserText": {
+          "t": "string"
+        },
+        "depositNote": {
+          "t": "string"
+        },
+        "retreatText": {
+          "t": "string"
+        },
+        "declineText": {
+          "t": "string"
+        },
+        "declineLog": {
+          "t": "string"
+        },
+        "fleeText": {
+          "t": "string"
+        },
         "intro": {
           "t": "string"
         },
@@ -1932,6 +1956,9 @@
                     "hint": {
                       "t": "string"
                     },
+                    "resultText": {
+                      "t": "string"
+                    },
                     "merit": {
                       "t": "integer"
                     },
@@ -1967,8 +1994,14 @@
         },
         "abandonText": {
           "t": "string"
+        },
+        "earnHint": {
+          "t": "string"
         }
-      }
+      },
+      "optional": [
+        "earnHint"
+      ]
     }
   },
   "SKILL_EXT": {

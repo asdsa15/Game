@@ -38,8 +38,8 @@ test('@smoke Feat-5B 多幕事件链：引子→追踪→斗法逐幕推进', as
   await gameNav(page, 'actions');
 
   const progress = page.getByTestId('chain-progress');
-  await expect(page.getByTestId('chain-start')).toBeVisible();
-  await page.getByTestId('chain-start').click();
+  await expect(page.getByTestId('journey-start')).toBeVisible();
+  await page.getByTestId('journey-start').click();
   await expect(progress).toContainText('第 1 / 4 幕');
 
   await page.getByTestId('chain-advance').click();

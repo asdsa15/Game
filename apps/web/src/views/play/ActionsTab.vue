@@ -5,9 +5,12 @@
  * 桌面采用「左画右卷」单屏布局：左舱展示行事画境、修为圆环与舆图/奇遇入口；
  * 右舱聚合因果链、修炼卡与试炼/外出/尘世行动面板。
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { journeyView } from '@wendao/core';
 import EventChainCard from '../../components/EventChainCard.vue';
 import CultivateCard from './CultivateCard.vue';
+import JourneyCard from './JourneyCard.vue';
 import SanctuaryStage from './SanctuaryStage.vue';
 import { microNotice } from '../../copy';
 import { useGame } from '../../stores/game';
@@ -37,6 +40,9 @@ const game = useGame();
 const modals = useModals();
 const secludeOpen = ref(false);
 const actionGroup = ref<'practice' | 'outside'>('practice');
+/** 故事引导线只读投影：只用于决定首屏焦点（是否把主线故事放在最前、弱化修行卡）。 */
+const journeyStage = computed(() => (game.state ? journeyView(game.state, CONTENT).stage : 'idle'));
+const hasStory = computed(() => journeyStage.value !== 'idle');
 </script>
 
 <template>
@@ -61,22 +67,27 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
         <p v-if="error" class="err ac-msg">{{ error }}</p>
         <p v-else-if="notice" class="ok ac-msg" role="status">{{ microNotice(notice) }}</p>
 
-        <CultivateCard
-          :realm-name="realmName"
-          :xiuwei="xiuwei"
-          :cultivate-prep="cultivatePrep"
-          :break-ready="breakReady"
-          :break-need="breakNeed"
-          :break-gap="breakGap"
-          :xiuwei-now="xiuweiNow"
-          :xiuwei-ratio="xiuweiRatio"
-          :highlight="highlight"
-          :seclude-open="secludeOpen"
-          @update:seclude-open="secludeOpen = $event"
-          @open-break="$emit('open-break')"
-        />
+        <!-- B1：有主线引导时，主场景故事是第一焦点；无主线时正常行事。 -->
+        <JourneyCard v-if="hasStory" />
 
-        <EventChainCard />
+        <div class="ac-cultivate" :class="{ 'ac-cultivate--quiet': hasStory }">
+          <CultivateCard
+            :realm-name="realmName"
+            :xiuwei="xiuwei"
+            :cultivate-prep="cultivatePrep"
+            :break-ready="breakReady"
+            :break-need="breakNeed"
+            :break-gap="breakGap"
+            :xiuwei-now="xiuweiNow"
+            :xiuwei-ratio="xiuweiRatio"
+            :highlight="highlight"
+            :seclude-open="secludeOpen"
+            @update:seclude-open="secludeOpen = $event"
+            @open-break="$emit('open-break')"
+          />
+        </div>
+
+        <EventChainCard v-if="!hasStory" />
 
         <section class="play-card ac-board" aria-label="历练行动">
           <div class="play-kicker">
@@ -388,6 +399,14 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
 .action-card > span:last-child {
   color: var(--muted);
   font-size: 11.5px;
+}
+/* 有主线时修行卡让位给主场景故事：仍在原位可点，只弱化视觉权重（不隐藏、不移除功能）。 */
+.ac-cultivate--quiet {
+  opacity: 0.84;
+  filter: saturate(0.86);
+}
+.ac-cultivate--quiet :deep(.play-card) {
+  box-shadow: none;
 }
 @media (max-width: 520px) {
   .ac-practice-presets {
