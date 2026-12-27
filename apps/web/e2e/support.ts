@@ -72,8 +72,12 @@ export async function prepareGuest(page: Page): Promise<void> {
   });
 }
 
-/** 用真实迁移链构造 v3 本地存档，覆盖普通 UI 难以到达的后期状态。 */
-export async function seedGame(page: Page, overrides: Record<string, unknown>): Promise<void> {
+/** 用真实迁移链构造 v3 本地存档；`gotoPlay` 直接进入默认行事页，供需继续操作触发按钮的测试使用。 */
+export async function seedGame(
+  page: Page,
+  overrides: Record<string, unknown>,
+  options: { gotoPlay?: boolean } = {},
+): Promise<void> {
   const { rngState, domains, ...legacyOverrides } = overrides;
   const state = migrateState(
     { ...(fixture.state as Record<string, unknown>), ...legacyOverrides },
@@ -110,6 +114,7 @@ export async function seedGame(page: Page, overrides: Record<string, unknown>): 
     localStorage.setItem('wendao.play.v1', raw);
     localStorage.setItem('wendao.play.v1.u.e2e-user', raw);
   }, state);
+  if (options.gotoPlay) await page.goto('/play');
 }
 
 export async function seedFailedBreak(page: Page): Promise<void> {

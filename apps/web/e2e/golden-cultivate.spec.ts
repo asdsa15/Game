@@ -243,15 +243,11 @@ test('破境准备弹窗可关闭，家族与神道各自归位', async ({ page 
 });
 
 test('闭关提示锁定焦点和滚动，普通提示可 Esc 关闭且业务弹窗不叠加', async ({ page }) => {
-  // 筑基境需 300 修为，闭关 1 年仍会弹出「岁月流逝」但坐不满本境；这样关闭提示后
-  // 原按钮仍可聚焦，后文的旧缺陷模拟（背景触发同一按钮）也能真实派发点击。
-  await seedGame(page, { xRealm: 2, xStage: 0, xiuwei: 0 });
-  await page.goto('/play');
-  await gameNav(page, 'actions');
+  // 筑基境 1 年坐不满；关闭提示后原按钮仍可聚焦，并接收后文的背景触发点击。
+  await seedGame(page, { xRealm: 2, xStage: 0, xiuwei: 0 }, { gotoPlay: true });
   await openSeclude(page, '1');
   const meditate = page.getByTestId('cultivate-meditate');
   await meditate.click();
-
   const prompt = page.getByRole('dialog', { name: '岁月流逝', exact: true });
   const close = prompt.getByRole('button', { name: '关闭弹窗', exact: true });
   const acknowledge = prompt.getByTestId('prompt-ack');
