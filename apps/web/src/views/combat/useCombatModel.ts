@@ -6,7 +6,7 @@
  * 它们通过 `provide/inject` 共享**同一份**模型（见 combat-context.ts），
  * 因此动画 watcher、键盘监听、vital cue 计时器都只注册一次，不会因子组件各建一份而重复触发。
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
   toLegacyView,
@@ -22,6 +22,8 @@ import { shentongArtKey, skillArtKey, spiritArtKey } from '../../plan-b-art';
 import { beastEvolSceneKey, beastSceneKey } from '../../scene-assets';
 import type { UiFxEvent } from '../../ui-art';
 import { combatClockView } from './clock-view';
+import { autoEngaged } from './auto-scheduler';
+import { useCombatAuto } from './useCombatAuto';
 
 export interface ContentRow {
   id: string;
@@ -111,6 +113,8 @@ const rows = <T>(key: string): T[] => (Array.isArray(CONTENT[key]) ? (CONTENT[ke
 
 export function useCombatModel() {
   const game = useGame();
+  // 自动斗法调度器：整个战斗页只有这一个实例（随模型创建一次，组件卸载即停）。
+  const auto = useCombatAuto({ focusRail });
 
   const combat = computed<CombatState | null>(() => {
     const domain = game.state?.domains.combat;
@@ -803,6 +807,11 @@ export function useCombatModel() {
   }
   function act(action: CombatActionInstance): void {
     if (game.phase !== 'combat' || !canAct.value || !action.ready) return;
+    // 自动激活（运行/等待/暂停）时点招：先暂停并预览，确认后才出招，绝不与自动抢招。
+    if (
+      auto.requestAction({ id: action.id, sub: action.sub, arg: action.arg, label: action.label })
+    )
+      return;
     if (action.sub === 'defend') triggerFx('me', 'fx_guard');
     game.dispatch(
       'combat-action',
@@ -811,11 +820,30 @@ export function useCombatModel() {
   }
   function wait(): void {
     if (game.phase !== 'combat') return;
+    if (autoEngaged(auto.state)) {
+      // 自动激活时显式点“等待”= 主动等待：先撤销本次自动授权并取消未提交的定时器，只发这一条。
+      auto.setMode('manual');
+      auto.state.code = 'manual-wait';
+      auto.state.reason = '你选择了主动等待：自动已停，这一拍由你决定';
+    }
     game.dispatch('combat-wait');
   }
   function exitPractice(): void {
     if (game.phase !== 'combat' || !isPractice.value) return;
+    if (autoEngaged(auto.state)) auto.setMode('manual');
     game.dispatch('combat-action', { sub: 'exit-practice' });
+  }
+  /** 半自动交还/停机后把焦点移到行动栏第一个可用按钮，方便直接接管。 */
+  async function focusRail(): Promise<void> {
+    await nextTick();
+    if (typeof document === 'undefined') return;
+    const shell = document.querySelector('.combat-shell');
+    if (!shell) return;
+    const firstAction = shell.querySelector<HTMLElement>('[data-combat-action]:not([disabled])');
+    const waitButton = shell.querySelector<HTMLElement>(
+      '[data-testid="combat-wait"]:not([disabled])',
+    );
+    (firstAction ?? waitButton)?.focus();
   }
   function onKeydown(event: KeyboardEvent): void {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -828,6 +856,11 @@ export function useCombatModel() {
     }
     if (event.code === 'Space') {
       event.preventDefault();
+      // 自动激活时空格只负责暂停/继续，不会同时发出一条等待（避免双重动作）。
+      if (autoEngaged(auto.state)) {
+        auto.togglePause();
+        return;
+      }
       wait();
       return;
     }
@@ -897,6 +930,7 @@ export function useCombatModel() {
     act,
     wait,
     exitPractice,
+    auto,
     round,
     num,
   };

@@ -16,6 +16,8 @@ import CombatStage from './combat/CombatStage.vue';
 import CombatStatusPanel from './combat/CombatStatusPanel.vue';
 import CombatLogDrawer from './combat/CombatLogDrawer.vue';
 import CombatCommandRail from './combat/CombatCommandRail.vue';
+import CombatPolicyBar from './combat/CombatPolicyBar.vue';
+import CombatReadout from './combat/CombatReadout.vue';
 
 const model = useCombatModel();
 provideCombatModel(model);
@@ -26,7 +28,9 @@ provideCombatModel(model);
     <!-- 战况（1fr）：顶 3 行战报条、立牌、意图、距离与异状 -->
     <div class="combat-main">
       <CombatLogDrawer />
+      <CombatPolicyBar />
       <CombatStage />
+      <CombatReadout />
       <CombatStatusPanel />
     </div>
 
