@@ -52,10 +52,10 @@ describe('内容包结构', () => {
 
   it('汇总指纹是实际 171 表内容，并保留旧版独立指纹', () => {
     const digest = createHash('sha256').update(JSON.stringify(CONTENT)).digest('hex').slice(0, 16);
-    expect(CONTENT_DIGEST).toBe('c91f4ddb9b4b37e3');
+    expect(CONTENT_DIGEST).toBe('0d4a0844ef93e6c2');
     expect(CONTENT_MANIFEST.digest).toBe(digest);
-    // 2026-12-18 D3 补图接线：overlay social 六行 art 升级 front_npc_* 键，plan-b 指纹随之变化。
-    expect(CONTENT_MANIFEST.baseDigest).toBe('89e46eaabfd41357');
+    // 2026-12-27 C1：《青岳药路》deliver/keep 的 followUps 写入方案 B 真源，plan-b 与总指纹随之更新。
+    expect(CONTENT_MANIFEST.baseDigest).toBe('3dbbaa231426d622');
     expect(CONTENT_MANIFEST.extensionDigest).toMatch(/^[a-f0-9]{16}$/);
   });
 });
@@ -64,6 +64,37 @@ describe('内容语义校验', () => {
   it('0 个 issue（类型 / id 唯一 / 数值域 / 交叉引用）', () => {
     const { issues } = validateContent();
     expect(issues.map((i) => `[${i.table}] ${i.path}: ${i.message}`)).toEqual([]);
+  });
+
+  it('事件链 followUps 只指向真实 NPC / 地点，正文只用内核约定的占位符', () => {
+    const npcIds = new Set(asArray(CONTENT.NPC_EXT).map((row) => row.id));
+    const placeIds = new Set(asArray(CONTENT.LOCATIONS).map((row) => row.id));
+    const chains = asArray(CONTENT.EVENT_CHAINS);
+    const qingyue = chains.find((row) => row.id === 'qingyue_yaolu');
+    const followUps = (qingyue?.followUps ?? {}) as Record<string, Record<string, unknown>>;
+    expect(followUps.deliver).toMatchObject({
+      kind: 'ask_supply',
+      npcId: 'yaochenzi',
+      placeId: 'yaowang_gate',
+    });
+    expect(followUps.keep).toMatchObject({
+      kind: 'cash_only',
+      npcId: 'yaochenzi',
+      placeId: 'yaowang_gate',
+      orderKind: 'supply_gap',
+    });
+    for (const chain of chains) {
+      const rules = (chain.followUps ?? {}) as Record<string, Record<string, unknown>>;
+      for (const rule of Object.values(rules)) {
+        expect(['ask_supply', 'cash_only']).toContain(rule.kind);
+        expect(npcIds.has(rule.npcId)).toBe(true);
+        expect(placeIds.has(rule.placeId)).toBe(true);
+        expect(Number.isInteger(rule.months) && Number(rule.months) >= 1).toBe(true);
+        for (const match of String(rule.text ?? '').matchAll(/\{([a-zA-Z]+)\}/g)) {
+          expect(['chapter', 'choice', 'buyer', 'npc', 'place', 'until']).toContain(match[1]);
+        }
+      }
+    }
   });
 
   it('品相权重和恰好为 1', () => {

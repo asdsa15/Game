@@ -39,39 +39,11 @@ import type { CmdCtx } from '../src/engine/ctx.ts';
 /**
  * C1 测试：规则版本 / 选择账本 / 承诺后果 / 只读查询。
  *
- * 内容侧 followUps 先由本文件的 `STORY_CONTENT` 叠加提供（真实 NPC/地点 id、
- * 文本模板占位符）；内容表落地后 `STORY_CONTENT` 直接换成 CONTENT 即可，
- * 规则与断言不变。
+ * 内容侧 followUps 直接取自真实内容表（`packages/content/plan-b/tables/event_chains.json`）：
+ * 《青岳药路》的买家/地点是真实 NPC/地点 id（药尘子 yaochenzi / 药王谷口 yaowang_gate），
+ * 提示文本只由内容表占位符渲染，测试不再叠加任何本地内容。
  */
-type FollowUpSpec = Record<string, unknown>;
-const FOLLOW_UPS: Record<string, FollowUpSpec> = {
-  qingyue_yaolu: {
-    deliver: {
-      kind: 'ask_supply',
-      npcId: 'yaochenzi',
-      placeId: 'yaowang_gate',
-      months: 6,
-      text: '{chapter}：{until}前可到{place}找{buyer}，先问供需。',
-    },
-    keep: {
-      kind: 'cash_only',
-      npcId: 'yaochenzi',
-      placeId: 'yaowang_gate',
-      orderKind: 'supply_gap',
-      months: 6,
-      text: '{chapter}：{until}前可到{place}找{buyer}，下一笔同类供药订单须先现结。',
-    },
-  },
-};
-
-function contentWithFollowUps(): typeof CONTENT {
-  const chains = (CONTENT.EVENT_CHAINS as { id: string }[]).map((row) =>
-    row.id in FOLLOW_UPS ? { ...row, followUps: FOLLOW_UPS[row.id] } : row,
-  );
-  return { ...CONTENT, EVENT_CHAINS: chains } as unknown as typeof CONTENT;
-}
-
-const STORY_CONTENT = contentWithFollowUps();
+const STORY_CONTENT: typeof CONTENT = CONTENT;
 const options = () => ({ content: STORY_CONTENT, now: () => 0 });
 
 type Dict = Record<string, unknown>;
