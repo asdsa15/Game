@@ -93,6 +93,47 @@ function isAlive(view: Record<string, unknown>, id: string): boolean {
   return !!npc && npc.alive !== false && rec(npc.life).state !== 'fallen';
 }
 
+/** 供药感谢信正文：玩家真实交了多少就写多少，不把 NPC 补齐的份数算到玩家头上。 */
+function supplyThanksText(
+  content: Readonly<Record<string, unknown>>,
+  from: string,
+  playerContributed: number,
+): string {
+  const name = npcNameOf(content, from);
+  return playerContributed > 0
+    ? `${name}托人带来一封信：药已入炉，你送来的${playerContributed}份补气草已用上，欠你一句多谢。`
+    : `${name}托人带来一封信：药已入炉，欠你一句多谢。`;
+}
+
+/**
+ * 玩家亲自补足时即时投递感谢信（交货可能跨月，月结时该笔因果已不在当前 turn）。
+ * 与月结感谢信共用 `letter:${ledgerEntryId}`，重复调用不会重复发信。
+ */
+export function enqueueThanksLetter(
+  ctx: CmdCtx,
+  ledgerEntryId: string,
+  from: string,
+  playerContributed: number,
+): boolean {
+  if (ctx.contentDraw === false || !from) return false;
+  if (!isAlive(gameView(ctx.s), from)) return false;
+  const box = readLetterBox(rec(ctx.s.domains.event));
+  const id = `letter:${ledgerEntryId}`;
+  if (box.letters.some((letter) => letter.id === id)) return false;
+  box.letters.push({
+    id,
+    from,
+    fromName: npcNameOf(ctx.c, from),
+    kind: 'thanks',
+    text: supplyThanksText(ctx.c, from, playerContributed),
+    sentTurn: ctx.s.meta.turn,
+    arriveTurn: ctx.s.meta.turn + LETTER_TRANSIT_TURNS,
+    status: 'transit',
+  });
+  writeLetterBox(ctx, box);
+  return true;
+}
+
 /** 月结：按本月因果明细生成真实来信 → 在途到期 → 过期/超窗折叠。 */
 export function settleLetters(ctx: CmdCtx): void {
   if (ctx.contentDraw === false) return;
@@ -109,9 +150,17 @@ export function settleLetters(ctx: CmdCtx): void {
     let kind: LetterKind = 'thanks';
     let text = '';
     if (entry.kind === 'supply_filled' || entry.kind === 'supply_filled_by_player') {
+      const data = rec(entry.data);
+      const recorded = num(data.playerContributed);
+      // 旧格式 supply_filled 缺少贡献字段：保守视为玩家未参与，不补发感谢信。
+      // 旧格式 supply_filled_by_player 缺新字段时只回退到它真实记录的旧 contributed。
+      const legacyContributed =
+        entry.kind === 'supply_filled_by_player' ? num(data.contributed) : 0;
+      const playerContributed = recorded > 0 ? recorded : legacyContributed;
+      if (playerContributed <= 0) continue;
       from = entry.actorIds?.find((id) => id !== 'self') ?? entry.actorIds?.[0] ?? '';
       kind = 'thanks';
-      text = `${npcNameOf(ctx.c, from)}托人带来一封信：药已入炉，欠你一句多谢。`;
+      text = supplyThanksText(ctx.c, from, playerContributed);
     } else if (entry.kind === 'sect_meet') {
       from = entry.actorIds?.[0] ?? '';
       kind = 'invite';

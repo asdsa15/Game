@@ -5,8 +5,10 @@ import { arr, n, num, rec } from './base.ts';
 import { appendLedger } from './world-ledger.ts';
 import { advance } from './world.ts';
 import { settleStoryCashOnlyForSupply } from './story-ledger.ts';
+import { enqueueThanksLetter } from './letters.ts';
 import {
   activePlayerOrderSlot,
+  isPastDeadline,
   readFocus,
   writeFocusState,
   type FocusSlot,
@@ -56,6 +58,8 @@ export interface SupplyNotice {
   batch: number;
   reward: number;
   status: FocusSlotStatus;
+  /** 该委托当前是否仍可操作（open 且未越过截止年月）。 */
+  active: boolean;
   order: PlayerOrderStatus | 'none';
   contributed: number;
   canAccept: boolean;
@@ -109,19 +113,30 @@ function noticeOf(
   const otherOrder = activePlayerOrderSlot(view);
   const hasMaterial = n(rec(view.bagMat)[SUPPLY_MATERIAL]) >= batch;
   const orderMine = !!order;
+  const pastDeadline = isPastDeadline(slot, n(view.year), n(view.month));
+  const active = slot.status === 'open' && !pastDeadline;
   const acceptReason =
     slot.status !== 'open'
       ? '此委托已收束'
-      : orderMine
-        ? '你已经接下这单'
-        : otherOrder && otherOrder.id !== slot.id
-          ? '先了结手上那单'
-          : '';
-  const deliverReason = !orderMine
-    ? '尚未接单'
-    : !hasMaterial
-      ? `需${SUPPLY_MATERIAL_NAME} ${batch}`
-      : '';
+      : pastDeadline
+        ? '此委托已逾期'
+        : orderMine
+          ? '你已经接下这单'
+          : otherOrder && otherOrder.id !== slot.id
+            ? '先了结手上那单'
+            : '';
+  const deliverReason =
+    slot.status !== 'open'
+      ? '此委托已收束'
+      : pastDeadline
+        ? '此委托已逾期'
+        : !orderMine
+          ? '尚未接单'
+          : remaining <= 0
+            ? '这份委托已经补足'
+            : !hasMaterial
+              ? `需${SUPPLY_MATERIAL_NAME} ${batch}`
+              : '';
   return {
     slotId: slot.id,
     title: slot.title,
@@ -138,6 +153,7 @@ function noticeOf(
     batch,
     reward: batch * SUPPLY_REWARD_PER_UNIT,
     status: slot.status,
+    active,
     order: order?.status ?? 'none',
     contributed: order?.contributed ?? 0,
     canAccept: !acceptReason,
@@ -156,7 +172,7 @@ export function supplyNoticeBoardView(
   const notices = slots.map((slot) => noticeOf(view, content, slot));
   return {
     notices,
-    activeOrder: notices.find((notice) => notice.order === 'accepted') ?? null,
+    activeOrder: notices.find((notice) => notice.active && notice.order !== 'none') ?? null,
     hasMaterial: n(rec(view.bagMat)[SUPPLY_MATERIAL]) > 0,
     material: n(rec(view.bagMat)[SUPPLY_MATERIAL]),
   };
@@ -178,6 +194,10 @@ export function acceptSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     notice(ctx, '这张告示已经收束');
     return false;
   }
+  if (isPastDeadline(slot, ctx.s.meta.year, ctx.s.meta.month)) {
+    notice(ctx, '这张告示已经逾期');
+    return false;
+  }
   if (activePlayerOrderSlot(gameView(ctx.s))) {
     notice(ctx, '先了结手上那单');
     return false;
@@ -197,6 +217,10 @@ export function abandonSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     notice(ctx, '你没有可撤的委托');
     return false;
   }
+  if (slot.status !== 'open' || isPastDeadline(slot, ctx.s.meta.year, ctx.s.meta.month)) {
+    notice(ctx, '这张告示已经收束');
+    return false;
+  }
   delete slot.playerOrder;
   writeFocusState(ctx, focus);
   log(ctx, `你撤下了「${slot.title}」，这单仍可由别人接。`);
@@ -209,7 +233,19 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
   const focus = readFocus(view);
   const slot = focus.slots.find((item) => item.id === slotId && item.kind === 'supply_gap');
   const order = slot ? playerOrderOf(slot) : null;
-  if (!slot || slot.status !== 'open' || !order) {
+  if (!slot) {
+    notice(ctx, '这单不在你手上');
+    return false;
+  }
+  if (slot.status !== 'open') {
+    notice(ctx, '这张告示已经收束');
+    return false;
+  }
+  if (isPastDeadline(slot, ctx.s.meta.year, ctx.s.meta.month)) {
+    notice(ctx, '这张告示已经逾期');
+    return false;
+  }
+  if (!order) {
     notice(ctx, '这单不在你手上');
     return false;
   }
@@ -243,24 +279,51 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     slot.filler = 'self';
     slot.closedTurn = ctx.s.meta.turn;
   }
+  const playerContributed = order.contributed + batch;
+  const npcContributed = Math.max(0, slot.have - playerContributed);
   slot.playerOrder = {
     status: 'delivered',
     acceptedTurn: order.acceptedTurn,
     deliveredTurn: ctx.s.meta.turn,
-    contributed: order.contributed + batch,
+    contributed: playerContributed,
   };
   writeFocusState(ctx, focus);
+  const buyerName = npcNameOf(ctx.c, buyer);
+  const supplierName = slot.supplier ? npcNameOf(ctx.c, slot.supplier) : '';
+  const otherContribution =
+    npcContributed > 0
+      ? supplierName
+        ? `${supplierName}此前补了${npcContributed}份`
+        : `另有${npcContributed}份为他人补齐`
+      : '';
+  const filledSummary =
+    npcContributed > 0
+      ? `${slot.title}：你交了${playerContributed}份，${otherContribution}；${slot.need}份药材已送到${buyerName}手上，药价回落。`
+      : `${slot.title}：你把${slot.have}份${SUPPLY_MATERIAL_NAME}送到${buyerName}手上，药价回落。`;
+  const partialSummary =
+    npcContributed > 0
+      ? `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}；你累计交${playerContributed}份，${otherContribution}（${slot.have}/${slot.need}）。`
+      : `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}（${slot.have}/${slot.need}）。`;
+  const ledgerEntryId = `ledger:supply_deliver:${slot.id}:${playerContributed}`;
   appendLedger(ctx, {
-    id: `ledger:supply_deliver:${slot.id}:${slot.playerOrder.contributed}`,
+    id: ledgerEntryId,
     kind: filled ? 'supply_filled_by_player' : 'supply_deliver',
     region: slot.region,
     place: slot.place,
     actorIds: ['self', buyer].filter(Boolean),
-    summary: filled
-      ? `${slot.title}：你把${slot.have}份${SUPPLY_MATERIAL_NAME}送到${npcNameOf(ctx.c, buyer)}手上，药价回落。`
-      : `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}（${slot.have}/${slot.need}）。`,
-    data: { slotId: slot.id, batch, reward, contributed: slot.playerOrder.contributed },
+    summary: filled ? filledSummary : partialSummary,
+    data: {
+      slotId: slot.id,
+      batch,
+      reward,
+      contributed: playerContributed,
+      playerContributed,
+      npcContributed,
+      need: slot.need,
+      have: slot.have,
+    },
   });
+  if (filled) enqueueThanksLetter(ctx, ledgerEntryId, buyer, playerContributed);
   const book = rec(view.ledger);
   const income = arr(book.income);
   income.push({ label: `供药 · ${slot.title}`, amount: reward });

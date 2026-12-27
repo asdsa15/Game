@@ -7,6 +7,7 @@ import {
   cmdWorldAction,
   migrateState,
   readLetterBox,
+  readFocus,
   toLegacyView,
   LETTER_QUEUE_LIMIT,
   type GameState,
@@ -52,15 +53,28 @@ const base = {
 
 describe('F3 书信往来：真实事件触发、在途与回信动作', () => {
   it('供药成交后药师来信，先在后一月入信箱；读信零成本', () => {
-    let state = advance(fresh(base), 12); // 1月 → 5月，青岳药缺口补足
+    let state = advance(fresh({ ...base, bagMat: { buqiCao: 4 } }), 3); // 1月 → 2月
+    const slot = readFocus(toLegacyView(state)).slots.find(
+      (item) => item.id === 'qingyue_herb_gap:388',
+    )!;
+    state = run(state, 'do_supply_accept', [slot.id]);
+    state = run(state, 'do_supply_deliver', [slot.id]);
+    state = run(state, 'do_supply_deliver', [slot.id]); // 玩家交了 4 份，槽位 4/6
+    expect(
+      readLetterBox(state.domains.event as Record<string, unknown>).letters.filter(
+        (letter) => letter.kind === 'thanks',
+      ),
+    ).toEqual([]);
+    state = advance(state, 3); // 到 3 月，NPC 补齐最后 2 份
     let box = readLetterBox(state.domains.event as Record<string, unknown>);
     const sent = box.letters.find((letter) => letter.from === 'yaochenzi');
     expect(sent).toBeDefined();
     expect(sent).toMatchObject({ kind: 'thanks', status: 'transit' });
     expect(sent?.text).toContain('药已入炉');
+    expect(sent?.text).toContain('你送来的4份');
 
     const stateBefore = JSON.stringify(state);
-    state = advance(state, 3); // 到 6 月，信到期
+    state = advance(state, 3); // 到 4 月，信到期
     box = readLetterBox(state.domains.event as Record<string, unknown>);
     const arrived = box.letters.find((letter) => letter.from === 'yaochenzi');
     expect(arrived?.status).toBe('unread');
@@ -76,7 +90,13 @@ describe('F3 书信往来：真实事件触发、在途与回信动作', () => {
   });
 
   it('回信是真实动作：寄药消耗材料并加好感，且不可重复回信', () => {
-    let state = advance(fresh(base), 18); // 到 6 月，信已入信箱
+    let state = advance(fresh({ ...base, bagMat: { buqiCao: 5 } }), 3); // 到 2 月
+    const slot = readFocus(toLegacyView(state)).slots.find(
+      (item) => item.id === 'qingyue_herb_gap:388',
+    )!;
+    state = run(state, 'do_supply_accept', [slot.id]);
+    state = run(state, 'do_supply_deliver', [slot.id]); // 玩家交 2 份，余材料 3
+    state = advance(state, 8); // NPC 补齐，到 5 月信已入信箱
     const letter = readLetterBox(state.domains.event as Record<string, unknown>).letters.find(
       (item) => item.from === 'yaochenzi',
     )!;
@@ -90,7 +110,7 @@ describe('F3 书信往来：真实事件触发、在途与回信动作', () => {
       (item) => item.id === letter.id,
     )!;
     expect(replied).toMatchObject({ status: 'replied', reply: 'medicine' });
-    expect((view.bagMat as Record<string, number>).buqiCao).toBe(3);
+    expect((view.bagMat as Record<string, number>).buqiCao).toBe(2);
     const favAfter = Number(
       ((view.npcs as Record<string, { fav: number }>).yaochenzi as { fav: number }).fav,
     );
@@ -102,7 +122,19 @@ describe('F3 书信往来：真实事件触发、在途与回信动作', () => {
         (item) => item.id === letter.id,
       )?.reply,
     ).toBe('medicine');
-    expect((toLegacyView(again).bagMat as Record<string, number>).buqiCao).toBe(3);
+    expect((toLegacyView(again).bagMat as Record<string, number>).buqiCao).toBe(2);
+  });
+
+  it('玩家未参与、NPC 自行补齐的不发感谢信', () => {
+    const state = advance(fresh(base), 12); // 到 5 月，NPC 独自补足青岳药缺口
+    const slot = readFocus(toLegacyView(state)).slots.find(
+      (item) => item.id === 'qingyue_herb_gap:388',
+    );
+    expect(slot).toMatchObject({ status: 'filled', have: 6 });
+    const thanks = readLetterBox(state.domains.event as Record<string, unknown>).letters.filter(
+      (letter) => letter.kind === 'thanks',
+    );
+    expect(thanks).toEqual([]);
   });
 
   it('故人坐化后在途信成遗信，后续邀约终止', () => {

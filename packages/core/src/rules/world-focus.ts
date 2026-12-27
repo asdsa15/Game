@@ -192,11 +192,14 @@ export function writeFocusState(ctx: CmdCtx, focus: WorldFocus): void {
 
 /** 当前是否有未交货的玩家订单（全局至多一张，防重复领奖）。 */
 export function activePlayerOrderSlot(view: Record<string, unknown>): FocusSlot | null {
+  const year = num(view.year);
+  const month = num(view.month);
   return (
     readFocus(view).slots.find(
       (slot) =>
         ['accepted', 'delivered'].includes(rec(slot.playerOrder).status as string) &&
-        slot.status === 'open',
+        slot.status === 'open' &&
+        !isPastDeadline(slot, year, month),
     ) ?? null
   );
 }
@@ -207,6 +210,11 @@ function isOpen(slot: FocusSlot): boolean {
 
 function beforeOrAt(slot: FocusSlot, year: number, month: number): boolean {
   return year < slot.deadlineYear || (year === slot.deadlineYear && month <= slot.deadlineMonth);
+}
+
+/** 是否已到截止边界（与月结收束一致：进入截止月即失效；是否已收束另看 slot.status）。 */
+export function isPastDeadline(slot: FocusSlot, year: number, month: number): boolean {
+  return year > slot.deadlineYear || (year === slot.deadlineYear && month >= slot.deadlineMonth);
 }
 
 /**
@@ -278,14 +286,33 @@ export function settleWorldFocus(ctx: CmdCtx): void {
         changed = true;
         const buyerName = npcName(ctx.c, slot.buyer);
         const supplierName = npcName(ctx.c, slot.supplier);
+        const playerContributed = Math.max(
+          0,
+          Math.min(slot.have, num(rec(slot.playerOrder).contributed)),
+        );
+        const npcContributed = Math.max(0, slot.have - playerContributed);
+        const summary =
+          playerContributed <= 0
+            ? `${slot.title}：${supplierName}把${slot.need}份药材送到${buyerName}手上，药价回落。`
+            : npcContributed <= 0
+              ? `${slot.title}：你交了${playerContributed}份，${slot.need}份药材已送到${buyerName}手上，药价回落。`
+              : `${slot.title}：你交了${playerContributed}份，${supplierName}补齐${npcContributed}份，${slot.need}份药材已送到${buyerName}手上，药价回落。`;
+        const actorIds = [slot.buyer ?? '', slot.supplier ?? ''].filter(Boolean);
+        if (playerContributed > 0) actorIds.push('self');
         appendLedger(ctx, {
           id: `ledger:${slot.id}:filled`,
           kind: 'supply_filled',
           region: slot.region,
           place: slot.place,
-          actorIds: [slot.buyer ?? '', slot.supplier ?? ''].filter(Boolean),
-          summary: `${slot.title}：${supplierName}把${slot.need}份药材送到${buyerName}手上，药价回落。`,
-          data: { slotId: slot.id, need: slot.need, have: slot.have },
+          actorIds,
+          summary,
+          data: {
+            slotId: slot.id,
+            need: slot.need,
+            have: slot.have,
+            playerContributed,
+            npcContributed,
+          },
         });
       }
     }
@@ -294,14 +321,31 @@ export function settleWorldFocus(ctx: CmdCtx): void {
       slot.status = 'expired';
       slot.closedTurn = turn;
       changed = true;
+      const playerContributed = Math.max(
+        0,
+        Math.min(slot.have, num(rec(slot.playerOrder).contributed)),
+      );
+      const npcContributed = Math.max(0, slot.have - playerContributed);
+      const supplierName = npcName(ctx.c, slot.supplier);
+      const gap = Math.max(0, slot.need - slot.have);
+      const summary =
+        playerContributed > 0
+          ? `${slot.title}：${npcName(ctx.c, slot.buyer)}没等到足量药材，缺口仍差${gap}份；你交了${playerContributed}份${npcContributed > 0 ? `，${supplierName}补了${npcContributed}份` : ''}。`
+          : `${slot.title}：${npcName(ctx.c, slot.buyer)}没等到足量药材，缺口仍差${gap}份。`;
       appendLedger(ctx, {
         id: `ledger:${slot.id}:expired`,
         kind: 'supply_expired',
         region: slot.region,
         place: slot.place,
         actorIds: slot.buyer ? [slot.buyer] : [],
-        summary: `${slot.title}：${npcName(ctx.c, slot.buyer)}没等到足量药材，缺口仍差${Math.max(0, slot.need - slot.have)}份。`,
-        data: { slotId: slot.id, need: slot.need, have: slot.have },
+        summary,
+        data: {
+          slotId: slot.id,
+          need: slot.need,
+          have: slot.have,
+          playerContributed,
+          npcContributed,
+        },
       });
     }
   }

@@ -219,7 +219,7 @@ function sellAction(item: SellItem): PanelAction {
               </p>
               <div class="mk-notice-actions">
                 <button
-                  v-if="notice.order === 'none'"
+                  v-if="notice.active && notice.order === 'none'"
                   type="button"
                   class="btn sm"
                   :disabled="!canAct || !notice.canAccept"
@@ -228,7 +228,7 @@ function sellAction(item: SellItem): PanelAction {
                 >
                   接单
                 </button>
-                <template v-else-if="notice.order === 'accepted'">
+                <template v-else-if="notice.active && notice.order === 'accepted'">
                   <button
                     type="button"
                     class="btn sm"
@@ -248,7 +248,7 @@ function sellAction(item: SellItem): PanelAction {
                   </button>
                 </template>
                 <button
-                  v-else-if="notice.order === 'delivered' && notice.status === 'open'"
+                  v-else-if="notice.active && notice.order === 'delivered'"
                   type="button"
                   class="btn sm"
                   :disabled="!canAct || !notice.canDeliver"
