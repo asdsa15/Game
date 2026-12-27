@@ -692,6 +692,16 @@ export {
   type TitleDefinition,
 } from './rules/titles.ts';
 export {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_IDS,
+  achievementFingerprint,
+  achievementRealm,
+  refreshAchievements,
+  type AchievementDefinition,
+  type AchievementEntry,
+  type AchievementFacts,
+} from './rules/achievements.ts';
+export {
   batchNoticeText,
   batchResult,
   type BatchFailure,

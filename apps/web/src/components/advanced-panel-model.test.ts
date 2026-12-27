@@ -428,4 +428,35 @@ describe('advanced panel model', () => {
       for (const action of collectActions(page)) expect(WORLD_ACTIONS).toContain(action.name);
     }
   });
+
+  it('新 core 写入 meta.ach 的功过格成就经 toLegacyView 显示为已达成，未达成的仍为未达成', () => {
+    const state = structuredClone(startedState());
+    const artFirstCard = () =>
+      buildMetaModel(toLegacyView(state))
+        .sections.find((section) => section.id === 'achievements')!
+        .cards.find((card) => card.id === 'art_first')!;
+
+    // 开局由 core 的成就评估写入 dao_start；尚未成功炼制的 art_first 仍未达成。
+    const meta = state.domains.meta as Record<string, unknown>;
+    const ach = meta.ach as Record<string, unknown>;
+    expect(ach.dao_start).toBeTruthy();
+    expect(ach.art_first).toBeUndefined();
+    const lockedCard = artFirstCard();
+    expect(lockedCard.tags ?? []).toContain('未达成');
+    expect((lockedCard.facts ?? []).some((f) => f.label === '达成年龄')).toBe(false);
+
+    // 新存档字段 domains.meta.ach（即旧视图 legacy.ach）是面板唯一读取源。
+    ach.art_first = {
+      y: 1,
+      m: 2,
+      age: 18,
+      realm: '胎息·玄景轮',
+      turn: 7,
+    };
+    const card = artFirstCard();
+    const facts = card.facts ?? [];
+    expect(card.tags ?? []).toContain('已达成');
+    expect(facts).toContainEqual({ label: '达成年龄', value: '18 岁' });
+    expect(facts).toContainEqual({ label: '达成境界', value: '胎息·玄景轮' });
+  });
 });

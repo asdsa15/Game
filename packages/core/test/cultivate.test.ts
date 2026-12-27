@@ -113,6 +113,9 @@ describe('P2a 打坐与闭关', () => {
       delete meta.log;
       delete meta.chronicle;
       delete meta.logSeq;
+      // 功过格记录“首次达成”的回合/年龄，批量一次坐满与逐次打坐的首次达标时机合法不同；
+      // 规则指纹只比修行数值本身。
+      delete meta.ach;
       return hashState({ ...state, domains: { ...state.domains, meta } });
     };
     expect(rulesFingerprint(batch.state)).toBe(rulesFingerprint(manual));

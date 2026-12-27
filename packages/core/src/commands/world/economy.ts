@@ -11,6 +11,7 @@ import {
   addTalisman,
   advance,
   arr,
+  bump,
   hasShen,
   ledger,
   log,
@@ -332,6 +333,7 @@ export function recordCraftQuality(ctx: CmdCtx, out: string, count: number, chan
   else list.push({ q: quality, n: count });
   crafted[out] = list;
   set(ctx, 'craftedQ', crafted);
+  bump(ctx, quality === 'shang' ? 'qShang' : 'qZhong');
 }
 
 /** 单次炼制只做一次完整预校验；批量与单条共用同一执行口。 */
@@ -373,6 +375,8 @@ export function craftOnce(ctx: CmdCtx, id: string): string | null {
   craft[kind] = n(craft[kind]) + progress;
   set(ctx, 'craft', craft);
   if (success) {
+    // 功过格“初次开炉 / 百炼”等只认成功制成；火候失常不计数。
+    bump(ctx, 'craft');
     const out = String(recipe.out);
     const count = n(recipe.need, 1);
     if (kind === 'dan') addBag(ctx, out, count);

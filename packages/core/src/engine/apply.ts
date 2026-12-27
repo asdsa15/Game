@@ -4,6 +4,7 @@ import type { GameEvent } from './events.ts';
 import { makeRng } from './rng.ts';
 import { parseGameState, type GameState } from '../state/types.ts';
 import { hasTitleContent, refreshTitles, titleInputsFingerprint } from '../rules/titles.ts';
+import { achievementFingerprint, refreshAchievements } from '../rules/achievements.ts';
 
 /**
  * 唯一入口：进一个快照，出一个新快照 + 一串事件。
@@ -163,6 +164,12 @@ export function apply<A = undefined>(
 
   // 命令在这里跑。抛错就让它抛——调用方拿到的旧快照仍然完好
   (cmd as (c: CmdCtx, a?: A) => void)(ctx, args);
+
+  // 功过格：命令成功落账后统一评估一次，把首次达成写入 domains.meta.ach（旧视图 view.ach）。
+  // 已有记录不覆盖；创建阶段 / 未开局 / isolateWorld（golden 对照）不评估。
+  // 只发提示/被拒绝的命令世界状态未变，不评估（“受阻不触发、不写档”）；有真实变化才评估。
+  if (!ctx.isolateWorld && achievementFingerprint(state) !== achievementFingerprint(draft))
+    refreshAchievements(draft, ctx.c);
 
   // 自动授予是命令出口结算，不再调用 apply，避免递归与重复事务。
   // 只比较称号条件读取的小型投影，避免每条命令做两次全量状态 hash；
