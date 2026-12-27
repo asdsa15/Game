@@ -19,6 +19,7 @@ import type { GameCommand, LocalSaveStatus } from './local-save';
 import { CLOUD_SLOT, createCloudSync } from './cloud-sync';
 import { loadGameState } from './load-state';
 import { randomSeed, trackGameCommand } from './game-telemetry';
+import { takeStagedLife } from '../life-lineage';
 
 export { CLOUD_SLOT };
 export { SAVE_KEY } from './local-save';
@@ -234,11 +235,15 @@ export const useGame = defineStore('game', () => {
   function prepareCreate(clearDisk: boolean): void {
     if (state.value && (state.value.meta.phase !== 'create' || state.value.meta.started))
       clearRuntime(clearDisk);
-    if (!state.value)
+    if (!state.value) {
+      // 只有结局卡/存档页明确进入下一世时才留下标记；普通新开没有标记 → 第 1 世。
+      const staged = takeStagedLife();
       state.value = core.createGame({
         seed: randomSeed(),
         contentVersion: getRuntimeContentVersion(),
+        ...(staged.staged ? { lifeCount: staged.lifeCount } : {}),
       });
+    }
   }
 
   function create(args: CreateGameArgs = {}): boolean {

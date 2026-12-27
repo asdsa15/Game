@@ -22,6 +22,7 @@ import {
 } from '@wendao/core';
 import { api, ApiError } from '../../api';
 import { saveInheritanceMark } from '../../inheritance';
+import { stageNextLife } from '../../life-lineage';
 import { endingName } from '../../endings';
 import { npcDisplayName } from '../../content-name';
 import { btnLabel, chronTag, microNotice, parseTarget } from '../../copy';
@@ -501,6 +502,8 @@ export function usePlayModel() {
   }
   function restart(): void {
     if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
+    // 结局卡「再入轮回」= 真正进入下一世：先让本机记住「上一世 +1」，重置后再交给 createGame。
+    stageNextLife(game.state, 'next');
     game.reset();
   }
   async function submitEnding(): Promise<void> {

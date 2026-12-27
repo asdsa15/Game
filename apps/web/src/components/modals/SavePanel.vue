@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useGame } from '../../stores/game';
 import { useSession } from '../../stores/session';
+import { stageNextLife } from '../../life-lineage';
 import SaveCodePanel from '../SaveCodePanel.vue';
 
 const game = useGame();
@@ -71,6 +72,8 @@ async function continueCloud(): Promise<void> {
 /** P5 收尾：危险操作「重开」终态入口（规格书 §5.2），语义对齐原 PlayView restart()。 */
 function restart(): void {
   if (!window.confirm('重开此世？\n此世修行将从头开始，前缘会留在主页。确定重开吗？')) return;
+  // 「重开此世」不是进入下一世：沿当前世次重开；旧档缺世次时下局仍留空。
+  stageNextLife(game.state, 'same');
   game.reset();
 }
 </script>

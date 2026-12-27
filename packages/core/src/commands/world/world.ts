@@ -25,6 +25,7 @@ import { shenDomainOf } from '../../rules/shendomain.ts';
 import { setShenOrder, shenOrderGaps, shenOrderOf, shenOrderRows } from '../../rules/shenorder.ts';
 import { rows, arg, integer } from './shared.ts';
 import type { Rows } from './shared.ts';
+import { enterNextLife } from '../../state/life-count.ts';
 
 export function doEncounter(ctx: CmdCtx, args: unknown[]): void {
   const [id, opt] = args.map(String).join(':').split(':');
@@ -440,6 +441,8 @@ export function doLife(ctx: CmdCtx, args: unknown[], action: string): void {
     set(ctx, 'bloodDebt', clamp(n(v(ctx).bloodDebt) + 0.1, 0, 1));
     ctx.s.meta.phase = 'create';
     set(ctx, 'started', false);
+    // 真正的转世入口：只有这里进入新一世；时间推进/入定/传承道痕都不算。
+    enterNextLife(ctx.s);
     log(ctx, '赤手投生。前尘尽忘，唯余此心', '', 'story');
   }
 }

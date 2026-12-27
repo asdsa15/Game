@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { STATE_VERSION, type GameState } from '@wendao/core';
+import { STATE_VERSION, lifeOrdinal, type GameState } from '@wendao/core';
+import { stageNextLife } from '../life-lineage';
 import { api, ApiError, type SaveDetail, type User } from '../api';
 import { useSession } from './session';
 import { CLOUD_SLOT, SAVE_KEY, useGame } from './game';
@@ -826,5 +827,69 @@ describe('game store', () => {
 
   it('无进度时导出文本码返回 null', async () => {
     expect(await useGame().exportSaveCode()).toBeNull();
+  });
+});
+
+describe('世次桥接：只有真正进入下一世才递增', () => {
+  const createPlain = (game: ReturnType<typeof useGame>, name = '世次'): void => {
+    expect(game.create({ name, rootEls: ['wood'] })).toBe(true);
+  };
+
+  it('新开一局默认第 1 世；普通 reset 后再新开仍是第 1 世，不会被时间/重置污染', () => {
+    const game = useGame();
+    createPlain(game);
+    expect(lifeOrdinal(game.state!)).toBe(1);
+    const before = JSON.stringify(game.state);
+    // 只读检查：不存在把 turn 当世次的旧文案依赖
+    expect((game.state!.domains.meta as Record<string, unknown>).lifeCount).toBe(1);
+    expect(JSON.stringify(game.state)).toBe(before);
+    game.reset();
+    expect(game.state).toBeNull();
+    createPlain(game, '再开');
+    expect(lifeOrdinal(game.state!)).toBe(1);
+  });
+
+  it('结局卡「再入轮回」→ 标记下一世；新局为第 2 世，标记只消费一次', () => {
+    const game = useGame();
+    createPlain(game);
+    stageNextLife(game.state, 'next');
+    game.reset();
+    // 进入创角时 prepareCreate(false) 就会消费标记并建好第 2 世的新状态
+    expect(game.previewCreation()).toBe(true);
+    expect(lifeOrdinal(game.state!)).toBe(2);
+    expect(game.state!.meta.phase).toBe('create');
+    // 真正完成创角落盘后仍是第 2 世
+    createPlain(game, '第二世');
+    expect(lifeOrdinal(game.state!)).toBe(2);
+    expect(game.state!.meta.phase).toBe('play');
+    // 标记已删，之后普通 reset + 新开回到第 1 世
+    game.reset();
+    createPlain(game, '普通新开');
+    expect(lifeOrdinal(game.state!)).toBe(1);
+  });
+
+  it('存档页「重开此世」保持当前世次（不递增也不归零）', () => {
+    const game = useGame();
+    createPlain(game, '第三世');
+    const state = JSON.parse(JSON.stringify(game.state)) as GameState;
+    (state.domains.meta as Record<string, unknown>).lifeCount = 3;
+    stageNextLife(state, 'same');
+    game.reset();
+    expect(game.previewCreation()).toBe(true);
+    expect(lifeOrdinal(game.state!)).toBe(3);
+  });
+
+  it('旧档缺 lifeCount：再入轮回后新局仍不写世次（不猜、不补 1）', () => {
+    const game = useGame();
+    createPlain(game, '旧档');
+    delete (game.state!.domains.meta as Record<string, unknown>).lifeCount;
+    expect(lifeOrdinal(game.state!)).toBeNull();
+    stageNextLife(game.state, 'next');
+    game.reset();
+    expect(game.previewCreation()).toBe(true);
+    expect(lifeOrdinal(game.state!)).toBeNull();
+    expect('lifeCount' in (game.state!.domains.meta as Record<string, unknown>)).toBe(false);
+    createPlain(game, '旧档来世');
+    expect(lifeOrdinal(game.state!)).toBeNull();
   });
 });

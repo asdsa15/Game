@@ -517,6 +517,7 @@ export {
   type CultivateState,
 } from './state/cultivate.ts';
 export { DOMAIN_KEYS, DOMAIN_NAMES, domainOf, type DomainName } from './state/domains.ts';
+export { lifeOrdinal } from './state/life-count.ts';
 export {
   TITLES_DEFAULTS,
   TitlesStateSchema,

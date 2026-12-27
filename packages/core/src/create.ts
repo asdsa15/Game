@@ -18,12 +18,22 @@ export interface CreateGameOptions {
   now?: number;
   /** 开局年份（旧版是天玄历 387 年）。放参数里是为了让黄金样本能对齐历法 */
   startYear?: number;
+  /**
+   * 世次：新局默认第 1 世；只有调用方明确知道上一世是第几世时才传入下一世的序号
+   * （结局卡「再入轮回」本机桥接）。`null` 表示来历记不全（旧档），不写该字段。
+   */
+  lifeCount?: number | null;
 }
 
 export function createGame(options: CreateGameOptions): GameState {
   const seed = options.seed.trim();
   if (!seed) throw new Error('createGame：seed 不能为空');
   if (!options.contentVersion) throw new Error('createGame：contentVersion 不能为空');
+  // 只有调用方明确知道世次时才写；null/未传之外没有别的来源，绝不按时间推。
+  const lifeCount = options.lifeCount === undefined ? 1 : options.lifeCount;
+  if (lifeCount !== null && (!Number.isSafeInteger(lifeCount) || lifeCount < 1)) {
+    throw new Error('createGame：lifeCount 必须是正整数或 null');
+  }
 
   return {
     meta: {
@@ -45,7 +55,10 @@ export function createGame(options: CreateGameOptions): GameState {
     domains: {
       encounter: structuredClone(DUNGEON_DEFAULTS),
       // C1：新局明确标为新规则版本（v2）。旧档无此标记，一律按 legacy 处理。
-      meta: { storyRules: { version: STORY_RULES_VERSION } },
+      meta: {
+        storyRules: { version: STORY_RULES_VERSION },
+        ...(lifeCount === null ? {} : { lifeCount }),
+      },
     },
   };
 }

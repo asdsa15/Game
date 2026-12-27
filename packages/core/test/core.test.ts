@@ -43,7 +43,8 @@ describe('createGame', () => {
     // C1：新局在 meta.storyRules 打上当前规则版本；旧档无此标记 = legacy。
     expect(s.domains).toEqual({
       encounter: DUNGEON_DEFAULTS,
-      meta: { storyRules: { version: STORY_RULES_VERSION } },
+      // 新局默认第 1 世；世次与 turn/month/year 无关。
+      meta: { storyRules: { version: STORY_RULES_VERSION }, lifeCount: 1 },
     });
   });
 
@@ -233,6 +234,7 @@ describe('命令与事件流', () => {
     expect(state.domains.meta).toEqual({
       flags: { ancestor_reject: 1 },
       storyRules: { version: STORY_RULES_VERSION },
+      lifeCount: 1,
     });
     expect(state.domains.flags).toBeUndefined();
     expect(events).toEqual([{ type: 'flag', key: 'ancestor_reject', value: 1 }]);

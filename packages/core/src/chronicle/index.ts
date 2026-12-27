@@ -12,6 +12,7 @@
  *      缺失时按空数组处理，不报错。
  */
 import type { GameState } from '../state/types.ts';
+import { lifeOrdinal } from '../state/life-count.ts';
 import { composeChapters } from './compose.ts';
 import { parseChronicle, selectEntries } from './select.ts';
 import { renderLines } from './render.ts';
@@ -43,9 +44,15 @@ export function buildChronicle(state: GameState): ChronicleBook {
     entries: renderLines(chapter.entries),
   }));
 
+  // 世次只认明确的 lifeCount：turn 是流逝的回合/月，不是转世次数。
+  // 旧档缺字段时留空世次（只写年份），不猜、不补 1、不按 turn/year 反推。
+  const life = lifeOrdinal(state);
+  const subtitle =
+    life === null ? `天玄历 ${state.meta.year} 年` : `天玄历 ${state.meta.year} 年 · 第 ${life} 世`;
+
   return {
     title: '问道长生·起居注',
-    subtitle: `天玄历 ${state.meta.year} 年 · 第 ${state.meta.turn} 世`,
+    subtitle,
     chapters: composed,
     totalEntries: all.length,
     selectedEntries: selected.length,
