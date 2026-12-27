@@ -39,6 +39,9 @@ const hasMore = computed(() => combatLogs.value.length > STRIP_SIZE);
       <li
         v-for="(log, index) in stripLogs"
         :key="Number(log.seq ?? index)"
+        data-testid="combat-log-strip-entry"
+        :data-seq="log.seq ?? ''"
+        :data-cls="String(log.cls ?? '')"
         :class="[
           String(log.cls ?? ''),
           { 'is-latest-key': index === 0 && keyLogTones.has(String(log.cls ?? '')) },
@@ -52,10 +55,16 @@ const hasMore = computed(() => combatLogs.value.length > STRIP_SIZE);
       <li
         v-for="(log, index) in combatLogs"
         :key="`full-${Number(log.seq ?? index)}`"
+        data-testid="combat-log-entry"
+        :data-seq="log.seq ?? ''"
+        :data-cls="String(log.cls ?? '')"
         :class="String(log.cls ?? '')"
       >
         <p>{{ log.txt }}</p>
       </li>
     </ol>
+    <p v-if="open" class="combat-log-full__hint">
+      按拍复盘：每条战报保留原始先后顺序——第几拍、谁出手/等待、用了什么、结果如何。只读整理，不改动战报事件。
+    </p>
   </section>
 </template>

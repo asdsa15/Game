@@ -478,6 +478,23 @@ export {
   type CombatCaps,
 } from './rules/combat-caps.ts';
 export {
+  COMBAT_POLICIES,
+  combatPolicyView,
+  combatSemiKeyMoments,
+  describeCombatDecision,
+  type CombatGuardView,
+  type CombatHitPreview,
+  type CombatIntentView,
+  type CombatKeyMoment,
+  type CombatPace,
+  type CombatPolicyActionView,
+  type CombatPolicyDecision,
+  type CombatPolicyDef,
+  type CombatPolicyId,
+  type CombatPolicyOpts,
+  type CombatPolicyView,
+} from './rules/combat-policy.ts';
+export {
   CombatOriginSchema,
   CombatStateSchema,
   FoeSchema,

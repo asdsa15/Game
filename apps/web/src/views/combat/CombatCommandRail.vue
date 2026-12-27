@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import PlanBArt from '../../components/PlanBArt.vue';
 import { useCombatContext } from './combat-context';
+import { autoEngaged } from './auto-scheduler';
 import type { ActionGroupId } from './useCombatModel';
 
 const {
@@ -21,6 +22,7 @@ const {
   actionTag,
   act,
   dynamicActions,
+  auto,
 } = useCombatContext();
 
 const activeGroup = ref<'all' | ActionGroupId>('all');
@@ -68,7 +70,12 @@ const visibleGroups = computed(() =>
           type="button"
           :disabled="phase === 'settle'"
           data-testid="combat-wait"
-          title="敌方行动或恢复完成"
+          data-combat-action="wait"
+          :title="
+            autoEngaged(auto.state)
+              ? '自动激活中：点击 = 停止自动并主动等待一拍（空格只暂停/继续）'
+              : '等待至下一事件：敌方行动或恢复完成'
+          "
           @click="wait"
         >
           <span><b>等待至下一事件</b><small>推至敌方出手或恢复就绪</small></span>
@@ -115,6 +122,8 @@ const visibleGroups = computed(() =>
                   'is-counter-rec': actionTag(action)?.tone === 'counter',
                 }"
                 :data-test="`action-${action.id}`"
+                :data-testid="`action-${action.id}`"
+                data-combat-action="action"
                 :disabled="!canAct || !action.ready"
                 :title="actionHint(action)"
                 @click="act(action)"

@@ -1723,3 +1723,391 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===== B3–B6：自动斗法控制条（手动 / 半自动 / 全自动） ===== */
+.combat-shell .combat-policy-bar {
+  display: grid;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--edge);
+  box-shadow: var(--shadow-1);
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.combat-shell .combat-policy-bar[data-armed='true'] {
+  border-left-color: var(--accent);
+}
+
+.combat-shell .cpb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.combat-shell .cpb-title {
+  margin-right: 2px;
+  font-weight: 700;
+  color: var(--strong);
+  letter-spacing: 0.06em;
+}
+
+.combat-shell .cpb-group,
+.combat-shell .cpb-speed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.combat-shell .cpb-btn {
+  appearance: none;
+  min-height: 27px;
+  padding: 3px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.combat-shell .cpb-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.combat-shell .cpb-btn.on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.combat-shell .cpb-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.combat-shell .cpb-btn--warn {
+  border-color: color-mix(in srgb, var(--cinnabar, #b4452f) 55%, var(--edge));
+  color: var(--cinnabar, #b4452f);
+}
+
+.combat-shell .cpb-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.combat-shell .cpb-btn--primary:hover:not(:disabled) {
+  color: #fff;
+  filter: brightness(1.06);
+}
+
+.combat-shell .cpb-btn--speed {
+  padding: 3px 7px;
+}
+
+.combat-shell .cpb-steps {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.combat-shell .cpb-status {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.combat-shell .cpb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.combat-shell .cpb-line--muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.combat-shell .cpb-line b[data-testid='combat-auto-status'] {
+  color: var(--accent);
+}
+
+.combat-shell .combat-policy-bar[data-auto-state='stopped'] .cpb-line b[data-testid='combat-auto-status'] {
+  color: var(--cinnabar, #b4452f);
+}
+
+.combat-shell .cpb-tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.combat-shell .cpb-card,
+.combat-shell .cpb-preview {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius-soft, 10px);
+  background: color-mix(in srgb, var(--paper2, var(--panel-surface)) 60%, transparent);
+  min-width: 0;
+}
+
+.combat-shell .cpb-card ul {
+  display: grid;
+  gap: 1px;
+  margin: 2px 0 3px;
+  padding-left: 16px;
+}
+
+.combat-shell .cpb-card small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ===== B6：战场读数（意图 / 守势 / 下一真伤害 / 资源变化） ===== */
+.combat-shell .combat-readout {
+  display: grid;
+  gap: 4px;
+  padding: 7px 11px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-1);
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.combat-shell .cr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.combat-shell .cr-clock {
+  font-weight: 700;
+  color: var(--strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.combat-shell .cr-pace {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.combat-shell .cr-pace[data-pace='holding'],
+.combat-shell .cr-pace[data-pace='steady'] {
+  color: var(--azur, #2f6f8f);
+}
+
+.combat-shell .cr-pace[data-pace='recovery'],
+.combat-shell .cr-pace[data-pace='enemy'] {
+  color: var(--gold, #9a6b1f);
+}
+
+.combat-shell .cr-practice,
+.combat-shell .cr-round,
+.combat-shell .cr-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.combat-shell .cr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.combat-shell .cr-tag {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge-faint));
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.combat-shell .cr-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.combat-shell .cr-wait[data-auto='active'] {
+  color: var(--strong);
+  font-weight: 600;
+}
+
+.combat-shell .cr-wait[data-auto='auto'] {
+  color: var(--muted);
+}
+
+.combat-shell .cr-intent {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: var(--radius-soft, 10px);
+  background: color-mix(in srgb, var(--cinnabar, #b4452f) 6%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--cinnabar, #b4452f) 55%, var(--edge));
+  min-width: 0;
+}
+
+.combat-shell .cr-intent[data-kind='charge'] {
+  background: color-mix(in srgb, var(--gold, #9a6b1f) 8%, transparent);
+  border-left-color: var(--gold, #9a6b1f);
+}
+
+.combat-shell .cr-intent[data-kind='release'] {
+  border-left-width: 3px;
+}
+
+.combat-shell .cr-guard.is-active {
+  color: var(--strong);
+}
+
+.combat-shell .cr-chip {
+  padding: 0 6px;
+  border: 1px solid var(--edge-faint);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.combat-shell .cr-danger {
+  color: var(--cinnabar, #b4452f);
+  font-weight: 600;
+}
+
+.combat-shell .cr-hit,
+.combat-shell .cr-decision {
+  padding-top: 2px;
+  border-top: 1px dashed var(--edge-faint);
+}
+
+.combat-shell .cr-key-moment {
+  color: var(--strong);
+  font-weight: 600;
+}
+
+.combat-shell .cr-warn {
+  color: var(--cinnabar, #b4452f);
+}
+
+.combat-shell .combat-log-full__hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* 完整日志：按条分隔，便于逐拍复盘（不改事件顺序） */
+.combat-shell .combat-log--full li[data-testid='combat-log-entry'] {
+  padding: 3px 6px;
+  border-left: 2px solid var(--edge-faint);
+  border-radius: 4px;
+}
+
+.combat-shell .combat-log--full li[data-testid='combat-log-entry'] + li[data-testid='combat-log-entry'] {
+  margin-top: 2px;
+}
+
+/* ===== 窄屏与手机（390×844）：首屏可操作，行动栏贴底不被遮挡 ===== */
+@media (max-width: 1080px) {
+  .combat-shell .combat-command-rail {
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 720px) {
+  .combat-shell .combat-policy-bar,
+  .combat-shell .combat-readout {
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+
+  .combat-shell .cpb-btn {
+    min-height: 34px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .combat-shell .cpb-btn--speed {
+    min-width: 38px;
+    padding: 4px 6px;
+  }
+
+  .combat-shell .cpb-line--muted {
+    display: none;
+  }
+
+  .combat-shell .cpb-steps {
+    font-size: 11px;
+  }
+
+  .combat-shell .cpb-card ul {
+    padding-left: 14px;
+  }
+
+  .combat-shell .cr-upcoming {
+    display: none;
+  }
+
+  .combat-shell .rail-scroll {
+    max-height: 25vh;
+  }
+
+  .combat-shell .combat-log-strip {
+    padding: 4px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .combat-shell .cpb-row--top .cpb-group {
+    width: 100%;
+  }
+
+  .combat-shell .cpb-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .combat-shell .cpb-speed .cpb-btn {
+    flex: 0 0 auto;
+  }
+
+  .combat-shell .cr-line {
+    font-size: 11.5px;
+  }
+}
