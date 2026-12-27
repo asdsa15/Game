@@ -1,6 +1,12 @@
 import type { CmdCtx } from '../engine/ctx.ts';
 import { CoreError } from '../errors.ts';
+import { storyRulesInfo } from '../state/story-ledger.ts';
 import { log, n, rec, set, table, v, vn } from './base.ts';
+import {
+  recordStoryChoice,
+  storyChoiceAlreadySettled,
+  storyFollowUpRuleOf,
+} from './story-ledger.ts';
 
 /**
  * 多幕事件链（Feat-5B · 方向五）。
@@ -42,6 +48,8 @@ export interface EventChainRow {
   winText?: string;
   loseText?: string;
   abandonText?: string;
+  /** C1：收束选项的结构化后果（键为 choiceId）；缺省表示只记选择事实，不产生承诺。 */
+  followUps?: Record<string, unknown>;
 }
 
 export interface EventChainView {
@@ -214,12 +222,39 @@ export function chooseEventChain(ctx: CmdCtx, choiceId: string): void {
   const stepRow = row.steps[3];
   const choice = stepRow?.choices?.find((item) => item.id === choiceId);
   if (!choice) throw new CoreError('COMMAND_PRECONDITION', `没有这个抉择：${choiceId}`);
+  // C1 收束幂等（第一重：命令前置状态）。第二重在 recordStoryChoice 的账本锁。
+  if (doneChains(view).includes(id))
+    throw new CoreError('COMMAND_PRECONDITION', '这段因果已经了结');
+  if (storyChoiceAlreadySettled(ctx.s, id))
+    throw new CoreError('COMMAND_PRECONDITION', '这段因果已经收束，不能重复结算');
 
+  const before = {
+    stones: vn(ctx, 'stones'),
+    merit: vn(ctx, 'merit'),
+    karma: vn(ctx, 'karma'),
+    insightXp: vn(ctx, 'insightXp'),
+  };
   if (n(choice.stones) !== 0) set(ctx, 'stones', Math.max(0, vn(ctx, 'stones') + n(choice.stones)));
   if (n(choice.merit) !== 0) set(ctx, 'merit', Math.max(0, vn(ctx, 'merit') + n(choice.merit)));
   if (n(choice.karma) !== 0) set(ctx, 'karma', Math.max(0, vn(ctx, 'karma') + n(choice.karma)));
   if (n(choice.insightXp) !== 0)
     set(ctx, 'insightXp', Math.max(0, vn(ctx, 'insightXp') + n(choice.insightXp)));
+  // C1 选择账本：仅 v2 局写入；记录实际净增量 + 由内容表 followUps 决定的后续承诺。
+  if (storyRulesInfo(ctx.s).mode === 'v2') {
+    recordStoryChoice(ctx, {
+      chapterId: id,
+      chapterTitle: row.title,
+      choiceId: choice.id,
+      choiceLabel: choice.label,
+      deltas: {
+        stones: vn(ctx, 'stones') - before.stones,
+        merit: vn(ctx, 'merit') - before.merit,
+        karma: vn(ctx, 'karma') - before.karma,
+        insightXp: vn(ctx, 'insightXp') - before.insightXp,
+      },
+      followUp: storyFollowUpRuleOf(row, choice.id),
+    });
+  }
 
   const flags = rec(v(ctx).flags);
   flags.eventChainDone = [...new Set([...doneChains(view), id])];

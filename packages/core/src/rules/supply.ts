@@ -4,6 +4,7 @@ import { alignedNpcFavor } from './alignment.ts';
 import { arr, n, num, rec } from './base.ts';
 import { appendLedger } from './world-ledger.ts';
 import { advance } from './world.ts';
+import { settleStoryCashOnlyForSupply } from './story-ledger.ts';
 import {
   activePlayerOrderSlot,
   readFocus,
@@ -265,6 +266,13 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
   income.push({ label: `供药 · ${slot.title}`, amount: reward });
   book.income = income;
   view.ledger = book;
+  // C1：真实现货入账后，满足同类订单的「须现结」承诺（仅 v2 局、仅真实现金交易）。
+  settleStoryCashOnlyForSupply(ctx, {
+    orderKind: slot.kind,
+    slotId: slot.id,
+    batch,
+    reward,
+  });
   log(
     ctx,
     filled

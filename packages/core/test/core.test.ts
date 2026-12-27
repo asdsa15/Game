@@ -15,6 +15,7 @@ import {
   makeRng,
   seedToInt,
   stableStringify,
+  STORY_RULES_VERSION,
   type Command,
   type GameEvent,
   type GameState,
@@ -39,7 +40,11 @@ describe('createGame', () => {
     expect(s.meta.started).toBe(false);
     expect(s.meta.rngState).toBe(seedToInt('20261121'));
     expect(s.meta.rngDraws).toBe(0);
-    expect(s.domains).toEqual({ encounter: DUNGEON_DEFAULTS });
+    // C1：新局在 meta.storyRules 打上当前规则版本；旧档无此标记 = legacy。
+    expect(s.domains).toEqual({
+      encounter: DUNGEON_DEFAULTS,
+      meta: { storyRules: { version: STORY_RULES_VERSION } },
+    });
   });
 
   it('拒收空种子', () => {
@@ -225,7 +230,10 @@ describe('命令与事件流', () => {
 
   it('cmdSetFlag 写进 domains.meta.flags 并回吐事件', () => {
     const { state, events } = apply(fresh(), cmdSetFlag, { key: 'ancestor_reject' });
-    expect(state.domains.meta).toEqual({ flags: { ancestor_reject: 1 } });
+    expect(state.domains.meta).toEqual({
+      flags: { ancestor_reject: 1 },
+      storyRules: { version: STORY_RULES_VERSION },
+    });
     expect(state.domains.flags).toBeUndefined();
     expect(events).toEqual([{ type: 'flag', key: 'ancestor_reject', value: 1 }]);
   });
