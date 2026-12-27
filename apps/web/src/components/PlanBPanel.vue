@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { runtimeContent } from '@wendao/content';
 import { deriveGoal, getDaotraceOverview } from '@wendao/core';
 import { useGame } from '../stores/game';
+import { storyUi } from '../stores/story';
 import { microNotice } from '../copy';
 import EmptyState from './ui/EmptyState.vue';
 import PlanBArt from './PlanBArt.vue';
@@ -456,7 +457,11 @@ const summaryFacts = computed(() => {
   const wornTitle = pages.value.titles.cards.find((card) => card.tags.includes('佩戴中'));
   const mainTrace = pages.value.daotrace.cards.find((card) => card.tags.includes('主修'));
   const caveFact = pages.value.cave.facts.find((fact) => fact.label === '品阶 / 底蕴');
-  const goal = game.state ? deriveGoal(game.state, runtimeContent).text : '尚未启程';
+  const goal = game.state
+    ? deriveGoal(game.state, runtimeContent, {
+        resultDismissedSeq: storyUi.resultDismissedSeq.value,
+      }).text
+    : '尚未启程';
   return [
     { label: '道号', value: wornTitle?.title ?? '未佩戴' },
     {

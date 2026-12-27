@@ -38,6 +38,7 @@ import { resolveUiBanner, type UiBannerKey } from '../../ui-art';
 import { endingText as endingTextOf } from '../../ending-texts';
 import { useGame, type GameCommand } from '../../stores/game';
 import { useModals } from '../../stores/modals';
+import { storyUi } from '../../stores/story';
 import { useSession } from '../../stores/session';
 
 export interface Row {
@@ -181,7 +182,7 @@ export function usePlayModel() {
   const bannerRenshi = computed(() => resolveUiBanner('ui_banner_renshi'));
   const currentGoal = computed(() =>
     game.state
-      ? deriveGoal(game.state, CONTENT)
+      ? deriveGoal(game.state, CONTENT, { resultDismissedSeq: storyUi.resultDismissedSeq.value })
       : { text: '踏上仙途', cta: { kind: 'dispatch', ref: '' } },
   );
   const goalCta = computed(() => {

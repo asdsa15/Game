@@ -437,7 +437,8 @@ export function settleLose(ctx: CmdCtx, c: CombatState): void {
     return;
   }
   const dungeonOrigin = rec(c.origin).kind === 'dungeon';
-  if (rec(c.origin).kind === 'chain') failEventChain(ctx);
+  // 仅当 origin 与当前 active 链/第三幕匹配时才断线（过期原局失败不牵连别条链）。
+  if (rec(c.origin).kind === 'chain') failEventChain(ctx, c as unknown as Record<string, unknown>);
   // 所有败北出口都先清理战斗态；秘境单局进度与死亡处置各自保留。
   setv(ctx, 'combat', null);
   if (ctx.rng.next() < 0.4) {
