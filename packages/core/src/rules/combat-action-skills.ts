@@ -36,7 +36,6 @@ import {
   removeEffect,
   settleLose,
 } from './combat-effects.ts';
-
 export interface CombatActionResult {
   damage: number;
   note: string;
@@ -45,7 +44,6 @@ export interface CombatActionResult {
   skillName?: string;
   combo?: boolean;
 }
-
 export interface CombatActionContext {
   ctx: CmdCtx;
   c: CombatState;
@@ -70,7 +68,6 @@ export interface CombatActionContext {
     observed: boolean;
   };
 }
-
 const REJECTED: CombatActionResult = { damage: 0, note: '', accepted: false };
 
 function skillAllowlistBlockReason(ctx: CmdCtx, skill: Record<string, unknown>): string | null {

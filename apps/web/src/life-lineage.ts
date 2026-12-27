@@ -12,8 +12,8 @@
  *   - 标记为 null（上一世是旧档、缺 lifeCount）→ 下一局仍不写世次，绝不按时间猜；
  *   - 标记读完即删，只影响紧随其后的那一次新建，不会污染之后的新游戏。
  */
-import type { GameState } from '@wendao/core';
-import { lifeOrdinal } from '@wendao/core';
+import type { CreateGameOptions, GameState } from '@wendao/core';
+import { createGame, lifeOrdinal } from '@wendao/core';
 
 export const NEXT_LIFE_KEY = 'wendao.next-life.v1';
 
@@ -53,4 +53,10 @@ export function takeStagedLife(): StagedLife {
     // 损坏的标记：世次不明，按「不写」处理。
   }
   return { staged: true, lifeCount: null };
+}
+
+/** 新建状态时消费一次性世次标记；普通新开不传 lifeCount，旧档未知传 null。 */
+export function createGameWithStagedLife(options: Omit<CreateGameOptions, 'lifeCount'>): GameState {
+  const staged = takeStagedLife();
+  return createGame({ ...options, ...(staged.staged ? { lifeCount: staged.lifeCount } : {}) });
 }

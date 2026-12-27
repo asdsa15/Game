@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGame, type GameState } from '@wendao/core';
-import { NEXT_LIFE_KEY, stageNextLife, takeStagedLife } from './life-lineage';
+import {
+  NEXT_LIFE_KEY,
+  createGameWithStagedLife,
+  stageNextLife,
+  takeStagedLife,
+} from './life-lineage';
 
 const data = new Map<string, string>();
 
@@ -93,5 +98,13 @@ describe('下一世本机桥接 life-lineage', () => {
     });
     expect(() => stageNextLife(newGame(1), 'next')).not.toThrow();
     expect(takeStagedLife()).toEqual({ staged: false });
+  });
+
+  it('createGameWithStagedLife 把暂存世次交给新状态，且只消费一次', () => {
+    stageNextLife(newGame(4), 'next');
+    const next = createGameWithStagedLife({ seed: 'lineage-test', contentVersion: '0.3.0' });
+    expect(metaOf(next).lifeCount).toBe(5);
+    const fresh = createGameWithStagedLife({ seed: 'lineage-test', contentVersion: '0.3.0' });
+    expect(metaOf(fresh).lifeCount).toBe(1);
   });
 });
