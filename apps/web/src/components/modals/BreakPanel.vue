@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import {
+  breakStatusOf,
   daoScarView,
   getTribLayerInfo,
   toLegacyView,
@@ -19,6 +20,32 @@ const game = useGame();
 const legacy = computed(() => (game.state ? toLegacyView(game.state) : {}));
 const model = computed(() => buildBreakModel(legacy.value));
 const canAct = computed(() => game.phase === 'play');
+/** B8：破境资格取 core 同一真源；修为到顶不等于可破，准备入口仍可查看/调整。 */
+const breakStatus = computed(() => (game.state ? breakStatusOf(game.state, CONTENT) : null));
+const qualificationLines = computed(() => breakStatus.value?.lines ?? []);
+/** 仙道入口与神道入口各有自己的真实门槛；双修时两条路分别判断、分别放行。 */
+const canBreakXianNow = computed(
+  () =>
+    !breakStatus.value?.known ||
+    qualificationLines.value.find((l) => l.line === 'xian')?.canBreak === true,
+);
+const canBreakShenNow = computed(
+  () =>
+    !breakStatus.value?.known ||
+    qualificationLines.value.find((l) => l.line === 'shen')?.canBreak === true,
+);
+const canBreakNow = computed(() =>
+  model.value.cultivation === 'shen' ? canBreakShenNow.value : canBreakXianNow.value,
+);
+const qualificationGates = computed(() =>
+  qualificationLines.value.flatMap((line) =>
+    line.gate.map((row) => ({
+      ...row,
+      lineLabel: line.lineLabel,
+      lineId: line.line,
+    })),
+  ),
+);
 // P3：破境横幅按境界序，天劫横幅按劫种；缺图由 SceneImage 文字标记回退。
 const breakKey = computed<SceneAssetKey | null>(() => breakSceneKey(model.value.realmIndex));
 const trib = computed<(Record<string, unknown> & { counter: TribCounter }) | null>(() => {
@@ -65,9 +92,22 @@ const steps = computed(() => {
     on: index === current,
   }));
 });
-const actionHint = computed(() =>
-  canAct.value ? model.value.breakAction.hint || '准备停当后，即可尝试破境。' : '当前不可破境。',
-);
+const actionHint = computed(() => {
+  if (!canAct.value) return '当前不可破境。';
+  const status = breakStatus.value;
+  if (
+    status?.known &&
+    !canBreakXianNow.value &&
+    !(model.value.cultivation === 'shen' && canBreakShenNow.value)
+  ) {
+    if (status.atEnd) return '已至此境之巅，没有下一境可破。';
+    if (status.resourceFull)
+      return `本境资格未齐：${status.missing.join('、') || '尚有未备之项'}。可先按下方来源补缺，准备项仍可调整，暂不能入关。`;
+    const pending = status.lines.filter((line) => !line.thresholdMet && !line.atEnd);
+    return `${pending.map((line) => `${line.lineLabel} ${line.current}/${line.need} ${line.unit}`).join('，') || '资源未满'}；先补足资源，或先查阅下方资格与退路。`;
+  }
+  return model.value.breakAction.hint || '准备停当后，即可尝试破境。';
+});
 const scarView = computed(() => daoScarView(legacy.value, CONTENT));
 const shenMode = ref<'self' | 'borrow' | 'seize'>('self');
 
@@ -138,6 +178,68 @@ function startShenBreak(): void {
             <i class="wd-bar-fill" :style="{ '--bar-value': progressPercent / 100 }"></i>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section
+      v-if="breakStatus?.known"
+      class="wd-section break-qualification"
+      data-testid="break-qualification"
+    >
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>破境资格</h2>
+          <span class="wd-section-hint">修为/香火到顶只是资源门槛；资格未齐时不入关</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <p
+          class="break-qualification-status"
+          :class="{ ready: breakStatus.ready }"
+          data-testid="break-qualification-status"
+        >
+          {{
+            breakStatus.ready
+              ? '资格已足，可以择地备丹入关。'
+              : breakStatus.text || (breakStatus.atEnd ? '已至此境之巅。' : '本境资格尚未齐备。')
+          }}
+        </p>
+        <ul class="break-line-list">
+          <li
+            v-for="line in qualificationLines"
+            :key="line.line"
+            :data-testid="`break-line-${line.line}`"
+            :class="{ ready: line.canBreak }"
+          >
+            <b>{{ line.lineLabel }}</b>
+            <span>{{ line.current }} / {{ line.need }} {{ line.unit }}</span>
+            <em v-if="line.atEnd">已至尽头</em>
+            <em v-else-if="line.canBreak">资格已足，可破</em>
+            <em v-else-if="!line.thresholdMet">资源未满</em>
+            <em v-else>资源已满，资格未备</em>
+          </li>
+        </ul>
+        <ul v-if="qualificationGates.length" class="break-gate-list">
+          <li
+            v-for="row in qualificationGates"
+            :key="`${row.lineId}:${row.id}`"
+            :data-testid="`break-gate-${row.lineId}-${row.id}`"
+          >
+            <b>{{ row.lineLabel }} · {{ row.label }}</b>
+            <span>{{ row.text }}</span>
+            <small>可行来源：{{ row.hint }}</small>
+          </li>
+        </ul>
+        <p
+          v-else-if="!breakStatus.ready"
+          class="modal-description"
+          data-testid="break-gap-resource"
+        >
+          {{ actionHint }}
+        </p>
+        <p v-if="!breakStatus.ready" class="modal-description" data-testid="break-retreat">
+          退路：可先调整准备或离开闭关；未入关不会消耗准备，原目标仍保留，可随时回来。
+        </p>
       </div>
     </section>
 
@@ -305,7 +407,11 @@ function startShenBreak(): void {
       </div>
     </section>
 
-    <section v-if="model.cultivation === 'shen'" class="wd-section" data-testid="shen-break-mode">
+    <section
+      v-if="model.cultivation === 'shen' || (model.cultivation === 'both' && canBreakShenNow)"
+      class="wd-section"
+      data-testid="shen-break-mode"
+    >
       <header class="wd-section-head">
         <div class="wd-section-heading">
           <h2>立愿破柱</h2>
@@ -351,7 +457,8 @@ function startShenBreak(): void {
           type="button"
           class="btn"
           data-testid="break-confirm"
-          :disabled="!canAct"
+          :disabled="!canAct || !canBreakNow"
+          :title="canBreakNow ? '立愿破柱' : actionHint"
           @click="startShenBreak"
         >
           立愿破柱
@@ -361,10 +468,22 @@ function startShenBreak(): void {
           type="button"
           class="btn"
           data-testid="break-confirm"
-          :disabled="!canAct"
+          :disabled="!canAct || !canBreakNow"
+          :title="canBreakNow ? model.breakAction.hint : actionHint"
           @click="run(model.breakAction)"
         >
           {{ model.breakAction.label }}
+        </button>
+        <button
+          v-if="model.cultivation === 'both' && canBreakShenNow"
+          type="button"
+          class="btn"
+          data-testid="break-shen-confirm"
+          :disabled="!canAct"
+          title="双修可改以香火立愿破柱"
+          @click="startShenBreak"
+        >
+          立愿破柱（神道）
         </button>
       </div>
     </div>
@@ -395,6 +514,60 @@ function startShenBreak(): void {
 }
 .break-actionbar {
   margin-top: 12px;
+}
+.break-qualification-status {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.break-qualification-status.ready {
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.break-line-list,
+.break-gate-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.break-line-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
+  color: var(--ink);
+  font-size: 13px;
+}
+.break-line-list li em {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+.break-line-list li.ready em {
+  color: var(--jade-deep);
+  font-weight: 600;
+}
+.break-gate-list {
+  margin-top: 8px;
+}
+.break-gate-list li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 9px;
+  border-left: 2px solid color-mix(in srgb, var(--gold) 65%, transparent);
+  background: color-mix(in srgb, var(--gold) 5%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.break-gate-list small {
+  color: var(--muted);
+  font-size: 12px;
 }
 /* P3：破境 / 天劫横幅。 */
 .break-scene {

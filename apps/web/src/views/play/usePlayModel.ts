@@ -13,6 +13,8 @@ import {
   alignmentEndingId,
   alignmentLabel,
   claimableQuests,
+  cultivateProgressOf,
+  cultivateTimingOf,
   deriveGoal,
   npcLifeViewOf,
   seasonOf,
@@ -406,14 +408,23 @@ export function usePlayModel() {
     round(cultivate.value?.xiuwei),
     realm.value?.need ? round(realm.value.need) : '—',
   ]);
-  /** P5 行事页：破境可执行态与修为进度（规格书 §6.3）。 */
+  /** B8：破境可执行态与缺口以 core 的破境资格为准（神道/双修/道书等 gate 都算数）。 */
+  const cultivationProgress = computed(() =>
+    game.state ? cultivateProgressOf(game.state, CONTENT) : null,
+  );
   const xiuweiNow = computed(() => num(cultivate.value?.xiuwei));
   const breakNeed = computed(() => num(realm.value?.need));
-  const breakReady = computed(() => breakNeed.value > 0 && xiuweiNow.value >= breakNeed.value);
+  const breakReady = computed(() => cultivationProgress.value?.breakReady === true);
   const breakGap = computed(() =>
-    breakNeed.value > 0
-      ? Math.max(0, Math.ceil(breakNeed.value - xiuweiNow.value)).toLocaleString('zh-CN')
-      : '',
+    cultivationProgress.value?.resourceFull
+      ? cultivationProgress.value.breakStatus.text || '资格未齐'
+      : breakNeed.value > 0
+        ? Math.max(0, Math.ceil(breakNeed.value - xiuweiNow.value)).toLocaleString('zh-CN')
+        : '',
+  );
+  const cultivationStatus = computed(() => cultivationProgress.value?.statusText ?? '');
+  const cultivationTiming = computed(() =>
+    game.state ? cultivateTimingOf(game.state, CONTENT) : null,
   );
   const xiuweiRatio = computed(() =>
     breakNeed.value > 0 ? Math.min(1, Math.max(0, xiuweiNow.value / breakNeed.value)) : 1,
@@ -655,6 +666,8 @@ export function usePlayModel() {
     breakNeed,
     breakReady,
     breakGap,
+    cultivationStatus,
+    cultivationTiming,
     xiuweiRatio,
     bagCount,
     cultivateHighlight,

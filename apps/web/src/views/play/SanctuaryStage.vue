@@ -6,7 +6,8 @@
  * - 下缘呈现主战灵兽与至交故人同框，顶部挂载「天时 × 灵脉」联动灵签。
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { warBeast } from '@wendao/core';
+import { runtimeContent as CONTENT } from '@wendao/content';
+import { cultivateProgressOf, warBeast } from '@wendao/core';
 import SceneImage from '../../components/SceneImage.vue';
 import PlanBArt from '../../components/PlanBArt.vue';
 import SeasonWeather from '../../components/SeasonWeather.vue';
@@ -48,6 +49,7 @@ defineEmits<{
 }>();
 
 const {
+  game,
   cultivate,
   legacy,
   portraitArtKey,
@@ -58,6 +60,12 @@ const {
   selectTab,
   num,
 } = usePlayContext();
+/** B8：舞台上的破境状态也必须读真实资格，不能只看修为是否到顶。 */
+const cultivationProgress = computed(() =>
+  game.state ? cultivateProgressOf(game.state, CONTENT) : null,
+);
+const actualBreakReady = computed(() => cultivationProgress.value?.breakReady === true);
+const actualBreakLabel = computed(() => cultivationProgress.value?.statusText || '修行进度待查');
 
 // 洞府行事舞台：宽屏取横版原画，窄屏 / 竖屏（390px 冒烟与手机竖持）取竖版；
 // 福地升阶 dongtian 与旧灵机洞府图保留为回落。神道分支不取本组图（pillarSceneKey 优先）。
@@ -111,7 +119,7 @@ const elementAuraMap: Record<string, string> = {
 const auraColor = computed(() => elementAuraMap[primaryElement.value] ?? '#e6c67e');
 
 const ratioPct = computed(() => {
-  if (props.breakReady) return 100;
+  if (actualBreakReady.value) return 100;
   if (Number.isFinite(props.breakNeed) && props.breakNeed > 0) {
     return Math.max(0, Math.min(100, (props.xiuweiNow / props.breakNeed) * 100));
   }
@@ -172,7 +180,7 @@ watch(
       num(legacy.value.mp),
       num(cultivate.value?.xianghuo),
       num(cultivate.value?.age),
-      props.breakReady,
+      actualBreakReady.value,
     ] as const,
   (curr, prev) => {
     if (!prev) return;
@@ -254,7 +262,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="sanctuary-orb"
-        :class="{ 'is-ready': breakReady, 'is-pulsing': isPulsing }"
+        :class="{ 'is-ready': actualBreakReady, 'is-pulsing': isPulsing }"
         :style="{ '--ac-pct': `${ratioPct}%` }"
         data-testid="sanctuary-cultivate"
         :aria-expanded="secludeOpen === true"
@@ -269,8 +277,13 @@ onBeforeUnmount(() => {
           </span>
           <span class="sanctuary-realm">{{ realmName }}</span>
           <strong class="sanctuary-val tnum">{{ xiuwei[0] }} / {{ xiuwei[1] }}</strong>
-          <span class="sanctuary-gap" :class="{ 'is-ready': breakReady }">
-            {{ breakReady ? '破境可就' : `差 ${breakGap}` }}
+          <span
+            class="sanctuary-gap"
+            :class="{ 'is-ready': actualBreakReady }"
+            :title="cultivationProgress?.statusHint || actualBreakLabel"
+            data-testid="sanctuary-break-status"
+          >
+            {{ actualBreakLabel }}
           </span>
         </span>
       </button>
