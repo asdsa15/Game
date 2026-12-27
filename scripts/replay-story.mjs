@@ -3,6 +3,8 @@
  * 问道长生 · 大改版无头复跑/验收 CLI（story/combat 工具线）。
  *
  * 不启动浏览器 / dev server，不读写真实存档；Node 24 直接加载 core 源码与内容表。
+ * 口径是「策略重算（policy re-simulation）」：从新局按当前规则与脚本内置确定性策略逐步重算，
+ * 不读取历史存档、不回放历史命令流；不是命令流回放，也不是真实浏览器 e2e。
  *
  * 用法：
  *   node scripts/replay-story.mjs                      # 全部：基线 + B0 + 关键战例 + 能力探测
@@ -34,6 +36,7 @@ registerHooks({
 const mod = await import('../packages/sim/src/story-replay.ts');
 const {
   BASELINE_SNAPSHOT_REL,
+  REPLAY_METHOD,
   compareBaselineSnapshots,
   detectFeatures,
   runB0,
@@ -92,7 +95,9 @@ const HELP = `问道长生 · 大改版无头复跑/验收工具
   --check                      基线快照有漂移时退出码为 1（不写入）
   --help                       显示本帮助
 
-口径：commands 只统计战斗内 apply 的 combat-action / combat-wait；每局另有 6 条
+口径：本工具是「策略重算（policy re-simulation）」——从新局按当前规则与脚本内置确定性策略
+重新计算，不读取/回放任何历史存档或历史命令流，也不是浏览器 e2e。
+commands 只统计战斗内 apply 的 combat-action / combat-wait；每局另有 6 条
 create/start/do_chain 开局接取命令，单独列在 setupCommands。不读写真实存档。`;
 
 const OUTCOME_LABEL = {
@@ -124,7 +129,9 @@ function padEndVisual(s, width) {
 
 function printBaseline(b) {
   const s = b.summary;
-  console.log(`\n[基线] 固定仙道种子 × ${b.policy} → 《青岳药路》至中止（不自动疗伤/收束）`);
+  console.log(
+    `\n[基线] 固定仙道种子 × ${b.policy} → 《青岳药路》至中止（策略重算，不自动疗伤/收束）`,
+  );
   console.log(
     `口径：只计战斗内命令（不含每局 ${b.setupCommandsPerRun} 条 create/start/do_chain 开局接取命令）。`,
   );
@@ -198,9 +205,19 @@ function printB0(b0) {
   }
   const goals = [...new Set(b0.routes.map((r) => r.goal.text))];
   const readyValues = [...new Set(b0.routes.map((r) => String(r.breakReady.any)))];
+  const goalText = goals.join(' / ');
+  const goalStillCultivation = goals.some((g) => g.includes('闭关'));
   console.log(
-    `现状：三路线新局主目标文本相同（${goals.join(' / ')}）；breakReady(any)=${readyValues.join('/')}，而 breakGate.ok=${b0.routes.map((r) => r.breakGate.ok).join('/')}。神道/双修仍以仙道「闭关」修为分母作主目标，神道门槛另看香火（见 shenGateRows）。`,
+    `现状：三路线新局主目标文本${goals.length === 1 ? '相同' : '不同'}（${goalText}）；breakReady(any)=${readyValues.join('/')}，而 breakGate.ok=${b0.routes.map((r) => r.breakGate.ok).join('/')}。` +
+      (goalStillCultivation
+        ? '主目标仍含仙道「闭关」达标口径；神道门槛另看香火（见 shenGateRows）。'
+        : '主目标已由故事引导线接管，不再显示仙道「闭关」达标文本；神道门槛另看香火（见 shenGateRows）。'),
   );
+  if (!goals.some((g) => g.includes(b0.naturalFirstChain.title))) {
+    console.log(
+      `- 口径提示：自然链视图回落《${b0.naturalFirstChain.title}》(active=${b0.naturalFirstChain.active})，主目标却是「${goalText}」；两者不同源（目标/链卡分别读故事引导线与链视图，不互相推导）。`,
+    );
+  }
 
   console.log('\n[B0 · 自然新局首篇与行事页排序]');
   console.log(
@@ -286,11 +303,17 @@ function printKeyBattle(kb) {
 function printFeatures(f) {
   console.log('\n[模式能力探测]（未实现只报告，不报错）');
   console.log(
-    `- auto policy：${f.autoPolicy.implemented ? '已发现相关符号（需复核）' : '未实现'} · symbols=[${f.autoPolicy.symbols.join(',')}] commands=[${f.autoPolicy.commandNames.join(',')}] combatStateFields=[${f.autoPolicy.combatStateFields.join(',')}]`,
+    `- auto policy：${f.autoPolicy.implemented ? '已发现相关符号/行为（需复核）' : '未实现'} · symbols=[${f.autoPolicy.symbols.join(',')}] commands=[${f.autoPolicy.commandNames.join(',')}] combatStateFields=[${f.autoPolicy.combatStateFields.join(',')}]`,
   );
+  if (f.autoPolicy.behavior) {
+    const b = f.autoPolicy.behavior;
+    console.log(
+      `  只读行为探测 combatPolicyView(steady)：state=${b.probeState} policies=[${b.exportedPolicies.join(',')}] active=${b.active} pace=${b.pace} decision=${b.decisionKind} legalActions=${b.legalActionCount} waitAuto=${b.waitAuto}${b.error ? ` error=${b.error}` : ''}`,
+    );
+  }
   console.log(`  ${f.autoPolicy.note}`);
   console.log(
-    `- journey query：${f.journeyQuery.implemented ? '已发现相关符号（需复核）' : '未实现'} · symbols=[${f.journeyQuery.symbols.join(',')}] chainViewExtraFields=[${f.journeyQuery.chainViewExtraFields.join(',')}] goalMentionsChain=${f.journeyQuery.goalMentionsChain}`,
+    `- journey query：${f.journeyQuery.implemented ? '已发现相关符号/行为（需复核）' : '未实现'} · symbols=[${f.journeyQuery.symbols.join(',')}] chainViewExtraFields=[${f.journeyQuery.chainViewExtraFields.join(',')}] goalMentionsChain=${f.journeyQuery.goalMentionsChain}`,
   );
   console.log(`  ${f.journeyQuery.note}`);
   console.log(
@@ -330,6 +353,7 @@ async function main() {
 
   const result = {
     tool: 'scripts/replay-story.mjs',
+    method: REPLAY_METHOD,
     node: process.version,
     scenario: opts.scenario,
     defaultPolicy: opts.policy ?? 'attack-first',
@@ -378,6 +402,8 @@ async function main() {
   } else {
     console.log('问道长生 · 大改版无头复跑/验收工具');
     console.log(`Node ${process.version} · 场景 ${opts.scenario}`);
+    console.log(`口径：${REPLAY_METHOD.label} — ${REPLAY_METHOD.what}`);
+    console.log(`      ${REPLAY_METHOD.not}`);
     if (result.baseline) printBaseline(result.baseline);
     if (result.b0) printB0(result.b0);
     if (result.keyBattle) printKeyBattle(result.keyBattle);
