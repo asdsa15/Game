@@ -100,6 +100,7 @@ onBeforeUnmount(() => {
       @run="run"
       @toggle-furnace="furnaceOpen = !furnaceOpen"
       @gather="runGather"
+      @open-market="tab = 'market'"
     />
     <SectPanel v-if="tab === 'sect'" :sect="sect" :can-act="canAct" @run="run" />
   </section>

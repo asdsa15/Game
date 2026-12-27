@@ -1,5 +1,6 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { WORLD_ACTIONS, buyPriceOf, salePriceRow, sellUnitPriceOf } from '@wendao/core';
+import type { PlayTarget } from '../play-tabs';
 
 export type ContentSource = Readonly<Record<string, unknown>>;
 export type LegacyView = Record<string, unknown>;
@@ -38,11 +39,26 @@ export interface MarketModel {
   sell: SellItem[];
 }
 
+export type MaterialSourceGo =
+  { action: 'market' } | { action: 'spots' } | { action: 'route'; route: PlayTarget };
+
+/** 缺料引导：每条来源都由内容表 + 真实结算规则推出，不按材料名写死。 */
+export interface MaterialSource {
+  id: string;
+  kind: 'market' | 'gather' | 'dungeon' | 'trial' | 'quest' | 'event' | 'encounter' | 'matter';
+  label: string;
+  detail: string;
+  /** 有固定去处才给 go；随机奇遇等只说明、不放假按钮。 */
+  go?: MaterialSourceGo;
+  actionLabel?: string;
+}
+
 export interface MaterialNeed {
   id: string;
   name: string;
   need: number;
   owned: number;
+  sources: MaterialSource[];
 }
 
 export interface RecipeModel {
@@ -280,6 +296,212 @@ export function buildMarketModel(
   return { stones, buy, sell };
 }
 
+function opMatCount(value: unknown, materialId: string): number {
+  if (!Array.isArray(value)) return 0;
+  return value.reduce((sum: number, op: unknown) => {
+    if (!Array.isArray(op) || op[0] !== 'mat' || op[1] !== materialId) return sum;
+    return sum + Math.max(1, Math.trunc(num(op[2], 1)));
+  }, 0);
+}
+
+function rewardCount(value: unknown, materialId: string): number {
+  if (!Array.isArray(value)) return 0;
+  return value.reduce((sum: number, raw: unknown) => {
+    const reward = record(raw);
+    return reward.kind === 'material' && text(reward.refId) === materialId
+      ? sum + Math.max(1, Math.trunc(num(reward.count, 1)))
+      : sum;
+  }, 0);
+}
+
+const MATTER_REQUIREMENTS: Record<string, string> = {
+  beast: '需随行灵兽',
+  body: '需已成体质',
+  orthodoxy: '需已立道统',
+};
+
+/**
+ * 缺料来源单一逻辑：只认内容表里存在、且 core 结算能真正落到 bagMat 的路径。
+ * 规则层硬编码的发料（宗门任务/族议/妖物拦路/典籍重读等）不在此处臆造，见证据文档未覆盖项。
+ */
+function materialSources(
+  content: ContentSource,
+  legacy: LegacyView,
+  materialId: string,
+  spots: GatherSpotModel[],
+): MaterialSource[] {
+  const out: MaterialSource[] = [];
+  const shop = rows(content, 'SHOP').find(
+    (row) => row.cat === 'mat' && text(row.id) === materialId && typeof row.price === 'number',
+  );
+  if (shop) {
+    out.push({
+      id: 'market',
+      kind: 'market',
+      label: '坊市',
+      detail: `有售 · 现价 ${buyPrice(shop, legacy)} 灵石`,
+      go: { action: 'market' },
+      actionLabel: '去坊市',
+    });
+  }
+
+  for (const spot of spots) {
+    if (!spot.drops.includes(materialId)) continue;
+    out.push({
+      id: `gather:${spot.id}`,
+      kind: 'gather',
+      label: `采集 · ${spot.name}`,
+      detail: '此地采集可得',
+      go: { action: 'spots' },
+      actionLabel: '查看采集',
+    });
+  }
+
+  const dungeonNames = new Map(
+    rows(content, 'DUNGEONS').map((row) => [text(row.id), text(row.name, text(row.id))]),
+  );
+  const rewardedDungeons = new Set<string>();
+  for (const reward of rows(content, 'DUNGEON_REWARDS')) {
+    if (reward.kind !== 'material' || text(reward.refId) !== materialId) continue;
+    const dungeonId = text(reward.dungeonId);
+    if (!dungeonId || rewardedDungeons.has(dungeonId)) continue;
+    rewardedDungeons.add(dungeonId);
+    const rank = text(reward.rank);
+    out.push({
+      id: `dungeon:${dungeonId}`,
+      kind: 'dungeon',
+      label: `秘境 · ${dungeonNames.get(dungeonId) ?? dungeonId}`,
+      detail: rank ? `结算奖励 · ${rank} 阶奖池` : '结算奖励',
+      go: { action: 'route', route: 'play/trial/dungeon' },
+      actionLabel: '去秘境',
+    });
+  }
+
+  const originId = text(record(legacy.origin).id) || text(legacy.origin);
+  if (originId) {
+    const originName =
+      text(rows(content, 'ORIGINS').find((row) => text(row.id) === originId)?.name) || originId;
+    for (const dungeon of rows(content, 'DUNGEONS')) {
+      const picks = record(dungeon.picks)[originId];
+      if (!Array.isArray(picks) || !picks.includes(materialId)) continue;
+      const dungeonId = text(dungeon.id);
+      out.push({
+        id: `origin:${dungeonId}`,
+        kind: 'dungeon',
+        label: `秘境 · ${text(dungeon.name, dungeonId)}（首通）`,
+        detail: `以「${originName}」出身首次通关可得`,
+        go: { action: 'route', route: 'play/trial/dungeon' },
+        actionLabel: '去秘境',
+      });
+    }
+  }
+
+  for (const trial of rows(content, 'TRIALS')) {
+    const count = rewardCount(trial.reward, materialId);
+    if (!count) continue;
+    const id = text(trial.id);
+    out.push({
+      id: `trial:${id}`,
+      kind: 'trial',
+      label: `历练 · ${text(trial.name, id)}`,
+      detail: `通关奖励 ×${count}`,
+      go: { action: 'route', route: 'play/trial/levels' },
+      actionLabel: '去关卡',
+    });
+  }
+
+  for (const milestone of rows(content, 'TRIAL_MILESTONES')) {
+    const count = rewardCount(milestone.rewards, materialId);
+    if (!count) continue;
+    const id = text(milestone.id);
+    out.push({
+      id: `milestone:${id}`,
+      kind: 'trial',
+      label: `历练里程碑 · ${text(milestone.name, id)}`,
+      detail: `累计 ${num(milestone.stars)} 星奖励 ×${count}`,
+      go: { action: 'route', route: 'play/trial/levels' },
+      actionLabel: '去关卡',
+    });
+  }
+
+  for (const quest of rows(content, 'QUESTS')) {
+    const count = rewardCount(quest.reward, materialId);
+    if (!count) continue;
+    const id = text(quest.id);
+    out.push({
+      id: `quest:${id}`,
+      kind: 'quest',
+      label: `委托 · ${text(quest.name, id)}`,
+      detail: `完成奖励 ×${count}`,
+      go: { action: 'route', route: 'play/base/build' },
+      actionLabel: '去构筑',
+    });
+  }
+
+  for (const matter of rows(content, 'SMALL_MATTERS')) {
+    const options = Array.isArray(matter.options) ? matter.options : [];
+    for (const raw of options) {
+      const option = record(raw);
+      const items = Array.isArray(option.items) ? option.items.map(record) : [];
+      const item = items.find((entry) => text(entry.id) === materialId);
+      if (!item) continue;
+      const count = Math.max(1, Math.trunc(num(item.count, 1)));
+      const requirement = MATTER_REQUIREMENTS[text(option.requires)];
+      const matterId = text(matter.id);
+      out.push({
+        id: `matter:${matterId}:${text(option.id)}`,
+        kind: 'matter',
+        label: `州域小事 · ${text(matter.title, matterId)}`,
+        detail: `选「${text(option.label, text(option.id))}」可得 ×${count}${
+          requirement ? `（${requirement}，每年一次）` : '（每年一次）'
+        }`,
+        go: { action: 'route', route: 'play/base/build' },
+        actionLabel: '去舆图',
+      });
+    }
+  }
+
+  for (const event of rows(content, 'EVENTS')) {
+    const mat = record(event.eff).mat;
+    if (!Array.isArray(mat) || text(mat[0]) !== materialId) continue;
+    const count = Math.max(1, Math.trunc(num(mat[1], 1)));
+    const id = text(event.id);
+    out.push({
+      id: `event:${id}`,
+      kind: 'event',
+      label: `奇遇事件 · ${text(event.name, id)}`,
+      detail: `随机触发后获得 ×${count}，无固定去处`,
+    });
+  }
+
+  for (const encounter of rows(content, 'ENCOUNTERS')) {
+    const id = text(encounter.id);
+    const options = [
+      ...(Array.isArray(encounter.opts) ? encounter.opts : []),
+      ...(encounter.bookOpt ? [encounter.bookOpt] : []),
+    ];
+    options.forEach((raw, index) => {
+      const option = record(raw);
+      const res = record(option.res);
+      const hit = opMatCount(res.ok, materialId);
+      const miss = opMatCount(res.miss, materialId);
+      if (!hit && !miss) return;
+      const outcomes = [
+        ...(hit ? [`成功/命中 ×${hit}`] : []),
+        ...(miss ? [`未命中 ×${miss}`] : []),
+      ].join('、');
+      out.push({
+        id: `encounter:${id}:${index}`,
+        kind: 'encounter',
+        label: `奇遇 · ${text(encounter.name, id)}`,
+        detail: `选择「${text(option.t, '该选项')}」：${outcomes}，无固定去处`,
+      });
+    });
+  }
+
+  return out;
+}
+
 export function buildCraftModel(legacy: LegacyView, content: ContentSource = CONTENT): CraftModel {
   const levels = rows(content, 'CRAFT_LEVELS').sort((a, b) => num(a.lv) - num(b.lv));
   const craftLevels = record(legacy.craftLv);
@@ -289,6 +511,23 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
   const materialRows = rows(content, 'MATERIAL_EXT');
   const recipes = rows(content, 'RECIPES');
   const books = rows(content, 'CRAFT_BOOKS');
+
+  const seenSpots = new Set<string>();
+  const spots: GatherSpotModel[] = [];
+  for (const key of ['REGIONS', 'GATHER_SPOTS']) {
+    for (const spot of rows(content, key)) {
+      const id = text(spot.id);
+      const drops = stringList(spot.drops);
+      if (!id || seenSpots.has(id) || !drops.length) continue;
+      seenSpots.add(id);
+      spots.push({
+        id,
+        name: text(spot.name, id),
+        drops,
+        action: makeWorldAction('do_gather', [id, 1], '采集', '往返一趟，推进一月'),
+      });
+    }
+  }
 
   const arts = rows(content, 'CRAFT_ARTS').map((art): CraftArtModel => {
     const id = text(art.id);
@@ -306,6 +545,7 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
               name: text(materialRows.find((row) => row.id === materialId)?.name) || materialId,
               need,
               owned: Math.max(0, num(bagMat[materialId])),
+              sources: materialSources(content, legacy, materialId, spots),
             };
           })
           .filter((material) => material.need > 0);
@@ -370,23 +610,6 @@ export function buildCraftModel(legacy: LegacyView, content: ContentSource = CON
       books: artBooks,
     };
   });
-
-  const seenSpots = new Set<string>();
-  const spots: GatherSpotModel[] = [];
-  for (const key of ['REGIONS', 'GATHER_SPOTS']) {
-    for (const spot of rows(content, key)) {
-      const id = text(spot.id);
-      const drops = stringList(spot.drops);
-      if (!id || seenSpots.has(id) || !drops.length) continue;
-      seenSpots.add(id);
-      spots.push({
-        id,
-        name: text(spot.name, id),
-        drops,
-        action: makeWorldAction('do_gather', [id, 1], '采集', '往返一趟，推进一月'),
-      });
-    }
-  }
 
   return { arts, spots };
 }

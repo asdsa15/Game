@@ -9,7 +9,8 @@ import InkIcon from '../InkIcon.vue';
 import ItemIcon from '../ItemIcon.vue';
 import SceneImage from '../SceneImage.vue';
 import SegmentedTabs, { type SegmentedTabItem } from '../ui/SegmentedTabs.vue';
-import type { CraftModel, PanelAction } from '../panel-model';
+import type { CraftModel, MaterialSource, PanelAction } from '../panel-model';
+import { usePlayNav } from '../../play-nav';
 import { craftProductSceneKey, workbenchSceneKey, type SceneAssetKey } from '../../scene-assets';
 import type { UiFxEvent } from '../../ui-art';
 import { formatCount, useExpandable } from './panel-utils';
@@ -27,8 +28,10 @@ const emit = defineEmits<{
   run: [action: PanelAction | null];
   toggleFurnace: [];
   gather: [spotId: string, count: number | 'max'];
+  openMarket: [];
 }>();
 
+const playNav = usePlayNav();
 const craftArt = ref('dan');
 const rightTab = ref<WorkbenchTab>('recipes');
 const { isExpanded, toggleExpanded, visibleItems } = useExpandable();
@@ -89,6 +92,23 @@ const selectedRecipe = computed(
     activeArt.value?.recipes[0] ??
     null,
 );
+const sourceMaterialId = ref('');
+const sourceMaterial = computed(
+  () => selectedRecipe.value?.materials.find((m) => m.id === sourceMaterialId.value) ?? null,
+);
+watch(selectedRecipe, () => {
+  sourceMaterialId.value = '';
+});
+function toggleSources(materialId: string): void {
+  sourceMaterialId.value = sourceMaterialId.value === materialId ? '' : materialId;
+}
+function openSource(source: MaterialSource): void {
+  const go = source.go;
+  if (!go) return;
+  if (go.action === 'market') emit('openMarket');
+  else if (go.action === 'spots') rightTab.value = 'spots';
+  else playNav.go(go.route);
+}
 const filteredRecipes = computed(() => {
   const recipes = activeArt.value?.recipes ?? [];
   const q = searchQuery.value.trim().toLowerCase();
@@ -328,8 +348,11 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
                   v-if="material.owned < material.need"
                   type="button"
                   class="cw-mat-lack-btn"
-                  title="缺料，点击切换至采集来源"
-                  @click="rightTab = 'spots'"
+                  title="查看已知来源"
+                  :aria-expanded="sourceMaterialId === material.id"
+                  data-testid="craft-mat-lack-btn"
+                  :data-material="material.id"
+                  @click="toggleSources(material.id)"
                 >
                   {{ material.name }} {{ material.owned }}/{{ material.need }} · 找来源
                 </button>
@@ -338,6 +361,48 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
                 >
               </li>
             </ul>
+            <div
+              v-if="sourceMaterial"
+              class="cw-source-panel"
+              data-testid="craft-material-sources"
+              :data-material="sourceMaterial.id"
+            >
+              <div class="cw-source-head">
+                <strong>{{ sourceMaterial.name }} · 已知来源</strong>
+                <button
+                  type="button"
+                  class="cw-source-close"
+                  data-testid="craft-material-sources-close"
+                  @click="sourceMaterialId = ''"
+                >
+                  收起
+                </button>
+              </div>
+              <ul v-if="sourceMaterial.sources.length" class="cw-source-list">
+                <li
+                  v-for="source in sourceMaterial.sources"
+                  :key="source.id"
+                  class="cw-source-item"
+                  data-testid="craft-material-source"
+                  :data-kind="source.kind"
+                >
+                  <span class="cw-source-name">{{ source.label }}</span>
+                  <span class="cw-source-detail">{{ source.detail }}</span>
+                  <button
+                    v-if="source.go"
+                    type="button"
+                    class="btn sm cw-source-go"
+                    data-testid="craft-material-source-go"
+                    @click="openSource(source)"
+                  >
+                    {{ source.actionLabel ?? '前往' }}
+                  </button>
+                </li>
+              </ul>
+              <p v-else class="note cw-source-empty" data-testid="craft-material-sources-empty">
+                暂无已知来源（暂未收录）
+              </p>
+            </div>
             <div
               class="cw-rate-capsule"
               role="img"
@@ -1144,6 +1209,61 @@ function runGather(spot: { id: string; action: PanelAction | null }): void {
   padding: 0;
   cursor: pointer;
   text-decoration: underline dotted;
+}
+.cw-source-panel {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-faint);
+  border-radius: var(--radius-soft);
+  background: var(--paper2);
+  text-align: left;
+}
+.cw-source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.cw-source-close {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.cw-source-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cw-source-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.cw-source-name {
+  color: var(--strong);
+  font-weight: 600;
+}
+.cw-source-detail {
+  flex: 1 1 140px;
+  color: var(--muted);
+}
+.cw-source-go {
+  flex: none;
+}
+.cw-source-empty {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 .cw-yusuidan-note {
   margin: 0 0 8px;

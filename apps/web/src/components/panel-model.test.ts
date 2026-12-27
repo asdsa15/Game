@@ -37,6 +37,14 @@ function startedLegacy(): Record<string, unknown> {
   return toLegacyView(startedState());
 }
 
+function materialMap(model: ReturnType<typeof buildCraftModel>) {
+  return new Map(
+    model.arts
+      .flatMap((art) => art.recipes.flatMap((recipe) => recipe.materials))
+      .map((material) => [material.id, material]),
+  );
+}
+
 describe('panel model', () => {
   it('只生成 core 已登记的世界动作，未知动作降级为 null', () => {
     expect(makeWorldAction('not_a_world_action', [], '未知', '')).toBeNull();
@@ -215,5 +223,108 @@ describe('panel model', () => {
         apply(structuredClone(base), cmdWorldAction, action, { content: CONTENT }),
       ).not.toThrow();
     }
+  });
+
+  it('缺料来源按真实内容推导：补气草先给坊市，再列可证实去处，不捏造采集点', () => {
+    const model = buildCraftModel({ ...startedLegacy(), origin: 'farm' });
+    const buqi = materialMap(model).get('buqiCao');
+    expect(buqi).toBeTruthy();
+    expect(model.spots).toEqual([]);
+    expect(buqi?.sources[0]).toEqual({
+      id: 'market',
+      kind: 'market',
+      label: '坊市',
+      detail: expect.stringMatching(/^有售 · 现价 \d+ 灵石$/),
+      go: { action: 'market' },
+      actionLabel: '去坊市',
+    });
+    expect(buqi?.sources.some((source) => source.kind === 'gather')).toBe(false);
+    expect(buqi?.sources.map((source) => source.id)).toEqual(
+      expect.arrayContaining([
+        'market',
+        'origin:yaowang_gu',
+        'trial:trial_qy_yejing',
+        'milestone:stars_15',
+        'quest:q_first_steps',
+        'matter:matter_yaowang_warm_stove:beast_fire',
+        'event:spiritBloom',
+      ]),
+    );
+    expect(buqi?.sources.find((source) => source.id === 'trial:trial_qy_yejing')).toMatchObject({
+      go: { action: 'route', route: 'play/trial/levels' },
+      actionLabel: '去关卡',
+    });
+    expect(buqi?.sources.find((source) => source.id === 'milestone:stars_15')?.detail).toContain(
+      '累计 15 星奖励 ×3',
+    );
+    expect(buqi?.sources.find((source) => source.id === 'quest:q_first_steps')).toMatchObject({
+      go: { action: 'route', route: 'play/base/build' },
+      actionLabel: '去构筑',
+    });
+    expect(
+      buqi?.sources.find((source) => source.id === 'matter:matter_yaowang_warm_stove:beast_fire'),
+    ).toMatchObject({
+      detail: expect.stringContaining('需随行灵兽'),
+      go: { action: 'route', route: 'play/base/build' },
+      actionLabel: '去舆图',
+    });
+    const event = buqi?.sources.find((source) => source.id === 'event:spiritBloom');
+    expect(event?.detail).toContain('随机触发后获得 ×2');
+    expect(event?.go).toBeUndefined();
+  });
+
+  it('无内容依据的材料明示暂无来源，不由名称或无关字段猜来源', () => {
+    const content: ContentSource = {
+      CRAFT_LEVELS: [{ lv: 1, need: 0 }],
+      CRAFT_ARTS: [{ id: 'dan', name: '炼丹', stat: 'insight', desc: '说明' }],
+      MATERIAL_EXT: [
+        { id: 'cao', name: '灵草', price: 10 },
+        { id: 'mo', name: '无名料', price: 10 },
+        { id: 'shi', name: '石料', price: 10 },
+      ],
+      RECIPES: [
+        { id: 'r', kind: 'dan', name: '试丹', lv: 1, base: 0.7, mats: { cao: 1, mo: 1, shi: 1 } },
+      ],
+      SHOP: [{ cat: 'mat', type: 'mat', id: 'cao', name: '灵草', price: 10 }],
+      GATHER_SPOTS: [{ id: 'spot', name: '药谷', drops: ['cao', 'shi'] }],
+    };
+    const model = buildCraftModel({ bagMat: {} }, content);
+    const materials = materialMap(model);
+    expect(materials.get('cao')?.sources.map((source) => source.kind)).toEqual([
+      'market',
+      'gather',
+    ]);
+    expect(materials.get('cao')?.sources[1]).toMatchObject({
+      id: 'gather:spot',
+      label: '采集 · 药谷',
+      go: { action: 'spots' },
+      actionLabel: '查看采集',
+    });
+    expect(materials.get('shi')?.sources.map((source) => source.kind)).toEqual(['gather']);
+    expect(materials.get('mo')?.sources).toEqual([]);
+  });
+
+  it('秘境首通出身与随机奇遇按内容动态给出，不在场则不给', () => {
+    const farm = materialMap(buildCraftModel({ ...startedLegacy(), origin: 'farm' }));
+    const scholar = materialMap(buildCraftModel({ ...startedLegacy(), origin: 'scholar' }));
+    expect(
+      farm.get('buqiCao')?.sources.find((source) => source.id === 'origin:yaowang_gu'),
+    ).toMatchObject({
+      kind: 'dungeon',
+      detail: '以「农家子」出身首次通关可得',
+      go: { action: 'route', route: 'play/trial/dungeon' },
+      actionLabel: '去秘境',
+    });
+    expect(
+      scholar.get('buqiCao')?.sources.some((source) => source.id === 'origin:yaowang_gu'),
+    ).toBe(false);
+    const tieMu = materialMap(buildCraftModel(startedLegacy())).get('tieMu');
+    const encounter = tieMu?.sources.find((source) => source.kind === 'encounter');
+    expect(encounter?.label).toContain('两樵争柴');
+    expect(encounter?.detail).toContain('出钱把整束买走');
+    expect(encounter?.detail).toContain('成功/命中 ×1');
+    expect(encounter?.go).toBeUndefined();
+    // 委托「九州其半」给的是玉华鱼，不是铁木；不能按名称串台。
+    expect(tieMu?.sources.some((source) => source.id === 'quest:q_three_places')).toBe(false);
   });
 });
