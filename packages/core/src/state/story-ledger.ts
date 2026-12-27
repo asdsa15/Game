@@ -117,6 +117,17 @@ export interface StoryRulesInfo {
   mode: StoryRulesMode;
 }
 
+/** 账本原块的可读状态：absent=还没记过；recorded=正常；corrupt/unsupported=不可读、不可覆盖。 */
+export type StoryLedgerReadStatus = 'absent' | 'recorded' | 'corrupt' | 'unsupported';
+
+/**
+ * `readStoryLedger` 的显式结果。损坏或版本高于本内核时绝不返回空账本冒充“没有记录”：
+ * 调用方必须看到 `ok:false`，并保留 `domains.meta.storyLedger` 原块。
+ */
+export type StoryLedgerRead =
+  | { ok: true; status: 'absent' | 'recorded'; ledger: StoryLedger }
+  | { ok: false; status: 'corrupt' | 'unsupported'; issue: string };
+
 export function emptyStoryLedger(): StoryLedger {
   return { version: STORY_LEDGER_VERSION, choices: [], commitments: [] };
 }
@@ -136,18 +147,50 @@ export function storyRulesInfo(state: GameState): StoryRulesInfo {
     : { version: parsed.data.version, mode: 'unsupported' };
 }
 
-/** 纯只读：读不到或不合法时返回空账本（不修改 state）。 */
-export function readStoryLedger(state: GameState): StoryLedger {
+/**
+ * 纯只读，不修改 state。
+ * - 没有账本 → `ok:true, status:'absent'` + 空账本（只表示“还没记过”）；
+ * - 合法账本 → `ok:true, status:'recorded'`；
+ * - 版本高于本内核 → `ok:false, status:'unsupported'`（不按 v1 解读）；
+ * - 形状不合法/版本非正整数 → `ok:false, status:'corrupt'`。
+ */
+export function readStoryLedger(state: GameState): StoryLedgerRead {
   const raw = metaDomain(state).storyLedger;
-  if (raw === undefined) return emptyStoryLedger();
+  if (raw === undefined) return { ok: true, status: 'absent', ledger: emptyStoryLedger() };
+  if (!isDomainRecord(raw)) {
+    return { ok: false, status: 'corrupt', issue: 'domains.meta.storyLedger 不是对象' };
+  }
+  const version = raw.version;
+  if (typeof version === 'number' && Number.isInteger(version) && version > STORY_LEDGER_VERSION) {
+    return {
+      ok: false,
+      status: 'unsupported',
+      issue: `账本版本 ${version} 高于本内核支持的 ${STORY_LEDGER_VERSION}`,
+    };
+  }
   const parsed = StoryLedgerSchema.safeParse(raw);
-  return parsed.success ? parsed.data : emptyStoryLedger();
+  if (!parsed.success) {
+    const detail = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    return { ok: false, status: 'corrupt', issue: `domains.meta.storyLedger 不合法（${detail}）` };
+  }
+  return { ok: true, status: 'recorded', ledger: parsed.data };
 }
 
-/** 写入账本（仅规则层在 v2 局调用）。 */
-export function writeStoryLedger(state: GameState, ledger: StoryLedger): void {
+/**
+ * 写入账本（仅规则层在 v2 局调用）。
+ *
+ * 现有 `domains.meta.storyLedger` 损坏或版本高于本内核时**拒绝写回**并返回 false：
+ * 原块原样保留，绝不拿空账本/新账本覆盖证据。传入的账本不合法时同样拒绝。
+ */
+export function writeStoryLedger(state: GameState, ledger: StoryLedger): boolean {
+  if (!readStoryLedger(state).ok) return false;
+  const parsed = StoryLedgerSchema.safeParse(ledger);
+  if (!parsed.success) return false;
   const meta = isDomainRecord(state.domains.meta) ? state.domains.meta : (state.domains.meta = {});
-  meta.storyLedger = ledger;
+  meta.storyLedger = parsed.data;
+  return true;
 }
 
 export function storyTimeOf(

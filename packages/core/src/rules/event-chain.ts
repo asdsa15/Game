@@ -6,6 +6,7 @@ import {
   recordStoryChoice,
   storyChoiceAlreadySettled,
   storyFollowUpRuleOf,
+  storyLedgerRefusal,
 } from './story-ledger.ts';
 
 /**
@@ -222,6 +223,9 @@ export function chooseEventChain(ctx: CmdCtx, choiceId: string): void {
   const stepRow = row.steps[3];
   const choice = stepRow?.choices?.find((item) => item.id === choiceId);
   if (!choice) throw new CoreError('COMMAND_PRECONDITION', `没有这个抉择：${choiceId}`);
+  // C1：v2 局账本原块损坏/版本过新时拒绝结算（保留原块，不发奖也不覆盖证据）。
+  const ledgerRefusal = storyLedgerRefusal(ctx.s);
+  if (ledgerRefusal) throw new CoreError('COMMAND_PRECONDITION', ledgerRefusal);
   // C1 收束幂等（第一重：命令前置状态）。第二重在 recordStoryChoice 的账本锁。
   if (doneChains(view).includes(id))
     throw new CoreError('COMMAND_PRECONDITION', '这段因果已经了结');
