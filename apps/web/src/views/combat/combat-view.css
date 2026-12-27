@@ -1849,7 +1849,10 @@
   color: var(--accent);
 }
 
-.combat-shell .combat-policy-bar[data-auto-state='stopped'] .cpb-line b[data-testid='combat-auto-status'] {
+.combat-shell
+  .combat-policy-bar[data-auto-state='stopped']
+  .cpb-line
+  b[data-testid='combat-auto-status'] {
   color: var(--cinnabar, #b4452f);
 }
 
@@ -2038,7 +2041,10 @@
   border-radius: 4px;
 }
 
-.combat-shell .combat-log--full li[data-testid='combat-log-entry'] + li[data-testid='combat-log-entry'] {
+.combat-shell
+  .combat-log--full
+  li[data-testid='combat-log-entry']
+  + li[data-testid='combat-log-entry'] {
   margin-top: 2px;
 }
 
@@ -2109,5 +2115,44 @@
 
   .combat-shell .cr-line {
     font-size: 11.5px;
+  }
+}
+
+/* ===== 手机（≤720px）：embed 为定高滚动容器时改为「战场内滚 + 行动栏静态贴底」 =====
+   旧做法是行动栏在 .combat-embed 里 sticky 吸底；390×844 下行动栏高约 357px、embed 仅约 484px，
+   吸底浮层会盖住上方策略条/读数（策略按钮点不到）。改为 .combat-shell 撑满 embed 高度，
+   .combat-main 独占剩余高度内滚，行动栏作为 flex 尾项占据自己的文档流高度，不再覆盖任何内容。 */
+@media (max-width: 720px) {
+  .combat-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+  }
+
+  .combat-shell .combat-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 8px 10px;
+    scrollbar-width: thin;
+  }
+
+  /* 纵向 flex 容器里可滚动时，子项默认会被压扁：保持各卡片/战场原有高度，只滚动。 */
+  .combat-shell .combat-main > * {
+    flex-shrink: 0;
+  }
+
+  .combat-shell .combat-command-rail {
+    position: static;
+    bottom: auto;
+    z-index: auto;
+    flex: 0 0 auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper, var(--panel-surface));
+    border-top: 1px solid var(--edge);
   }
 }
