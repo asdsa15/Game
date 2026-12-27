@@ -2,6 +2,8 @@
  * 大改版复跑/验收：story + combat 的无头确定性复跑。
  *
  * 只读调用 @wendao/core 的 apply / 纯函数，不读写任何真实存档，不依赖浏览器或 dev server。
+ * 口径是「策略重算（policy re-simulation）」：从新局按当前规则与脚本内置确定性策略逐步选择命令重新推演，
+ * 不读取历史存档、不回放历史命令流；与命令流回放 / 真实玩家操作记录 / 浏览器 e2e 不同。
  * 口径见 docs/07_落地执行/问道长生_大改版复跑基线_20261227.md。
  */
 import { readFileSync } from 'node:fs';
@@ -28,6 +30,14 @@ const {
 export type ReplayCultivation = 'xian' | 'shen' | 'both';
 export type ReplayPolicy = 'attack-first' | 'defend-first';
 export type WaitKind = 'recovering' | 'enemy' | 'active' | 'other';
+
+/** 工具口径声明：写进 JSON 顶层与基线快照，避免把策略重算误读成命令流回放。 */
+export const REPLAY_METHOD = {
+  id: 'policy-resimulation',
+  label: '策略重算（policy re-simulation）',
+  what: '从新局起按当前代码规则和脚本内置确定性策略（attack-first / defend-first）逐步选择合法命令重新推演。',
+  not: '不是历史存档/历史命令流回放，不是浏览器 e2e，也不是真实玩家操作记录。',
+} as const;
 export type BaselineOutcome =
   'act4' | 'still-act3' | 'broken-injury' | 'broken-other' | 'dying' | 'in-combat' | 'other';
 
@@ -430,6 +440,8 @@ export interface BaselineSummary {
 
 export interface BaselineReport {
   schema: 'wendao.story-baseline.v1';
+  /** 复跑口径：策略重算，不是命令流回放。 */
+  method: typeof REPLAY_METHOD.id;
   policy: ReplayPolicy;
   seeds: string[];
   setupCommandsPerRun: number;
@@ -504,6 +516,7 @@ export function runBaseline(
   }
   return {
     schema: 'wendao.story-baseline.v1',
+    method: REPLAY_METHOD.id,
     policy,
     seeds,
     setupCommandsPerRun: SETUP_COMMANDS_PER_RUN,
@@ -898,7 +911,7 @@ export function runB0(opts: { seed?: string; winnerSeed?: string } = {}) {
   const naturalFirstChain = chainSummary(fresh);
   const staticOrder = readActionsTabOrder();
 
-  // 接取 → 推进（付 20 灵石）→ 推进：目标是否随在途事件链变化。
+  // 接取（不扣灵石）→ 首次推进（首幕垫付/扣 20 灵石）→ 再次推进（不再扣）：目标是否随在途事件链变化。
   let chainState = fresh;
   const chainProgress = [chainStage('new-game', chainState)];
   for (const args of [['start', YAOLU_ID], ['advance'], ['advance']]) {
@@ -908,7 +921,7 @@ export function runB0(opts: { seed?: string; winnerSeed?: string } = {}) {
     );
   }
 
-  // 放弃损失：第一步已花 20 灵石，放弃不退。
+  // 放弃损失：接取不扣，首次 advance 已垫付 20 灵石，放弃不退。
   let abandonState = exec(fresh, 'world-action', {
     name: 'do_chain',
     args: ['start', YAOLU_ID],
@@ -970,14 +983,27 @@ export function runB0(opts: { seed?: string; winnerSeed?: string } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// 模式能力探测：auto policy / journey query（未合并时只报告“未实现”，不报错）
+// 模式能力探测：auto policy / journey query（未实现时只报告“未实现”，不报错）
 // ---------------------------------------------------------------------------
+
+interface AutoPolicyBehaviorProbe {
+  probeState: 'combat' | 'non-combat';
+  exportedPolicies: string[];
+  active: boolean | null;
+  pace: string | null;
+  decisionKind: string | null;
+  legalActionCount: number | null;
+  waitAuto: boolean | null;
+  error?: string;
+}
 
 interface AutoProbe {
   implemented: boolean;
   symbols: string[];
   commandNames: string[];
   combatStateFields: string[];
+  /** 仅当 core 导出 combatPolicyView 时做一次只读调用；未导出为 null。 */
+  behavior: AutoPolicyBehaviorProbe | null;
   note: string;
 }
 
@@ -1002,12 +1028,25 @@ const CHAIN_VIEW_BASELINE_KEYS = [
   'startedAt',
 ];
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function detectFeatures(seed = 'yaolu-01') {
   const exportKeys = Object.keys(core);
-  const autoSymbols = exportKeys.filter((k) =>
-    /auto.*(policy|combat|battle|turn|action|resolve|plan)|(combat|battle).*auto|chooseAuto|planAuto|autoPolicy/i.test(
-      k,
-    ),
+  const coreExports = core as unknown as Record<string, unknown>;
+  // 同时识别 auto 前缀命名与 combat policy 家族命名（如 COMBAT_POLICIES / combatPolicyView）。
+  const autoSymbols = exportKeys.filter(
+    (k) =>
+      /auto.*(policy|combat|battle|turn|action|resolve|plan)|(combat|battle).*auto|chooseAuto|planAuto|autoPolicy|combat.*polic|polic.*combat/i.test(
+        k,
+      ) ||
+      [
+        'COMBAT_POLICIES',
+        'combatPolicyView',
+        'combatSemiKeyMoments',
+        'describeCombatDecision',
+      ].includes(k),
   );
   const commandNames = (
     Array.isArray(core.COMMAND_NAMES) ? (core.COMMAND_NAMES as string[]) : []
@@ -1019,15 +1058,63 @@ export function detectFeatures(seed = 'yaolu-01') {
   const c = combatOf(inCombat);
   if (c) combatStateFields = Object.keys(c).filter((k) => /auto|policy/i.test(k));
 
+  // 行为探测：只读调用 combatPolicyView（真实战斗态，不消耗随机、不写存档）。
+  // 未导出该函数时保持 null，不因实现线尚未合并而报错。
+  let behavior: AutoPolicyBehaviorProbe | null = null;
+  const policyViewFn = coreExports.combatPolicyView;
+  if (typeof policyViewFn === 'function') {
+    const exportedPolicies = isRecord(coreExports.COMBAT_POLICIES)
+      ? Object.keys(coreExports.COMBAT_POLICIES)
+      : [];
+    try {
+      const rawView = (policyViewFn as (s: GameState, content: unknown, opts?: unknown) => unknown)(
+        inCombat,
+        CONTENT,
+        { policy: 'steady' },
+      );
+      const view = isRecord(rawView) ? rawView : {};
+      const decision = isRecord(view.decision) ? view.decision : {};
+      const wait = isRecord(view.wait) ? view.wait : {};
+      behavior = {
+        probeState: c ? 'combat' : 'non-combat',
+        exportedPolicies,
+        active: typeof view.active === 'boolean' ? view.active : null,
+        pace: typeof view.pace === 'string' ? view.pace : null,
+        decisionKind: typeof decision.kind === 'string' ? decision.kind : null,
+        legalActionCount: Array.isArray(view.legalActionIds) ? view.legalActionIds.length : null,
+        waitAuto: typeof wait.auto === 'boolean' ? wait.auto : null,
+      };
+    } catch (err) {
+      behavior = {
+        probeState: c ? 'combat' : 'non-combat',
+        exportedPolicies,
+        active: null,
+        pace: null,
+        decisionKind: null,
+        legalActionCount: null,
+        waitAuto: null,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  const autoImplemented =
+    autoSymbols.length > 0 ||
+    commandNames.length > 0 ||
+    combatStateFields.length > 0 ||
+    behavior !== null;
+  const behaviorSummary = behavior
+    ? `；只读行为探测 combatPolicyView(steady)：active=${behavior.active} pace=${behavior.pace} decision=${behavior.decisionKind}${behavior.error ? ` error=${behavior.error}` : ''}`
+    : '';
   const autoPolicy: AutoProbe = {
-    implemented: autoSymbols.length > 0 || commandNames.length > 0 || combatStateFields.length > 0,
+    implemented: autoImplemented,
     symbols: autoSymbols,
     commandNames,
     combatStateFields,
-    note:
-      autoSymbols.length || commandNames.length || combatStateFields.length
-        ? '检测到 auto/policy 相关导出、命令名或战斗状态字段；是否真正驱动自动决策需结合具体实现复核。'
-        : '未发现 auto policy 相关导出、命令名或战斗状态字段：自动战斗策略尚未实现（master 基线）。',
+    behavior,
+    note: autoImplemented
+      ? `检测到斗法策略相关导出/命令/状态字段${behaviorSummary}。core 已提供只读策略视图与决策；前端自动调度是否接线需结合源码/B9 复核。本工具的无头基线仍按脚本内置 attack-first / defend-first 策略重算，不调用该 API。`
+      : '未发现 auto policy / 斗法策略相关导出、命令名或战斗状态字段：当前版本尚未实现自动战斗策略。',
   };
 
   const journeySymbols = exportKeys.filter((k) =>
@@ -1069,8 +1156,8 @@ export function detectFeatures(seed = 'yaolu-01') {
     goalMentionsChain,
     note:
       journeySymbols.length || chainViewExtraFields.length || goalMentionsChain
-        ? '检测到 journey/排序/推荐查询相关导出、eventChainView 新字段，或目标已跟随事件链；需复核具体契约。'
-        : `未发现 journey/事件链排序查询相关导出；eventChainView 无新增字段；药路第 2 幕主目标仍为「${goalAtChainStep?.text ?? ''}」：尚未实现。`,
+        ? '检测到 journey 查询或目标跟随事件链：主目标已随故事引导线阶段变化（药路在途时见 goalAtYaoluStep2）；eventChainView 未增字段，行程卡/排序是否接线需结合源码与 B9 复核。'
+        : `未发现 journey/事件链查询相关导出；eventChainView 无新增字段；药路第 2 幕主目标仍为「${goalAtChainStep?.text ?? ''}」：尚未实现。`,
   };
 
   return {
@@ -1081,6 +1168,6 @@ export function detectFeatures(seed = 'yaolu-01') {
       goalAtYaoluStep2: goalAtChainStep,
       naturalChain: chainSummary(state),
     },
-    note: '探测只报告能力是否存在；未实现属于当前预期，不视为错误。',
+    note: '探测只报告能力是否存在及只读调用结果；未实现不视为错误。',
   };
 }

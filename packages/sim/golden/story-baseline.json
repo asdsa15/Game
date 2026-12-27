@@ -1,5 +1,6 @@
 {
   "schema": "wendao.story-baseline.v1",
+  "method": "policy-resimulation",
   "policy": "attack-first",
   "seeds": [
     "yaolu-01",
@@ -55,7 +56,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "8f47ad9996d088cc"
+      "stateHash": "16b0d488a814d2c8"
     },
     {
       "seed": "yaolu-02",
@@ -78,7 +79,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "7767c9c0323b3e14"
+      "stateHash": "0df5b2b7c6fb839a"
     },
     {
       "seed": "yaolu-03",
@@ -101,7 +102,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "1b3755c7c897eae2"
+      "stateHash": "92d8b0cb79057a7a"
     },
     {
       "seed": "yaolu-04",
@@ -124,7 +125,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "edf4d508dc50b3dc"
+      "stateHash": "a9afb3f610d99e26"
     },
     {
       "seed": "yaolu-05",
@@ -147,7 +148,7 @@
         "done": false,
         "step": 4
       },
-      "stateHash": "69a1d3f68a9622bd"
+      "stateHash": "8f1fe64b66e65c4a"
     },
     {
       "seed": "yaolu-06",
@@ -170,7 +171,7 @@
         "done": false,
         "step": 4
       },
-      "stateHash": "e4ba1e15739dc052"
+      "stateHash": "5020ac05ada22053"
     },
     {
       "seed": "yaolu-07",
@@ -193,7 +194,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "64e4cb7946848b6d"
+      "stateHash": "8859ed511b8cc143"
     },
     {
       "seed": "yaolu-08",
@@ -216,7 +217,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "5edfb0a8d567f888"
+      "stateHash": "82a6a043f28ced00"
     },
     {
       "seed": "yaolu-09",
@@ -239,7 +240,7 @@
         "done": false,
         "step": 3
       },
-      "stateHash": "9b407071e7af498d"
+      "stateHash": "b60276e9726d6990"
     },
     {
       "seed": "yaolu-10",
@@ -262,7 +263,7 @@
         "done": false,
         "step": 4
       },
-      "stateHash": "41ac88a28739acfe"
+      "stateHash": "366a46f917570d2b"
     },
     {
       "seed": "yaolu-11",
@@ -285,7 +286,7 @@
         "done": false,
         "step": 4
       },
-      "stateHash": "5b103d1cd904aad0"
+      "stateHash": "4eb3db50d94b3cb3"
     },
     {
       "seed": "yaolu-12",
@@ -308,7 +309,7 @@
         "done": false,
         "step": 1
       },
-      "stateHash": "5eb88dccef2f528e"
+      "stateHash": "251459737ecf3a5a"
     }
   ]
 }
