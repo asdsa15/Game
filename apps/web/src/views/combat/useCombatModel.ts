@@ -870,7 +870,28 @@ export function useCombatModel() {
     event.preventDefault();
     act(action);
   }
-  onMounted(() => window.addEventListener('keydown', onKeydown));
+  /**
+   * 进入斗法时把战场主列与所有外层滚动容器拉回顶部：
+   * 手机上在行事页滚到演武入口再入战，main.stage 会保留旧 scrollTop≈429，
+   * 刚进战斗时顶部策略条/读数被切在视口之外。只在挂载时做一次，不动自动授权状态。
+   */
+  function resetCombatScroll(): void {
+    const shell = document.querySelector<HTMLElement>('.combat-shell');
+    if (shell) shell.scrollTop = 0;
+    let node: HTMLElement | null = shell?.parentElement ?? null;
+    while (node) {
+      if (node.scrollTop > 0) node.scrollTop = 0;
+      node = node.parentElement;
+    }
+    const main = shell?.querySelector<HTMLElement>('.combat-main');
+    if (main) main.scrollTop = 0;
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
+  onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    resetCombatScroll();
+    void nextTick(resetCombatScroll);
+  });
   onUnmounted(() => {
     window.removeEventListener('keydown', onKeydown);
     for (const timer of cueTimers.values()) clearTimeout(timer);
