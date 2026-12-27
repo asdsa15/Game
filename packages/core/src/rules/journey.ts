@@ -440,6 +440,7 @@ export function breakStatusOf(
 
   // 1) 资源线
   const lines: BreakLineView[] = [];
+  let xianStageOut = false;
 
   if (xianLine && needXianTables) {
     let atEnd = false;
@@ -452,6 +453,8 @@ export function breakStatusOf(
       atEnd = c.xRealm >= 4;
       thresholdMet = atEnd || (need > 0 && c.xiuwei >= need);
       lineName = realm.name;
+      // 与 requireXianBreakReady 同口径：阶段下标已越出本境可破范围时不能假装可破。
+      xianStageOut = !atEnd && c.xStage >= (Array.isArray(realm.stages) ? realm.stages.length : 0);
     } catch {
       atEnd = false;
     }
@@ -501,12 +504,33 @@ export function breakStatusOf(
   // 2) 按线取现有 gate 真源（break.ts）：只有 blocked 才是未满足阻碍，rows 里含已满足项，不能当阻碍展示。
   const gateFor = (which: 'xian' | 'shen'): { rows: BreakBlock[]; ok: boolean } => {
     try {
+      const rows: BreakBlock[] = [];
       if (which === 'xian') {
         const gate = breakGate(ctx, c);
-        return { rows: gate.blocked.map(toBlock), ok: gate.ok };
+        rows.push(...gate.blocked.map(toBlock));
+        if (xianStageOut) {
+          rows.push({
+            id: 'xstage',
+            label: '仙道阶段已越界',
+            short: '仙道阶段已越界',
+            text: `当前阶段下标 ${c.xStage} 超出本境可破范围`,
+            hint: '先恢复合法存档或完成当前阶段后再破境。',
+          });
+        }
+      } else {
+        const blocked = shenBreakGateRows(ctx, c).filter((row) => !row.ok);
+        rows.push(...blocked.map(toBlock));
       }
-      const blocked = shenBreakGateRows(ctx, c).filter((row) => !row.ok);
-      return { rows: blocked.map(toBlock), ok: blocked.length === 0 };
+      if (c.tribLock > 0) {
+        rows.push({
+          id: 'triblock',
+          label: '天劫余威未散',
+          short: '天劫余威未散',
+          text: `天劫余威未散，还需 ${c.tribLock} 旬`,
+          hint: '静候一旬或推进时节，余威散去后再破境。',
+        });
+      }
+      return { rows, ok: rows.length === 0 };
     } catch {
       return { rows: [], ok: false };
     }
@@ -810,15 +834,23 @@ export interface CultivateTimingView {
   stopNote: string;
 }
 
+interface MatterDeadline {
+  id: string;
+  label: string;
+  hint: string;
+  left: number;
+  exp: number;
+  /** 最后一个仍然安全的结算回合：timed 在 turn > exp 才过期；秘境窗口在 turn >= exp 即关闭。 */
+  lastTurn: number;
+}
+
 /**
- * 急事临近判定（与 deriveGoalOverview 的临期口径一致）：唯一临期事项尚余 ≤1 回合即视为急。
- * 只看 dungeonWindow 与 timed，不改任何时限。
+ * 最近的有期限事项（只看 dungeonWindow 与 timed，不改任何时限）。
+ * 即使尚余多回合也要返回，供「长行动到达时间是否越期」逐项核对。
  */
-export function urgentMatterOf(
-  state: GameState,
-): { id: string; label: string; hint: string; left: number } | null {
+function nearestMatterOf(state: GameState): MatterDeadline | null {
   const turn = state.meta.turn;
-  const candidates: { id: string; label: string; hint: string; left: number; exp: number }[] = [];
+  const candidates: MatterDeadline[] = [];
   const windows = rec(rec(state.domains.encounter).dungeonWindow);
   for (const [id, raw] of Object.entries(windows)) {
     const exp = num(raw);
@@ -830,6 +862,7 @@ export function urgentMatterOf(
         hint: left <= 1 ? '本回合结束后可能关闭' : `尚余 ${left} 回合`,
         left,
         exp,
+        lastTurn: exp - 1,
       });
     }
   }
@@ -844,11 +877,22 @@ export function urgentMatterOf(
         hint: left <= 0 ? '本回合结束后可能错过' : `尚余 ${left + 1} 回合`,
         left,
         exp,
+        lastTurn: exp,
       });
     }
   }
-  candidates.sort((a, b) => a.exp - b.exp || a.id.localeCompare(b.id));
-  const nearest = candidates[0];
+  candidates.sort((a, b) => a.lastTurn - b.lastTurn || a.exp - b.exp || a.id.localeCompare(b.id));
+  return candidates[0] ?? null;
+}
+
+/**
+ * 急事临近判定：最近的有期限事项尚余 ≤1 回合即视为急（UI 的「急事」提示仍只在这时出现）。
+ * 真正是否允许某个时长选项，由 cultivateTimingOf 按到达回合逐项核对，避免静默越期。
+ */
+export function urgentMatterOf(
+  state: GameState,
+): { id: string; label: string; hint: string; left: number } | null {
+  const nearest = nearestMatterOf(state);
   if (!nearest || nearest.left > 1) return null;
   return { id: nearest.id, label: nearest.label, hint: nearest.hint, left: nearest.left };
 }
@@ -859,7 +903,7 @@ export function urgentMatterOf(
  * - 打坐到月末 → `cultivate`（坐满本月余旬并走月度结算，到次月上旬）
  * - 坐至境满 → `cultivate-to`（逐月打坐，境满/遇事/弹窗即止）
  * - 长闭关 → `meditate { years }`（整年闭关，境满/寿元将尽/锚失稳提前出关）
- * 不伪造不存在的命令；有急事临期（尚余 ≤1 回合）时不诱导长闭关（enabled=false + 明示原因）。
+ * 不伪造不存在的命令；按每项的真实到达/最多消耗回合核对最近期限，会越期的时长逐项禁用并明示原因。
  */
 export function cultivateTimingOf(
   state: GameState,
@@ -869,16 +913,50 @@ export function cultivateTimingOf(
   const p = periodOf(state);
   const years = Math.max(1, Math.min(100, Math.trunc(num(opts.years, 1)) || 1));
   const nextXun = advancePeriod(p, 1);
-  const nextMonth = advancePeriod(p, 3);
-  const afterYears = advancePeriod(p, years * 36);
+  // 打坐到月末：坐满本月余旬（3 - xun），总停在下月上旬；xun 为 0/1/2 时分别前进 3/2/1 旬。
+  const nextMonth = advancePeriod(p, 3 - p.xun);
+  // 长闭关先清空余旬为 0 再整月结算，因此从对齐上旬后整年推进，不是从当前旬整年推进。
+  const afterYears = advancePeriod({ ...p, xun: 0 }, years * 36);
   const urgent = urgentMatterOf(state);
-  const blockLong = !!urgent;
+  const matter = nearestMatterOf(state);
+  const turn = Math.trunc(num(state.meta.turn));
+  // 静候一旬仅在跨月时让 turn+1；月度结算在 turn > exp 时判过期。
+  const xunSafe = !matter || turn + Math.floor((p.xun + 1) / 3) <= matter.lastTurn;
+  const monthSafe = !matter || turn + 1 <= matter.lastTurn;
+  // 坐至境满没有「临近期限」停点，可能持续多月；有未了期限时不开放，避免途中静默错过。
+  const fullSafe = !matter;
+  // 长闭关最多结算 years*12 个月；只有整段不会越过 exp 才开放（更早因境满等出关只会更安全）。
+  const meditateSafe = !matter || years * 12 <= matter.lastTurn - turn;
   const cultivateNow = cultivateOf(state);
   const shenOnly = !!cultivateNow && isShen(cultivateNow);
   const unit = shenOnly ? '香火' : '修为';
   const reach = state.meta.phase !== 'play';
   const phaseReason = reach ? '眼下不在行事之时' : undefined;
-  void content;
+  let resourceFull = false;
+  if (cultivateNow) {
+    try {
+      const ctx = readCtx(state, content);
+      let lines = 0;
+      let full = 0;
+      if (hasXianLine(cultivateNow)) {
+        lines += 1;
+        const need = num(xrealm(ctx, cultivateNow).need);
+        if (!need || cultivateNow.xiuwei >= need) full += 1;
+      }
+      if (hasShenLine(cultivateNow)) {
+        lines += 1;
+        if (cultivateNow.xianghuo >= maxXianghuo(ctx, cultivateNow)) full += 1;
+      }
+      resourceFull = lines > 0 && full === lines;
+    } catch {
+      resourceFull = false;
+    }
+  }
+  const blockLong = !meditateSafe || resourceFull;
+  const blockedBy = (what: string): string | undefined =>
+    matter
+      ? `${what}将越过「${matter.label}」的期限（${matter.hint}），先办急事或缩短时长。`
+      : undefined;
   const options: CultivateTimingOption[] = [
     {
       id: 'xun',
@@ -887,8 +965,8 @@ export function cultivateTimingOf(
       arrival: `→ ${formatPeriod(nextXun)}`,
       command: 'advance-xun',
       args: { n: 1 },
-      enabled: !reach,
-      disabledReason: phaseReason,
+      enabled: !reach && xunSafe,
+      disabledReason: phaseReason ?? (xunSafe ? undefined : blockedBy('再静候一旬')),
     },
     {
       id: 'month',
@@ -896,8 +974,8 @@ export function cultivateTimingOf(
       hint: '坐满本月余旬；收益入账后走月度结算。',
       arrival: `→ ${formatPeriod(nextMonth)}`,
       command: 'cultivate',
-      enabled: !reach,
-      disabledReason: phaseReason,
+      enabled: !reach && monthSafe,
+      disabledReason: phaseReason ?? (monthSafe ? undefined : blockedBy('打坐到月末')),
     },
     {
       id: 'full',
@@ -905,8 +983,14 @@ export function cultivateTimingOf(
       hint: '逐月打坐至本境满；遇事来敲门、外界生变即止。',
       arrival: `→ 不早于 ${formatPeriod(nextMonth)}，境满或遇事即止`,
       command: 'cultivate-to',
-      enabled: !reach,
-      disabledReason: phaseReason,
+      enabled: !reach && fullSafe && !resourceFull,
+      disabledReason:
+        phaseReason ??
+        (resourceFull
+          ? `本境已${unit}满——该去破境，不是再坐`
+          : fullSafe
+            ? undefined
+            : blockedBy('坐至境满')),
     },
     {
       id: 'meditate',
@@ -915,10 +999,14 @@ export function cultivateTimingOf(
       arrival: `→ 约 ${formatPeriod(afterYears)}（${years} 年；提前出关则更早）`,
       command: 'meditate',
       args: { years },
-      enabled: !reach && !blockLong,
-      disabledReason: urgent
-        ? `急事临近：${urgent.label}（${urgent.hint}），不宜长闭关`
-        : phaseReason,
+      enabled: !reach && meditateSafe && !resourceFull,
+      disabledReason:
+        phaseReason ??
+        (resourceFull
+          ? `本境已${unit}满——该去破境，不是再闭关`
+          : meditateSafe
+            ? undefined
+            : blockedBy(`闭关 ${years} 年`)),
     },
   ];
   return {
@@ -932,7 +1020,7 @@ export function cultivateTimingOf(
         }
       : null,
     blockLong,
-    stopNote: `坐至境满遇事即止；长闭关${unit}满、寿元将尽或锚失稳时自动出关。`,
+    stopNote: `坐至境满遇事即止；长闭关${unit}满、寿元将尽或锚失稳时自动出关。有期限在身时，只开放不会越期的时长。`,
   };
 }
 
