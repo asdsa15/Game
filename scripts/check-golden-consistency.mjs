@@ -28,11 +28,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const core = await import('@wendao/core');
 const content = await import('@wendao/content');
 const sim = await import(pathToFileURL(join(ROOT, 'packages/sim/src/golden.ts')).href);
+const story = await import(pathToFileURL(join(ROOT, 'packages/sim/src/story-replay.ts')).href);
 const saveCode = await import(pathToFileURL(join(ROOT, 'apps/web/src/save-code.ts')).href);
 
 const GOLDEN_DIR = join(ROOT, 'packages/sim/golden');
 const FIXTURE_DIR = join(ROOT, 'packages/sim/fixtures');
 const TACTICAL = 'combat-tactical-clock';
+/** 故事复跑基线：12 个种子的策略重算结果，不是同名旧引擎剧本档（无 fixture）。 */
+const STORY_BASELINE = 'story-baseline';
 /** 与 apps/web/vite.shared.ts 的 LOCAL_SAVE_SIGN_KEY 一致；可用环境变量覆盖。 */
 const SIGN_KEY = process.env.WENDAO_SAVE_SIGN_KEY || 'wendao-local-save-sign-key-change-me';
 
@@ -60,6 +63,22 @@ function loadGoldenNames() {
 /** 校验单份基线；口径与 packages/sim 的 vitest 逐条对齐。 */
 function verifyBaseline(name) {
   const golden = readJson(join(GOLDEN_DIR, name + '.json'));
+  if (name === STORY_BASELINE) {
+    const actual = story.runBaseline();
+    const compared = story.compareBaselineSnapshots(golden, actual);
+    return {
+      ok: compared.found && compared.identical,
+      detail: compared.identical
+        ? '一致'
+        : {
+            summaryDelta: compared.summaryDelta,
+            changedRuns: compared.changedRuns.slice(0, 3),
+            missingInCurrent: compared.missingInCurrent,
+            newInCurrent: compared.newInCurrent,
+          },
+      frames: actual.runs.length,
+    };
+  }
   if (name === TACTICAL) {
     const diffs = sim.firstFieldDiffs(golden, sim.generateTacticalCombatGoldenFile(), 3);
     const digestOk = golden.contentDigest === content.CONTENT_DIGEST;
@@ -186,8 +205,9 @@ async function runEmit(emitDir) {
     saves: [],
   };
   for (const name of loadGoldenNames()) {
-    // 动态战斗基线是"命令脚本 + 战斗态"，没有同名的旧引擎剧本档，不作为导入样本。
-    if (name === TACTICAL) continue;
+    // 动态战斗基线是"命令脚本 + 战斗态"、故事复跑基线是"种子 × 策略重算"，
+    // 都没有同名的旧引擎剧本档，不作为导入样本。
+    if (name === TACTICAL || name === STORY_BASELINE) continue;
     const code = await saveCode.encodeSaveCode(goldenEnvelope(name), SIGN_KEY);
     const file = 'golden-' + name + '.wds2.txt';
     writeFileSync(join(out, file), code + '\n', 'utf8');
