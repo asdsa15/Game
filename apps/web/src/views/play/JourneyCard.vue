@@ -454,6 +454,26 @@ watch(
             </div>
 
             <p v-if="journey.result.note" class="jc-note">{{ journey.result.note }}</p>
+
+            <!-- 本次抉择带来的后续承诺：只渲染 core storyFollowUps 判定仍有效的真实项。 -->
+            <div
+              v-if="journey.result.followUps.length"
+              class="jc-followups"
+              data-testid="journey-result-followups"
+            >
+              <span class="jc-followups-label">后续承诺</span>
+              <ul class="jc-followup-list">
+                <li
+                  v-for="item in journey.result.followUps"
+                  :key="item.commitmentId"
+                  class="jc-followup"
+                  data-testid="journey-followup"
+                  :data-kind="item.kind"
+                >
+                  {{ item.text }}
+                </li>
+              </ul>
+            </div>
           </section>
           <div class="jc-result-actions">
             <button
@@ -727,6 +747,28 @@ watch(
 }
 .jc-note {
   color: var(--muted);
+}
+.jc-followups {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--jade) 35%, var(--edge-faint));
+  border-radius: var(--radius-soft);
+  background: color-mix(in srgb, var(--jade) 8%, var(--paper2));
+}
+.jc-followups-label {
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 1px;
+}
+.jc-followup-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 16px;
+  color: var(--strong);
+  font-size: 13px;
+  line-height: 1.8;
 }
 .jc-deltas {
   display: flex;

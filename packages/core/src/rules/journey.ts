@@ -28,6 +28,7 @@ import {
   type ChainStep,
   type EventChainRow,
 } from './event-chain.ts';
+import { storyFollowUps, type StoryFollowUp } from './story-ledger.ts';
 
 /**
  * 故事引导线只读投影（大改版 B1/B2/B7/B8）。
@@ -152,6 +153,8 @@ export interface JourneyResultView {
   turn: number;
   year: number;
   month: number;
+  /** 本次选择带来、此刻仍可履行的后续承诺（storyFollowUps 单一真源；过期/已完成/条件不满足为空）。 */
+  followUps: StoryFollowUp[];
 }
 
 export interface JourneyLegacyDone {
@@ -1266,6 +1269,7 @@ function resultViewOf(record: ChainResultRecord): JourneyResultView {
     turn: num(record.turn),
     year: num(record.year),
     month: num(record.month),
+    followUps: [],
   };
 }
 
@@ -1286,6 +1290,13 @@ export function journeyView(
   const active = activeChainOf(view);
   const resultRecord = chainResultOf(view);
   const result = resultRecord ? resultViewOf(resultRecord) : null;
+  if (result) {
+    // 只展示本次选择产生、且按 storyFollowUps 判定仍有效的承诺；不编造、不挂过期项。
+    result.followUps = storyFollowUps(state, content).filter(
+      (item) =>
+        item.chapterId === result.id && (!result.choiceId || item.choiceId === result.choiceId),
+    );
+  }
   const dismissed = result !== null && opts.resultDismissedSeq === result.seq;
 
   const row = current?.row ?? null;

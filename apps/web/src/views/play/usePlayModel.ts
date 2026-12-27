@@ -198,8 +198,9 @@ export function usePlayModel() {
     const { kind, ref } = currentGoal.value.cta;
     if (kind === 'modal' && ref === 'break') return '破境';
     if (kind !== 'tab') return '';
-    const tabId = ref.includes('·') ? ref.slice(ref.indexOf('·') + 1) : ref;
-    return currentSubTabs.value.find((item) => item.id === tabId)?.label ?? '';
+    const [mainId, tabId] = ref.includes('·') ? ref.split('·', 2) : ['trial', ref];
+    const items = isMainTab(mainId ?? '') ? mainTabItems[mainId as MainTab] : currentSubTabs.value;
+    return items.find((item) => item.id === tabId)?.label ?? '';
   });
   const currentSeason = computed(() => (game.state ? seasonOf(game.state.meta) : ''));
   const calendar = computed(() => {
@@ -358,10 +359,13 @@ export function usePlayModel() {
     if (!game.state) return;
     const { kind, ref } = currentGoal.value.cta;
     if (kind === 'modal' && ref === 'break') focusCultivate();
-    else if (kind === 'tab' && ref.startsWith('trial·')) {
-      const target = ref.slice('trial·'.length);
-      mainTab.value = 'trial';
-      if (mainTabItems.trial.some((item) => item.id === target)) tab.value = target as PlayTab;
+    else if (kind === 'tab') {
+      const [mainId, target] = ref.includes('·') ? ref.split('·', 2) : ['trial', ref];
+      if (!isMainTab(mainId ?? '') || !target) return;
+      const main = mainId as MainTab;
+      if (!mainTabItems[main].some((item) => item.id === target)) return;
+      mainTab.value = main;
+      tab.value = target as PlayTab;
     }
   }
 

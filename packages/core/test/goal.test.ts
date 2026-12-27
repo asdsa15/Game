@@ -4,13 +4,18 @@ import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' 
 import {
   apply,
   breakStatusOf,
+  cmdAdvanceXun,
   cmdCreate,
   cmdStart,
   cmdWorldAction,
   createGame,
   deriveGoal,
+  gameView,
   journeyView,
   migrateState,
+  readFocus,
+  storyFollowUps,
+  toLegacyView,
   type GameState,
 } from '../src/index.ts';
 
@@ -51,6 +56,21 @@ function cult(state: GameState, patch: Record<string, unknown>): GameState {
 
 function chain(state: GameState, args: unknown[]): GameState {
   return apply(state, cmdWorldAction, { name: 'do_chain', args }, OPT).state;
+}
+
+function world(state: GameState, name: string, args: unknown[] = []): GameState {
+  return apply(state, cmdWorldAction, { name, args }, OPT).state;
+}
+
+function advance(state: GameState, xun: number): GameState {
+  let next = state;
+  let left = xun;
+  while (left > 0) {
+    const step = Math.min(12, left);
+    next = apply(next, cmdAdvanceXun, { n: step }, OPT).state;
+    left -= step;
+  }
+  return next;
 }
 
 const realms = CONTENT.XIAN_REALMS as { name: string; need: number }[];
@@ -477,5 +497,243 @@ describe('G9 目标推导器（故事幕优先 / 破境真实资格 / 纯神双�
       text: '备破境',
       cta: { kind: 'modal', ref: 'break' },
     });
+  });
+});
+
+describe('D类 · 可破境、后续承诺与真实选择后果', () => {
+  /** 真实新局走到《青岳药路》第四幕并作出选择。 */
+  function atQingyueResult(choice: 'deliver' | 'keep'): GameState {
+    let state = setStones(noStory(newPlay()), 100);
+    (state.domains.meta as Record<string, unknown>).flags = {};
+    state = chain(state, ['start', 'qingyue_yaolu']);
+    state = chain(state, ['advance']);
+    state = chain(state, ['advance']);
+    ((state.domains.meta as Record<string, unknown>).flags as Record<string, unknown>).eventChain =
+      {
+        id: 'qingyue_yaolu',
+        step: 4,
+        startedAt: 1,
+        depositPaid: 20,
+      };
+    return chain(state, ['choose', choice]);
+  }
+
+  /** 关闭结果后按原逻辑应得到的邀约目标（数据驱动，不硬编码章节文案）。 */
+  function offerGoalAfter(state: GameState, seq: number) {
+    const view = journeyView(state, CONTENT, { resultDismissedSeq: seq });
+    expect(view.stage).toBe('offer');
+    const first = view.actions.find((item) => item.id === 'start');
+    return {
+      text: `${view.offer!.title} · ${first?.label ?? '应邀'}`,
+      cta: { kind: 'tab' as const, ref: 'trial·actions' },
+    };
+  }
+
+  it('可破境不被未接受且仍需攒钱的邀约压住；资源满资格未足先给真实缺口', () => {
+    // 新局开篇《青岳药路》仍需攒 15 灵石，但修为已满且胎息无资格门槛 → 可破境。
+    const ready = cult(setStones(newPlay(), 5), { xRealm: 0, xiuwei: realms[0]!.need });
+    const view = journeyView(ready, CONTENT);
+    expect(view.stage).toBe('offer');
+    expect(view.offer?.id).toBe('qingyue_yaolu');
+    expect(view.cost.shortfall).toBeGreaterThan(0);
+    const status = breakStatusOf(ready, CONTENT);
+    expect(status.resourceFull).toBe(true);
+    expect(status.ready).toBe(true);
+    expect(deriveGoal(ready, CONTENT)).toEqual({
+      text: '可破境',
+      cta: { kind: 'modal', ref: 'break' },
+    });
+
+    // 资源已满但资格未足：说尚缺什么，同样不能要求继续攒灵石，更不能谎称可破境。
+    const blocked = cult(structuredClone(ready), {
+      xRealm: 1,
+      xiuwei: realms[1]!.need,
+      gongfa: ['liehuo'],
+      rootEls: ['不存在之根'],
+    });
+    const blockedStatus = breakStatusOf(blocked, CONTENT);
+    expect(blockedStatus.resourceFull).toBe(true);
+    expect(blockedStatus.ready).toBe(false);
+    const blockedGoal = deriveGoal(blocked, CONTENT);
+    expect(blockedGoal.text).toMatch(/^尚缺：/);
+    expect(blockedGoal.text).not.toContain('先攒');
+    expect(blockedGoal.text).not.toBe('可破境');
+  });
+
+  it('有进行中的故事幕时仍优先推进它，不被可破境抢位', () => {
+    const state = cult(setStones(noStory(newPlay()), 100), {
+      xRealm: 0,
+      xiuwei: realms[0]!.need,
+    });
+    (state.domains.meta as Record<string, unknown>).flags = {
+      eventChainDone: ['qingfu', 'luoyan_yexing'],
+      eventChain: { id: 'qingyue_yaolu', step: 2, startedAt: 1, depositPaid: 20 },
+    };
+    const view = journeyView(state, CONTENT);
+    expect(view.stage).toBe('active');
+    expect(view.active?.id).toBe('qingyue_yaolu');
+    expect(breakStatusOf(state, CONTENT).ready).toBe(true);
+    expect(deriveGoal(state, CONTENT)).toEqual({
+      text: `${view.title} · ${view.active!.objective}`,
+      cta: { kind: 'tab', ref: 'trial·actions' },
+    });
+
+    // 上一幕留下的承诺仍在可履行期内时，进行中的新一幕同样优先于承诺。
+    const withFollowUp = atQingyueResult('deliver');
+    (withFollowUp.domains.meta as Record<string, unknown>).flags = {
+      eventChainDone: ['qingfu', 'luoyan_yexing'],
+      eventChain: { id: 'qingyue_yaolu', step: 2, startedAt: 1, depositPaid: 20 },
+    };
+    const activeWithFollow = journeyView(withFollowUp, CONTENT);
+    expect(storyFollowUps(withFollowUp, CONTENT)).toHaveLength(1);
+    expect(activeWithFollow.stage).toBe('active');
+    expect(deriveGoal(withFollowUp, CONTENT)).toEqual({
+      text: `${activeWithFollow.title} · ${activeWithFollow.active!.objective}`,
+      cta: { kind: 'tab', ref: 'trial·actions' },
+    });
+  });
+
+  it('结果页按 choice 展示不同真实后续；关闭后活跃承诺成为下一步，优先于下一段邀约', () => {
+    const deliver = atQingyueResult('deliver');
+    const keep = atQingyueResult('keep');
+    const deliverView = journeyView(deliver, CONTENT);
+    const keepView = journeyView(keep, CONTENT);
+    expect(deliverView.stage).toBe('result');
+    expect(keepView.stage).toBe('result');
+    expect(deliverView.result?.choiceId).toBe('deliver');
+    expect(keepView.result?.choiceId).toBe('keep');
+    expect(deliverView.result?.followUps).toHaveLength(1);
+    expect(keepView.result?.followUps).toHaveLength(1);
+
+    const deliverFollow = deliverView.result!.followUps[0]!;
+    const keepFollow = keepView.result!.followUps[0]!;
+    expect(deliverFollow.kind).toBe('ask_supply');
+    expect(keepFollow.kind).toBe('cash_only');
+    expect(deliverFollow.choiceId).toBe('deliver');
+    expect(keepFollow.choiceId).toBe('keep');
+    // 两种选择的后续文本不同，且就是从真实账本/内容渲染出的那条，不是本地另写的文案。
+    expect(deliverFollow.text).not.toBe(keepFollow.text);
+    expect(deliverFollow.text).toBe(storyFollowUps(deliver, CONTENT)[0]!.text);
+    expect(keepFollow.text).toBe(storyFollowUps(keep, CONTENT)[0]!.text);
+    expect(deliverFollow.text).toContain(deliverFollow.npcName);
+    expect(deliverFollow.text).toContain(String(deliverFollow.until.year));
+    expect(keepFollow.text).toContain(keepFollow.untilLabel);
+
+    // 结果确认前仍优先结果，即使此刻修为已满足破境条件。
+    const readyDeliver = cult(structuredClone(deliver), {
+      xRealm: 0,
+      xiuwei: realms[0]!.need,
+    });
+    expect(breakStatusOf(readyDeliver, CONTENT).ready).toBe(true);
+    expect(deriveGoal(readyDeliver, CONTENT).text).toBe(
+      `${deliverView.result!.title} · ${deliverView.result!.kindLabel}`,
+    );
+
+    // 关闭结果：下一段邀约已真实存在，但主目标先给承诺的下一步（找谁/做什么/期限）。
+    const deliverSeq = deliverView.result!.seq;
+    const deliverAfter = journeyView(deliver, CONTENT, { resultDismissedSeq: deliverSeq });
+    expect(deliverAfter.stage).toBe('offer');
+    expect(deliverAfter.offer?.id).not.toBe('qingyue_yaolu');
+    const deliverGoal = deriveGoal(deliver, CONTENT, { resultDismissedSeq: deliverSeq });
+    expect(deliverGoal).toEqual({
+      text: deliverFollow.text,
+      cta: { kind: 'tab', ref: 'trial·actions' },
+    });
+    expect(deliverGoal.text).not.toContain(deliverAfter.offer!.title);
+
+    const keepSeq = keepView.result!.seq;
+    const keepAfter = journeyView(keep, CONTENT, { resultDismissedSeq: keepSeq });
+    expect(keepAfter.stage).toBe('offer');
+    expect(keepAfter.offer?.id).not.toBe('qingyue_yaolu');
+    expect(deriveGoal(keep, CONTENT, { resultDismissedSeq: keepSeq })).toEqual({
+      text: keepFollow.text,
+      cta: { kind: 'tab', ref: 'trial·actions' },
+    });
+  });
+
+  it('过期承诺不再展示：到期月内仍有效，越过到期月后结果与主目标都走原逻辑', () => {
+    const state = atQingyueResult('deliver');
+    const shown = journeyView(state, CONTENT);
+    const follow = shown.result!.followUps[0]!;
+    const seq = shown.result!.seq;
+
+    // 到期月内仍可履行。
+    const inWindow = structuredClone(state);
+    inWindow.meta.year = follow.until.year;
+    inWindow.meta.month = follow.until.month;
+    expect(storyFollowUps(inWindow, CONTENT)).toHaveLength(1);
+    expect(journeyView(inWindow, CONTENT).result?.followUps).toHaveLength(1);
+
+    // 越过到期月：过期，不得继续挂在结果页或主目标。
+    const expired = structuredClone(state);
+    expired.meta.year = follow.until.year + (follow.until.month === 12 ? 1 : 0);
+    expired.meta.month = follow.until.month === 12 ? 1 : follow.until.month + 1;
+    expect(storyFollowUps(expired, CONTENT)).toEqual([]);
+    const view = journeyView(expired, CONTENT);
+    expect(view.stage).toBe('result');
+    expect(view.result?.followUps).toEqual([]);
+    const goal = deriveGoal(expired, CONTENT, { resultDismissedSeq: seq });
+    expect(goal).toEqual(offerGoalAfter(expired, seq));
+    expect(goal.text).not.toContain(follow.npcName);
+  });
+
+  it('条件不满足（买家已知身故）的承诺不展示也不成为目标', () => {
+    const state = atQingyueResult('deliver');
+    const shown = journeyView(state, CONTENT);
+    const follow = shown.result!.followUps[0]!;
+    const seq = shown.result!.seq;
+
+    const npcDomain = domain(state, 'npc');
+    const npcs = (npcDomain.npcs as Record<string, unknown> | undefined) ?? {};
+    npcDomain.npcs = npcs;
+    npcs[follow.npcId] = { ...((npcs[follow.npcId] as object | undefined) ?? {}), alive: false };
+
+    expect(storyFollowUps(state, CONTENT)).toEqual([]);
+    expect(journeyView(state, CONTENT).result?.followUps).toEqual([]);
+    const goal = deriveGoal(state, CONTENT, { resultDismissedSeq: seq });
+    expect(goal).toEqual(offerGoalAfter(state, seq));
+    expect(goal.text).not.toContain(follow.npcName);
+  });
+
+  it('私留承诺经真实现货交付结算后不再展示，关闭结果后回到原邀约逻辑', () => {
+    let state = atQingyueResult('keep');
+    const shown = journeyView(state, CONTENT);
+    const follow = shown.result!.followUps[0]!;
+    const seq = shown.result!.seq;
+    expect(follow.kind).toBe('cash_only');
+
+    // 真实推进到二月供药缺口开启，交货前承诺仍在。
+    const view = gameView(state);
+    view.bagMat = { ...((view.bagMat as Record<string, number> | undefined) ?? {}), buqiCao: 6 };
+    state = advance(state, 3); // 1月 → 2月
+    const slot = readFocus(toLegacyView(state)).slots.find(
+      (item) => item.kind === 'supply_gap' && item.status === 'open',
+    );
+    expect(slot).toBeTruthy();
+    expect(storyFollowUps(state, CONTENT)).toHaveLength(1);
+    expect(journeyView(state, CONTENT).result?.followUps).toHaveLength(1);
+
+    // 接单 → 交付真实材料：一次真实现货交易把 cash_only 标成 settled。
+    state = world(state, 'do_supply_accept', [slot!.id]);
+    state = world(state, 'do_supply_deliver', [slot!.id]);
+    expect(storyFollowUps(state, CONTENT)).toEqual([]);
+    expect(journeyView(state, CONTENT).result?.followUps).toEqual([]);
+    const goal = deriveGoal(state, CONTENT, { resultDismissedSeq: seq });
+    expect(goal).toEqual(offerGoalAfter(state, seq));
+    expect(goal.text).not.toContain(follow.npcName);
+  });
+
+  it('没有 followUp 的选择不编造承诺：结果无后续项，关闭后按原邀约逻辑', () => {
+    let state = setStones(newPlay(), 100);
+    (state.domains.meta as Record<string, unknown>).flags = {};
+    state = chain(state, ['decline']);
+    const view = journeyView(state, CONTENT);
+    expect(view.stage).toBe('result');
+    expect(view.result?.kind).toBe('declined');
+    expect(view.result?.followUps).toEqual([]);
+    expect(storyFollowUps(state, CONTENT)).toEqual([]);
+    expect(deriveGoal(state, CONTENT, { resultDismissedSeq: view.result!.seq })).toEqual(
+      offerGoalAfter(state, view.result!.seq),
+    );
   });
 });
