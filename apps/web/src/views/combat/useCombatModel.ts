@@ -461,6 +461,7 @@ export function useCombatModel() {
     f: 'body_natal',
     c: 'beast_order',
     v: 'beast_combo',
+    d: 'cast',
   };
   const dynamicActions = computed<CombatActionInstance[]>(() => {
     const value = combat.value?.actions;
@@ -864,7 +865,7 @@ export function useCombatModel() {
       wait();
       return;
     }
-    const sub = actionKeys[event.key];
+    const sub = actionKeys[event.key.toLowerCase()];
     const action = dynamicActions.value.find((item) => item.sub === sub);
     if (!action) return;
     event.preventDefault();
