@@ -20,6 +20,7 @@ import {
   type StoryCommitmentStatus,
   type StoryDeltas,
   type StoryLedger,
+  type StoryLedgerReadStatus,
   type StoryLedgerTime,
   type StoryMonth,
   type StoryRulesInfo,
@@ -83,7 +84,19 @@ export interface StoryChoiceRecordInput {
 /** 账本幂等锁（第二重）：v2 局且账本已有该章节的收束事实。 */
 export function storyChoiceAlreadySettled(state: GameState, chapterId: string): boolean {
   if (storyRulesInfo(state).mode !== 'v2') return false;
-  return readStoryLedger(state).choices.some((entry) => entry.chapterId === chapterId);
+  const read = readStoryLedger(state);
+  return read.ok && read.ledger.choices.some((entry) => entry.chapterId === chapterId);
+}
+
+/**
+ * v2 局若账本原块损坏或版本高于本内核，返回拒绝原因（命令应据此失败：不结算、不发奖、
+ * 不覆盖原块）；账本健康、尚未建账或非 v2 局返回 null。
+ */
+export function storyLedgerRefusal(state: GameState): string | null {
+  if (storyRulesInfo(state).mode !== 'v2') return null;
+  const read = readStoryLedger(state);
+  if (read.ok) return null;
+  return `选择账本不可读（${read.status}：${read.issue}），拒绝结算以保留原始记录`;
 }
 
 function fillTemplate(template: string, vars: Record<string, string>): string {
@@ -127,7 +140,10 @@ function npcIsKnownDead(state: GameState, npcId: string): boolean {
  */
 export function recordStoryChoice(ctx: CmdCtx, input: StoryChoiceRecordInput): StoryLedger | null {
   if (storyRulesInfo(ctx.s).mode !== 'v2') return null;
-  const ledger = readStoryLedger(ctx.s);
+  const read = readStoryLedger(ctx.s);
+  // 损坏/未知版本：不把空账本写回，原块原样保留，返回 null 表示未记账。
+  if (!read.ok) return null;
+  const ledger = read.ledger;
   if (ledger.choices.some((entry) => entry.chapterId === input.chapterId)) return null;
   const at = storyTimeOf(ctx.s.meta);
   const deltas = StoryDeltasSchema.parse(input.deltas);
@@ -170,7 +186,7 @@ export function recordStoryChoice(ctx: CmdCtx, input: StoryChoiceRecordInput): S
     };
     ledgerNext.commitments.push(commitment);
   }
-  writeStoryLedger(ctx.s, StoryLedgerSchema.parse(ledgerNext));
+  if (!writeStoryLedger(ctx.s, StoryLedgerSchema.parse(ledgerNext))) return null;
   return ledgerNext;
 }
 
@@ -180,37 +196,49 @@ export interface StoryCashTrade {
   slotId: string;
   batch: number;
   reward: number;
+  /**
+   * 可选：明确指定要清结的那条承诺（须为 active 的 `cash_only` 且类别一致）。
+   * 缺省按账本顺序只清结**最早一条**匹配承诺；一次真实现货只清一条，绝不把同类承诺一起清掉。
+   */
+  commitmentId?: string;
 }
 
 /**
  * 真实现货交易入账后的恢复钩子：现金奖励 > 0 且订单类别匹配时，
- * 把该类别所有 active 的 `cash_only` 承诺标成 `settled`。非 v2 局不动任何东西。
+ * 只把**一条** active 的 `cash_only` 承诺标成 `settled`（显式 `commitmentId` 优先，否则账本中
+ * 最早的一条），避免多条同类承诺互相冲销。非 v2 局或账本不可读时不动任何东西。
  */
 export function settleStoryCashOnlyForSupply(ctx: CmdCtx, trade: StoryCashTrade): string[] {
   if (storyRulesInfo(ctx.s).mode !== 'v2') return [];
   if (!(trade.reward > 0)) return [];
-  const ledger = readStoryLedger(ctx.s);
+  const read = readStoryLedger(ctx.s);
+  if (!read.ok) return [];
+  const ledger = read.ledger;
   const at = storyTimeOf(ctx.s.meta);
-  const settled: string[] = [];
-  const commitments = ledger.commitments.map((item) => {
-    if (item.kind !== 'cash_only' || item.status !== 'active') return item;
-    if (item.orderKind !== trade.orderKind) return item;
-    settled.push(item.id);
-    return {
-      ...item,
-      status: 'settled' as const,
-      closedAt: at,
-      closedBy: {
-        kind: 'supply_deliver',
-        slotId: trade.slotId,
-        batch: trade.batch,
-        reward: trade.reward,
-      },
-    };
-  });
-  if (settled.length === 0) return [];
-  writeStoryLedger(ctx.s, { ...ledger, commitments });
-  return settled;
+  const matches = (item: StoryCommitment): boolean =>
+    item.kind === 'cash_only' &&
+    item.status === 'active' &&
+    item.orderKind === trade.orderKind &&
+    (trade.commitmentId === undefined || item.id === trade.commitmentId);
+  const target = ledger.commitments.find(matches);
+  if (!target) return [];
+  const commitments = ledger.commitments.map((item) =>
+    item.id === target.id
+      ? {
+          ...item,
+          status: 'settled' as const,
+          closedAt: at,
+          closedBy: {
+            kind: 'supply_deliver',
+            slotId: trade.slotId,
+            batch: trade.batch,
+            reward: trade.reward,
+          },
+        }
+      : item,
+  );
+  if (!writeStoryLedger(ctx.s, { ...ledger, commitments })) return [];
+  return [target.id];
 }
 
 /** 纯状态迁移（供后续 C2 在真正“问过供需”后调用）：把一条 active 的 ask_supply 标成 used。 */
@@ -237,8 +265,10 @@ export function markStoryCommitmentUsed(
  */
 export function canAskSupply(state: GameState, npcId?: string): boolean {
   if (storyRulesInfo(state).mode !== 'v2') return false;
+  const read = readStoryLedger(state);
+  if (!read.ok) return false;
   const now = { year: state.meta.year, month: state.meta.month };
-  return readStoryLedger(state).commitments.some(
+  return read.ledger.commitments.some(
     (item) =>
       item.kind === 'ask_supply' &&
       effectiveStoryCommitmentStatus(item, now) === 'active' &&
@@ -253,7 +283,9 @@ export function canAskSupply(state: GameState, npcId?: string): boolean {
  */
 export function requiresCashSettlement(state: GameState, orderKind = 'supply_gap'): boolean {
   if (storyRulesInfo(state).mode !== 'v2') return false;
-  return readStoryLedger(state).commitments.some(
+  const read = readStoryLedger(state);
+  if (!read.ok) return false;
+  return read.ledger.commitments.some(
     (item) => item.kind === 'cash_only' && item.status === 'active' && item.orderKind === orderKind,
   );
 }
@@ -300,6 +332,14 @@ export interface StoryCommitmentView {
 
 export interface StoryLedgerView {
   rules: StoryRulesInfo;
+  /**
+   * 账本原块的读取状态。`legacy` = 非 v2 规则（旧档或不认识的规则版本，不由本内核解读）；
+   * `absent` = v2 局尚未记过；`recorded` = 正常；`corrupt`/`unsupported` = 原块不可读，
+   * 此时 choices 里只可能来自 done 标记的“不明”条目，commitments 为空，不代表没有历史。
+   */
+  ledgerStatus: StoryLedgerReadStatus | 'legacy';
+  /** 账本不可读时的原因（corrupt/unsupported），否则 null。 */
+  ledgerIssue: string | null;
   choices: StoryChoiceView[];
   commitments: StoryCommitmentView[];
 }
@@ -327,7 +367,19 @@ export function storyLedgerView(
   content: Readonly<Record<string, unknown>>,
 ): StoryLedgerView {
   const rules = storyRulesInfo(state);
-  const ledger = rules.mode === 'v2' ? readStoryLedger(state) : emptyStoryLedger();
+  let ledger = emptyStoryLedger();
+  let ledgerStatus: StoryLedgerView['ledgerStatus'] = 'legacy';
+  let ledgerIssue: string | null = null;
+  if (rules.mode === 'v2') {
+    const read = readStoryLedger(state);
+    if (read.ok) {
+      ledger = read.ledger;
+      ledgerStatus = read.status;
+    } else {
+      ledgerStatus = read.status;
+      ledgerIssue = read.issue;
+    }
+  }
   const now = { year: state.meta.year, month: state.meta.month };
   const rows = chainRows(content);
   const chainRow = (id: string): Record<string, unknown> | null =>
@@ -422,7 +474,7 @@ export function storyLedgerView(
     };
   });
 
-  return { rules, choices, commitments };
+  return { rules, ledgerStatus, ledgerIssue, choices, commitments };
 }
 
 /** 一条可展示的后续对象（真实买家/地点/期限，文本来自内容表占位符）。 */
