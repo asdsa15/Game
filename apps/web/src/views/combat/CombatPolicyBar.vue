@@ -10,6 +10,7 @@ import {
   AUTO_MAX_STEPS,
   autoEngaged,
   autoStopPolicyText,
+  handoverGuide,
   policyCardLines,
   policyName,
 } from './auto-scheduler';
@@ -22,6 +23,8 @@ const policies: CombatPolicyId[] = ['steady', 'rush'];
 const engaged = computed(() => autoEngaged(st));
 const running = computed(() => st.phase === 'running' || st.phase === 'waiting');
 const active = computed(() => st.mode !== 'manual' && (running.value || st.phase === 'paused'));
+// 只在「自动停手交还、仍可出手、未结算」时出现；停手不是战败，下一步由玩家决定。
+const guide = computed(() => handoverGuide(view.value, st));
 const canStep = computed(
   () => st.mode !== 'manual' && st.policy !== null && active.value && !st.preview,
 );
@@ -48,6 +51,7 @@ const nextText = computed(() => {
     return st.preview ? '无（确认或继续原策后才会再规划）' : '无（已暂停；继续/单步才会再发一条）';
   if (st.phase === 'idle')
     return st.policy ? '点「半自动」或「全自动」后才会规划' : '先选「稳守」或「抢攻」';
+  if (guide.value) return '已停手、胜负未分：可亲自出手、主动等待，或换策略再自动（见下方提示）';
   return '无（自动已停，接下来由你出手）';
 });
 const previewAction = computed(() => {
@@ -248,6 +252,20 @@ const previewAction = computed(() => {
           保持暂停
         </button>
       </div>
+    </div>
+
+    <div
+      v-if="guide"
+      class="cpb-card cpb-card--handover"
+      data-testid="combat-handover-guide"
+      :data-code="st.code"
+      role="note"
+    >
+      <b data-testid="combat-handover-title">{{ guide.title }}</b>
+      <p class="cpb-line" data-testid="combat-handover-reason">为何停：{{ guide.reason }}</p>
+      <ul data-testid="combat-handover-options">
+        <li v-for="line in guide.options" :key="line">{{ line }}</li>
+      </ul>
     </div>
   </section>
 </template>

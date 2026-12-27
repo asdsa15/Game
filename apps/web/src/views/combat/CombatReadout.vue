@@ -54,7 +54,7 @@ const decisionText = computed(() => {
   if (d.kind === 'wait')
     return `策略将${d.waitKind === 'recovery' ? '自动等待恢复' : '自动等待敌方结算'}：${d.reason}`;
   if (d.kind === 'manual') return d.reason;
-  return `策略在此停手：${d.reason}`;
+  return `策略在此停手、胜负未分——${d.reason}。接下来由你决定：亲自出手、主动等待，或换策略再自动。`;
 });
 
 const keyMomentText = computed(() => {

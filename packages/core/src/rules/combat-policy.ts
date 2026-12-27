@@ -942,6 +942,29 @@ export function combatSemiKeyMoments(
   return moments;
 }
 
+/** 策略会「停手交还」的决策码：血线、重击威胁、此刻无合乎边界的招。 */
+export const COMBAT_HANDOVER_CODES = ['hp-low', 'threat', 'no-action'] as const;
+export type CombatHandoverCode = (typeof COMBAT_HANDOVER_CODES)[number];
+
+export interface CombatPolicyHandover {
+  code: CombatHandoverCode;
+  reason: string;
+}
+
+/**
+ * 「停手交还」的唯一口径（core / sim / web 共用）：
+ * 仍在我方战斗态、未结算，策略主动不再代选。它只代表自动线到此为止、
+ * **胜负未分、待玩家决定后续**，不是战败；真实失败只由战斗结算
+ * （settleLose）产生（重伤 / 濒死）。`inactive` / `settle` 等不算交还。
+ */
+export function combatPolicyHandover(view: CombatPolicyView): CombatPolicyHandover | null {
+  if (!view.active || view.ended || view.phase === 'settle') return null;
+  const d = view.decision;
+  if (d.kind !== 'stop') return null;
+  if (!(COMBAT_HANDOVER_CODES as readonly string[]).includes(d.code)) return null;
+  return { code: d.code as CombatHandoverCode, reason: d.reason };
+}
+
 /** 把决策整理成调度器可直接读的停/推进/动作文案；手动模式下返回 null。 */
 export function describeCombatDecision(view: CombatPolicyView): string {
   const d = view.decision;

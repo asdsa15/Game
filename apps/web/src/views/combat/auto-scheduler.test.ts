@@ -9,6 +9,7 @@ import {
   autoEngaged,
   autoStepDelayMs,
   autoStopPolicyText,
+  handoverGuide,
   makeAutoState,
   planAutoStep,
   type AutoState,
@@ -438,5 +439,136 @@ describe('B5 自动停机说明文案（由策略常量生成，不写死数字�
     expect(rush).toContain('气血低于 20%');
     expect(rush).toContain('不足 40%');
     expect(rush).toContain('120');
+  });
+});
+
+describe('停手交还后的下一步引导（handoverGuide）', () => {
+  const stopReason = '稳守停手：气血 34.0% 低于 35%，交还给你决定';
+  const stoppedAtLowHp = state({
+    mode: 'manual',
+    policy: 'steady',
+    phase: 'stopped',
+    code: 'hp-low',
+    reason: stopReason,
+  });
+  const lowHpView = (over: Partial<CombatPolicyView> = {}) =>
+    mkView({
+      practice: false,
+      hp: { cur: 34, max: 100, pct: 0.34 },
+      decision: { kind: 'stop', code: 'hp-low', reason: stopReason },
+      ...over,
+    });
+
+  it('全自动策略停手：仍在我方战斗态 → 给出「胜负未分」+ 真实可用入口 + 停手原因', () => {
+    const guide = handoverGuide(lowHpView(), stoppedAtLowHp);
+    expect(guide).toBeTruthy();
+    expect(guide!.title).toContain('胜负未分');
+    expect(guide!.title).not.toContain('战败');
+    expect(guide!.reason).toBe(stopReason);
+    const text = guide!.options.join('\n');
+    expect(text).toContain('亲自出手');
+    expect(text).toContain('1 个可选');
+    expect(text).toContain('主动等待');
+    expect(text).toContain('重新授权');
+    // 非演武：不提示退出演武
+    expect(text).not.toContain('退出演武');
+  });
+
+  it('半自动关键时点交还（决策仍是出招）：同样给引导，原因取自动停机原因', () => {
+    const semi = state({
+      mode: 'manual',
+      policy: 'rush',
+      phase: 'stopped',
+      code: 'handover:heavy',
+      reason: '敌方重击将至（半自动在此停下，最后一步由你决定）',
+    });
+    const guide = handoverGuide(
+      mkView({
+        decision: {
+          kind: 'action',
+          actionId: 'base:attack',
+          sub: 'attack',
+          arg: null,
+          label: '普攻',
+          reason: '先出手',
+          endsAt: 3,
+          nextInputAt: 4,
+          mpCost: 0,
+          riskyHp: false,
+        },
+      }),
+      semi,
+    );
+    expect(guide).toBeTruthy();
+    expect(guide!.reason).toContain('重击将至');
+  });
+
+  it('此刻没有合法招式：只列真实可用项（不写「亲自出手」），演武局才提退出演武', () => {
+    const view = lowHpView({
+      practice: true,
+      legalActionIds: [],
+      allowedActionIds: [],
+      actions: [
+        {
+          id: 'base:attack',
+          source: 'base',
+          label: '普攻',
+          sub: 'attack',
+          arg: null,
+          legal: false,
+          reason: '窗口不够',
+          policyAllowed: true,
+          policyReason: null,
+          allowed: false,
+          ticks: 3,
+          recovery: 1,
+          endsAt: 3,
+          nextInputAt: 4,
+          mpCost: 0,
+          mpAfter: 100,
+          riskyHp: false,
+          damageLike: true,
+          usesLeft: null,
+        },
+      ],
+    });
+    const guide = handoverGuide(view, stoppedAtLowHp);
+    expect(guide).toBeTruthy();
+    const text = guide!.options.join('\n');
+    expect(text).not.toContain('亲自出手');
+    expect(text).toContain('主动等待');
+    expect(text).toContain('退出演武');
+  });
+
+  it('不是停手交还就不引导：暂停/运行/结束/结算/超时/改策略后已可出招', () => {
+    const view = lowHpView();
+    // 暂停中、运行中、未停手的 idle：都还没到「停手后」
+    for (const phase of ['paused', 'running', 'idle', 'waiting'] as const) {
+      expect(handoverGuide(view, state({ ...stoppedAtLowHp, phase }))).toBeNull();
+    }
+    // 战斗已结束 / 已结算 / 不可读
+    expect(handoverGuide(lowHpView({ ended: true }), stoppedAtLowHp)).toBeNull();
+    expect(handoverGuide(lowHpView({ active: false }), stoppedAtLowHp)).toBeNull();
+    expect(handoverGuide(lowHpView({ phase: 'settle' }), stoppedAtLowHp)).toBeNull();
+    expect(handoverGuide(null, stoppedAtLowHp)).toBeNull();
+    // 超时/步数上限/读档等停机：即使视图里策略仍是 stop，码不是交还码也不引导（除非是真实策略停手）
+    const timeoutView = mkView({
+      decision: {
+        kind: 'action',
+        actionId: 'base:attack',
+        sub: 'attack',
+        arg: null,
+        label: '普攻',
+        reason: '先出手',
+        endsAt: 3,
+        nextInputAt: 4,
+        mpCost: 0,
+        riskyHp: false,
+      },
+    });
+    expect(handoverGuide(timeoutView, state({ ...stoppedAtLowHp, code: 'timeout' }))).toBeNull();
+    expect(handoverGuide(timeoutView, state({ ...stoppedAtLowHp, code: 'stale-plan' }))).toBeNull();
+    // 改选另一策略后当前视图已可出招：旧 hp-low 码不再引导（避免用旧原因误导）
+    expect(handoverGuide(timeoutView, state({ ...stoppedAtLowHp, policy: 'rush' }))).toBeNull();
   });
 });

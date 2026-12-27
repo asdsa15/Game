@@ -10,13 +10,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as core from '@wendao/core';
-import type { CmdCtx, GameState } from '@wendao/core';
+import type { CmdCtx, CombatPolicyId, GameState } from '@wendao/core';
 import { CONTENT_VERSION, runtimeContent as CONTENT } from '@wendao/content';
 
 const {
   apply,
   breakGate,
   breakReady,
+  combatPolicyHandover,
+  combatPolicyView,
   commandOf,
   createGame,
   deriveGoal,
@@ -316,13 +318,18 @@ export interface PlayResult {
   commands: number;
   waits: WaitCounts;
   trace: CommandTrace[];
-  stopReason: 'left-combat' | 'max-commands' | 'stopped';
+  stopReason: 'left-combat' | 'max-commands' | 'stopped' | 'handover';
 }
 
 export interface PlayOptions {
   maxCommands?: number;
   stopWhen?: (state: GameState) => boolean;
   keepTrace?: boolean;
+  /**
+   * 传了就在内核策略给出「停手交还」时停下（stopReason = 'handover'）。
+   * 停手 = 胜负未分、待玩家决定，不是战败；是否停手只由 core `combatPolicyHandover` 判定。
+   */
+  stopOnHandover?: CombatPolicyId;
 }
 
 export function playCombat(
@@ -337,6 +344,13 @@ export function playCombat(
   const trace: CommandTrace[] = [];
   let stopReason: PlayResult['stopReason'] = 'max-commands';
   while (combatOf(s) && s.meta.phase === 'combat') {
+    if (
+      opts.stopOnHandover &&
+      combatPolicyHandover(combatPolicyView(s, CONTENT, { policy: opts.stopOnHandover }))
+    ) {
+      stopReason = 'handover';
+      break;
+    }
     if (opts.stopWhen?.(s)) {
       stopReason = 'stopped';
       break;
@@ -387,12 +401,34 @@ export function baselineSeeds(count = 12): string[] {
   return Array.from({ length: count }, (_, i) => `yaolu-${String(i + 1).padStart(2, '0')}`);
 }
 
-export function classifyOutcome(state: GameState): BaselineOutcome {
+export interface ClassifyOutcomeOptions {
+  /**
+   * 这局是在某套策略「停手交还」时停下的：只有仍在我方战斗态、且该策略此刻
+   * 确实给出交还决策，才归为 'handover'（未分胜负、待玩家接管），不是战败。
+   */
+  handoverPolicy?: CombatPolicyId;
+}
+
+export function classifyOutcome(state: GameState): BaselineOutcome;
+export function classifyOutcome(
+  state: GameState,
+  opts: ClassifyOutcomeOptions,
+): BaselineOutcome | 'handover';
+export function classifyOutcome(
+  state: GameState,
+  opts: ClassifyOutcomeOptions = {},
+): BaselineOutcome | 'handover' {
   const phase = String(state.meta.phase ?? '');
   const ch = chainOf(state);
   const activeYaolu = ch?.active === true && ch.id === YAOLU_ID;
   const hp = viewNum(state, 'hp');
-  if (phase === 'combat') return 'in-combat';
+  if (phase === 'combat') {
+    if (opts.handoverPolicy) {
+      const view = combatPolicyView(state, CONTENT, { policy: opts.handoverPolicy });
+      if (combatPolicyHandover(view)) return 'handover';
+    }
+    return 'in-combat';
+  }
   if (activeYaolu && ch.step === 4) return 'act4';
   if (phase === 'dying') return 'dying';
   if (activeYaolu && ch.step === 3) return 'still-act3';

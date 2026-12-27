@@ -478,10 +478,13 @@ export {
   type CombatCaps,
 } from './rules/combat-caps.ts';
 export {
+  COMBAT_HANDOVER_CODES,
   COMBAT_POLICIES,
+  combatPolicyHandover,
   combatPolicyView,
   combatSemiKeyMoments,
   describeCombatDecision,
+  type CombatHandoverCode,
   type CombatGuardView,
   type CombatHitPreview,
   type CombatIntentView,
@@ -490,6 +493,7 @@ export {
   type CombatPolicyActionView,
   type CombatPolicyDecision,
   type CombatPolicyDef,
+  type CombatPolicyHandover,
   type CombatPolicyId,
   type CombatPolicyOpts,
   type CombatPolicyView,

@@ -8,6 +8,7 @@
  */
 import {
   COMBAT_POLICIES,
+  combatPolicyHandover,
   combatSemiKeyMoments,
   type CombatPolicyId,
   type CombatPolicyView,
@@ -105,6 +106,49 @@ export function autoEngaged(state: AutoState): boolean {
     state.mode !== 'manual' &&
     (state.phase === 'running' || state.phase === 'waiting' || state.phase === 'paused')
   );
+}
+
+/** 停手后给玩家的下一步引导：只在「自动已停手、仍在我方战斗态、未结算」时出现。 */
+export interface HandoverGuide {
+  title: string;
+  reason: string;
+  /** 此刻真实可用的入口；不保证点了同一策略再自动一定继续出招。 */
+  options: string[];
+}
+
+/**
+ * 停手 = 待玩家决定，胜负未分，不是战败。
+ *
+ * 判定：自动以「停手交还」结束（全自动的策略停手 → core `combatPolicyHandover`；
+ * 半自动关键时点交还 → `handover:` 码），且当前视图仍在我方战斗态（active、未结束、未结算）。
+ * 胜出/败退/离战、超时/步数上限、读档/保存失败等停机原因不进入本引导。
+ */
+export function handoverGuide(
+  view: CombatPolicyView | null,
+  state: AutoState,
+): HandoverGuide | null {
+  if (!view || state.phase !== 'stopped') return null;
+  if (!view.active || view.ended || view.phase === 'settle') return null;
+  const stopping = combatPolicyHandover(view);
+  const isHandover = state.code.startsWith('handover:') || stopping !== null;
+  if (!isHandover) return null;
+  const options: string[] = [];
+  const legalCount = view.actions.filter((item) => item.legal).length;
+  if (legalCount > 0) {
+    options.push(`亲自出手：在行动栏里选一招此刻仍合法的招式（${legalCount} 个可选）`);
+  }
+  options.push('主动等待：让过这一拍，把先手交给敌方（行动栏「等待」）');
+  options.push(
+    '换策略改走另一套边界，再点「半自动」/「全自动」重新授权（同一战局、同一策略会再次停手）',
+  );
+  if (view.practice) options.push('退出演武：离开这场无损试跑');
+  return {
+    title: '已停手 · 胜负未分，等你决定',
+    reason:
+      state.reason ||
+      (stopping ? stopping.reason : view.decision.kind === 'stop' ? view.decision.reason : ''),
+    options,
+  };
 }
 
 export type AutoPlan =

@@ -7,6 +7,7 @@ import {
   cmdCombatAction,
   cmdCombatWait,
   cmdStartCombat,
+  combatPolicyHandover,
   combatPolicyView,
   combatSemiKeyMoments,
   ensureCombatClock,
@@ -419,6 +420,46 @@ describe('B4 策略：稳守 / 抢攻', () => {
     // 开局（第 0 拍，来袭只是普通攻势）：抢攻照常普攻。
     const rvStrong = viewOf(start(), 'rush');
     expect((rvStrong.decision as { sub: string }).sub).toBe('attack');
+  });
+
+  it('停手交还：只有仍可出手时的主动停手（hp-low/threat/no-action）算交还，结算/手动视图不算', () => {
+    // 稳守 34% 血 → 真实策略停手（hp-low），此时未结算、仍在我方战斗态。
+    const low = start({ hp: 34 });
+    const sv = viewOf(low, 'steady');
+    expect(sv.decision.kind).toBe('stop');
+    const handover = combatPolicyHandover(sv);
+    expect(handover).toBeTruthy();
+    expect(handover!.code).toBe('hp-low');
+    if (sv.decision.kind === 'stop') expect(handover!.reason).toBe(sv.decision.reason);
+    expect(sv.active).toBe(true);
+    expect(sv.ended).toBe(false);
+    // 同一低血抢攻在 34% 仍可出手 → 不是停手。
+    expect(combatPolicyHandover(viewOf(low, 'rush'))).toBeNull();
+    // 手动视图（不传策略）不替玩家做停手决定。
+    expect(combatPolicyHandover(viewOf(low))).toBeNull();
+
+    // 威胁停（threat）：抢攻线第 18 拍重击将至、血压到 38% → 交还玩家。
+    const rush18 = runFight(start(), 'rush', 18).state;
+    const weak = JSON.parse(JSON.stringify(rush18)) as GameState;
+    gameView(weak).hp = 38;
+    expect(combatPolicyHandover(viewOf(weak, 'rush'))?.code).toBe('threat');
+
+    // 无合法动作停（no-action）：窗口太窄连防御都赶不上。
+    const stuck = start();
+    const sc = combatOf(stuck);
+    sc.clock = 9;
+    sc.playerNextAt = 9;
+    sc.phase = 'player';
+    ensureCombatClock(sc);
+    expect(combatPolicyHandover(viewOf(stuck, 'steady'))?.code).toBe('no-action');
+
+    // 非 stop 决策（正常出招）不是交还。
+    expect(combatPolicyHandover(viewOf(start(), 'rush'))).toBeNull();
+
+    // 已结算 / 未在战斗中 / 结算阶段：即使残留 stop 决策也不算交还。
+    expect(combatPolicyHandover({ ...sv, ended: true })).toBeNull();
+    expect(combatPolicyHandover({ ...sv, active: false })).toBeNull();
+    expect(combatPolicyHandover({ ...sv, phase: 'settle' })).toBeNull();
   });
 });
 

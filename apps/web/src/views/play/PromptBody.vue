@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 弹窗正文（从 PlayView 拆出）：天劫 / 命途 / 炼本命 / 心魔 / 债务 / 破境结果 / 后续结缘 / 兜底。
+ * 弹窗正文（从 PlayView 拆出）：天劫 / 命途 / 炼本命 / 心魔 / 债务 / 演武复盘 / 破境结果 / 后续结缘 / 兜底。
  *
  * 直接读 game store 的 prompt 与派发命令；文案仍来自 prompt payload，不新造叙事。
  */
@@ -13,6 +13,7 @@ import BreakPhasePanel from '../../components/modals/BreakPhasePanel.vue';
 import BreakthroughRitual from '../../components/BreakthroughRitual.vue';
 import XiesiActPanel from '../../components/modals/XiesiActPanel.vue';
 import YinsiArrestPanel from '../../components/modals/YinsiArrestPanel.vue';
+import PracticeSummaryBody from './PracticeSummaryBody.vue';
 import { useGame } from '../../stores/game';
 
 const game = useGame();
@@ -129,6 +130,9 @@ function confirmTribulation(path: 'xian' | 'shen' = 'xian'): void {
     </div></template
   >
   <template v-else-if="game.prompt?.promptId === 'debt-call'"><DebtCallPanel /></template>
+  <template v-else-if="game.prompt?.promptId === 'practice-summary'">
+    <PracticeSummaryBody :payload="game.prompt.payload" @ack="game.closePrompt" />
+  </template>
   <template v-else-if="game.prompt?.promptId === 'break-result'">
     <!-- L11：成功破境 / 飞升走全屏仪式页；失败保持原文本（不必仪式）。 -->
     <BreakthroughRitual v-if="!promptPayload('break-result').fail" />
