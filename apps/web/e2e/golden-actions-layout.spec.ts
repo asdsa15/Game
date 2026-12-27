@@ -13,10 +13,17 @@ async function lastCommand(page: Page): Promise<unknown> {
   });
 }
 
-test('1366×768 行事页首屏可见行功与破境，点修行台展开闭关区', async ({ page }) => {
+test('1366×768 行事页主线故事优先，收起后首屏可见行功与破境，点修行台展开闭关区', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await createCharacter(page);
   await gameNav(page, 'actions');
+
+  // B1：有主线时先把故事引导放在首屏，不再让修炼卡抢首屏。
+  await expect(page.getByTestId('journey-card')).toBeVisible();
+  await page.getByTestId('journey-fold').click();
+  await expect(page.getByTestId('journey-collapsed')).toBeVisible();
 
   const pane = page.locator('.tab-page').first();
   const paneBox = await pane.boundingBox();

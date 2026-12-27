@@ -363,7 +363,7 @@ function runCultivate(): void {
 }
 .cultivate-seg--four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 440px;
+  max-width: 360px;
 }
 .cultivate-seg-item {
   display: grid;

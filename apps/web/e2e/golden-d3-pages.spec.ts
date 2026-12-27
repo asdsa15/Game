@@ -230,7 +230,9 @@ test.describe('D3 管理端工作台', () => {
     );
     await page.route('**/content/version', (route) => {
       versionCalls += 1;
-      if (options.failVersionOnce && versionCalls === 1) {
+      // 首次加载页面时，main.ts 的 hydrateContent 会先消费一次版本请求（路由懒加载
+      // 管理端组件后，AdminView 的 loadVersion 才是第二次），这里让管理端自身的请求失败。
+      if (options.failVersionOnce && versionCalls === 2) {
         return route.fulfill({
           status: 500,
           contentType: 'application/json',
