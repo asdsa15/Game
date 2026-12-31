@@ -39,6 +39,12 @@ import {
   type BreakMode,
 } from '../../rules/break.ts';
 import { addShenxingPoints } from '../../rules/shenxing.ts';
+import {
+  consumeSupplyFavorAtBreak,
+  recordSupplyFavorFail,
+  supplyFavorCards,
+} from '../../rules/supply-favor.ts';
+import { gameView } from '../../state/view.ts';
 import { triggerXiesiAct1, triggerXiesiAct2 } from '../../rules/orthodoxy.ts';
 import {
   applyTribLayerPenalty,
@@ -134,7 +140,7 @@ function chronicleQuestion(ctx: CmdCtx): { q: string; source: string } | null {
 }
 
 export interface PrepareBreakArgs {
-  kind: 'place' | 'pill' | 'guard';
+  kind: 'place' | 'pill' | 'guard' | 'favor';
   value: string;
 }
 
@@ -172,12 +178,36 @@ export const cmdPrepareBreak: Command<PrepareBreakArgs> = (ctx, args) => {
   const c = requirePlay(ctx);
   if (!args) throw new CoreError('COMMAND_PRECONDITION', '破境准备参数缺失');
   if (!c.prep) c.prep = { place: 'wild', pill: null, guard: null };
+  const prep = c.prep as Record<string, unknown>;
   if (args.kind === 'place') {
-    c.prep.place = ['cave', 'sect', 'wild'].includes(args.value) ? args.value : 'wild';
+    prep.place = ['cave', 'sect', 'wild'].includes(args.value) ? args.value : 'wild';
   } else if (args.kind === 'pill') {
-    c.prep.pill = args.value === 'none' ? null : args.value;
+    prep.pill = args.value === 'none' ? null : args.value;
   } else if (args.kind === 'guard') {
-    c.prep.guard = args.value === 'none' ? null : args.value;
+    prep.guard = args.value === 'none' ? null : args.value;
+    // 照应请托占用护法位，二者不叠加。
+    if (args.value !== 'none') delete prep.favor;
+  } else if (args.kind === 'favor') {
+    if (args.value === 'none') {
+      delete prep.favor;
+    } else {
+      const card = supplyFavorCards(gameView(ctx.s), ctx.c).find(
+        (item) => item.slotId === args.value,
+      );
+      if (!card) {
+        ctx.emit({ type: 'notice', text: '没有这笔照应', cls: 'danger' });
+      } else if (!card.canPrepare) {
+        ctx.emit({
+          type: 'notice',
+          text: `此时请不动这位照应：${card.prepareReason}`,
+          cls: 'danger',
+        });
+      } else {
+        prep.favor = card.slotId;
+        // 占用本次护法位，不叠加普通护法收益。
+        prep.guard = null;
+      }
+    }
   } else {
     throw new CoreError('COMMAND_PRECONDITION', `未知破境准备类型：${args.kind}`);
   }
@@ -209,6 +239,17 @@ function canGrantShenTong(ctx: CmdCtx, c: ReturnType<typeof requirePlay>): boole
 
 function resolveXianBreak(ctx: CmdCtx, rate: number): void {
   const c = requirePlay(ctx);
+  const ritualNow = (c.breakRitual ?? {}) as Record<string, unknown>;
+  const favorSlot = typeof ritualNow.favorSlot === 'string' ? ritualNow.favorSlot : '';
+  const favorName = typeof ritualNow.favorName === 'string' ? ritualNow.favorName : '';
+  const clearFavorMarker = (): void => {
+    if (!c.breakRitual || typeof c.breakRitual !== 'object') return;
+    const next = { ...(c.breakRitual as Record<string, unknown>) };
+    delete next.favorSlot;
+    delete next.favorBuyer;
+    delete next.favorName;
+    c.breakRitual = next;
+  };
   if (ctx.rng.next() < rate) {
     const realm = xrealm(ctx, c);
     if (c.xStage < realm.stages.length - 1) {
@@ -224,6 +265,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     } else {
       if (c.xRealm >= 5) {
         c.xiuwei = 0;
+        clearFavorMarker();
         ctx.emit({ type: 'notice', text: '道胎既成，破境之路已尽' });
         return;
       }
@@ -286,8 +328,16 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     const keep = c.jinxing ? 0.88 : 0.7;
     if (c.jinxing) emitLog(ctx, '金性不动，修为未散，此夜终难度。', 'good');
     c.xiuwei = Math.round((xrealm(ctx, c).need || 100) * keep);
-    const damage = Math.round(sharedNum(ctx, 'hpMax') * (0.12 + ctx.rng.next() * 0.15));
-    legacyOf(ctx.s).hp = Math.max(1, sharedNum(ctx, 'hp') - damage);
+    let damage = Math.round(sharedNum(ctx, 'hpMax') * (0.12 + ctx.rng.next() * 0.15));
+    // C2 事前请托：照应挡下一半基础气血损失（向下取整）。
+    if (favorSlot && isMajorXianBreak(ctx, c)) {
+      damage = Math.floor(damage / 2);
+      emitLog(ctx, `${favorName || '买家'}如约照应，气血逆冲之势减半。`, 'good', 'npc');
+    }
+    const hpBefore = sharedNum(ctx, 'hp');
+    const hpAfter = Math.max(1, hpBefore - damage);
+    legacyOf(ctx.s).hp = hpAfter;
+    const hpLost = Math.max(0, hpBefore - hpAfter);
     const verses = table<{ fail: string[] }>(ctx, 'VERSES');
     const line = verses.fail[Math.floor(ctx.rng.next() * verses.fail.length)] ?? '';
     emitLog(ctx, `· ${line}`, 'danger');
@@ -305,8 +355,10 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     // 道伤：带 scarOnFail 的道果（逆取）或高境大境破境失败（筑基及以上，contentDraw!==false）留下疤痕，每道伤 -5% 下次破境成功率。
     const baseScar = ctx.contentDraw !== false && isMajorXianBreak(ctx, c) && c.xRealm >= 2 ? 1 : 0;
     const scarCount = destinyBonusOf(ctx, c).scarOnFail + baseScar;
+    let scarsAdded = 0;
     if (scarCount > 0) {
       const added = addDestinyScars(c, scarCount, c.xRealm);
+      scarsAdded = added;
       if (added > 0)
         emitLog(
           ctx,
@@ -314,6 +366,17 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
           'danger',
           'cult',
         );
+    }
+    // C2 事后求援：只在此局确实持有可用照应时记下本次实损气血与新添道伤，
+    // 供持照应者花一旬求援；无照应不落字段，避免给旧局/黄金样本添无谓状态。
+    if (favorSlot || supplyFavorCards(gameView(ctx.s), ctx.c).some((card) => card.active)) {
+      recordSupplyFavorFail(ctx, {
+        turn: ctx.s.meta.turn,
+        hpLost,
+        scarsAdded,
+        scarsCleared: 0,
+        hpRescued: false,
+      });
     }
     c.holdEvent = true;
     if (ctx.contentDraw !== false) c.breakRitual = { ...(c.breakRitual ?? {}), phase: 'trib' };
@@ -327,6 +390,7 @@ function resolveXianBreak(ctx: CmdCtx, rate: number): void {
     };
     ctx.emit({ type: 'notice', text: '此关未过', cls: 'danger' });
   }
+  clearFavorMarker();
   advanceCultivationTime(ctx, 1);
   if (c.breakPop && ctx.s.meta.phase === 'play') {
     const pop = c.breakPop;
@@ -444,7 +508,7 @@ export const cmdBreakXian: Command = (ctx) => {
     );
     emitLog(ctx, `服下${pill?.name ?? '丹药'}，气机一沉。`);
   }
-  if (prep.guard) {
+  if (prep.guard && !prep.favor) {
     const npcs = legacyOf(ctx.s).npcs;
     const guard =
       npcs && typeof npcs === 'object' && !Array.isArray(npcs)
@@ -457,6 +521,21 @@ export const cmdBreakXian: Command = (ctx) => {
         (item) => item.id === prep.guard,
       );
       emitLog(ctx, `${npc?.name ?? '护法者'}在关外守了一夜。这份人情记下了。`, '', 'npc');
+    }
+  }
+  if (prep.favor) {
+    // C2 事前请托：正式入关才锁定并扣除（成功也不返还）；此处若已不可用则降级为不请，不消耗。
+    const res = consumeSupplyFavorAtBreak(ctx, String(prep.favor));
+    if (res.ok) {
+      c.breakRitual = {
+        ...(c.breakRitual ?? {}),
+        favorSlot: String(prep.favor),
+        favorBuyer: res.buyer,
+        favorName: res.buyerName,
+      };
+      emitLog(ctx, `${res.buyerName}应下照应：这一关若失手，损血减半。`, '', 'npc');
+    } else if (res.reason) {
+      ctx.emit({ type: 'notice', text: `照应未能用上：${res.reason}`, cls: 'danger' });
     }
   }
   c.prep = null;

@@ -357,6 +357,51 @@ function startShenBreak(): void {
       </div>
     </section>
 
+    <section v-if="model.favors.length > 0" class="wd-section" data-testid="break-favor-panel">
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>照应</h2>
+          <span class="wd-section-hint">供药请托所得 · 占护法位，入关才扣除</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <template v-for="favor in model.favors" :key="favor.slotId">
+          <p class="modal-description" :data-testid="`favor-status-${favor.slotId}`">
+            <b>{{ favor.buyerName }}</b> · {{ favor.statusLabel }} · 弃酬
+            {{ favor.waivedReward }} 石
+          </p>
+          <div class="modal-option-grid">
+            <button
+              type="button"
+              class="modal-option"
+              :class="{ on: favor.selected }"
+              :data-testid="`favor-prepare-${favor.slotId}`"
+              :disabled="!canAct || !favor.canPrepare"
+              :title="favor.prepareReason || '入关前请其照应：破境失败时损血减半，成功也不返还'"
+              @click="run(favor.prepareAction)"
+            >
+              <b>{{ favor.prepareLabel || `请${favor.buyerName}来照应` }}</b>
+              <span>{{
+                favor.selected ? '已占本次护法位' : favor.prepareReason || '破境失败时损血减半'
+              }}</span>
+            </button>
+            <button
+              v-if="favor.active"
+              type="button"
+              class="modal-option"
+              :data-testid="`favor-rescue-${favor.slotId}`"
+              :disabled="!canAct || !favor.canRescue || !favor.rescueAction"
+              :title="favor.rescueReason || '花一旬兑现，只认这次破境失败'"
+              @click="run(favor.rescueAction)"
+            >
+              <b>事后求援</b>
+              <span>{{ favor.rescueReason || favor.rescueLabel || '清一道新伤或回一半损血' }}</span>
+            </button>
+          </div>
+        </template>
+      </div>
+    </section>
+
     <section class="wd-section">
       <header class="wd-section-head">
         <div class="wd-section-heading">

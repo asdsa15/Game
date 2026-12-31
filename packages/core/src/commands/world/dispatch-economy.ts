@@ -21,6 +21,7 @@ import { cmdBenmingRefine, cmdEquipSwap } from './companions.ts';
 import { cmdTryRefine } from './spirits.ts';
 import { clearDaoScar, type DaoScarClearPathId } from '../../rules/dao-scar.ts';
 import { acceptSupplyOrder, abandonSupplyOrder, deliverSupplyOrder } from '../../rules/supply.ts';
+import { useSupplyFavorRescue } from '../../rules/supply-favor.ts';
 import {
   rows,
   optionalRows,
@@ -132,6 +133,9 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_supply_abandon':
       abandonSupplyOrder(ctx, arg(values));
+      return true;
+    case 'do_supply_favor_rescue':
+      useSupplyFavorRescue(ctx, arg(values));
       return true;
     case 'do_craftpick':
     case 'do_craftgo':

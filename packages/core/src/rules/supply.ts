@@ -38,6 +38,8 @@ export type PlayerOrderStatus = 'accepted' | 'delivered';
 export type SupplyDeliverMode = 'pay' | 'favor';
 export type SupplyFavorStatus = 'pending' | 'active' | 'used' | 'refunded' | 'expired';
 
+export type SupplyFavorKind = 'before' | 'rescue';
+
 export interface SupplyFavor {
   slotId: string;
   buyer: string;
@@ -45,6 +47,9 @@ export interface SupplyFavor {
   createdTurn: number;
   expiresTurn: number;
   status: SupplyFavorStatus;
+  /** 兑现方式：入关前请托（挡损）或失败后求援；仅在 used 时有意义。 */
+  usedKind?: SupplyFavorKind;
+  usedTurn?: number;
 }
 
 export interface PlayerOrder {
@@ -134,6 +139,10 @@ export function supplyFavorsView(view: Record<string, unknown>): SupplyFavor[] {
       )
         ? (item.status as SupplyFavorStatus)
         : 'pending',
+      ...(item.usedKind === 'before' || item.usedKind === 'rescue'
+        ? { usedKind: item.usedKind as SupplyFavorKind }
+        : {}),
+      ...(item.usedTurn !== undefined ? { usedTurn: num(item.usedTurn) } : {}),
     }));
 }
 

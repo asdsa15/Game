@@ -270,8 +270,20 @@ export {
   type SupplyDeliverMode,
   type SupplyFavor,
   type SupplyFavorStatus,
+  type SupplyFavorKind,
   type PlayerOrder,
 } from './rules/supply.ts';
+export {
+  supplyFavorCards,
+  supplyFavorFailOf,
+  supplyFavorBuyerAlive,
+  chooseSupplyFavorForBreak,
+  consumeSupplyFavorAtBreak,
+  useSupplyFavorRescue,
+  recordSupplyFavorFail,
+  type SupplyFavorCard,
+  type SupplyFavorFail,
+} from './rules/supply-favor.ts';
 export {
   createEscortPuzzle,
   createEscortState,

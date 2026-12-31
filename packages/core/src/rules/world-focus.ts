@@ -389,21 +389,43 @@ export function settleWorldFocus(ctx: CmdCtx): void {
     }
   }
 
-  /* ---------- 2b. 清理过期照应（C2：超期自动失效，不补付） ---------- */
+  /* ---------- 2b. 清理照应（C2：无人可赴一次补结；自身超期失效不补付） ---------- */
   {
     const view = gameView(ctx.s);
     const flags = rec(view.flags);
     if (Array.isArray(flags.supplyFavors)) {
+      const npcsView = rec(view.npcs);
       let expiredCount = 0;
+      let goneRefund = 0;
+      const goneNames: string[] = [];
       flags.supplyFavors = flags.supplyFavors.map((raw) => {
         const fav = rec(raw);
-        if (fav.status === 'active' && turn > num(fav.expiresTurn)) {
+        if (fav.status !== 'active') return raw;
+        const buyer = String(fav.buyer ?? '');
+        const npc = rec(npcsView[buyer]);
+        const gone = npc.alive === false || rec(npc.life).state === 'fallen';
+        if (gone) {
+          goneRefund += num(fav.waivedReward);
+          const name = npcName(ctx.c, buyer);
+          if (name && !goneNames.includes(name)) goneNames.push(name);
+          return { ...fav, status: 'refunded', refundReason: 'buyer_gone' };
+        }
+        if (turn > num(fav.expiresTurn)) {
           expiredCount += 1;
           return { ...fav, status: 'expired' };
         }
         return raw;
       });
-      if (expiredCount > 0) {
+      if (goneRefund > 0) {
+        view.stones = num(view.stones) + goneRefund;
+        ctx.emit({
+          type: 'log',
+          cat: 'trade',
+          cls: 'good',
+          text: `照应无人可赴：${goneNames.join('、') || '买家'}已不在，按先前放弃的报酬一次补结 ${goneRefund} 灵石。`,
+        });
+      }
+      if (goneRefund > 0 || expiredCount > 0) {
         view.flags = flags;
         changed = true;
       }
