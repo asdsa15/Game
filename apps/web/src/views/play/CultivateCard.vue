@@ -28,15 +28,15 @@ const props = defineProps<{
 defineEmits<{ 'open-break': []; 'update:secludeOpen': [value: boolean] }>();
 
 const game = useGame();
-const spans: { id: CultivateSpanId; label: string; hint: string }[] = [
-  { id: 'xun', label: '一旬', hint: '静候时节流转' },
-  { id: 'month', label: '一月', hint: '坐完本月余旬' },
-  { id: 'full', label: '至此境满', hint: '连续修行，遇事即止' },
+const spans: { id: CultivateSpanId; label: string; hint: string; cta: string }[] = [
+  { id: 'xun', label: '静候一旬', hint: '不涨修为 · 推进时节', cta: '静候一旬' },
+  { id: 'month', label: '打坐一月', hint: '坐完本月余旬 · 涨修为', cta: `${btnLabel('btn.act', '打坐')} · 本月余旬` },
+  { id: 'full', label: '坐至境满', hint: '连续打坐，遇事即止', cta: '打坐至境满' },
 ];
 const span = ref<CultivateSpanId>('month');
 const years = ref(1);
 const rationDeferred = ref(false);
-const spanLabel = computed(() => spans.find((item) => item.id === span.value)?.label ?? '一月');
+const spanCta = computed(() => spans.find((item) => item.id === span.value)?.cta ?? '打坐 · 本月余旬');
 const rationWarn = computed(() => {
   if (!game.state || rationDeferred.value) return null;
   const view = toLegacyView(game.state);
@@ -116,7 +116,7 @@ function runCultivate(): void {
         data-testid="cultivate-go"
         @click="runCultivate"
       >
-        {{ btnLabel('btn.act', '行功') }} · {{ spanLabel }}
+        {{ spanCta }}
       </button>
       <button
         class="btn cultivate-break wd-press"
@@ -183,7 +183,9 @@ function runCultivate(): void {
           {{ btnLabel('btn.seclude', '闭关') }}
         </button>
       </span>
-      <p class="note cultivate-tip">闭关以年为单位，境满或寿元将尽时自动出关。</p>
+      <p class="note cultivate-tip">
+        长闭关按整年推进（先清零旬位再按整月结算），境满或寿元将尽时自动出关；如有在途故事或时限，请先留意。
+      </p>
     </div>
   </section>
 </template>

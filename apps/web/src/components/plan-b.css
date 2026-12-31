@@ -281,7 +281,7 @@
   overflow: hidden;
   border-radius: var(--radius-soft);
 }
-.plan-b .pb-disaster-art :deep(.scene-image) {
+.plan-b .pb-disaster-art .scene-image {
   height: 100%;
   border: 0;
 }

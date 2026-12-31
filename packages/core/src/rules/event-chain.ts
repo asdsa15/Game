@@ -44,17 +44,49 @@ export interface EventChainRow {
   abandonText?: string;
 }
 
+export const PREFERRED_OPENING_CHAIN_ID = 'qingyue_yaolu';
+
 export interface EventChainView {
   id: string;
   title: string;
   intro: string;
   doneText: string;
+  winText?: string;
+  loseText?: string;
+  abandonText?: string;
   active: boolean;
   done: boolean;
   step: number;
   stepsTotal: number;
   stepRow: ChainStep | null;
   startedAt: number;
+  entryCostStones: number;
+  sunkStones: number;
+  recommended: boolean;
+}
+
+export interface EventChainOutcome {
+  choiceId: string;
+  label: string;
+  turn: number;
+  year: number;
+  month: number;
+  xun: number;
+}
+
+export interface EventChainCatalogItem {
+  id: string;
+  title: string;
+  intro: string;
+  active: boolean;
+  done: boolean;
+  step: number;
+  stepsTotal: number;
+  entryCostStones: number;
+  affordable: boolean;
+  recommended: boolean;
+  foeName: string | null;
+  outcome: EventChainOutcome | null;
 }
 
 function chainRows(content: Readonly<Record<string, unknown>>): EventChainRow[] {
@@ -90,19 +122,39 @@ function actLine(step: number, stepRow: ChainStep): string {
   return `第${name}幕「${stepRow.title}」：${stepRow.logText ?? stepRow.hint ?? stepRow.text}`;
 }
 
+/** 已支付但放弃时不会自动退回的灵石（当前规则：第一幕推进后扣缴）。 */
+export function eventChainSunkStones(
+  row: EventChainRow | undefined,
+  step: number,
+  active: boolean,
+): number {
+  if (!row || !active || step < 2) return 0;
+  return Math.max(0, n(row.steps[0]?.cost?.stones));
+}
+
+function pickDefaultChainRow(rows: EventChainRow[], done: string[]): EventChainRow | undefined {
+  const preferred = rows.find(
+    (item) => item.id === PREFERRED_OPENING_CHAIN_ID && !done.includes(item.id),
+  );
+  return preferred ?? rows.find((item) => !done.includes(item.id)) ?? rows[0];
+}
+
 export function eventChainView(
   view: Record<string, unknown>,
   content: Readonly<Record<string, unknown>>,
+  preferredId?: string,
 ): EventChainView | null {
   const rows = chainRows(content);
   if (!rows.length) return null;
   const active = activeChain(view);
   const done = doneChains(view);
   const activeId = String(active.id ?? '');
+  const pickedById =
+    preferredId && !activeId
+      ? rows.find((item) => item.id === preferredId && !done.includes(item.id))
+      : undefined;
   const row =
-    rows.find((item) => item.id === activeId) ??
-    rows.find((item) => !done.includes(item.id)) ??
-    rows[0];
+    rows.find((item) => item.id === activeId) ?? pickedById ?? pickDefaultChainRow(rows, done);
   if (!row) return null;
   const current = row.id === activeId;
   const step = Math.max(1, Math.min(row.steps.length, n(active.step, 1)));
@@ -111,13 +163,79 @@ export function eventChainView(
     title: row.title,
     intro: row.intro,
     doneText: row.doneText,
+    winText: row.winText,
+    loseText: row.loseText,
+    abandonText: row.abandonText,
     active: current,
     done: done.includes(row.id),
     step: current ? step : 1,
     stepsTotal: row.steps.length,
     stepRow: (current ? row.steps[step - 1] : row.steps[0]) ?? null,
     startedAt: n(active.startedAt),
+    entryCostStones: Math.max(0, n(row.steps[0]?.cost?.stones)),
+    sunkStones: eventChainSunkStones(row, step, current),
+    recommended: row.id === PREFERRED_OPENING_CHAIN_ID,
   };
+}
+
+/**
+ * 只读读取某条事件链已落盘的具体收束记录（C1）。
+ * 仅有 `eventChainDone` 而无记录的旧档返回 `null`，绝不反猜过去的选择。
+ */
+export function eventChainOutcomeOf(
+  view: Record<string, unknown>,
+  chainId: string,
+): EventChainOutcome | null {
+  const outcomes = rec(rec(view.flags).eventChainOutcomes);
+  const raw = rec(outcomes[chainId]);
+  if (typeof raw.choiceId !== 'string' || !raw.choiceId) return null;
+  return {
+    choiceId: raw.choiceId,
+    label: typeof raw.label === 'string' ? raw.label : raw.choiceId,
+    turn: n(raw.turn),
+    year: n(raw.year),
+    month: n(raw.month),
+    xun: n(raw.xun),
+  };
+}
+
+/** 只读列举全部事件链及其入场成本/状态，不写存档、不消耗随机数。 */
+export function eventChainCatalog(
+  view: Record<string, unknown>,
+  content: Readonly<Record<string, unknown>>,
+): EventChainCatalogItem[] {
+  const rows = chainRows(content);
+  const active = activeChain(view);
+  const done = doneChains(view);
+  const activeId = String(active.id ?? '');
+  const stones = Math.max(0, n(view.stones));
+  const sorted = [...rows].sort((a, b) => {
+    if (a.id === activeId) return -1;
+    if (b.id === activeId) return 1;
+    if (a.id === PREFERRED_OPENING_CHAIN_ID && !done.includes(a.id)) return -1;
+    if (b.id === PREFERRED_OPENING_CHAIN_ID && !done.includes(b.id)) return 1;
+    return Number(done.includes(a.id)) - Number(done.includes(b.id));
+  });
+  return sorted.map((row) => {
+    const isActive = row.id === activeId;
+    const isDone = done.includes(row.id);
+    const entryCostStones = Math.max(0, n(row.steps[0]?.cost?.stones));
+    const foeName = row.steps[2]?.foe?.name ? String(row.steps[2].foe.name) : null;
+    return {
+      id: row.id,
+      title: row.title,
+      intro: row.intro,
+      active: isActive,
+      done: isDone,
+      step: isActive ? Math.max(1, Math.min(row.steps.length, n(active.step, 1))) : 1,
+      stepsTotal: row.steps.length,
+      entryCostStones,
+      affordable: stones >= entryCostStones,
+      recommended: row.id === PREFERRED_OPENING_CHAIN_ID,
+      foeName,
+      outcome: eventChainOutcomeOf(view, row.id),
+    };
+  });
 }
 
 export function startEventChain(ctx: CmdCtx, id: string): void {
@@ -223,6 +341,16 @@ export function chooseEventChain(ctx: CmdCtx, choiceId: string): void {
 
   const flags = rec(v(ctx).flags);
   flags.eventChainDone = [...new Set([...doneChains(view), id])];
+  const outcomes = rec(flags.eventChainOutcomes);
+  outcomes[id] = {
+    choiceId: choice.id,
+    label: choice.label,
+    turn: ctx.s.meta.turn,
+    year: ctx.s.meta.year,
+    month: ctx.s.meta.month,
+    xun: ctx.s.meta.xun,
+  };
+  flags.eventChainOutcomes = outcomes;
   delete flags.eventChain;
   set(ctx, 'flags', flags);
   log(ctx, `因果收束「${choice.label}」：${choice.hint ?? ''}${row.doneText}`, 'good', 'story');

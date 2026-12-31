@@ -128,7 +128,7 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
       acceptSupplyOrder(ctx, arg(values));
       return true;
     case 'do_supply_deliver':
-      deliverSupplyOrder(ctx, arg(values));
+      deliverSupplyOrder(ctx, arg(values), values[1] === 'favor' ? 'favor' : 'pay');
       return true;
     case 'do_supply_abandon':
       abandonSupplyOrder(ctx, arg(values));

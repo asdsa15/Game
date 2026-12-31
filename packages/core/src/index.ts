@@ -78,6 +78,23 @@ export {
   type PrepareBreakArgs,
 } from './commands/cultivate/index.ts';
 export {
+  createEscortPuzzle,
+  createEscortState,
+  stepEscort,
+  type EscortAction,
+  type EscortState,
+  type EscortStatus,
+  type EscortThreat,
+} from './rules/escort.ts';
+export {
+  createBreakTrial,
+  stepBreakTrial,
+  type BreakTrialAction,
+  type BreakTrialRisk,
+  type BreakTrialState,
+  type BreakTrialStatus,
+} from './rules/break-trial.ts';
+export {
   breakGate,
   breakReady,
   tribCounterView,
@@ -260,12 +277,16 @@ export {
   SUPPLY_BATCH,
   SUPPLY_REWARD_PER_UNIT,
   supplyNoticeBoardView,
+  supplyFavorsView,
   playerOrderOf,
   acceptSupplyOrder,
   abandonSupplyOrder,
   deliverSupplyOrder,
   type SupplyNotice,
   type SupplyBoardView,
+  type SupplyDeliverMode,
+  type SupplyFavor,
+  type SupplyFavorStatus,
   type PlayerOrder,
 } from './rules/supply.ts';
 export {
@@ -421,6 +442,19 @@ export {
   type CombatActionInstance,
   type CombatActionSource,
 } from './rules/combat-actions.ts';
+export {
+  DEFAULT_COMBAT_POLICY,
+  decideCombatStep,
+  decideCombatStepFromState,
+  type CombatPauseCode,
+  type CombatPolicyConfig,
+  type CombatPolicyDecision,
+  type CombatPolicyMode,
+  type CombatPolicyPreset,
+  type CombatWaitKind,
+  type PolicyActionRef,
+  type PolicyVitals,
+} from './rules/combat-policy.ts';
 export {
   COMBAT_CLOCK_VERSION,
   COMBAT_PILL_LIMIT,
@@ -683,9 +717,12 @@ export {
 export {
   deriveGoal,
   deriveGoalOverview,
+  deriveGuidance,
   type Goal,
   type GoalCta,
   type GoalOverview,
+  type GuidanceSource,
+  type GuidanceView,
   type UrgentReminder,
 } from './rules/goal.ts';
 export {
@@ -779,7 +816,16 @@ export {
   type NpcLifeView,
   type NpcLifeState,
 } from './rules/npc-life.ts';
-export { eventChainView, type EventChainView } from './rules/event-chain.ts';
+export {
+  PREFERRED_OPENING_CHAIN_ID,
+  eventChainCatalog,
+  eventChainOutcomeOf,
+  eventChainSunkStones,
+  eventChainView,
+  type EventChainCatalogItem,
+  type EventChainOutcome,
+  type EventChainView,
+} from './rules/event-chain.ts';
 export { pastShadowOf, shadowDraftOf, type PastShadow, type ShadowDraft } from './rules/shadow.ts';
 export { removeDestinyScars } from './rules/destiny.ts';
 export { skillEquipLimit } from './commands/combat/index.ts';

@@ -7,7 +7,9 @@
  */
 import { ref } from 'vue';
 import EventChainCard from '../../components/EventChainCard.vue';
+import BreakTrialPracticeCard from './BreakTrialPracticeCard.vue';
 import CultivateCard from './CultivateCard.vue';
+import EscortPracticeCard from './EscortPracticeCard.vue';
 import SanctuaryStage from './SanctuaryStage.vue';
 import { microNotice } from '../../copy';
 import { useGame } from '../../stores/game';
@@ -37,6 +39,7 @@ const game = useGame();
 const modals = useModals();
 const secludeOpen = ref(false);
 const actionGroup = ref<'practice' | 'outside'>('practice');
+const miniDrill = ref<'none' | 'escort' | 'break-trial'>('none');
 </script>
 
 <template>
@@ -61,6 +64,8 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
         <p v-if="error" class="err ac-msg">{{ error }}</p>
         <p v-else-if="notice" class="ok ac-msg" role="status">{{ microNotice(notice) }}</p>
 
+        <EventChainCard />
+
         <CultivateCard
           :realm-name="realmName"
           :xiuwei="xiuwei"
@@ -75,8 +80,6 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
           @update:seclude-open="secludeOpen = $event"
           @open-break="$emit('open-break')"
         />
-
-        <EventChainCard />
 
         <section class="play-card ac-board" aria-label="历练行动">
           <div class="play-kicker">
@@ -167,7 +170,27 @@ const actionGroup = ref<'practice' | 'outside'>('practice');
               >
                 水与镜
               </button>
+              <button
+                type="button"
+                class="wd-chip"
+                :class="{ on: miniDrill === 'escort' }"
+                data-testid="practice-open-escort"
+                @click="miniDrill = miniDrill === 'escort' ? 'none' : 'escort'"
+              >
+                护运演武
+              </button>
+              <button
+                type="button"
+                class="wd-chip"
+                :class="{ on: miniDrill === 'break-trial' }"
+                data-testid="practice-open-break-trial"
+                @click="miniDrill = miniDrill === 'break-trial' ? 'none' : 'break-trial'"
+              >
+                破境试炼
+              </button>
             </div>
+            <EscortPracticeCard v-if="miniDrill === 'escort'" />
+            <BreakTrialPracticeCard v-else-if="miniDrill === 'break-trial'" />
           </template>
 
           <template v-else>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT, CONTENT_VERSION } from '../../content/src/index.ts';
 import fixture from '../../sim/fixtures/economy-heavy.json' with { type: 'json' };
 import { migrateState, type GameState } from '../src/index.ts';
-import { deriveGoal } from '../src/rules/goal.ts';
+import { deriveGoal, deriveGuidance } from '../src/rules/goal.ts';
 
 function fresh(overrides: Record<string, unknown> = {}): GameState {
   return migrateState(
@@ -69,5 +69,20 @@ describe('G9 目标推导器', () => {
       cta: { kind: 'tab', ref: 'trial·actions' },
     });
     expect(state).toEqual(before);
+  });
+
+  it('deriveGuidance 优先读取在途故事幕，且纯神道显示香火而非仙道闭关', () => {
+    const withChain = fresh({
+      stones: 180,
+      flags: { eventChain: { id: 'qingyue_yaolu', step: 2, startedAt: 0 } },
+    });
+    const g = deriveGuidance(withChain, CONTENT);
+    expect(g.source).toBe('chain');
+    expect(g.text).toContain('青岳药路');
+    expect(g.text).toContain('已垫 20 石');
+
+    const shen = fresh({ cultivation: 'shen', xianghuo: 12 });
+    const sg = deriveGoal(shen, CONTENT);
+    expect(sg.text).toMatch(/^香火 12\//);
   });
 });

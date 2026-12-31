@@ -78,6 +78,7 @@ function localAssetPath(outDir: string, reference: string): string {
 /** 标准构建只预缓存壳；便携构建保留全内联并预缓存全部文件。 */
 function pwaBuild(options: PwaBuildOptions): Plugin {
   let root = '';
+  let buildFailed = false;
 
   return {
     name: 'wendao-pwa-build',
@@ -85,10 +86,20 @@ function pwaBuild(options: PwaBuildOptions): Plugin {
     configResolved(config) {
       root = config.root;
     },
+    buildStart() {
+      buildFailed = false;
+    },
     buildEnd(error) {
-      if (error) void options.releaseLock?.();
+      if (error) {
+        buildFailed = true;
+        void options.releaseLock?.();
+      }
     },
     async closeBundle() {
+      await options.releaseLock?.();
+    },
+    async writeBundle() {
+      if (buildFailed) return;
       try {
         const outDir = resolve(root, options.outDir);
         const entry = join(outDir, 'index.html');

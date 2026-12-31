@@ -9,8 +9,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import {
+  DEFAULT_COMBAT_POLICY,
+  decideCombatStep,
   toLegacyView,
   warBeast,
+  type CombatPolicyDecision,
+  type CombatPolicyMode,
+  type CombatPolicyPreset,
   type CombatState,
   type FoeState,
   type GameEvent,
@@ -786,14 +791,213 @@ export function useCombatModel() {
   function actionKey(sub: string): string {
     return Object.entries(actionKeys).find(([, value]) => value === sub)?.[0] ?? '';
   }
+  // ── 自动斗法调度器（B3–B5：每场战斗唯一实例，只派现有 combat-action / combat-wait）──
+  const autoMode = ref<CombatPolicyMode>('manual');
+  const autoPreset = ref<CombatPolicyPreset>('steady');
+  const autoSpeed = ref<1 | 2 | 4>(1);
+  const autoRunning = ref(false);
+  const autoSkipForcedWait = ref(false);
+  const autoStepsTaken = ref(0);
+  const autoLastReason = ref('');
+  const autoPauseInfo = ref<CombatPolicyDecision | null>(null);
+  const acknowledgedThreats = ref<string[]>([]);
+  let autoTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearAutoTimer(): void {
+    if (autoTimer !== null) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function stopAuto(reason = ''): void {
+    autoRunning.value = false;
+    clearAutoTimer();
+    if (reason) autoLastReason.value = reason;
+  }
+
+  function currentPolicyDecision(modeOverride?: CombatPolicyMode): CombatPolicyDecision {
+    return decideCombatStep(
+      combat.value,
+      {
+        hp: num(legacy.value.hp),
+        hpMax: Math.max(1, num(legacy.value.hpMax) || 1),
+        mp: num(legacy.value.mp),
+        mpMax: Math.max(1, num(legacy.value.mpMax) || 1),
+      },
+      {
+        ...DEFAULT_COMBAT_POLICY,
+        mode: modeOverride ?? autoMode.value,
+        preset: autoPreset.value,
+        autoSkipForcedWait: autoSkipForcedWait.value || autoRunning.value,
+      },
+      acknowledgedThreats.value,
+      autoStepsTaken.value,
+    );
+  }
+
+  function stateSignature(): string {
+    const c = combat.value;
+    if (!c) return 'none';
+    const qLen = Array.isArray(c.intentQueue) ? c.intentQueue.length : 0;
+    return [
+      game.phase,
+      c.phase,
+      num(c.clock),
+      num(c.playerNextAt),
+      qLen,
+      num(legacy.value.hp),
+      num(legacy.value.mp),
+      num(foe.value?.hp),
+    ].join('|');
+  }
+
+  function scheduleNextAutoTick(): void {
+    clearAutoTimer();
+    if (!autoRunning.value || game.phase !== 'combat') return;
+    const delay = autoSpeed.value === 4 ? 60 : autoSpeed.value === 2 ? 210 : 420;
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      runAutoStep(true);
+    }, delay);
+  }
+
+  function runAutoStep(continueLoop: boolean): boolean {
+    if (game.phase !== 'combat' || !combat.value) {
+      stopAuto('战斗已结束');
+      return false;
+    }
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      stopAuto('页面切至后台，已暂停托管');
+      return false;
+    }
+    const decision = currentPolicyDecision();
+    if (decision.kind === 'pause') {
+      autoPauseInfo.value = decision;
+      if (continueLoop) stopAuto(decision.reason);
+      else autoLastReason.value = decision.reason;
+      return false;
+    }
+    autoPauseInfo.value = null;
+    autoLastReason.value = decision.reason;
+    const beforeSig = stateSignature();
+    if (decision.kind === 'wait') {
+      game.dispatch('combat-wait');
+    } else if (decision.kind === 'action' && decision.action) {
+      if (decision.action.sub === 'defend') triggerFx('me', 'fx_guard');
+      game.dispatch(
+        'combat-action',
+        decision.action.arg === null
+          ? { sub: decision.action.sub }
+          : { sub: decision.action.sub, arg: decision.action.arg },
+      );
+    }
+    autoStepsTaken.value += 1;
+    const afterSig = stateSignature();
+    if (game.phase !== 'combat') {
+      stopAuto('战斗已结束');
+      return false;
+    }
+    if (afterSig === beforeSig) {
+      stopAuto('指令未推进战局，已暂停托管');
+      return false;
+    }
+    if (continueLoop && autoRunning.value) scheduleNextAutoTick();
+    return true;
+  }
+
+  function startAuto(mode?: CombatPolicyMode): void {
+    if (game.phase !== 'combat') return;
+    if (mode) autoMode.value = mode;
+    if (autoMode.value === 'manual') autoMode.value = 'semi';
+    autoPauseInfo.value = null;
+    autoRunning.value = true;
+    runAutoStep(true);
+  }
+
+  function pauseAuto(): void {
+    stopAuto('已暂停托管，可随时接管');
+  }
+
+  function stepAutoOnce(): void {
+    if (game.phase !== 'combat') return;
+    if (autoMode.value === 'manual') autoMode.value = 'semi';
+    stopAuto();
+    runAutoStep(false);
+  }
+
+  function setAutoMode(mode: CombatPolicyMode): void {
+    autoMode.value = mode;
+    autoPauseInfo.value = null;
+    if (mode === 'manual') stopAuto('已切回手动');
+  }
+
+  function setAutoPreset(preset: CombatPolicyPreset): void {
+    autoPreset.value = preset;
+  }
+
+  function setAutoSpeed(speed: 1 | 2 | 4): void {
+    autoSpeed.value = speed;
+  }
+
+  function resumeFromPause(): void {
+    const key = autoPauseInfo.value?.threatKey;
+    if (key && !acknowledgedThreats.value.includes(key)) {
+      acknowledgedThreats.value = [...acknowledgedThreats.value, key];
+    }
+    autoPauseInfo.value = null;
+    if (autoMode.value === 'manual') autoMode.value = 'semi';
+    autoRunning.value = true;
+    runAutoStep(true);
+  }
+
+  function onVisibilityChange(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden' && autoRunning.value) {
+      stopAuto('页面切至后台，已暂停托管');
+    }
+  }
+
+  // 战斗结束时重置授权与计数，绝不将本场授权带入下一场。
+  watch(
+    () => game.phase,
+    (current) => {
+      if (current !== 'combat') {
+        stopAuto();
+        autoStepsTaken.value = 0;
+        autoPauseInfo.value = null;
+        acknowledgedThreats.value = [];
+        autoLastReason.value = '';
+      }
+    },
+  );
+
+  // 可选：手动模式下若开启「跳过恢复等待」，则在非玩家阶段自动推进一步。
+  watch(
+    () => [autoSkipForcedWait.value, autoRunning.value, phase.value, clock.value, game.phase] as const,
+    ([skip, running, curPhase]) => {
+      if (running || !skip || game.phase !== 'combat') return;
+      if (curPhase === 'cast' || curPhase === 'enemy') {
+        clearAutoTimer();
+        autoTimer = setTimeout(() => {
+          autoTimer = null;
+          if (!autoRunning.value && autoSkipForcedWait.value && game.phase === 'combat') {
+            if (phase.value === 'cast' || phase.value === 'enemy') {
+              game.dispatch('combat-wait');
+            }
+          }
+        }, 180);
+      }
+    },
+  );
+
   function actionHint(action: CombatActionInstance): string {
-    if (action.reason) return action.reason.replaceAll('拍', '回合');
-    if (action.hint) return action.hint.replaceAll('拍', '回合');
+    if (action.reason) return action.reason;
+    if (action.hint) return action.hint;
     const parts: string[] = [];
-    if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 回合`);
+    if (num(action.cost?.ticks) > 0) parts.push(`${num(action.cost?.ticks)} 拍`);
     if (num(action.cost?.mp) > 0) parts.push(`耗灵 ${num(action.cost?.mp)}`);
-    if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 回合`);
-    if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 回合`);
+    if (num(action.recovery) > 0) parts.push(`恢复 ${num(action.recovery)} 拍`);
+    if (num(action.cooldown) > 0) parts.push(`冷却 ${num(action.cooldown)} 拍`);
     if (action.requiredRange && action.requiredRange !== 'any')
       parts.push(`需${distanceNames[action.requiredRange] ?? action.requiredRange}距离`);
     if (action.rangeOk === false) parts.push('距离不符');
@@ -803,18 +1007,32 @@ export function useCombatModel() {
   }
   function act(action: CombatActionInstance): void {
     if (game.phase !== 'combat' || !canAct.value || !action.ready) return;
+    if (autoRunning.value) stopAuto('已由你接管出招');
+    autoPauseInfo.value = null;
     if (action.sub === 'defend') triggerFx('me', 'fx_guard');
     game.dispatch(
       'combat-action',
       action.arg === undefined ? { sub: action.sub } : { sub: action.sub, arg: action.arg },
     );
   }
+  function actByRef(sub: string, arg: string | null): void {
+    if (game.phase !== 'combat' || !canAct.value) return;
+    if (autoRunning.value) stopAuto('已由你接管出招');
+    autoPauseInfo.value = null;
+    if (sub === 'defend') triggerFx('me', 'fx_guard');
+    game.dispatch('combat-action', arg === null ? { sub } : { sub, arg });
+  }
   function wait(): void {
     if (game.phase !== 'combat') return;
+    if (autoRunning.value) {
+      pauseAuto();
+      return;
+    }
     game.dispatch('combat-wait');
   }
   function exitPractice(): void {
     if (game.phase !== 'combat' || !isPractice.value) return;
+    stopAuto();
     game.dispatch('combat-action', { sub: 'exit-practice' });
   }
   function onKeydown(event: KeyboardEvent): void {
@@ -828,6 +1046,11 @@ export function useCombatModel() {
     }
     if (event.code === 'Space') {
       event.preventDefault();
+      // 自动中按空格只暂停，绝不同时发等待（§5.1）。
+      if (autoRunning.value) {
+        pauseAuto();
+        return;
+      }
       wait();
       return;
     }
@@ -837,9 +1060,14 @@ export function useCombatModel() {
     event.preventDefault();
     act(action);
   }
-  onMounted(() => window.addEventListener('keydown', onKeydown));
+  onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  });
   onUnmounted(() => {
+    stopAuto();
     window.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     for (const timer of cueTimers.values()) clearTimeout(timer);
     cueTimers.clear();
     vitalCues.value = [];
@@ -895,8 +1123,24 @@ export function useCombatModel() {
     actionKey,
     actionHint,
     act,
+    actByRef,
     wait,
     exitPractice,
+    autoMode,
+    autoPreset,
+    autoSpeed,
+    autoRunning,
+    autoSkipForcedWait,
+    autoStepsTaken,
+    autoLastReason,
+    autoPauseInfo,
+    startAuto,
+    pauseAuto,
+    stepAutoOnce,
+    setAutoMode,
+    setAutoPreset,
+    setAutoSpeed,
+    resumeFromPause,
     round,
     num,
   };

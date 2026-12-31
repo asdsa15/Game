@@ -64,12 +64,13 @@ export interface FocusSlot {
   holder?: string;
   /** 扩展区槽位结局（self/benming/disciple/immortal/divine/beast/offline）。 */
   outcome?: string;
-  /** 玩家接单/履约记录（D1 / F4；只加字段不改语义）。 */
+  /** 玩家接单/履约记录（D1 / F4 / C2；只加字段不改语义）。 */
   playerOrder?: {
     status: 'accepted' | 'delivered';
     acceptedTurn: number;
     deliveredTurn?: number;
     contributed: number;
+    favorRequested?: boolean;
   };
 }
 
@@ -172,6 +173,7 @@ function cleanSlot(raw: unknown): FocusSlot | null {
       acceptedTurn: num(order.acceptedTurn),
       ...(order.deliveredTurn !== undefined ? { deliveredTurn: num(order.deliveredTurn) } : {}),
       contributed: num(order.contributed),
+      ...(order.favorRequested === true ? { favorRequested: true } : {}),
     };
   }
   return slot;
@@ -276,6 +278,19 @@ export function settleWorldFocus(ctx: CmdCtx): void {
         slot.status = 'filled';
         slot.closedTurn = turn;
         changed = true;
+        // C2：缺口满额收束时，将挂起的照应转为可用（active）。
+        const view = gameView(ctx.s);
+        const flags = rec(view.flags);
+        if (Array.isArray(flags.supplyFavors)) {
+          flags.supplyFavors = flags.supplyFavors.map((raw) => {
+            const fav = rec(raw);
+            if (fav.slotId === slot.id && fav.status === 'pending') {
+              return { ...fav, status: 'active' };
+            }
+            return raw;
+          });
+          view.flags = flags;
+        }
         const buyerName = npcName(ctx.c, slot.buyer);
         const supplierName = npcName(ctx.c, slot.supplier);
         appendLedger(ctx, {
@@ -294,6 +309,30 @@ export function settleWorldFocus(ctx: CmdCtx): void {
       slot.status = 'expired';
       slot.closedTurn = turn;
       changed = true;
+      // C2：缺口未成，对已挂起的请托一次性补付放弃的报酬。
+      const view = gameView(ctx.s);
+      const flags = rec(view.flags);
+      if (Array.isArray(flags.supplyFavors)) {
+        let refunded = 0;
+        flags.supplyFavors = flags.supplyFavors.map((raw) => {
+          const fav = rec(raw);
+          if (fav.slotId === slot.id && fav.status === 'pending') {
+            refunded += num(fav.waivedReward);
+            return { ...fav, status: 'refunded' };
+          }
+          return raw;
+        });
+        if (refunded > 0) {
+          view.stones = num(view.stones) + refunded;
+          ctx.emit({
+            type: 'log',
+            cat: 'trade',
+            cls: 'good',
+            text: `「${slot.title}」未成，照应作罢，补付先前放弃的报酬 ${refunded} 灵石。`,
+          });
+        }
+        view.flags = flags;
+      }
       appendLedger(ctx, {
         id: `ledger:${slot.id}:expired`,
         kind: 'supply_expired',
@@ -303,6 +342,27 @@ export function settleWorldFocus(ctx: CmdCtx): void {
         summary: `${slot.title}：${npcName(ctx.c, slot.buyer)}没等到足量药材，缺口仍差${Math.max(0, slot.need - slot.have)}份。`,
         data: { slotId: slot.id, need: slot.need, have: slot.have },
       });
+    }
+  }
+
+  /* ---------- 2b. 清理过期照应（C2：超期自动失效，不补付） ---------- */
+  {
+    const view = gameView(ctx.s);
+    const flags = rec(view.flags);
+    if (Array.isArray(flags.supplyFavors)) {
+      let expiredCount = 0;
+      flags.supplyFavors = flags.supplyFavors.map((raw) => {
+        const fav = rec(raw);
+        if (fav.status === 'active' && turn > num(fav.expiresTurn)) {
+          expiredCount += 1;
+          return { ...fav, status: 'expired' };
+        }
+        return raw;
+      });
+      if (expiredCount > 0) {
+        view.flags = flags;
+        changed = true;
+      }
     }
   }
 

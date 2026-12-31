@@ -13,7 +13,7 @@ import {
   alignmentEndingId,
   alignmentLabel,
   claimableQuests,
-  deriveGoal,
+  deriveGuidance,
   npcLifeViewOf,
   seasonOf,
   toLegacyView,
@@ -179,12 +179,16 @@ export function usePlayModel() {
   /* ui-art 页头横幅（契约 §3.4）：缺图回 null，模板回退旧场景图。 */
   const bannerFangshi = computed(() => resolveUiBanner('ui_banner_fangshi'));
   const bannerRenshi = computed(() => resolveUiBanner('ui_banner_renshi'));
+  const currentGuidance = computed(() =>
+    game.state ? deriveGuidance(game.state, CONTENT, legacy.value) : null,
+  );
   const currentGoal = computed(() =>
-    game.state
-      ? deriveGoal(game.state, CONTENT)
+    currentGuidance.value
+      ? { text: currentGuidance.value.text, cta: currentGuidance.value.cta }
       : { text: '踏上仙途', cta: { kind: 'dispatch', ref: '' } },
   );
   const goalCta = computed(() => {
+    if (currentGuidance.value?.ctaLabel) return currentGuidance.value.ctaLabel;
     const { kind, ref } = currentGoal.value.cta;
     if (kind === 'modal' && ref === 'break') return '去修炼';
     return '前往';
