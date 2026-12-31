@@ -260,14 +260,35 @@ export {
   SUPPLY_BATCH,
   SUPPLY_REWARD_PER_UNIT,
   supplyNoticeBoardView,
+  supplyFavorsView,
   playerOrderOf,
   acceptSupplyOrder,
   abandonSupplyOrder,
   deliverSupplyOrder,
   type SupplyNotice,
   type SupplyBoardView,
+  type SupplyDeliverMode,
+  type SupplyFavor,
+  type SupplyFavorStatus,
   type PlayerOrder,
 } from './rules/supply.ts';
+export {
+  createEscortPuzzle,
+  createEscortState,
+  stepEscort,
+  type EscortAction,
+  type EscortState,
+  type EscortStatus,
+  type EscortThreat,
+} from './rules/escort.ts';
+export {
+  createBreakTrial,
+  stepBreakTrial,
+  type BreakTrialAction,
+  type BreakTrialRisk,
+  type BreakTrialState,
+  type BreakTrialStatus,
+} from './rules/break-trial.ts';
 export {
   storyNewsRows,
   localNewsOf,

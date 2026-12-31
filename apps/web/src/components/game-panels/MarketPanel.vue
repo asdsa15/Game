@@ -71,9 +71,9 @@ const board = computed(() =>
 const noticeArt = computed(() =>
   sceneKey(board.value.activeOrder ? 'front_event_herb_deliver' : 'front_event_notice_board'),
 );
-function runSupply(name: string, slotId: string): void {
+function runSupply(name: string, slotId: string, mode?: 'pay' | 'favor'): void {
   if (!props.canAct) return;
-  game.dispatch('world-action', { name, args: [slotId] });
+  game.dispatch('world-action', { name, args: mode ? [slotId, mode] : [slotId] });
 }
 
 const marketFilters: { id: MarketFilter; label: string }[] = [
@@ -234,9 +234,22 @@ function sellAction(item: SellItem): PanelAction {
                     class="btn sm"
                     :disabled="!canAct || !notice.canDeliver"
                     :title="notice.deliverReason || undefined"
-                    @click="runSupply('do_supply_deliver', notice.slotId)"
+                    @click="runSupply('do_supply_deliver', notice.slotId, 'pay')"
                   >
-                    交货 · {{ notice.batch }} 株
+                    交货取酬 · +{{ notice.reward }}石
+                  </button>
+                  <button
+                    type="button"
+                    class="btn ghost sm"
+                    :disabled="!canAct || !notice.canFavor"
+                    :title="
+                      notice.favorReason ||
+                      `放弃 ${notice.reward} 石，换取${notice.buyerName || '买家'}一次照应`
+                    "
+                    :data-testid="`notice-favor-${notice.slotId}`"
+                    @click="runSupply('do_supply_deliver', notice.slotId, 'favor')"
+                  >
+                    换照应
                   </button>
                   <button
                     type="button"
@@ -247,20 +260,35 @@ function sellAction(item: SellItem): PanelAction {
                     撤单
                   </button>
                 </template>
-                <button
-                  v-else-if="notice.active && notice.order === 'delivered'"
-                  type="button"
-                  class="btn sm"
-                  :disabled="!canAct || !notice.canDeliver"
-                  :title="notice.deliverReason || undefined"
-                  @click="runSupply('do_supply_deliver', notice.slotId)"
-                >
-                  再送一批 · {{ notice.batch }} 株
-                </button>
+                <template v-else-if="notice.active && notice.order === 'delivered'">
+                  <button
+                    type="button"
+                    class="btn sm"
+                    :disabled="!canAct || !notice.canDeliver"
+                    :title="notice.deliverReason || undefined"
+                    @click="runSupply('do_supply_deliver', notice.slotId, 'pay')"
+                  >
+                    再送取酬 · +{{ notice.reward }}石
+                  </button>
+                  <button
+                    v-if="notice.canFavor"
+                    type="button"
+                    class="btn ghost sm"
+                    :disabled="!canAct"
+                    :title="`放弃 ${notice.reward} 石，换取${notice.buyerName || '买家'}一次照应`"
+                    :data-testid="`notice-favor-${notice.slotId}`"
+                    @click="runSupply('do_supply_deliver', notice.slotId, 'favor')"
+                  >
+                    换照应
+                  </button>
+                </template>
                 <span v-else class="wd-badge jade">已收束</span>
               </div>
-              <small v-if="notice.acceptReason || notice.deliverReason" class="note">
-                {{ notice.acceptReason || notice.deliverReason }}
+              <small
+                v-if="notice.acceptReason || notice.deliverReason || notice.favorReason"
+                class="note"
+              >
+                {{ notice.acceptReason || notice.deliverReason || notice.favorReason }}
               </small>
             </article>
           </div>

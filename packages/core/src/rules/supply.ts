@@ -35,11 +35,24 @@ export const SUPPLY_REWARD_PER_UNIT = 35;
 
 export type PlayerOrderStatus = 'accepted' | 'delivered';
 
+export type SupplyDeliverMode = 'pay' | 'favor';
+export type SupplyFavorStatus = 'pending' | 'active' | 'used' | 'refunded' | 'expired';
+
+export interface SupplyFavor {
+  slotId: string;
+  buyer: string;
+  waivedReward: number;
+  createdTurn: number;
+  expiresTurn: number;
+  status: SupplyFavorStatus;
+}
+
 export interface PlayerOrder {
   status: PlayerOrderStatus;
   acceptedTurn: number;
   deliveredTurn?: number;
   contributed: number;
+  favorRequested?: boolean;
 }
 
 export interface SupplyNotice {
@@ -64,8 +77,10 @@ export interface SupplyNotice {
   contributed: number;
   canAccept: boolean;
   canDeliver: boolean;
+  canFavor: boolean;
   acceptReason: string;
   deliverReason: string;
+  favorReason: string;
 }
 
 export interface SupplyBoardView {
@@ -97,7 +112,29 @@ export function playerOrderOf(slot: FocusSlot): PlayerOrder | null {
     acceptedTurn: num(row.acceptedTurn),
     ...(row.deliveredTurn !== undefined ? { deliveredTurn: num(row.deliveredTurn) } : {}),
     contributed: num(row.contributed),
+    ...(row.favorRequested === true ? { favorRequested: true } : {}),
   };
+}
+
+/** 只读读取供药请托照应记录（C2；旧档无字段时返回空数组）。 */
+export function supplyFavorsView(view: Record<string, unknown>): SupplyFavor[] {
+  const raw = rec(view.flags).supplyFavors;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(rec)
+    .filter((item) => typeof item.slotId === 'string' && typeof item.buyer === 'string')
+    .map((item) => ({
+      slotId: String(item.slotId),
+      buyer: String(item.buyer),
+      waivedReward: num(item.waivedReward),
+      createdTurn: num(item.createdTurn),
+      expiresTurn: num(item.expiresTurn),
+      status: (['pending', 'active', 'used', 'refunded', 'expired'] as const).includes(
+        item.status as SupplyFavorStatus,
+      )
+        ? (item.status as SupplyFavorStatus)
+        : 'pending',
+    }));
 }
 
 /** 是否已有未交货的玩家订单（全局至多一张）。 */
@@ -137,6 +174,15 @@ function noticeOf(
             : !hasMaterial
               ? `需${SUPPLY_MATERIAL_NAME} ${batch}`
               : '';
+  const favorReason = deliverReason
+    ? deliverReason
+    : batch < SUPPLY_BATCH
+      ? `余量不足 ${SUPPLY_BATCH} 株，只可取酬`
+      : !slot.buyer
+        ? '无合资格买家'
+        : order?.favorRequested
+          ? '本缺口已请托过'
+          : '';
   return {
     slotId: slot.id,
     title: slot.title,
@@ -158,8 +204,10 @@ function noticeOf(
     contributed: order?.contributed ?? 0,
     canAccept: !acceptReason,
     canDeliver: !deliverReason,
+    canFavor: !favorReason,
     acceptReason,
     deliverReason,
+    favorReason,
   };
 }
 
@@ -227,8 +275,12 @@ export function abandonSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
   return true;
 }
 
-/** 交货：消耗真实材料 + 一旬，给真实灵石/好感，写因果簿；满额即成交。 */
-export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
+/** 交货：消耗真实材料 + 一旬。支持取酬（pay）与请托照应（favor）互斥结算。 */
+export function deliverSupplyOrder(
+  ctx: CmdCtx,
+  slotId: string,
+  mode: SupplyDeliverMode = 'pay',
+): boolean {
   const view = gameView(ctx.s);
   const focus = readFocus(view);
   const slot = focus.slots.find((item) => item.id === slotId && item.kind === 'supply_gap');
@@ -255,6 +307,21 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     notice(ctx, '这份委托已经补足');
     return false;
   }
+  const buyer = slot.buyer ?? '';
+  if (mode === 'favor') {
+    if (batch < SUPPLY_BATCH) {
+      notice(ctx, `余量不足 ${SUPPLY_BATCH} 份，本批只可按单取酬`);
+      return false;
+    }
+    if (!buyer) {
+      notice(ctx, '此单没有合资格的买家，只可取酬');
+      return false;
+    }
+    if (order.favorRequested) {
+      notice(ctx, '本缺口已请托过一次照应，余量按单取酬');
+      return false;
+    }
+  }
   const bag = rec(view.bagMat);
   if (n(bag[SUPPLY_MATERIAL]) < batch) {
     notice(ctx, `${SUPPLY_MATERIAL_NAME}不足（需 ${batch}）`);
@@ -264,12 +331,14 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
   view.bagMat = bag;
   slot.have += batch;
   const reward = batch * SUPPLY_REWARD_PER_UNIT;
-  view.stones = n(view.stones) + reward;
+  const asFavor = mode === 'favor';
+  if (!asFavor) {
+    view.stones = n(view.stones) + reward;
+  }
   const npcs = rec(view.npcs);
-  const buyer = slot.buyer ?? '';
   if (buyer && npcs[buyer]) {
     const npc = rec(npcs[buyer]);
-    npc.fav = Math.max(0, Math.min(120, n(npc.fav) + alignedNpcFavor(ctx, buyer, 2)));
+    npc.fav = Math.max(0, Math.min(120, n(npc.fav) + alignedNpcFavor(ctx, buyer, asFavor ? 4 : 2)));
     npcs[buyer] = npc;
     view.npcs = npcs;
   }
@@ -286,7 +355,23 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     acceptedTurn: order.acceptedTurn,
     deliveredTurn: ctx.s.meta.turn,
     contributed: playerContributed,
+    ...(order.favorRequested || asFavor ? { favorRequested: true } : {}),
   };
+  if (asFavor) {
+    const flags = rec(view.flags);
+    const favors = supplyFavorsView(view);
+    favors.push({
+      slotId: slot.id,
+      buyer,
+      waivedReward: reward,
+      createdTurn: ctx.s.meta.turn,
+      // C2：照应有效期六个月；内核时钟以旬计（一月三旬）。
+      expiresTurn: ctx.s.meta.turn + 18,
+      status: filled ? 'active' : 'pending',
+    });
+    flags.supplyFavors = favors;
+    view.flags = flags;
+  }
   writeFocusState(ctx, focus);
   const buyerName = npcNameOf(ctx.c, buyer);
   const supplierName = slot.supplier ? npcNameOf(ctx.c, slot.supplier) : '';
@@ -304,6 +389,9 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     npcContributed > 0
       ? `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}；你累计交${playerContributed}份，${otherContribution}（${slot.have}/${slot.need}）。`
       : `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}（${slot.have}/${slot.need}）。`;
+  const favorSummary = filled
+    ? `${slot.title}：你送去${batch}份${SUPPLY_MATERIAL_NAME}，未取报酬，向${buyerName}记下一次照应；${slot.need}份药材已凑齐，药价回落。`
+    : `你为「${slot.title}」送去${batch}份${SUPPLY_MATERIAL_NAME}，未取报酬，向${buyerName}记下一次照应（${slot.have}/${slot.need}）。`;
   const ledgerEntryId = `ledger:supply_deliver:${slot.id}:${playerContributed}`;
   appendLedger(ctx, {
     id: ledgerEntryId,
@@ -311,11 +399,13 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     region: slot.region,
     place: slot.place,
     actorIds: ['self', buyer].filter(Boolean),
-    summary: filled ? filledSummary : partialSummary,
+    summary: asFavor ? favorSummary : filled ? filledSummary : partialSummary,
     data: {
       slotId: slot.id,
       batch,
-      reward,
+      reward: asFavor ? 0 : reward,
+      waivedReward: asFavor ? reward : 0,
+      mode,
       contributed: playerContributed,
       playerContributed,
       npcContributed,
@@ -324,23 +414,28 @@ export function deliverSupplyOrder(ctx: CmdCtx, slotId: string): boolean {
     },
   });
   if (filled) enqueueThanksLetter(ctx, ledgerEntryId, buyer, playerContributed);
-  const book = rec(view.ledger);
-  const income = arr(book.income);
-  income.push({ label: `供药 · ${slot.title}`, amount: reward });
-  book.income = income;
-  view.ledger = book;
-  // C1：真实现货入账后，满足同类订单的「须现结」承诺（仅 v2 局、仅真实现金交易）。
-  settleStoryCashOnlyForSupply(ctx, {
-    orderKind: slot.kind,
-    slotId: slot.id,
-    batch,
-    reward,
-  });
+  if (!asFavor) {
+    const book = rec(view.ledger);
+    const income = arr(book.income);
+    income.push({ label: `供药 · ${slot.title}`, amount: reward });
+    book.income = income;
+    view.ledger = book;
+    // C1：真实现货入账后，满足同类订单的「须现结」承诺（仅 v2 局、仅真实现金交易）。
+    // 请托照应放弃报酬，不是现金交易，不能满足「须现结」。
+    settleStoryCashOnlyForSupply(ctx, {
+      orderKind: slot.kind,
+      slotId: slot.id,
+      batch,
+      reward,
+    });
+  }
   log(
     ctx,
-    filled
-      ? `药庐的炉火重新亮起来。灵石 +${reward}。`
-      : `你交了${batch}份${SUPPLY_MATERIAL_NAME}，还差${slot.need - slot.have}份。灵石 +${reward}。`,
+    asFavor
+      ? `你交了${batch}份${SUPPLY_MATERIAL_NAME}，放弃 ${reward} 灵石，换取${buyerName}一次照应。`
+      : filled
+        ? `药庐的炉火重新亮起来。灵石 +${reward}。`
+        : `你交了${batch}份${SUPPLY_MATERIAL_NAME}，还差${slot.need - slot.have}份。灵石 +${reward}。`,
     'good',
   );
   advance(ctx);
