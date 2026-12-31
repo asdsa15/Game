@@ -9,7 +9,9 @@ import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
 import { journeyView } from '@wendao/core';
 import EventChainCard from '../../components/EventChainCard.vue';
+import BreakTrialPracticeCard from './BreakTrialPracticeCard.vue';
 import CultivateCard from './CultivateCard.vue';
+import EscortPracticeCard from './EscortPracticeCard.vue';
 import JourneyCard from './JourneyCard.vue';
 import SanctuaryStage from './SanctuaryStage.vue';
 import { microNotice } from '../../copy';
@@ -40,6 +42,8 @@ const game = useGame();
 const modals = useModals();
 const secludeOpen = ref(false);
 const actionGroup = ref<'practice' | 'outside'>('practice');
+/** C3/C4 沙盒演武：只切换内嵌演武卡，不消耗真实资源。 */
+const miniDrill = ref<'none' | 'escort' | 'break-trial'>('none');
 /** 故事引导线只读投影：只用于决定首屏焦点（是否把主线故事放在最前、弱化修行卡）。 */
 const journeyStage = computed(() => (game.state ? journeyView(game.state, CONTENT).stage : 'idle'));
 const hasStory = computed(() => journeyStage.value !== 'idle');
@@ -178,7 +182,27 @@ const hasStory = computed(() => journeyStage.value !== 'idle');
               >
                 水与镜
               </button>
+              <button
+                type="button"
+                class="wd-chip"
+                :class="{ on: miniDrill === 'escort' }"
+                data-testid="practice-open-escort"
+                @click="miniDrill = miniDrill === 'escort' ? 'none' : 'escort'"
+              >
+                护运演武
+              </button>
+              <button
+                type="button"
+                class="wd-chip"
+                :class="{ on: miniDrill === 'break-trial' }"
+                data-testid="practice-open-break-trial"
+                @click="miniDrill = miniDrill === 'break-trial' ? 'none' : 'break-trial'"
+              >
+                破境试炼
+              </button>
             </div>
+            <EscortPracticeCard v-if="miniDrill === 'escort'" />
+            <BreakTrialPracticeCard v-else-if="miniDrill === 'break-trial'" />
           </template>
 
           <template v-else>
