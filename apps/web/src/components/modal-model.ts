@@ -1,5 +1,5 @@
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { WORLD_ACTIONS, npcLifeViewOf, readReserveSkills } from '@wendao/core';
+import { WORLD_ACTIONS, npcLifeViewOf, readReserveSkills, supplyFavorCards } from '@wendao/core';
 import {
   equippedShentongLabel,
   equippedSkillLabel,
@@ -94,6 +94,24 @@ export interface QuenchNeedModel {
   disabledReason?: string;
 }
 
+export interface BreakFavorModel {
+  slotId: string;
+  buyerName: string;
+  waivedReward: number;
+  statusLabel: string;
+  active: boolean;
+  selected: boolean;
+  canPrepare: boolean;
+  prepareLabel: string;
+  prepareReason: string;
+  prepareAction: ModalAction;
+  canRescue: boolean;
+  rescueLabel: string;
+  rescueReason: string;
+  rescueKind: 'scar' | 'hp' | '';
+  rescueAction: ModalAction | null;
+}
+
 export interface BreakModel {
   cultivation: string;
   realmName: string;
@@ -105,10 +123,11 @@ export interface BreakModel {
   xianghuo: number;
   pillarNeed: number | null;
   quenchLevel: number;
-  prep: { place: string; pill: string | null; guard: string | null };
+  prep: { place: string; pill: string | null; guard: string | null; favor: string | null };
   places: BreakOption[];
   pills: BreakOption[];
   guards: BreakOption[];
+  favors: BreakFavorModel[];
   quenchNext: QuenchNeedModel | null;
   breakAction: ModalAction;
   quenchAction: ModalAction;
@@ -474,7 +493,48 @@ export function buildBreakModel(legacy: LegacyView, content: ContentSource = CON
     place: text(prepValue.place, 'wild'),
     pill: typeof prepValue.pill === 'string' ? prepValue.pill : null,
     guard: typeof prepValue.guard === 'string' ? prepValue.guard : null,
+    favor: typeof prepValue.favor === 'string' ? prepValue.favor : null,
   };
+  const favorStatusLabels: Record<string, string> = {
+    pending: '待缺口凑齐',
+    active: '可用',
+    used: '已用',
+    refunded: '已补结',
+    expired: '已过期',
+  };
+  const favors: BreakFavorModel[] = supplyFavorCards(legacy, content).map((card) => {
+    const selected = prep.favor === card.slotId;
+    const prepareLabel = selected ? `已请${card.buyerName}照应（点击取消）` : card.prepareLabel;
+    return {
+      slotId: card.slotId,
+      buyerName: card.buyerName,
+      waivedReward: card.waivedReward,
+      statusLabel: favorStatusLabels[card.status] ?? card.status,
+      active: card.active,
+      selected,
+      canPrepare: card.canPrepare || selected,
+      prepareLabel,
+      prepareReason: card.prepareReason,
+      prepareAction: coreAction(
+        'prepare-break',
+        [{ kind: 'favor', value: selected ? 'none' : card.slotId }],
+        prepareLabel,
+        '入关前请其照应：破境失败时损血减半，成功也不返还',
+        card.canPrepare ? undefined : card.prepareReason,
+      ),
+      canRescue: card.canRescue,
+      rescueLabel: card.rescueLabel,
+      rescueReason: card.rescueReason,
+      rescueKind: card.rescueKind,
+      rescueAction: makeModalWorldAction(
+        'do_supply_favor_rescue',
+        [card.slotId],
+        card.rescueLabel || '请其照应',
+        '花一旬兑现，只认这次破境失败',
+        card.canRescue ? undefined : card.rescueReason,
+      ),
+    };
+  });
   const placeLabels: Record<string, string> = { wild: '荒野', cave: '洞府', sect: '宗门' };
   const places: BreakOption[] = ['wild', 'cave', 'sect'].map((value) => ({
     value,
@@ -576,6 +636,7 @@ export function buildBreakModel(legacy: LegacyView, content: ContentSource = CON
     places,
     pills,
     guards,
+    favors,
     quenchNext,
     breakAction: coreAction('break-xian', [], '尝试破境', '最终判定与劫数由 core 执行'),
     quenchAction: coreAction(

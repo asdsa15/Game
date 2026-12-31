@@ -136,6 +136,76 @@ describe('modal model', () => {
     expect(model.quenchAction).toMatchObject({ command: 'quench', args: [] });
   });
 
+  it('破境面板列出供药照应：可请托时占护法位，失败后可求援', () => {
+    const base = {
+      ...startedLegacy(),
+      xRealm: 1,
+      xStage: 8,
+      npcs: { yaochenzi: { id: 'yaochenzi', met: true, fav: 10 } },
+      flags: {
+        supplyFavors: [
+          {
+            slotId: 'qingyue_herb_gap:1',
+            buyer: 'yaochenzi',
+            waivedReward: 70,
+            createdTurn: 2,
+            expiresTurn: 40,
+            status: 'active',
+          },
+        ],
+      },
+    };
+    const ready = buildBreakModel(base);
+    const favor = ready.favors[0]!;
+    expect(favor).toMatchObject({
+      slotId: 'qingyue_herb_gap:1',
+      buyerName: '药尘子',
+      active: true,
+    });
+    expect(favor.canPrepare).toBe(true);
+    expect(favor.prepareAction).toMatchObject({
+      kind: 'core',
+      command: 'prepare-break',
+      args: [{ kind: 'favor', value: 'qingyue_herb_gap:1' }],
+    });
+    expect(favor.rescueAction).toMatchObject({
+      kind: 'world',
+      command: 'do_supply_favor_rescue',
+      args: ['qingyue_herb_gap:1'],
+    });
+    expect(favor.rescueAction?.disabledReason).toBe('近期没有破境失败');
+
+    const selected = buildBreakModel({
+      ...base,
+      prep: { place: 'wild', pill: null, guard: null, favor: 'qingyue_herb_gap:1' },
+      breakScars: [{ id: 'destiny', realm: 2 }],
+      flags: {
+        supplyFavors: [
+          {
+            slotId: 'qingyue_herb_gap:1',
+            buyer: 'yaochenzi',
+            waivedReward: 70,
+            createdTurn: 2,
+            expiresTurn: 40,
+            status: 'active',
+          },
+        ],
+        supplyFavorLastFail: {
+          turn: 5,
+          hpLost: 60,
+          scarsAdded: 1,
+          scarsCleared: 0,
+          hpRescued: false,
+        },
+      },
+    });
+    expect(selected.favors[0]).toMatchObject({ selected: true, canRescue: true });
+    expect(selected.favors[0]?.prepareAction).toMatchObject({
+      args: [{ kind: 'favor', value: 'none' }],
+    });
+    expect(selected.favors[0]?.rescueAction?.disabledReason).toBeUndefined();
+  });
+
   it('人情面板生成 NPC 问答、待办与钩子，未知动作不会泄漏', () => {
     const model = buildSocialModel({
       ...startedLegacy(),
