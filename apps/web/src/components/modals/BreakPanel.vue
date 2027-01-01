@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import {
   breakStatusOf,
+  breakTrialWorldView,
   daoScarView,
   getTribLayerInfo,
   toLegacyView,
@@ -109,6 +110,24 @@ const actionHint = computed(() => {
   return model.value.breakAction.hint || '准备停当后，即可尝试破境。';
 });
 const scarView = computed(() => daoScarView(legacy.value, CONTENT));
+/** C4 真实破境试炼：风险按种子/本境/尝试固化，准备与照应先落账。 */
+const trial = computed(() => breakTrialWorldView(legacy.value));
+const majorXian = computed(() => {
+  const realms = CONTENT.XIAN_REALMS as Array<{ stages?: string[] }> | undefined;
+  const stages = realms?.[model.value.realmIndex]?.stages ?? [];
+  return (
+    model.value.cultivation !== 'shen' &&
+    model.value.realmIndex < 4 &&
+    stages.length > 0 &&
+    Number(legacy.value.xStage) >= stages.length - 1
+  );
+});
+function startTrial(): void {
+  game.dispatch('start-break-trial', undefined);
+}
+function stepTrial(action: 'push' | 'steady' | 'retreat'): void {
+  game.dispatch('step-break-trial', { action });
+}
 const shenMode = ref<'self' | 'borrow' | 'seize'>('self');
 
 function run(action: Parameters<typeof runModalAction>[0]): void {
@@ -399,6 +418,49 @@ function startShenBreak(): void {
             </button>
           </div>
         </template>
+      </div>
+    </section>
+
+    <section
+      v-if="trial.active || (canAct && canBreakXianNow && majorXian)"
+      class="wd-section"
+      data-testid="break-trial-panel"
+    >
+      <header class="wd-section-head">
+        <div class="wd-section-heading">
+          <h2>大境试炼</h2>
+          <span class="wd-section-hint">三关定成败 · 可收功，照应可挡一次失稳</span>
+        </div>
+      </header>
+      <div class="wd-section-body">
+        <template v-if="trial.active">
+          <p class="modal-description" data-testid="break-trial-status">{{ trial.statusLabel }}</p>
+          <p class="modal-description">{{ trial.summary }}</p>
+          <div class="modal-option-grid">
+            <button
+              v-for="choice in trial.choices"
+              :key="choice.action"
+              type="button"
+              class="modal-option"
+              :data-testid="`break-trial-${choice.action}`"
+              :disabled="!canAct || !!choice.disabledReason"
+              :title="choice.disabledReason || choice.hint"
+              @click="stepTrial(choice.action)"
+            >
+              <b>{{ choice.label }}</b>
+              <span>{{ choice.disabledReason || choice.hint }}</span>
+            </button>
+          </div>
+        </template>
+        <button
+          v-else
+          type="button"
+          class="btn sm"
+          data-testid="break-trial-start"
+          @click="startTrial"
+        >
+          开启试炼破境（亲自过关）
+        </button>
       </div>
     </section>
 

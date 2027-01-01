@@ -314,6 +314,17 @@ export {
   type BreakTrialStatus,
 } from './rules/break-trial.ts';
 export {
+  breakTrialRisks,
+  breakTrialRecordOf,
+  breakTrialWorldView,
+  startBreakTrialWorld,
+  stepBreakTrialWorld,
+  cmdStartBreakTrial,
+  cmdStepBreakTrial,
+  type BreakTrialWorldRecord,
+  type BreakTrialWorldView,
+} from './rules/break-trial-world.ts';
+export {
   storyNewsRows,
   localNewsOf,
   localNewsCountOf,
