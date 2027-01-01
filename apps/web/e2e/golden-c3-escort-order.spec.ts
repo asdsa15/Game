@@ -50,6 +50,7 @@ test('C3 护运：接单扣药材，护印挡轻袭后替箱承重击，完满�
   await page.goto('/play');
   await expect(page.getByTestId('nav-main')).toBeVisible();
   await gameNav(page, 'craft');
+  await page.getByTestId('notice-board-toggle').click();
 
   const panel = page.getByTestId('escort-order-panel');
   await expect(panel).toBeVisible();
