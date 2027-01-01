@@ -144,7 +144,7 @@ export interface PrepareBreakArgs {
   value: string;
 }
 
-function requireXianBreakReady(
+export function requireXianBreakReady(
   ctx: CmdCtx,
   c: ReturnType<typeof requirePlay>,
   action: '破境' | '结丹',
@@ -235,6 +235,11 @@ function canGrantShenTong(ctx: CmdCtx, c: ReturnType<typeof requirePlay>): boole
         ? ({ 黄基: 1, 玄基: 2, 地基: 3, 天基: 4 }[c.xianji ?? ''] ?? 1)
         : 0;
   return limit > 0 && c.shenTong.length < limit;
+}
+
+/** C4 新试炼终局：直接走真实晋升 / 真实失败结算，不重掷概率。 */
+export function resolveXianBreakTrial(ctx: CmdCtx, success: boolean): void {
+  resolveXianBreak(ctx, success ? 1 : 0);
 }
 
 function resolveXianBreak(ctx: CmdCtx, rate: number): void {
