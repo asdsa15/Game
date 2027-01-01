@@ -2,6 +2,7 @@ import type { CmdCtx } from '../engine/ctx.ts';
 import { makeRng } from '../engine/rng.ts';
 import { cultivateOf } from '../state/cultivate.ts';
 import type { GameState } from '../state/types.ts';
+import { gameView } from '../state/view.ts';
 import { breakGate, shenBreakGateRows, type BreakGateRow } from './break.ts';
 import {
   hasShenLine,
@@ -29,6 +30,7 @@ import {
   type EventChainRow,
 } from './event-chain.ts';
 import { storyFollowUps, type StoryFollowUp } from './story-ledger.ts';
+import { activePlayerOrderSlot } from './world-focus.ts';
 
 /**
  * 故事引导线只读投影（大改版 B1/B2/B7/B8）。
@@ -848,7 +850,7 @@ interface MatterDeadline {
 }
 
 /**
- * 最近的有期限事项（只看 dungeonWindow 与 timed，不改任何时限）。
+ * 最近的有期限事项（dungeonWindow、timed 与已接供药订单，不改任何时限）。
  * 即使尚余多回合也要返回，供「长行动到达时间是否越期」逐项核对。
  */
 function nearestMatterOf(state: GameState): MatterDeadline | null {
@@ -883,6 +885,33 @@ function nearestMatterOf(state: GameState): MatterDeadline | null {
         lastTurn: exp,
       });
     }
+  }
+  // C2：已接的供药订单按焦点层真实截止月纳入守卫（进入截止月即失效），
+  // 让「坐至境满 / 长闭关 / 打坐到月末」不会静默错过交货期。
+  const view = gameView(state);
+  const order = activePlayerOrderSlot(view);
+  if (order) {
+    const year = num(view.year);
+    const month = num(view.month);
+    // 与 isPastDeadline 同口径：截止月的前一月是最后一个还能交货的月份。
+    const safeMonths = Math.max(
+      0,
+      (order.deadlineYear - year) * 12 + (order.deadlineMonth - 1 - month),
+    );
+    const lastTurn = turn + safeMonths;
+    candidates.push({
+      id: `supply:${order.id}`,
+      label: `供药委托 · ${order.title}`,
+      hint:
+        safeMonths <= 0
+          ? `本月后「${order.title}」即失效，先交货`
+          : safeMonths === 1
+            ? `「${order.title}」下月后失效，先交货`
+            : `「${order.title}」尚余 ${safeMonths} 个月可交货`,
+      left: safeMonths,
+      exp: lastTurn,
+      lastTurn,
+    });
   }
   candidates.sort((a, b) => a.lastTurn - b.lastTurn || a.exp - b.exp || a.id.localeCompare(b.id));
   return candidates[0] ?? null;

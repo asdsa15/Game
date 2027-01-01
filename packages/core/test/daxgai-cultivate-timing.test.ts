@@ -165,6 +165,82 @@ describe('B8 修行时长与真实期限', () => {
     expect(fullView.blockLong).toBe(true);
   });
 
+  it('已接供药订单按真实截止月挡住连续修行，交货后恢复', () => {
+    const supplySlot = (status = 'open') => ({
+      version: 1,
+      nextOrder: 2,
+      slots: [
+        {
+          id: 'qingyue_herb_gap:1',
+          kind: 'supply_gap',
+          region: 'qingyue',
+          place: 'yaowang_gate',
+          title: '青岳缺药',
+          desc: '测试',
+          need: 6,
+          have: 4,
+          deadlineYear: 1,
+          deadlineMonth: 5,
+          status,
+          buyer: 'yaochenzi',
+          order: 1,
+          createdTurn: 2,
+          playerOrder: { status: 'accepted', acceptedTurn: 2, contributed: 0 },
+        },
+      ],
+    });
+    // 三月接单、五月截止：还能过到四月，不能坐至境满或长闭关。
+    const inMonth3 = fresh({
+      year: 1,
+      month: 3,
+      xun: 0,
+      turn: 6,
+      timed: null,
+      worldFocus: supplySlot(),
+    });
+    const view3 = cultivateTimingOf(inMonth3, CONTENT, { years: 1 });
+    expect(view3.urgent?.id).toBe('supply:qingyue_herb_gap:1');
+    expect(option(view3, 'xun').enabled).toBe(true);
+    expect(option(view3, 'month').enabled).toBe(true);
+    expect(option(view3, 'full').enabled).toBe(false);
+    expect(option(view3, 'full').disabledReason).toContain('青岳缺药');
+    expect(option(view3, 'meditate').enabled).toBe(false);
+    expect(option(view3, 'meditate').disabledReason).toContain('青岳缺药');
+    expect(view3.blockLong).toBe(true);
+
+    // 四月：跨月即进入截止月，连打坐到月末都不再开放，只留本月内静候。
+    const inMonth4 = fresh({
+      year: 1,
+      month: 4,
+      xun: 0,
+      turn: 9,
+      timed: null,
+      worldFocus: supplySlot(),
+    });
+    const view4 = cultivateTimingOf(inMonth4, CONTENT, { years: 1 });
+    expect(option(view4, 'xun').enabled).toBe(true);
+    for (const id of ['month', 'full', 'meditate']) {
+      expect(option(view4, id).enabled).toBe(false);
+      expect(option(view4, id).disabledReason).toContain('青岳缺药');
+    }
+    expect(urgentMatterOf(inMonth4)?.id).toBe('supply:qingyue_herb_gap:1');
+
+    // 缺口已满、订单收束后不再挡住长坐。
+    const closed = fresh({
+      year: 1,
+      month: 4,
+      xun: 0,
+      turn: 9,
+      timed: null,
+      worldFocus: supplySlot('filled'),
+    });
+    const closedView = cultivateTimingOf(closed, CONTENT, { years: 1 });
+    for (const id of ['xun', 'month', 'full', 'meditate']) {
+      expect(option(closedView, id).enabled).toBe(true);
+    }
+    expect(urgentMatterOf(closed)).toBeNull();
+  });
+
   it('破境状态把天劫余威与越界阶段计入真实阻碍，不再报可破境', () => {
     const ready = fresh({ xRealm: 0, xStage: 0, xiuwei: 999999, xun: 0, timed: null });
     const open = breakStatusOf(ready, CONTENT);

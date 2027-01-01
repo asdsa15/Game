@@ -251,3 +251,51 @@ test('C2 照应：没有照应时破境面板不显示照应区', async ({ page 
   await expect(preparation.getByTestId('break-confirm').first()).toBeVisible();
   await expect(preparation.getByTestId('break-favor-panel')).toHaveCount(0);
 });
+
+test('C2 供药截止：接单后连续修行被停点守卫挡住，不静默错过交货期', async ({ page }) => {
+  await seedGame(page, {
+    year: 1,
+    month: 3,
+    xun: 0,
+    turn: 6,
+    xiuwei: 0,
+    timed: null,
+    bagMat: { buqiCao: 2 },
+    npcs: { yaochenzi: { id: 'yaochenzi', met: true, fav: 10 } },
+    worldFocus: {
+      version: 1,
+      nextOrder: 2,
+      slots: [
+        {
+          id: SLOT,
+          kind: 'supply_gap',
+          region: 'qingyue',
+          place: 'yaowang_gate',
+          title: '青岳缺药',
+          desc: '测试',
+          need: 6,
+          have: 4,
+          deadlineYear: 1,
+          deadlineMonth: 5,
+          status: 'open',
+          buyer: 'yaochenzi',
+          order: 1,
+          createdTurn: 2,
+          playerOrder: { status: 'accepted', acceptedTurn: 2, contributed: 0 },
+        },
+      ],
+    },
+  });
+  await page.goto('/play');
+  await expect(page.getByTestId('nav-main')).toBeVisible();
+  await gameNav(page, 'actions');
+  const card = page.getByTestId('cultivate-card');
+  await expect(card.getByTestId('cultivate-urgent')).toContainText('青岳缺药');
+  await expect(card.getByTestId('cultivate-span-xun')).toHaveAttribute('aria-disabled', 'false');
+  await expect(card.getByTestId('cultivate-span-month')).toHaveAttribute('aria-disabled', 'false');
+  await expect(card.getByTestId('cultivate-span-full')).toHaveAttribute('aria-disabled', 'true');
+  await expect(card.getByTestId('cultivate-span-meditate')).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
