@@ -22,6 +22,7 @@ import { cmdTryRefine } from './spirits.ts';
 import { clearDaoScar, type DaoScarClearPathId } from '../../rules/dao-scar.ts';
 import { acceptSupplyOrder, abandonSupplyOrder, deliverSupplyOrder } from '../../rules/supply.ts';
 import { useSupplyFavorRescue } from '../../rules/supply-favor.ts';
+import { acceptEscortOrder, actEscortOrder } from '../../rules/escort-order.ts';
 import {
   rows,
   optionalRows,
@@ -136,6 +137,12 @@ export function dispatchEconomy(ctx: CmdCtx, name: string, values: unknown[]): b
       return true;
     case 'do_supply_favor_rescue':
       useSupplyFavorRescue(ctx, arg(values));
+      return true;
+    case 'do_escort_accept':
+      acceptEscortOrder(ctx);
+      return true;
+    case 'do_escort_act':
+      actEscortOrder(ctx, arg(values) as 'ward' | 'bodyguard' | 'wait');
       return true;
     case 'do_craftpick':
     case 'do_craftgo':

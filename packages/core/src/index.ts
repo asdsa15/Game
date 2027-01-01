@@ -294,6 +294,18 @@ export {
   type EscortThreat,
 } from './rules/escort.ts';
 export {
+  ESCORT_ORDER_ID,
+  ESCORT_MATERIAL,
+  ESCORT_CARGO,
+  ESCORT_REWARD,
+  escortOrderRecordOf,
+  escortOrderView,
+  acceptEscortOrder,
+  actEscortOrder,
+  type EscortOrderCard,
+  type EscortOrderRecord,
+} from './rules/escort-order.ts';
+export {
   createBreakTrial,
   stepBreakTrial,
   type BreakTrialAction,
