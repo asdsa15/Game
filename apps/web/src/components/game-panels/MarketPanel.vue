@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runtimeContent as CONTENT } from '@wendao/content';
-import { supplyNoticeBoardView, toLegacyView } from '@wendao/core';
+import { escortOrderView, supplyNoticeBoardView, toLegacyView } from '@wendao/core';
 import { btnLabel } from '../../copy';
 import { npcDisplayName } from '../../content-name';
 import { npcArtKey } from '../../plan-b-art';
@@ -74,6 +74,14 @@ const noticeArt = computed(() =>
 function runSupply(name: string, slotId: string, mode?: 'pay' | 'favor'): void {
   if (!props.canAct) return;
   game.dispatch('world-action', { name, args: mode ? [slotId, mode] : [slotId] });
+}
+/** C3 真实护运：接单实扣药材，途中按纯规则逐次推进威胁并结算真实后果。 */
+const escort = computed(() =>
+  game.state ? escortOrderView(toLegacyView(game.state), CONTENT) : null,
+);
+function runEscort(name: string, args: unknown[] = []): void {
+  if (!props.canAct) return;
+  game.dispatch('world-action', { name, args });
 }
 
 const marketFilters: { id: MarketFilter; label: string }[] = [
@@ -292,6 +300,46 @@ function sellAction(item: SellItem): PanelAction {
               </small>
             </article>
           </div>
+        </details>
+      </section>
+
+      <section v-if="escort" class="mk-notice-board" data-testid="escort-order-panel">
+        <details open>
+          <summary class="mk-notice-head">
+            <span>护运委托 · {{ escort.title }}</span>
+            <span class="wd-badge jade" data-testid="escort-status">{{ escort.statusLabel }}</span>
+          </summary>
+          <p class="mk-notice-desc">{{ escort.summary }}</p>
+          <div class="mk-notice-actions">
+            <button
+              v-if="escort.status === 'available'"
+              type="button"
+              class="btn sm"
+              data-testid="escort-accept"
+              :disabled="!canAct || !escort.canAccept"
+              :title="escort.acceptReason || undefined"
+              @click="runEscort('do_escort_accept')"
+            >
+              接护运 · 扣 {{ escort.cargo }} 株 · 酬 {{ escort.reward }} 石
+            </button>
+            <template v-else-if="escort.status === 'ongoing'">
+              <button
+                v-for="choice in escort.choices"
+                :key="choice.action"
+                type="button"
+                class="btn sm"
+                :class="{ ghost: choice.action === 'wait' }"
+                :data-testid="`escort-act-${choice.action}`"
+                :disabled="!canAct || !!choice.disabledReason"
+                :title="choice.disabledReason || choice.hint"
+                @click="runEscort('do_escort_act', [choice.action])"
+              >
+                {{ choice.label }}
+              </button>
+            </template>
+            <span v-else class="wd-badge jade">已结案</span>
+          </div>
+          <small v-if="escort.acceptReason" class="note">{{ escort.acceptReason }}</small>
         </details>
       </section>
 

@@ -45,6 +45,8 @@ export const WORLD_ACTIONS = [
   'do_supply_deliver',
   'do_supply_abandon',
   'do_supply_favor_rescue',
+  'do_escort_accept',
+  'do_escort_act',
   'do_letter_read',
   'do_letter_reply',
   'do_travel',
