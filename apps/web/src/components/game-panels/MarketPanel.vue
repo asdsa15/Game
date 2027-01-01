@@ -300,46 +300,45 @@ function sellAction(item: SellItem): PanelAction {
               </small>
             </article>
           </div>
-        </details>
-      </section>
-
-      <section v-if="escort" class="mk-notice-board" data-testid="escort-order-panel">
-        <details open>
-          <summary class="mk-notice-head">
-            <span>护运委托 · {{ escort.title }}</span>
-            <span class="wd-badge jade" data-testid="escort-status">{{ escort.statusLabel }}</span>
-          </summary>
-          <p class="mk-notice-desc">{{ escort.summary }}</p>
-          <div class="mk-notice-actions">
-            <button
-              v-if="escort.status === 'available'"
-              type="button"
-              class="btn sm"
-              data-testid="escort-accept"
-              :disabled="!canAct || !escort.canAccept"
-              :title="escort.acceptReason || undefined"
-              @click="runEscort('do_escort_accept')"
-            >
-              接护运 · 扣 {{ escort.cargo }} 株 · 酬 {{ escort.reward }} 石
-            </button>
-            <template v-else-if="escort.status === 'ongoing'">
+          <div v-if="escort" class="mk-notice-escort" data-testid="escort-order-panel">
+            <p class="mk-notice-head">
+              <span>护运委托 · {{ escort.title }}</span>
+              <span class="wd-badge jade" data-testid="escort-status">{{
+                escort.statusLabel
+              }}</span>
+            </p>
+            <p class="mk-notice-desc">{{ escort.summary }}</p>
+            <div class="mk-notice-actions">
               <button
-                v-for="choice in escort.choices"
-                :key="choice.action"
+                v-if="escort.status === 'available'"
                 type="button"
                 class="btn sm"
-                :class="{ ghost: choice.action === 'wait' }"
-                :data-testid="`escort-act-${choice.action}`"
-                :disabled="!canAct || !!choice.disabledReason"
-                :title="choice.disabledReason || choice.hint"
-                @click="runEscort('do_escort_act', [choice.action])"
+                data-testid="escort-accept"
+                :disabled="!canAct || !escort.canAccept"
+                :title="escort.acceptReason || undefined"
+                @click="runEscort('do_escort_accept')"
               >
-                {{ choice.label }}
+                接护运 · 扣 {{ escort.cargo }} 株 · 酬 {{ escort.reward }} 石
               </button>
-            </template>
-            <span v-else class="wd-badge jade">已结案</span>
+              <template v-else-if="escort.status === 'ongoing'">
+                <button
+                  v-for="choice in escort.choices"
+                  :key="choice.action"
+                  type="button"
+                  class="btn sm"
+                  :class="{ ghost: choice.action === 'wait' }"
+                  :data-testid="`escort-act-${choice.action}`"
+                  :disabled="!canAct || !!choice.disabledReason"
+                  :title="choice.disabledReason || choice.hint"
+                  @click="runEscort('do_escort_act', [choice.action])"
+                >
+                  {{ choice.label }}
+                </button>
+              </template>
+              <span v-else class="wd-badge jade">已结案</span>
+            </div>
+            <small v-if="escort.acceptReason" class="note">{{ escort.acceptReason }}</small>
           </div>
-          <small v-if="escort.acceptReason" class="note">{{ escort.acceptReason }}</small>
         </details>
       </section>
 
